@@ -3,8 +3,14 @@
  *
  * Soru, seçenekler ve kapanış saati TEK yerden gelir: sunucu tanımı
  * (`server/matchWinnerVoteRoute.js` → DERBY_POLL). Burada metin ikinci kez
- * yazılmaz; yalnızca çerçeve metinleri (rozet, düğme) TR/EN sözlükte durur.
- * Davranış `site.js` içindeki "DERBİYİ KİM KAZANIR" bölümündedir.
+ * yazılmaz; yalnızca çerçeve metinleri (rozet, düğme, paylaşım) TR/EN
+ * sözlükte durur. Davranış `site.js` içindeki "DERBİYİ KİM KAZANIR"
+ * bölümündedir.
+ *
+ * PAYLAŞIM ADRESİ: dört yüzeyde de (TR/EN ana sayfa ve maç sayfası) o
+ * dilin maç sayfasının kanonik adresi paylaşılır, `#derby-anket` çapasından
+ * sonra. Ana sayfadan paylaşılsa bile alıcı anketin durduğu maç sayfasına
+ * iner. Oylama mantığına dokunulmaz: bağlantılar sabit intent adresleridir.
  */
 import { createRequire } from "node:module";
 
@@ -13,9 +19,33 @@ const { DERBY_POLL } = require("../../server/matchWinnerVoteRoute.js");
 
 export const DERBY_POLL_KEY = "bjk-gs-derby";
 
+export const DERBY_SHARE_PAGES = {
+  tr: "https://www.futbolradar.com/mac/besiktas-galatasaray-30-kasim-2026",
+  en: "https://www.futbolradar.com/en/match/besiktas-galatasaray-november-30-2026"
+};
+
+const SHARE_ANCHOR = "#derby-anket";
+
 const FRAME = {
   tr: { badge: "🔮 Okuyucu Tahmini", submit: "Oy Ver", legend: "Derbiyi kim kazanır?" },
   en: { badge: "🔮 Reader Prediction", submit: "Vote", legend: "Who wins the derby?" }
+};
+
+const SHARE_COPY = {
+  tr: {
+    region: "Anketi paylaş",
+    title: "Paylaş",
+    facebook: "Facebook'ta paylaş",
+    x: "X'te paylaş",
+    whatsapp: "WhatsApp'ta paylaş"
+  },
+  en: {
+    region: "Share this poll",
+    title: "Share",
+    facebook: "Share on Facebook",
+    x: "Share on X",
+    whatsapp: "Share on WhatsApp"
+  }
 };
 
 function escapeHtml(value) {
@@ -24,6 +54,49 @@ function escapeHtml(value) {
     .replace(/</g, "&lt;")
     .replace(/>/g, "&gt;")
     .replace(/"/g, "&quot;");
+}
+
+/** RFC 3986: encodeURIComponent kesme işaretini ve !'()* karakterlerini bırakır. */
+function encodeShareParam(value) {
+  return encodeURIComponent(String(value ?? "")).replace(/[!'()*]/g, (char) =>
+    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
+  );
+}
+
+export function derbyPollShareUrl(locale = "tr") {
+  const base = locale === "en" ? DERBY_SHARE_PAGES.en : DERBY_SHARE_PAGES.tr;
+  return `${base}${SHARE_ANCHOR}`;
+}
+
+export function derbyPollShareLinks(locale = "tr") {
+  const en = locale === "en";
+  const title = en ? DERBY_POLL.questionEn : DERBY_POLL.question;
+  const url = derbyPollShareUrl(locale);
+  return {
+    url,
+    title,
+    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeShareParam(url)}`,
+    x: `https://x.com/intent/post?text=${encodeShareParam(title)}&url=${encodeShareParam(url)}`,
+    whatsapp: `https://wa.me/?text=${encodeShareParam(`${title} ${url}`)}`
+  };
+}
+
+function shareBlockHtml(locale) {
+  const en = locale === "en";
+  const copy = en ? SHARE_COPY.en : SHARE_COPY.tr;
+  const links = derbyPollShareLinks(locale);
+  const button = (platform, href, label, text) =>
+    `<a class="poll-share__button is-${platform}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-derby-share="${platform}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</a>`;
+
+  return `
+            <div class="poll-share" data-derby-share-panel aria-label="${escapeHtml(copy.region)}">
+              <p class="poll-share__title">${escapeHtml(copy.title)}</p>
+              <div class="poll-share__buttons is-triple">
+                ${button("facebook", links.facebook, copy.facebook, "Facebook")}
+                ${button("x", links.x, copy.x, "X")}
+                ${button("whatsapp", links.whatsapp, copy.whatsapp, "WhatsApp")}
+              </div>
+            </div>`;
 }
 
 export function derbyPollBlock(locale = "tr") {
@@ -55,7 +128,7 @@ export function derbyPollBlock(locale = "tr") {
           <p class="motm-poll__note" data-derby-error role="alert" hidden></p>
           <p class="motm-poll__thanks" data-derby-thanks hidden></p>
           <div class="motm-poll__results" data-derby-results hidden></div>
-          <p class="motm-poll__note" data-derby-note hidden></p>
+          <p class="motm-poll__note" data-derby-note hidden></p>${shareBlockHtml(locale)}
         </section>
 `;
 }
