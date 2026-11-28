@@ -1054,8 +1054,9 @@ function pageTitles(entry, state, locale, disambiguate) {
   // hiçbir yere de yazılmıyor; o harita yalnızca hangi akışın taranacağını
   // söylüyor. Bilinmiyorsa açıklamada kanal hiç geçmiyor — tahmin edilen
   // bir kanal adı SERP'te doğrulanmış gibi okunurdu.
-  const { broadcastChannel } = require("../services/broadcastSchedule.js");
-  const channel = state === "pre" ? broadcastChannel(entry) : "";
+  const { broadcastChannel, schemaBroadcastChannels } = require("../services/broadcastSchedule.js");
+  // Tek kaynaklı ("doğrulanmamış") kanal SERP açıklamasına yazılmaz.
+  const channel = state === "pre" && schemaBroadcastChannels(entry).length ? broadcastChannel(entry) : "";
   // Öne çıkarılan maç (featuredFixtures): açıklama sayfadaki ek bölümleri
   // (son 10 maç, analiz, tahmin) da söyler. Başlık kuralı herkes için aynı.
   const featured = state === "pre" && Boolean(featuredSpotlight.featuredFixtureFor(entry, featuredSpotlightSettings.featuredFixtures));
@@ -1268,9 +1269,12 @@ function pageHtml(entry, locale, options) {
   const away = teamLinks(entry.awayTeam, locale, base);
   const league = leagueLinks(entry, locale, base);
   const competitionName = competitionNameFor(entry.competitionId, entry.league) || entry.league || "";
-  const { broadcastChannel, broadcastChannels } = require("../services/broadcastSchedule.js");
-  const channel = editorial?.broadcast || broadcastChannel(entry) || "";
-  const channels = editorial?.broadcast ? [editorial.broadcast] : channel ? broadcastChannels(entry) : [];
+  const { broadcastChannel, schemaBroadcastChannels } = require("../services/broadcastSchedule.js");
+  // `channel`/`channels` yalnızca SportsEvent şemasına gider: tek kaynaklı
+  // tarama sonucu ("doğrulanmamış") şemaya girmez, sayfada notuyla görünür.
+  const verifiedChannels = schemaBroadcastChannels(entry);
+  const channel = editorial?.broadcast || (verifiedChannels.length ? broadcastChannel(entry) : "") || "";
+  const channels = editorial?.broadcast ? [editorial.broadcast] : channel ? verifiedChannels : [];
   // Mutlak adres: takım profilleri ve lig puan durumu sayfaları uzantısız
   // kanonik taşır; lig sayfaları (`lig/<id>.html`) ve takım fikstürleri
   // uzantılı kalır. Şemadaki `url` sayfanın kendi canonical'ıyla eşleşmeli.

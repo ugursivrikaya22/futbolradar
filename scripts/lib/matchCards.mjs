@@ -182,8 +182,11 @@ export function broadcastLineHtml(label) {
   // olarak işaretlemede duruyor ve okuyucuya gösterilen künye bağlantısı
   // maç ayrıntısı ile "hangi kanalda" sayfalarında zaten var.
   const source = label.sourceUrl && !pending ? ` data-broadcast-source="${escapeHtml(label.sourceUrl)}"` : "";
-  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}"${source}>` +
-    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>${escapeHtml(label.text)}</span></div>`;
+  // `data-broadcast-key`: broadcast-live.js (yalnızca yayın rehberi
+  // sayfalarında yüklenir) derlemeyi beklemeden metni günceller.
+  const key = label.key ? ` data-broadcast-key="${escapeHtml(label.key)}"` : "";
+  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}"${source}${key}>` +
+    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span data-broadcast-text>${escapeHtml(label.text)}</span></div>`;
 }
 
 /**

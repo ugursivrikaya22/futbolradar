@@ -15,8 +15,22 @@
 const { resolveCompetitionId, findCompetition } = require("./competitionCatalog.js");
 const { sameClub, fixtureTeamNames } = require("./superLigTeams.js");
 const { istanbulDay, kickoffMs, canonicalStatus, PLAYED_STATES } = require("./matchStatus.js");
-const broadcastVerifications = require("../data/broadcast-verifications.json");
-const broadcastScan = require("../data/broadcast-schedule.json");
+let broadcastVerifications = require("../data/broadcast-verifications.json");
+let broadcastOverrides = require("../data/broadcast-overrides.json");
+let broadcastScan = require("../data/broadcast-schedule.json");
+
+/**
+ * YALNIZCA TESTLER İÇİN: paketlenmiş veri dosyalarının yerine bellekteki
+ * kopyaları koyar, eskisini geri yükleyen işlevi döndürür. Üretim kodu
+ * çağırmaz (derleme her zaman data/*.json ile çalışır).
+ */
+function __setBroadcastDataForTests(next = {}) {
+  const previous = { scan: broadcastScan, overrides: broadcastOverrides, verifications: broadcastVerifications };
+  if ("scan" in next) broadcastScan = next.scan;
+  if ("overrides" in next) broadcastOverrides = next.overrides;
+  if ("verifications" in next) broadcastVerifications = next.verifications;
+  return () => { broadcastScan = previous.scan; broadcastOverrides = previous.overrides; broadcastVerifications = previous.verifications; };
+}
 
 /**
  * İKİ KAYNAK, TEK SIRALAMA: ELLE DOĞRULAMA HER ZAMAN ÖNCE.
@@ -33,6 +47,46 @@ function scanRecords() {
   return rows;
 }
 
+/**
+ * ELLE GİRİLEN KAYITLAR — İKİ DOSYA, TEK KATMAN, AYNI BİÇİM.
+ *
+ * `data/broadcast-overrides.json` admin panelinden (`/admin-yayin-rehberi.html`
+ * → `POST /api/broadcast-override`) yazılır; sunucusuz işlev depoya commit
+ * atamadığı için kayıt Supabase veri eserine gider ve derleme öncesi
+ * (prebuild hydrate) bu dosyanın üzerine uygulanır. Kayıt biçimi
+ * `data/broadcast-verifications.json` ile birebir aynıdır ve AYNI öncelik
+ * katmanındadır; panelden girilen daha yeni olduğu için önce bakılır.
+ * Otomatik izleyici (services/broadcastWatch.js) bu iki dosyadan birinde
+ * kaydı olan maçı hiç aramaz ve hiçbir zaman bu dosyalara yazmaz.
+ */
+function manualRecords() {
+  const overrides = broadcastOverrides && Array.isArray(broadcastOverrides.records) ? broadcastOverrides.records : [];
+  return [...overrides, ...(Array.isArray(broadcastVerifications) ? broadcastVerifications : [])];
+}
+
+/** Maçın elle girilmiş (kanal taşıyan) kaydı var mı? İzleyici bu maçları aramaz. */
+function isManualMatch(match, records = manualRecords()) {
+  return (Array.isArray(records) ? records : []).some((record) => matchesRecord(match, record) && text(record.turkey));
+}
+
+/** Taramanın bu maç için son deneme kaydı (yedek görünümdeki "son kontrol" saati). */
+function broadcastCheck(match) {
+  const checks = broadcastScan && Array.isArray(broadcastScan.checks) ? broadcastScan.checks : [];
+  return (match && checks.find((record) => matchesRecord(match, record))) || null;
+}
+
+/** "2026-11-28T13:20:00Z" → "16:20" (Europe/Istanbul). */
+function istanbulClock(iso) {
+  const parsed = new Date(text(iso));
+  if (Number.isNaN(parsed.getTime())) return "";
+  return new Intl.DateTimeFormat("en-GB", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(parsed);
+}
+
+/** Kayıt tek kaynaklı mı (ya da kaynaklar çelişiyor mu)? Eski kayıtlarda alan yok → doğrulanmış sayılır. */
+function isUnverifiedRecord(record) {
+  return Boolean(record) && (record.state === "unverified" || record.conflict === true);
+}
+
 function matchesRecord(match, record) {
   if (!record || istanbulDay(match.kickoff) !== record.date) return false;
   const ids = [match.id, match.fixtureId, match.providerId, match.providerIds && match.providerIds.apiFootball].map(String);
@@ -42,7 +96,7 @@ function matchesRecord(match, record) {
 
 function verifiedBroadcast(match) {
   if (!match) return null;
-  const manual = broadcastVerifications.find((record) => matchesRecord(match, record));
+  const manual = manualRecords().find((record) => matchesRecord(match, record));
   if (manual) return manual;
   return scanRecords().find((record) => matchesRecord(match, record) && text(record.turkey)) || null;
 }
@@ -93,7 +147,7 @@ function channelLabel(channels) {
  */
 function primaryBroadcast(match) {
   if (!match) return null;
-  const manual = broadcastVerifications.find((record) => matchesRecord(match, record));
+  const manual = manualRecords().find((record) => matchesRecord(match, record));
   if (manual && text(manual.turkey)) {
     return { channel: channelLabel(recordChannels(manual)), sourceUrl: text(manual.sourceUrl) };
   }
@@ -311,19 +365,61 @@ function broadcastLabel(match, locale) {
   const en = String(locale || "").toLowerCase().startsWith("en");
   const channel = broadcastChannel(match);
   if (channel) {
+    // `state: "verified"` = GÖSTERİLEBİLİR bir kanal var (kartların mevcut
+    // sözleşmesi). Tek kaynaklı tarama sonucu ayrıca `unverified: true`
+    // taşır ve metinde açıkça "doğrulanmamış" yazar.
+    const record = verifiedBroadcast(match);
+    const unverified = isUnverifiedRecord(record);
     return {
       state: "verified",
       channel,
-      text: `${en ? "TV" : "Yayın"}: ${channel}`,
-      sourceUrl: (verifiedBroadcast(match) || {}).sourceUrl || text(match && match.broadcastSourceUrl)
+      key: broadcastKey(match),
+      unverified,
+      text: `${en ? "TV" : "Yayın"}: ${channel}${unverified ? (en ? " (unverified)" : " (doğrulanmamış)") : ""}`,
+      sourceUrl: (record || {}).sourceUrl || text(match && match.broadcastSourceUrl)
     };
   }
+  // YEDEK GÖRÜNÜM: "bekleniyor" yerine ne zaman bakıldığını söyler.
+  const checkedAt = istanbulClock((broadcastCheck(match) || {}).lastCheckedAt);
   return {
     state: "pending",
     channel: "",
-    text: en ? "Broadcast to be confirmed" : "Yayın bilgisi bekleniyor",
+    key: broadcastKey(match),
+    unverified: false,
+    lastCheckedAt: checkedAt,
+    text: en
+      ? `Broadcaster not announced yet${checkedAt ? `, last checked: ${checkedAt}` : ""}`
+      : `Yayıncı kuruluş henüz açıklamadı${checkedAt ? `, son kontrol: ${checkedAt}` : ""}`,
     sourceUrl: ""
   };
+}
+
+/**
+ * YAPILANDIRILMIŞ VERİYE GİRECEK KANALLAR — yalnızca doğrulanmış olanlar.
+ *
+ * Sayfada tek kaynaklı kanal "doğrulanmamış" notuyla gösterilir; ama
+ * SportsEvent/BroadcastEvent işaretlemesi arama motoruna kesin bilgi diye
+ * gider, orada not düşülemez. Bu yüzden şemaya yalnızca elle girilmiş,
+ * iki kaynakça doğrulanmış ya da sağlayıcının verdiği kanal yazılır.
+ */
+function broadcastDisplayChannel(match, locale) {
+  const channel = broadcastChannel(match);
+  if (!channel) return "";
+  if (!isUnverifiedRecord(verifiedBroadcast(match))) return channel;
+  return `${channel} ${String(locale || "").toLowerCase().startsWith("en") ? "(unverified)" : "(doğrulanmamış)"}`;
+}
+
+/** Sayfadaki yayın satırının canlı güncelleme anahtarı (bkz. broadcast-live.js, /api/broadcast-status). */
+function broadcastKey(match) {
+  if (!match) return "";
+  const day = istanbulDay(match.kickoff);
+  return day ? `${day}|${text(match.homeTeam)}|${text(match.awayTeam)}` : "";
+}
+
+function schemaBroadcastChannels(match) {
+  const record = verifiedBroadcast(match);
+  if (isUnverifiedRecord(record)) return [];
+  return broadcastChannels(match);
 }
 
 /**
@@ -385,7 +481,16 @@ function competitionDisplayName(match) {
 }
 
 module.exports = {
+  __setBroadcastDataForTests,
   applyVerifiedBroadcast,
+  broadcastCheck,
+  broadcastDisplayChannel,
+  broadcastKey,
+  isManualMatch,
+  isUnverifiedRecord,
+  manualRecords,
+  matchesRecord,
+  schemaBroadcastChannels,
   verifiedBroadcast,
   verifiedReferee,
   PRIORITY_CLUBS,

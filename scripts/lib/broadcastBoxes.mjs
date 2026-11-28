@@ -43,7 +43,7 @@ export function groupByChannel(matches) {
   };
   for (const match of Array.isArray(matches) ? matches : []) {
     const channels = broadcastChannels(match);
-    if (!channels.length) add(PENDING_KEY, "Kanal bilgisi bekleniyor", match);
+    if (!channels.length) add(PENDING_KEY, "Yayıncı kuruluş henüz açıklamadı", match);
     // Aynı yayının iki beslemesi (ör. beIN SPORTS 1 + 4K) iki grupta da görünür.
     else for (const channel of channels) add(channel, channel, match);
   }
@@ -90,11 +90,11 @@ export function homeBroadcastBoxHtml(matches, { limit = 6 } = {}) {
   const rows = list.slice(0, limit).map((match) => {
     const label = broadcastLabel(match, "tr");
     const pending = label.state !== "verified";
-    const channel = pending ? label.text : label.channel;
-    return `<li class="broadcast-box-row" data-broadcast="${pending ? "pending" : "verified"}">
+    const channel = pending ? label.text : label.text.replace(/^Yayın:\s*/, "");
+    return `<li class="broadcast-box-row" data-broadcast="${pending ? "pending" : label.unverified ? "unverified" : "verified"}"${label.key ? ` data-broadcast-key="${escapeHtml(label.key)}"` : ""}>
         <span class="broadcast-box-time">${escapeHtml(kickoffTime(match) || "—")}</span>
         <span class="broadcast-box-match"><a href="${escapeHtml("./" + String(matchDetailPath(match)).replace(/^\.?\//, ""))}">${escapeHtml(text(match.homeTeam))} – ${escapeHtml(text(match.awayTeam))}</a><small>${escapeHtml(competitionDisplayName(match))}</small></span>
-        <span class="broadcast-box-channel${pending ? " is-unknown" : ""}"><span aria-hidden="true">📺</span> ${escapeHtml(channel)}</span>
+        <span class="broadcast-box-channel${pending ? " is-unknown" : ""}"><span aria-hidden="true">📺</span> <span data-broadcast-text>${escapeHtml(channel)}</span></span>
       </li>`;
   }).join("\n      ");
   const more = list.length > limit ? `<p class="broadcast-box-more">+${list.length - limit} maç daha — tamamı yayın sayfasında.</p>` : "";

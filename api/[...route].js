@@ -24,6 +24,7 @@ const { handlePushSubscription } = require("../server/pushSubscriptionRoute");
 const { handleColumnsPublish } = require("../server/columnsPublishRoute");
 const { handleOnThisDayCron } = require("../server/onThisDayCronRoute");
 const { handleNewsletter } = require("../server/newsletterRoute");
+const { handleBroadcastWatch, handleBroadcastStatus, handleBroadcastOverride } = require("../server/broadcastRoutes");
 const {
   DEFAULT_TIMEOUT_MS,
   enforceRateLimit,
@@ -417,6 +418,18 @@ module.exports = async function handler(req, res) {
   // Köşe yazısı yayın uç noktası: yalnızca POST, EDITOR_TOKEN ile korunur.
   if (routeName(req) === "columns-publish") {
     return handleColumnsPublish(req, res);
+  }
+
+  // Yayın rehberi: cron (CRON_SECRET), herkese açık durum (salt okuma, 60 sn
+  // CDN önbelleği) ve admin elle düzeltme (EDITOR_TOKEN; POST/DELETE).
+  if (routeName(req) === "broadcast-watch") {
+    return handleBroadcastWatch(req, res);
+  }
+  if (routeName(req) === "broadcast-status") {
+    return handleBroadcastStatus(req, res);
+  }
+  if (routeName(req) === "broadcast-override") {
+    return handleBroadcastOverride(req, res);
   }
 
   // Tarihte Bugün günlük cron'u: CRON_SECRET ile korunur, hiçbir şey yazmaz.

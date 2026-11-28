@@ -14127,6 +14127,16 @@ main > *:nth-child(n + 5) { animation-delay: 160ms; }
   white-space: nowrap;
 }
 
+/*
+ * İSTİSNA: kanal henüz açıklanmadıysa cümle ("Yayıncı kuruluş henüz
+ * açıklamadı, son kontrol: SS:DD") kesilmez — kesilen kısım tam da
+ * okuyucunun aradığı "son kontrol" saati olurdu. Yalnızca bu durumda,
+ * 390 px'te en fazla iki satır.
+ */
+.fixture-card-broadcast.is-unknown > span:last-child {
+  white-space: normal;
+}
+
 @media (max-width: 640px) {
   .fixture-card-broadcast {
     gap: 5px;

@@ -39,6 +39,7 @@ const { curatedMatches } = require("../services/providers/mockProvider.js");
 const {
   broadcastChannels,
   broadcastLabel,
+  schemaBroadcastChannels,
   istanbulDayOffset,
   competitionDisplayName,
   selectBroadcastMatches
@@ -211,10 +212,24 @@ function scoreRow(name, score, otherScore) {
 function broadcastRowHtml(match) {
   const label = broadcastLabel(match, "tr");
   const pending = label.state !== "verified";
-  const body = pending ? escapeHtml(label.text) : `Yayın: <b>${escapeHtml(label.channel)}</b>`;
-  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}">` +
-    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>${body}</span></div>`;
+  // Tek kaynaklı kanal gösterilir ama açıkça "doğrulanmamış" yazar.
+  const body = pending
+    ? escapeHtml(label.text)
+    : `Yayın: <b>${escapeHtml(label.channel)}</b>${label.unverified ? " <small>(doğrulanmamış)</small>" : ""}`;
+  const key = label.key ? ` data-broadcast-key="${escapeHtml(label.key)}"` : "";
+  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : label.unverified ? "unverified" : "verified"}"${key}>` +
+    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span data-broadcast-text>${body}</span></div>`;
 }
+
+/**
+ * CANLI GÜNCELLEME — derlemeyi beklemeden.
+ *
+ * Statik sayfa saatlik derlemede yenilenir; izleyici (10 dk'da bir) yeni bir
+ * kanal bulduğunda `/api/broadcast-status` bunu 60 sn içinde döner ve bu küçük
+ * betik kartlardaki yayın satırını günceller. Tasarım değişmez: yalnızca
+ * satırın metni ve durum sınıfı.
+ */
+const LIVE_SCRIPT = `<script defer src="/broadcast-live.js"></script>`;
 
 function matchCardHtml(match) {
   const state = stateFor(match);
@@ -269,7 +284,7 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
 
   const summaryHtml = page.channelSummary ? channelSummaryHtml(matches) : "";
   const listHtml = summaryHtml + (matches.length
-    ? `<div class="grid broadcast-schedule-grid">${matches.map(matchCardHtml).join("")}</div>`
+    ? `<div class="grid broadcast-schedule-grid">${matches.map(matchCardHtml).join("")}</div>${LIVE_SCRIPT}`
     : emptyStateFor(page, dayLongLabel)) + crossLinkHtml;
 
   const title = page.titleFor(dayShortLabel);
@@ -279,7 +294,8 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
     matchListSchema(matches, {
       name: `${page.dayWord} oynanacak öncelikli futbol maçları ve yayın bilgileri`,
       urlFor: (match) => (match && (match.matchPage || match.analysisPage) ? matchDetailPath(match) : ""),
-      broadcastFor: (match) => broadcastChannels(match)
+      // Şemaya yalnızca DOĞRULANMIŞ kanal (tek kaynaklı tarama sonucu girmez).
+      broadcastFor: (match) => schemaBroadcastChannels(match)
     }),
     {
       "@context": "https://schema.org",

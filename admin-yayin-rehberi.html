@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="robots" content="noindex,nofollow">
+  <title>FutbolRadar Yayın Rehberi Yönetimi</title>
+  <style>
+    :root{color-scheme:dark;--bg:#07101d;--panel:#101d2e;--line:#263a51;--text:#edf5ff;--muted:#93a8be;--ok:#35d07f;--warn:#ffbd4a;--bad:#ff6675}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,sans-serif}.wrap{width:min(1120px,calc(100% - 24px));margin:24px auto}h1,h2{margin:0 0 10px}.muted{color:var(--muted)}.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin-top:14px}label{display:block;font-size:13px;color:var(--muted);margin-top:8px}input,textarea{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:#0b1726;color:var(--text);font:inherit}button{margin-top:10px;padding:10px 14px;border-radius:10px;border:0;background:#2b6cb0;color:#fff;font-weight:700;cursor:pointer}button.secondary{background:#263a51}button.danger{background:#7a2433}.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);font-size:12px;text-transform:uppercase}.ok{color:var(--ok)}.warn{color:var(--warn)}.bad{color:var(--bad)}#msg{min-height:1.5em;margin-top:8px}
+  </style>
+<!-- favicon:start -->
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<!-- favicon:end -->
+  <!-- pwa:start -->
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="FutbolRadar" />
+<meta name="fr-vapid-public-key" content="" />
+<script defer src="/pwa.js?v=9b0e6386"></script>
+<!-- pwa:end -->
+    <script data-futbolradar-theme>
+    (function () {
+      try {
+        var stored = window.localStorage.getItem("futbolradar-theme");
+        if (stored === "dark" || stored === "light") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (error) {
+        /* localStorage kapalıysa sistem tercihi geçerli kalır. */
+      }
+    })();
+  </script>
+  <!-- preconnect:start -->
+<link rel="preconnect" href="https://media.api-sports.io" crossorigin />
+<link rel="dns-prefetch" href="https://media.api-sports.io" />
+<!-- preconnect:end -->
+  <meta data-futbolradar-verification name="google-site-verification" content="1lqNuyji33r6_AcAJ26wxgpZGmq7BLsHwH43xKLZl8I">
+  </head>
+<body>
+<main class="wrap" id="broadcast-admin">
+  <h1>Yayın Rehberi — Elle Kanal Girişi</h1>
+  <p class="muted">"Bugün Hangi Maç Hangi Kanalda" kanallarını elle girin ya da düzeltin. Elle girilen kayıt otomatik taramanın önüne geçer ve otomatik güncelleme onu hiçbir zaman silmez. Kanal canlı sayfada ~1 dk içinde, statik sayfa ve yapılandırılmış veride bir sonraki derlemede görünür. Saatler Europe/Istanbul.</p>
+
+  <section class="card">
+    <h2>Giriş</h2>
+    <label for="token">Editör anahtarı (EDITOR_TOKEN — yalnızca bu sekmede saklanır)</label>
+    <input id="token" type="password" autocomplete="off">
+    <button id="load" type="button">Kayıtları yükle</button>
+    <div id="msg" role="status" aria-live="polite"></div>
+  </section>
+
+  <section class="card">
+    <h2>Kanal gir / düzelt</h2>
+    <form id="form">
+      <div class="grid2">
+        <div><label for="f-date">Tarih (YYYY-AA-GG)</label><input id="f-date" required pattern="\d{4}-\d{2}-\d{2}"></div>
+        <div><label for="f-home">Ev sahibi (sitedeki yazımıyla)</label><input id="f-home" required maxlength="80"></div>
+        <div><label for="f-away">Deplasman (sitedeki yazımıyla)</label><input id="f-away" required maxlength="80"></div>
+        <div><label for="f-channels">Kanal(lar) — virgülle (ör. beIN SPORTS 1, beIN SPORTS 1 4K)</label><input id="f-channels" required maxlength="200"></div>
+      </div>
+      <label for="f-source">Kaynak adresi (isteğe bağlı; izinli kaynak listesinden https)</label><input id="f-source" maxlength="400">
+      <label for="f-note">Not (isteğe bağlı)</label><textarea id="f-note" rows="2" maxlength="400"></textarea>
+      <button type="submit">Kaydet</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Bugünün ve yarının durumu</h2>
+    <p class="muted" id="status-meta">—</p>
+    <div class="table-wrap"><table><thead><tr><th>Maç</th><th>Durum</th><th>Kanal</th><th>Son kontrol</th><th></th></tr></thead><tbody id="status-rows"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Elle girilen kayıtlar</h2>
+    <div class="table-wrap"><table><thead><tr><th>Tarih</th><th>Maç</th><th>Kanal</th><th>Girildi</th><th></th></tr></thead><tbody id="override-rows"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Uyarılar (maça 1 saat kala kanal yok)</h2>
+    <div class="table-wrap"><table><thead><tr><th>Saat</th><th>Maç</th></tr></thead><tbody id="alert-rows"></tbody></table></div>
+  </section>
+
+  <section class="card">
+    <h2>Deneme kütüğü (son 300)</h2>
+    <div class="table-wrap"><table><thead><tr><th>Zaman</th><th>Maç</th><th>Kaynak</th><th>Sonuç</th><th>Kanal</th></tr></thead><tbody id="log-rows"></tbody></table></div>
+  </section>
+</main>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id);};
+  var KEY="fr-editor-token";
+  try{$("token").value=sessionStorage.getItem(KEY)||"";}catch(e){}
+  function msg(text,cls){var el=$("msg");el.textContent=text;el.className=cls||"";}
+  function token(){var t=$("token").value.trim();try{sessionStorage.setItem(KEY,t);}catch(e){}return t;}
+  function clock(iso){var d=new Date(iso);return isNaN(d)?"":d.toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});}
+  function cell(tr,text,cls){var td=document.createElement("td");td.textContent=text==null?"":String(text);if(cls)td.className=cls;tr.appendChild(td);return td;}
+  function api(method,body){
+    return fetch("/api/broadcast-override",{method:method,headers:{"content-type":"application/json",authorization:"Bearer "+token()},body:body?JSON.stringify(body):undefined})
+      .then(function(r){return r.json().then(function(j){if(!r.ok||!j.ok)throw new Error((j.error&&j.error.message)||("HTTP "+r.status));return j;});});
+  }
+  function fill(date,home,away){$("f-date").value=date;$("f-home").value=home;$("f-away").value=away;$("f-channels").focus();}
+  function renderOverrides(list){
+    var tb=$("override-rows");tb.textContent="";
+    (list||[]).forEach(function(r){var tr=document.createElement("tr");cell(tr,r.date);cell(tr,r.homeTeam+" - "+r.awayTeam);cell(tr,[r.turkey].concat(r.additionalChannels||[]).join(" / "));cell(tr,clock(r.verifiedAt));
+      var td=cell(tr,"");var b=document.createElement("button");b.type="button";b.className="danger";b.textContent="Sil";
+      b.onclick=function(){if(!confirm(r.homeTeam+" - "+r.awayTeam+" elle kaydı silinsin mi?"))return;api("DELETE",{date:r.date,homeTeam:r.homeTeam,awayTeam:r.awayTeam}).then(function(j){renderOverrides(j.overrides);msg("Silindi.","ok");loadStatus();}).catch(function(e){msg(e.message,"bad");});};
+      td.appendChild(b);tb.appendChild(tr);});
+    if(!tb.children.length){var tr=document.createElement("tr");cell(tr,"Elle kayıt yok.","muted");tb.appendChild(tr);}
+  }
+  function renderLog(entries,alerts){
+    var tb=$("log-rows");tb.textContent="";
+    (entries||[]).slice().reverse().forEach(function(e){var tr=document.createElement("tr");cell(tr,clock(e.at));cell(tr,(e.kickoff||"")+" "+e.match);cell(tr,e.source);cell(tr,e.result,e.result==="verified"||e.result==="bulundu"?"ok":(e.result==="unverified"||e.result==="conflict")?"warn":"");cell(tr,(e.channels||[]).join(", ")||e.reason||"");tb.appendChild(tr);});
+    var ab=$("alert-rows");ab.textContent="";
+    (alerts||[]).slice().reverse().forEach(function(e){var tr=document.createElement("tr");cell(tr,clock(e.at));cell(tr,e.kickoff+" "+e.match,"bad");ab.appendChild(tr);});
+    if(!ab.children.length){var tr=document.createElement("tr");cell(tr,"Uyarı yok.","muted");ab.appendChild(tr);}
+  }
+  function loadStatus(){
+    fetch("/api/broadcast-status",{cache:"no-store"}).then(function(r){return r.json();}).then(function(j){
+      $("status-meta").textContent="Son tarama: "+(j.scannedAt?clock(j.scannedAt):"—");
+      var tb=$("status-rows");tb.textContent="";
+      Object.keys(j.items||{}).sort().forEach(function(key){var it=j.items[key];var p=key.split("|");var tr=document.createElement("tr");
+        cell(tr,p[0]+" · "+p[1]+" - "+p[2]);cell(tr,it.kind==="manual"?"elle":it.state==="verified"?"doğrulandı":it.state==="unverified"?"doğrulanmamış":"bekleniyor",it.state==="verified"?"ok":it.state==="unverified"?"warn":"bad");
+        cell(tr,(it.channels||[]).join(" / "));cell(tr,it.lastChecked||"");
+        var td=cell(tr,"");var b=document.createElement("button");b.type="button";b.className="secondary";b.textContent="Forma al";b.onclick=function(){fill(p[0],p[1],p[2]);};td.appendChild(b);tb.appendChild(tr);});
+      if(!tb.children.length){var tr=document.createElement("tr");cell(tr,"Bugün/yarın için taranmış maç yok.","muted");tb.appendChild(tr);}
+    }).catch(function(){$("status-meta").textContent="Durum okunamadı.";});
+  }
+  $("load").onclick=function(){msg("Yükleniyor…");api("GET").then(function(j){renderOverrides(j.overrides);renderLog(j.log,j.alerts);msg("Yüklendi.","ok");}).catch(function(e){msg(e.message,"bad");});};
+  $("form").onsubmit=function(ev){ev.preventDefault();
+    var body={date:$("f-date").value.trim(),homeTeam:$("f-home").value.trim(),awayTeam:$("f-away").value.trim(),channels:$("f-channels").value.split(",").map(function(s){return s.trim();}).filter(Boolean),sourceUrl:$("f-source").value.trim(),note:$("f-note").value.trim()};
+    api("POST",body).then(function(j){renderOverrides(j.overrides);msg("Kaydedildi. Canlı sayfada ~1 dk içinde görünür.","ok");loadStatus();}).catch(function(e){msg(e.message,"bad");});};
+  loadStatus();
+})();
+</script>
+</body>
+</html>

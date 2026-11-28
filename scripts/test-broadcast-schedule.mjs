@@ -57,7 +57,7 @@ console.log("broadcast-schedule");
   assert.equal(label.channel, "", "doğrulanmamış maçta kanal adı taşınmamalı");
   assert.doesNotMatch(label.text, /beIN|TRT|S Sport|Tabii|Exxen/i,
     "hak haritasındaki kanal adı doğrulanmadan metne sızmamalı");
-  assert.match(label.text, /bekleniyor/, "bilinmeyen durum görünür bir cümle taşımalı");
+  assert.match(label.text, /Yayıncı kuruluş henüz açıklamadı/, "bilinmeyen durum görünür bir cümle taşımalı");
   console.log("  ok  doğrulanmamış maçta kanal adı yazılmıyor");
 }
 
@@ -65,7 +65,7 @@ console.log("broadcast-schedule");
 {
   const pendingHtml = broadcastLineHtml(broadcastLabel({ kickoff: "2027-05-30T20:00:00+03:00" }, "tr"));
   assert.match(pendingHtml, /data-broadcast="pending"/, "bilinmeyen durum işaretlenmeli");
-  assert.match(pendingHtml, /Yayın bilgisi bekleniyor/, "bilinmeyen durumda cümle çizilmeli");
+  assert.match(pendingHtml, /Yayıncı kuruluş henüz açıklamadı/, "bilinmeyen durumda cümle çizilmeli");
   assert.equal(broadcastLineHtml(null), "", "etiket yoksa satır hiç çizilmemeli");
   console.log("  ok  bilinmeyen durum görünür, etiketsiz kart sessiz");
 }
@@ -73,8 +73,8 @@ console.log("broadcast-schedule");
 // ── 3. İKİ DİL, AYNI KURAL ───────────────────────────────────────────────
 {
   const match = { kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "A", awayTeam: "B" };
-  assert.match(broadcastLabel(match, "tr").text, /Yayın bilgisi bekleniyor/);
-  assert.match(broadcastLabel(match, "en").text, /Broadcast to be confirmed/);
+  assert.match(broadcastLabel(match, "tr").text, /Yayıncı kuruluş henüz açıklamadı/);
+  assert.match(broadcastLabel(match, "en").text, /Broadcaster not announced yet/);
   const trCard = fixtureCard({ locale: "tr", league: "L", stateLabel: "20:00", homeTeam: "A", awayTeam: "B", homeScore: null, awayScore: null, actionHref: "#", broadcast: broadcastLabel(match, "tr") });
   const enCard = fixtureCard({ locale: "en", league: "L", stateLabel: "20:00", homeTeam: "A", awayTeam: "B", homeScore: null, awayScore: null, actionHref: "#", broadcast: broadcastLabel(match, "en") });
   for (const [name, html] of [["tr", trCard], ["en", enCard]]) {
@@ -339,7 +339,7 @@ console.log("broadcast-schedule");
   assert.match(box, /TRT 1/, "kutuda TRT 1 etiketi");
   assert.equal((box.match(/class="broadcast-box-row"/g) || []).length, 3, "kutu limit kadar satır basar");
   assert.match(box, /\+4 maç daha/, "kalan maç sayısı yazılır");
-  assert.match(box, /Yayın bilgisi bekleniyor|bekleniyor/, "bilinmeyen kanal 'bekleniyor'");
+  assert.match(box, /Yayıncı kuruluş henüz açıklamadı/, "bilinmeyen kanal 'henüz açıklamadı'");
   assert.match(homeBroadcastBoxHtml([]), /maç bulunmuyor/, "maç yoksa boş durum cümlesi");
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(home, /<section class="container section broadcast-box" id="bugunun-mac-yayinlari"/, "ana sayfada kutu bölümü");
