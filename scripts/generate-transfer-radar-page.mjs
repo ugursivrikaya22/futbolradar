@@ -147,8 +147,8 @@ export function renderPage(data, locale = "tr") {
     ? `<p>Confirmed Süper Lig arrivals and departures for 2026-2027 stay on <a href="${base}super-lig-transferleri-2026-2027.html">the Turkish season list</a>. Window dates are on <a href="${base}transfer-donemi-2026-27.html">the transfer-window page</a>.</p>`
     : `<p>2026-2027 kesinleşmiş gelen ve gidenler <a href="./super-lig-transferleri-2026-2027.html">Süper Lig transferleri</a> sayfasında. Pencere tarihleri <a href="./transfer-donemi-2026-27.html">transfer dönemi</a> sayfasında.</p>`;
   const crumb = locale === "en"
-    ? `<nav class="evergreen-breadcrumb" aria-label="Breadcrumb"><a href="../en/index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Transfer radar</span></nav>`
-    : `<nav class="evergreen-breadcrumb" aria-label="İçerik yolu"><a href="./">Ana Sayfa</a><span aria-hidden="true">/</span><span aria-current="page">Transfer radarı</span></nav>`;
+    ? `<nav class="breadcrumb" aria-label="Breadcrumb"><a href="../en/index.html">Home</a><span aria-hidden="true">/</span><span aria-current="page">Transfer radar</span></nav>`
+    : `<nav class="breadcrumb" aria-label="İçerik yolu"><a href="./">Ana Sayfa</a><span aria-hidden="true">/</span><span aria-current="page">Transfer radarı</span></nav>`;
   const json = JSON.stringify(graphFor(data, locale)).replaceAll("<", "\\u003c");
 
   return `<!doctype html>
