@@ -698,6 +698,84 @@ const DEFAULT_BLOCKED_DOMAINS = Object.freeze([
 ]);
 
 /**
+ * GERÇEK GÖVDE.
+ *
+ * Şablon cümleler (gündem/odak kalıbı, durum cümlesi, künye kapanışı)
+ * haber sayılmaz. Geriye kalan metin bu eşiğin altındaysa kayıt yayımlanmaz.
+ * Eşik, bir RSS özetinin taşıdığı somut cümleyi geçirir; tek bir isim
+ * ya da başlığın tekrarı geçmez.
+ */
+const MIN_REAL_BODY_CHARS = 120;
+
+const BOILERPLATE_PARAGRAPH = [
+  /\breports (?:a transfer development|a fitness issue|a disciplinary decision|a coaching change|a squad update|a scheduling update|on the latest match|comments from|fresh comments)\b/i,
+  /^The story (?:sits in|concerns|is being followed)\b/i,
+  /^This has been confirmed through an official channel\b/i,
+  /^Talks around .+ are described as ongoing\b/i,
+  /^This remains an unconfirmed claim\b/i,
+  /^This has been reported by an established outlet\b/i,
+  /^FutbolRadar writes every English entry\b/i,
+  /^FutbolRadar will update this page\b/i,
+  /\breport that\b/i,
+  /^The name in the spotlight is /i,
+  /^The figure being discussed is /i,
+  /^So far this has only appeared in the press\b/i,
+  /^This remains an unverified claim\b/i,
+  /^This matches the verified transfer data\b/i,
+  /^FutbolRadar's assessment:/i,
+  /shared one further detail on the subject/i,
+  /^Reported by .+\. FutbolRadar links the original report\b/,
+  /\breported this account\. FutbolRadar links the original report\b/
+];
+
+/** Gündem / odak / focus başlığı. Gövdesi gerçek değilse sayfa boş şablondur. */
+const AGENDA_TEMPLATE_TITLE = /\b(?:agenda|focus|g[uü]ndem|odak)\b/i;
+
+function isBoilerplateParagraph(value) {
+  const paragraph = text(value).trim();
+  if (!paragraph) return true;
+  return BOILERPLATE_PARAGRAPH.some((pattern) => pattern.test(paragraph));
+}
+
+function realBodyText(article) {
+  const paragraphs = Array.isArray(article && article.body) ? article.body : [];
+  return paragraphs
+    .map((paragraph) => text(paragraph))
+    .filter((paragraph) => paragraph && !isBoilerplateParagraph(paragraph))
+    .join(" ")
+    .trim();
+}
+
+function hasRealEnglishBody(article) {
+  return realBodyText(article).length >= MIN_REAL_BODY_CHARS;
+}
+
+function isEmptyAgendaTemplate(article) {
+  return AGENDA_TEMPLATE_TITLE.test(text(article && article.title)) && !hasRealEnglishBody(article);
+}
+
+function plainText(value) {
+  return text(value)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/**
+ * Kaynağın kendi özeti. Başlığın tekrarı, bağlantı çöplüğü ve tam makale
+ * metni buraya girmez: RSS açıklaması bir özet olarak kalır.
+ */
+function sourceSummary(item) {
+  let summary = plainText(item && (item.description || item.summary));
+  if (summary.length > 500) summary = summary.slice(0, 500).replace(/\s+\S*$/, "").trim();
+  if (summary.length < MIN_REAL_BODY_CHARS) return "";
+  const headline = text(item && item.title);
+  if (headline && jaccard(summary, headline) >= 0.72) return "";
+  if (isBoilerplateParagraph(summary)) return "";
+  return summary;
+}
+
+/**
  * Bir İngilizce haber nesnesi üretir — `data/news.json` şemasıyla uyumlu,
  * `lang: "en"` işaretli.
  */
@@ -712,9 +790,6 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
   const subject = club || competition;
 
   const person = extractPersonName(rawTitle);
-  const template = EVENT_TEMPLATES[eventType] || EVENT_TEMPLATES.statement;
-  const title = template.title({ subject, competition, publisher, person });
-  const lead = template.lead({ subject, competition, publisher, person });
 
   const publishedAt = new Date(item.publishedAt || now).toISOString();
   const sources = [{ name: `${publisher} — ${rawTitle}`, url: text(item.link) }].filter((s) => s.url);
@@ -744,6 +819,19 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
    */
   if (feed && feed.requireClub && !club) return null;
 
+  /*
+   * ŞABLON GÖVDE YAYIMLANMAZ.
+   *
+   * Eski kalıplar ("agenda in focus", "reports fresh comments") kaynak
+   * cümlesini kopyalamamak için üretiliyordu ve sonuçta haber diye boş
+   * bir iskelet çıkıyordu. Kaynağın kendi özeti yoksa yazılacak gerçek
+   * bir gövde de yoktur; uydurulmaz.
+   */
+  const summary = sourceSummary(item);
+  if (!summary) return null;
+  const title = rawTitle;
+  const lead = summary;
+
   // Durum, künyeden ve başlıktan türetilir — İngilizce kalıplar da
   // aynı servisten geçer, böylece iki dil aynı ölçüyü kullanır.
   const verdict = editorialStatusOf(
@@ -751,18 +839,8 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
     { now: new Date(now).getTime() }
   );
 
-  const contextSentence = GENERIC_COMPETITIONS.has(competition)
-    ? (club
-        ? `The story concerns ${club} and is being followed across the European game.`
-        : "The story is being followed across the European game.")
-    : (club
-        ? `The story sits in the ${competition} picture and concerns ${club}.`
-        : `The story sits in the ${competition} picture.`);
-  const statusSentence = (STATUS_SENTENCE[verdict.status] || STATUS_SENTENCE[STATUS.REPORTED])(subject);
-  const closing =
-    "FutbolRadar writes every English entry from English-language sources and links back to the original report above.";
-
-  const body = [lead, contextSentence, statusSentence, closing];
+  const attribution = `${publisher} reported this account. FutbolRadar links the original report above and does not add detail that the source did not publish.`;
+  const body = [lead, attribution];
   const slug = `${slugify([subject, person, eventType].filter(Boolean).join("-"))}-${stableDigest(`${rawTitle}|${item.link || ""}`)}`;
 
   return {
@@ -772,9 +850,9 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
     category: competition,
     title,
     summary: lead,
-    spot: [lead, statusSentence].join(" "),
+    spot: lead,
     body,
-    bodyAnchors: ["development", "context", "verification", "note"],
+    bodyAnchors: ["report", "source"],
     publishedAt,
     team: club,
     competition,
@@ -818,6 +896,8 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
  */
 function isStillAcceptable(article) {
   if (!isPublishableEnglish(article)) return false;
+  // Boş gündem/odak şablonları dosyada kalsa da bir sonraki koşuda düşer.
+  if (isEmptyAgendaTemplate(article)) return false;
   if (!hasLatinPublisherName(article && article.sourceName)) return false;
   // Yayıncı alan adı bilinmiyorsa kayıt korunur: eksik üstveri, kusur değil.
   const publisherUrl = text(article && article.publisherUrl);
@@ -988,6 +1068,9 @@ module.exports = {
   PRIORITY_COMPETITIONS,
   buildEnglishArticle,
   containsTurkish,
+  hasRealEnglishBody,
+  isEmptyAgendaTemplate,
+  MIN_REAL_BODY_CHARS,
   detectClub,
   detectCompetition,
   DEFAULT_BLOCKED_DOMAINS,

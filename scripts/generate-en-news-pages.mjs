@@ -23,6 +23,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 const require = createRequire(import.meta.url);
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
 const {
+  isEmptyAgendaTemplate,
   isPublishableEnglish,
   rankEnglishNews,
   withUniqueEnglishMetadata
@@ -50,7 +51,7 @@ function translatedArticles() {
     const parsed = JSON.parse(fs.readFileSync(path.join(root, "data", "news.json"), "utf8"));
     return publishableNews(parsed, { locale: "en" })
       .map((article) => ({ slug: String(article.slug || ""), publishedAt: article.publishedAt, thin: isThinAutomatedNews(article) }))
-      .filter((article) => article.slug);
+      .filter((article) => article.slug && fs.existsSync(path.join(root, "en", "news", `${article.slug}.html`)));
   } catch {
     return [];
   }
@@ -254,6 +255,7 @@ function writeArticle(article) {
  */
 function pruneRemoved(slugs) {
   const keep = new Set([...slugs, ...translatedArticles().map((article) => article.slug)].map((slug) => `${slug}.html`));
+  const removedSlugs = [];
   let removed = 0;
   for (const targetRoot of [root, path.join(root, "public")]) {
     const dir = path.join(targetRoot, "en", "news");
@@ -261,10 +263,43 @@ function pruneRemoved(slugs) {
     for (const entry of fs.readdirSync(dir)) {
       if (!entry.endsWith(".html") || keep.has(entry)) continue;
       fs.unlinkSync(path.join(dir, entry));
+      removedSlugs.push(entry.replace(/\.html$/, ""));
       removed += 1;
     }
   }
-  return removed;
+  return { count: removed, slugs: [...new Set(removedSlugs)] };
+}
+
+/** Takım/oyuncu sayfalarındaki kart, silinen haber adresine gitmesin. */
+function dropCardsForRemovedSlugs(slugs) {
+  const targets = [...new Set(slugs.filter(Boolean))];
+  if (!targets.length) return 0;
+  const href = new RegExp(`href="[^"]*(?:${targets.map((slug) => slug.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")).join("|")})\\.html"`, "i");
+  let files = 0;
+  const walk = (dir) => {
+    if (!fs.existsSync(dir)) return;
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) {
+        if (entry.name === "news") continue;
+        walk(full);
+        continue;
+      }
+      if (!entry.name.endsWith(".html")) continue;
+      const html = fs.readFileSync(full, "utf8");
+      if (!href.test(html)) continue;
+      const next = html
+        .replace(/<a class="news-card"[\s\S]*?<\/a>/g, (card) => (href.test(card) ? "" : card))
+        .replace(/<li class="p360-feed-item">[\s\S]*?<\/li>/g, (item) => (href.test(item) ? "" : item));
+      if (next !== html) {
+        fs.writeFileSync(full, next, "utf8");
+        files += 1;
+      }
+    }
+  };
+  walk(path.join(root, "en"));
+  walk(path.join(root, "public", "en"));
+  return files;
 }
 
 /**
@@ -308,9 +343,62 @@ function updateSitemap(allArticles) {
  * kaydın kalıcı slug'ı kullanılır. Sıra `rankEnglishNews` sırasıdır, yani
  * aynı girdi her koşuda aynı çıktıyı verir.
  */
-const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().filter(isPublishableEnglish)));
-for (const article of articles) writeArticle(article);
-const removed = pruneRemoved(articles.map((article) => article.slug));
-updateSitemap(articles);
+/**
+ * Kaynak veriden boş gündem/odak İngilizce sürümlerini düşürür.
+ *
+ * Türkçe haber yerinde kalır. İngilizce blok yalnızca şablon başlık
+ * ("agenda", "focus", "gündem", "odak") taşıyorsa ve gerçek gövdesi
+ * yoksa silinir. Sayfa ve eşleme bu listeden sonra üretilir.
+ */
+function stripEmptyAgendaEnglish() {
+  const removed = [];
+  for (const rel of ["data/news.json", "public/data/news.json"]) {
+    const file = path.join(root, rel);
+    if (!fs.existsSync(file)) continue;
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    const list = Array.isArray(parsed) ? parsed : null;
+    if (!list) continue;
+    let changed = false;
+    for (const article of list) {
+      const en = article && article.en;
+      if (!en || !isEmptyAgendaTemplate({ title: en.title, body: en.body, spot: en.spot, summary: en.summary })) continue;
+      if (rel === "data/news.json") removed.push({ slug: String(article.slug || ""), title: String(en.title || "") });
+      delete article.en;
+      changed = true;
+    }
+    if (changed) fs.writeFileSync(file, `${JSON.stringify(list, null, 2)}\n`, "utf8");
+  }
+  if (removed.length) {
+    const mapFile = path.join(root, "data", "en-route-map.json");
+    if (fs.existsSync(mapFile)) {
+      const drop = new Set(removed.map((item) => `en/news/${item.slug}.html`));
+      const rows = JSON.parse(fs.readFileSync(mapFile, "utf8"));
+      const next = (Array.isArray(rows) ? rows : []).filter((row) => !(row && row.kind === "news" && drop.has(row.en)));
+      if (next.length !== rows.length) fs.writeFileSync(mapFile, `${JSON.stringify(next, null, 2)}\n`, "utf8");
+    }
+  }
+  return removed;
+}
 
-console.log(`Generated ${articles.length} English news page${articles.length === 1 ? "" : "s"}${removed ? ` (${removed} stale page removed)` : ""}`);
+const sitemapOnly = process.argv.includes("--sitemap-only");
+const removedAgenda = sitemapOnly ? [] : stripEmptyAgendaEnglish();
+if (removedAgenda.length) {
+  console.log(`Removed ${removedAgenda.length} empty agenda/focus English article${removedAgenda.length === 1 ? "" : "s"} from news.json`);
+  for (const item of removedAgenda) console.log(`  - ${item.title}`);
+}
+
+const articles = withUniqueEnglishMetadata(
+  rankEnglishNews(readNews().filter((article) => isPublishableEnglish(article) && !isEmptyAgendaTemplate(article)))
+);
+let removed = { count: 0, slugs: [] };
+if (!sitemapOnly) {
+  for (const article of articles) writeArticle(article);
+  removed = pruneRemoved(articles.map((article) => article.slug));
+}
+updateSitemap(articles);
+const droppedCards = sitemapOnly ? 0 : dropCardsForRemovedSlugs([
+  ...removedAgenda.map((item) => item.slug),
+  ...removed.slugs
+]);
+
+console.log(`Generated ${articles.length} English news page${articles.length === 1 ? "" : "s"}${removed.count ? ` (${removed.count} stale page removed)` : ""}${droppedCards ? `, ${droppedCards} page(s) lost a link to a removed story` : ""}`);

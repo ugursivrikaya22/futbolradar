@@ -68,7 +68,7 @@ const { buildDailyHeadlines, scoreOf } = require("../services/dailyHeadlines.js"
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
-const { isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
+const { isEmptyAgendaTemplate, isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -283,7 +283,7 @@ const turkishOriginEnglish = publishableNews(readJson("news.json", []), { locale
   });
 
 const englishNewsList = rankEnglishNews(
-  [...englishSourced, ...turkishOriginEnglish].filter(isPublishableEnglish)
+  [...englishSourced, ...turkishOriginEnglish].filter((item) => isPublishableEnglish(item) && !isEmptyAgendaTemplate(item))
 );
 
 /**
@@ -2366,7 +2366,61 @@ const EXTERNAL_PAGE_OWNERS = {
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const onlyHome = process.argv.includes("--only-home");
+const onlyNews = process.argv.includes("--only-news");
 const ONLY_HOME_KEYS = new Set(["home", "todaysMatches"]);
+
+/**
+ * Haber listesini, maç listesine dokunmadan yeniler.
+ *
+ * Tam üretim bugünün fikstürünü de yeniden yazar. Yalnızca haber
+ * değiştiyse mevcut sayfanın haber ızgarası ve ana sayfadaki üç kart
+ * değiştirilir; postprocess'in eklediği başlık blokları yerinde kalır.
+ */
+function refreshNewsSurfaces() {
+  const cardList = englishNewsList.map(englishNewsCard);
+  const cards = interleavePollPromo(cardList, pollPromoSection("./polls.html"));
+  const grid = `<div class="news-grid">${cards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}</div>`;
+  const count = `${englishNewsList.length} stories`;
+  // Ana sayfa `/en` olarak, eğik çizgisiz sunulur. Göreli `news/…` adresi
+  // kökte `/news/…` olur. Liste sayfası `en/news.html` ile aynı klasörde
+  // olduğu için göreli kalır; ana sayfa kök-mutlak olur.
+  const homeSection = newsSection()
+    .replace(/href="\.\/news\.html"/g, 'href="/en/news.html"')
+    .replace(/href="news\//g, 'href="/en/news/');
+  const files = [
+    ["en/news.html", "public/en/news.html"],
+    ["en/index.html", "public/en/index.html"]
+  ];
+  let written = 0;
+  for (const rel of files.flat()) {
+    const target = path.join(root, rel);
+    if (!fs.existsSync(target)) continue;
+    const html = fs.readFileSync(target, "utf8");
+    let next = html;
+    if (rel.endsWith("news.html")) {
+      next = next.replace(/<span class="hero-meta">\d+ stories<\/span>/, `<span class="hero-meta">${count}</span>`);
+      const gridAt = next.indexOf('<div class="news-grid">');
+      const after = next.indexOf('<p class="muted-copy">', gridAt);
+      if (gridAt === -1 || after === -1) throw new Error(`news grid not found in ${rel}`);
+      next = `${next.slice(0, gridAt)}${grid}\n        ${next.slice(after)}`;
+    } else {
+      const start = next.indexOf('<section class="container section home-news"');
+      const end = start === -1 ? -1 : next.indexOf("</section>", start);
+      if (start === -1 || end === -1) throw new Error(`home news section not found in ${rel}`);
+      next = `${next.slice(0, start)}${homeSection.trim()}${next.slice(end + "</section>".length)}`;
+    }
+    if (next !== html) {
+      fs.writeFileSync(target, next, "utf8");
+      written += 1;
+    }
+  }
+  console.log(`English news surfaces: ${written} file(s) updated, ${englishNewsList.length} stories.`);
+}
+
+if (onlyNews) {
+  refreshNewsSurfaces();
+  process.exit(0);
+}
 
 let written = 0;
 for (const route of ROUTES) {

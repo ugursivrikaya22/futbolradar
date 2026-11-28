@@ -24,9 +24,12 @@
  * kuralı kullanılır ve şüpheli adlar NON_TURKISH_LOOKALIKES ile elenir.
  */
 
-const fixtures = require("../data/super-lig-fixtures.json");
-const teams = require("../data/teams.json");
+const { readDataJson } = require("./superLigTeams");
 const { normalizeText } = require("../api/_utils");
+
+// Pakette `data/` yoktur; okuma çalışma dizinine de bakar (superLigTeams.readDataJson).
+const fixtures = readDataJson("super-lig-fixtures.json");
+const teams = readDataJson("teams.json");
 
 /** Süper Lig'i işaret eden lig adları (maçın ligi de kanıt sayılır). */
 const TURKISH_LEAGUE_HINTS = ["super lig", "trendyol super lig", "turkiye kupasi", "ziraat turkiye kupasi", "1. lig", "trendyol 1. lig"];

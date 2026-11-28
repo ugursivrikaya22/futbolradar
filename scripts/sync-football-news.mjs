@@ -144,6 +144,8 @@ export function parseRss(xml, feed = {}) {
       link: tagValue(block, "link") || decodeXml(atomLink && atomLink[1]),
       guid: tagValue(block, "guid") || tagValue(block, "id"),
       publishedAt: tagValue(block, "pubDate") || tagValue(block, "published") || tagValue(block, "updated"),
+      // Outlet summary only. Full-article bodies are not copied into the feed.
+      description: tagValue(block, "description") || tagValue(block, "summary"),
       sourceName: source.name || feed.name || feed.id || "Football news feed",
       sourceUrl: source.url || feed.sourceUrl || feed.url || "",
       feed

@@ -29,6 +29,7 @@
 
 const { promotedNewsId } = require('./newsPriority.js');
 const { officialClaimCheck } = require('./officialClaimGate.js');
+const { isEmptyAgendaTemplate } = require('./englishNews.js');
 
 const OWN_ORIGIN = "https://www.futbolradar.com/";
 
@@ -135,7 +136,7 @@ function publishableNews(payload, options = {}) {
   const lead = promotedNewsId(asList(payload).filter(hasOwnPage), options.now);
   return asList(payload)
     .filter(hasOwnPage)
-    .filter((article) => locale !== "en" || hasEnglish(article))
+    .filter((article) => locale !== "en" || (hasEnglish(article) && !isEmptyAgendaTemplate(presentNews(article, "en"))))
     .sort((left, right) => Number(right.id === lead) - Number(left.id === lead) || text(right.publishedAt).localeCompare(text(left.publishedAt)))
     .map((article) => presentNews(article, locale));
 }
