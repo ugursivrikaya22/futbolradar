@@ -21,9 +21,39 @@
  * arayüz ilgili bölümleri sessizce gizler.
  */
 
-const fixtures = require("../data/super-lig-fixtures.json");
+const fs = require("fs");
+const path = require("path");
 const { normalizeText } = require("../api/_utils");
 const { nationKey } = require("./displayLabels");
+
+/**
+ * Veri dosyası paketle birlikte gelmeyebilir.
+ *
+ * Vercel Cron işlevi `data/` klasörünü pakete koymaz; betik çalışırken
+ * dosyalar çalışma dizinine (`/tmp/.../data`) indirilir. `require("../data/…")`
+ * modülün gerçek yoluna bakar, yani paketteki `services/` altından okur ve
+ * dosya orada olmadığı için İngilizce haber adımı (ve aynı import zincirindeki
+ * haber betikleri) açılışta düşer. Önce modülün yanındaki depo kopyası, yoksa
+ * sürecin çalışma dizinindeki kopya okunur.
+ */
+function readDataJson(name) {
+  const candidates = [
+    path.join(__dirname, "..", "data", name),
+    path.join(process.cwd(), "data", name)
+  ];
+  let missing = null;
+  for (const file of candidates) {
+    try {
+      return JSON.parse(fs.readFileSync(file, "utf8"));
+    } catch (error) {
+      if (!error || error.code !== "ENOENT") throw error;
+      missing = error;
+    }
+  }
+  throw missing || new Error(`missing data file: ${name}`);
+}
+
+const fixtures = readDataJson("super-lig-fixtures.json");
 
 function slug(value) {
   return normalizeText(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
@@ -198,5 +228,6 @@ module.exports = {
   mergeSuperLigTeams,
   isFixtureOnly,
   confirmedHomeVenue,
+  readDataJson,
   slug
 };

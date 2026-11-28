@@ -17,6 +17,8 @@ const {
   detectCompetition,
   detectEventType,
   hasLatinPublisherName,
+  hasRealEnglishBody,
+  isEmptyAgendaTemplate,
   isPublishableEnglish,
   isStillAcceptable,
   jaccard,
@@ -28,9 +30,10 @@ const { STATUS } = require("../services/editorialStatus.js");
 console.log("english-news");
 
 const NOW = new Date("2026-09-16T12:00:00.000Z");
-const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z") =>
+const REAL_DESCRIPTION = "The published report names the clubs involved, the competition, and the verified change, giving readers the outlet's own account rather than a headline alone.";
+const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z", description = REAL_DESCRIPTION) =>
   buildEnglishArticle({
-    item: { title, sourceName, link, publishedAt },
+    item: { title, sourceName, link, publishedAt, description },
     feed: { id: "test-feed", competition: "World football" },
     now: NOW
   });
@@ -39,7 +42,9 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
 {
   const headline = "Arsenal complete stunning deadline day signing of Real Madrid midfielder";
   const article = make(headline, "BBC Sport", "https://www.bbc.co.uk/sport/football/1");
-  assert.notEqual(article.title, headline, "kaynak başlığı olduğu gibi kullanılmamalı");
+  assert.equal(article.title, headline, "yayımlanan başlık kaynağın kendi başlığı olmalı");
+  assert.ok(article.body.join(" ").includes("published report"), "gövde kaynağın özetini taşımalı");
+  assert.equal(article.body.join(" ").includes("agenda in focus"), false, "şablon başlık gövdeye girmemeli");
   for (const paragraph of article.body) {
     assert.ok(
       jaccard(paragraph, headline) < 0.6,
@@ -214,6 +219,7 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   const leaked = buildEnglishArticle({
     item: {
       title: "Galatasaray sign a new midfielder",
+      description: REAL_DESCRIPTION,
       sourceName: "سانا",
       sourceUrl: "https://sana.sy",
       link: "https://sana.sy/en/1",
@@ -233,6 +239,7 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
     const junk = buildEnglishArticle({
       item: {
         title: "Fenerbahce vs Besiktas preview",
+        description: REAL_DESCRIPTION,
         sourceName: "Odds Scanner",
         sourceUrl: host,
         link: `${host}/x`,
@@ -248,6 +255,7 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   const legit = buildEnglishArticle({
     item: {
       title: "Galatasaray sign a new midfielder",
+      description: REAL_DESCRIPTION,
       sourceName: "France 24",
       sourceUrl: "https://www.france24.com",
       link: "https://www.france24.com/en/1",
@@ -268,6 +276,7 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   const foreign = buildEnglishArticle({
     item: {
       title: "Galatasaray menang atas Besiktas",
+      description: REAL_DESCRIPTION,
       sourceName: "SuaraGarut.ID",
       sourceUrl: "https://suaragarut.id",
       link: "https://suaragarut.id/1",
@@ -281,6 +290,7 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   const allowed = buildEnglishArticle({
     item: {
       title: "Galatasaray sign a new midfielder",
+      description: REAL_DESCRIPTION,
       sourceName: "turkish-football.com",
       sourceUrl: "https://turkish-football.com",
       link: "https://turkish-football.com/1",
@@ -314,6 +324,21 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   // Meşru kayıt elenmemeli.
   assert.equal(isStillAcceptable({ ...stored, sourceName: "BBC Sport", publisherUrl: "https://www.bbc.co.uk", sources: [{ name: "BBC", url: "https://www.bbc.co.uk/1" }] }), true,
     "izinli yayıncının eski kaydı korunmalı");
+
+  const agenda = {
+    ...stored,
+    title: "Galatasaray agenda in focus — BBC",
+    sourceName: "BBC Sport",
+    publisherUrl: "https://www.bbc.co.uk",
+    sources: [{ name: "BBC", url: "https://www.bbc.co.uk/1" }]
+  };
+  assert.equal(isEmptyAgendaTemplate(agenda), true, "gündem şablonu boş sayılmalı");
+  assert.equal(isStillAcceptable(agenda), false, "boş gündem şablonu dosyada kalsa da düşmeli");
+  assert.equal(isEmptyAgendaTemplate({ title: "Arsenal's focus is the title race", body: [REAL_DESCRIPTION] }), false,
+    "gerçek gövdeli bir focus başlığı silinmemeli");
+  assert.equal(hasRealEnglishBody({ body: [REAL_DESCRIPTION] }), true);
+  assert.equal(make("Arsenal win the cup final", "BBC Sport", "https://www.bbc.co.uk/9", "2026-09-16T11:00:00.000Z", ""), null,
+    "kaynak özeti olmayan kayıt yayımlanmamalı");
 }
 
 console.log("english-news passed");

@@ -582,7 +582,7 @@ function buildEnglishArticle({ team, player, eventType, confidence, amount, sour
 
   const summary = lead;
 
-  return {
+  const english = {
     slug: text(slug) || "",
     category: categoryEn(category),
     title,
@@ -596,6 +596,10 @@ function buildEnglishArticle({ team, player, eventType, confidence, amount, sour
     },
     ticker: { text: lead }
   };
+  // Gündem/odak şablonu ve gerçek gövdesi olmayan İngilizce sürüm yazılmaz.
+  const { isEmptyAgendaTemplate } = require("./englishNews.js");
+  if (isEmptyAgendaTemplate(english)) return null;
+  return english;
 }
 
 const TEAM_INTERNAL_LINKS = {
