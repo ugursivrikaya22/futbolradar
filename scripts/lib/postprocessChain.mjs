@@ -176,6 +176,10 @@ export const POSTPROCESS_CHAIN = [
   // `shared-layout`ten SONRA koşar (blok gövdeye yazılıyor, `<head>`e değil)
   // ve damga adımından ÖNCE.
   { id: "home-poll", script: "inject-home-poll.mjs", args: [], timeoutMinutes: 5 },
+  // Beşiktaş-Galatasaray derbi anketi (30 Kasım 2026): TR/EN ana sayfa ve
+  // derbinin TR/EN maç sayfası. İşaretli blok, idempotent; kapanıştan sonra da
+  // yerinde kalır (sonuçlar yüzde olarak gösterilir).
+  { id: "derby-poll", script: "inject-derby-poll.mjs", args: [], timeoutMinutes: 3 },
   { id: "motm-poll", script: "inject-motm-poll.mjs", args: [], timeoutMinutes: 5 },
   // Şablondan sızan artıklar (ters tırnak, "${...}", "undefined", etiketsiz
   // "Veri kapsamı `") görünür metinden temizlenir; meta kısaltmasından ÖNCE,
