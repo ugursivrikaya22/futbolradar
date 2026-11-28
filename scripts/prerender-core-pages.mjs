@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { liveTickerTrack } from "./lib/liveScoresTicker.mjs";
 import { renderHomeTicker } from "./lib/homeTicker.mjs";
 import { renderHomeMatchBanner, selectHomeMatchBannerSchedule } from "./lib/homeMatchBanner.mjs";
+import { renderHomeRecentResults } from "./lib/homeRecentResults.mjs";
 import { matchQuotesTickerBlock } from "./lib/matchQuotesTicker.mjs";
 import {
   fixtureCard as sharedFixtureCard,
@@ -16,6 +17,7 @@ import {
 } from "./lib/matchCards.mjs";
 import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
+import { homeBroadcastBoxHtml } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
@@ -58,7 +60,7 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
   }
 })());
 
-const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
+const { cardBroadcastLabel, istanbulDayOffset, selectBroadcastMatches } = require("../services/broadcastSchedule.js");
 // Haber akışı kuralı da tek yerde: services/newsFeed.js. Veri okumadan önce
 // alınıyor, çünkü `news` sabiti hemen aşağıda bu süzgeci kullanıyor.
 const { publishableNews, newsHref, isExternalHref } = require("../services/newsFeed.js");
@@ -131,6 +133,8 @@ const {
 } = require("../services/featuredMatchSelector.js");
 const { orderForDisplay } = require("../services/postMatchReportStore.js");
 const { renderQuickStats } = require("../services/homeQuickStats.js");
+// Ana sayfa tazelik kuralları (son sonuç ≤ 24 saat, öne çıkan haber ≤ 48 saat).
+const { isFreshFeatured } = require("../services/homeFreshness.js");
 const { buildDailyHeadlines } = require("../services/dailyHeadlines.js");
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { buildMatchShareText, renderShareBlock } = require("../services/shareText.js");
@@ -1704,8 +1708,12 @@ function newsStatusBadges(item) {
   return badges.join("");
 }
 
-function newsCardList(limit) {
-  return news.slice(0, limit || news.length).map((item) => {
+function newsCardList(limit, { freshOnly = false } = {}) {
+  // Ana sayfa vitrini yalnızca 48 saatten taze haberi gösterir; "Haberler"
+  // sayfasının tam listesi bu süzgeçten geçmez.
+  const nowMs = Date.now();
+  const pool = freshOnly ? news.filter((item) => isFreshFeatured(item.publishedAt, nowMs)) : news;
+  return pool.slice(0, limit || pool.length).map((item) => {
     const action = newsCardActionLabel(item);
     // Kart tamamen tıklanabilir: <a> gövdesi, iç içe link yok. Kaynağa çıkan
     // linkler `nofollow` taşır (services/sourceLinks.js ile aynı kural).
@@ -1718,7 +1726,7 @@ function newsCardList(limit) {
 }
 
 function newsCards(limit) {
-  return newsCardList(limit).join("");
+  return newsCardList(limit, { freshOnly: true }).join("");
 }
 
 /**
@@ -1932,8 +1940,37 @@ function freshnessStamp(freshness) {
   return `Son kontrol: <time datetime="${escapeHtml(parsed.toISOString())}">${escapeHtml(formatFreshnessDate(raw))}</time>`;
 }
 
-function updateMetaLabels(html, freshness) {
-  const stamp = freshnessStamp(freshness);
+/**
+ * OYUNCU RADARI DAMGASI — KONTROL ZAMANI VE VERİ SENKRONU AYRI YAZILIR.
+ *
+ * "Son kontrol" daha önce oyuncu verisinin son senkron damgasıydı ve
+ * senkron durunca ("17 Ağustos 2026") kimse fark etmeden donup kalıyordu.
+ * Artık günlük kontrol (scripts/refresh-player-radar-status.mjs) çalıştığı
+ * anı yazar; verinin gerçekte ne zaman senkronlandığı ise YANINDA ayrıca
+ * görünür. Kontrol bugün yapılıp veri eskiyse okuyucu ikisini birlikte
+ * görür — taze görünüm uydurulmaz. Durum dosyası yoksa ya da bozuksa eski
+ * davranış (ledger damgası) korunur.
+ */
+function playerRadarStamp(status, fallbackFreshness) {
+  const checked = status && Date.parse(status.checkedAt);
+  if (!Number.isFinite(checked)) return freshnessStamp(fallbackFreshness);
+  const time = (iso) => `<time datetime="${escapeHtml(new Date(iso).toISOString())}">${escapeHtml(formatFreshnessDate(iso))}</time>`;
+  const synced = status.newestSyncAt && Number.isFinite(Date.parse(status.newestSyncAt))
+    ? ` · Oyuncu verisi senkronu: ${time(status.newestSyncAt)}`
+    : "";
+  return `Son kontrol: ${time(status.checkedAt)}${synced}`;
+}
+
+function readPlayerRadarStatus() {
+  try {
+    return JSON.parse(fs.readFileSync(path.join(root, "data", "player-radar-status.json"), "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+function updateMetaLabels(html, freshness, stampOverride) {
+  const stamp = stampOverride || freshnessStamp(freshness);
   // `[\s\S]*?` — damga artık iç içe `<time>` taşıyabildiği için eski
   // `[^<]*` deseni ikinci koşuda eşleşmiyordu ve damga donup kalırdı.
   return html
@@ -2059,7 +2096,7 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   Object.entries(staticSlots).forEach(([target, content]) => {
     html = replaceStaticSlot(html, target, content);
   });
-  html = updateMetaLabels(html, freshness);
+  html = updateMetaLabels(html, freshness, file === "oyuncu-radari.html" ? playerRadarStamp(readPlayerRadarStatus(), freshness) : null);
   // Yalnızca `.source-strip` "Son güncelleme" satırı taşıyan sayfalarda
   // etkili olur (bkz. yukarıdaki docblock) — MAÇ verisi tazeliği, `freshness`
   // parametresinden bağımsız olarak her zaman matchesFreshness'tan gelir.
@@ -2122,6 +2159,15 @@ function homeMatchBannerSlot() {
   return renderHomeMatchBanner(selectHomeMatchBannerSchedule(JSON.parse(fs.readFileSync(file, "utf8"))), { base: "./" });
 }
 
+/** ANA SAYFA "SON SONUÇLAR" (services/homeFreshness.js, scripts/lib/homeRecentResults.mjs). */
+function homeRecentResultsSlot(nowMs = Date.now()) {
+  return renderHomeRecentResults(currentMatches(), {
+    nowMs,
+    href: matchDetailPath,
+    dateLabel: (match) => longDateLabel(match.kickoff)
+  });
+}
+
 function homeTickerSlot() {
   const { readTickerFile, selectHomeTickerItems } = require("../services/homeTicker.js");
   const { items, rejected } = selectHomeTickerItems(readTickerFile(path.join(root, "data", "ticker.json")));
@@ -2157,6 +2203,7 @@ writePage("index.html", {
   "match-quotes": matchQuotesTicker(),
   "home-ticker": homeTickerSlot(),
   "home-match-banner": homeMatchBannerSlot(),
+  "home-recent-results": homeRecentResultsSlot(),
   // "Bugünün Maçları" bölümünden yayın programı sayfasına iç bağlantı.
   // Önceden index.html'e elle yazılmıştı; kartın içeriğini istemci
   // yeniden çizdiğinde dokunmuyordu ama bir önceki elle-taşıma turunda bu
@@ -2166,7 +2213,11 @@ writePage("index.html", {
   // İki bağlantı birden: okuyucu bugünü de yarını da buradan açar. Yarın
   // sayfası yalnızca sitemap'te dursaydı hiçbir yerden bağlanmayan bir
   // sayfa olurdu (test-seo-integrity bunu "orphan" diye kırmızı yakar).
-  "today-quicklink": '<a class="section-link" href="./bugunun-maclari-hangi-kanalda.html">Bugünkü maçlar hangi kanalda?</a><a class="section-link" href="./yarinki-maclar-hangi-kanalda.html">Yarın hangi maçlar hangi kanalda?</a>'
+  "today-quicklink": '<a class="section-link" href="./bugun-hangi-mac-hangi-kanalda.html">Bugün hangi maç hangi kanalda?</a><a class="section-link" href="./yarinki-maclar-hangi-kanalda.html">Yarın hangi maçlar hangi kanalda?</a>',
+  // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
+  // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
+  // yayın bağlantısı/oynatıcı yoktur. Gün her derlemede yeniden hesaplanır.
+  "home-broadcast-box": homeBroadcastBoxHtml(selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) }))
 });
 
 writePage("analizler.html", {
