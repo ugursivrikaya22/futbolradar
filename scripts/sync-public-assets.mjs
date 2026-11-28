@@ -20,6 +20,7 @@ function copyGeneratedFile(source, target) {
 
 for (const file of [
   "match-news.js",
+  "broadcast-live.js",
   "match-news.css",
   "page.css",
   "column-showcase.css",
@@ -67,6 +68,7 @@ for (const file of [
   "404.html",
   "index.html",
   "admin-updates.html",
+  "admin-yayin-rehberi.html",
   "canli-veri-testi.html",
   "canli-skor.html",
   "bugunun-maclari.html",

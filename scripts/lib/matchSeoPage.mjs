@@ -66,7 +66,7 @@ export function playerPageHref(base, locale, id) {
   // Dosya var; TR bağlantısı 301'siz kanonik (uzantısız) adrese verilir.
   return locale === "en" ? `${base}${relative}` : playerUrls.playerCanonicalHref(id, base);
 }
-const { broadcastChannel } = require("../../services/broadcastSchedule.js");
+const { broadcastChannel, broadcastDisplayChannel } = require("../../services/broadcastSchedule.js");
 const probabilityService = require("../../services/fixtureProbabilityService.js");
 const { competitionLabel } = require("../../services/i18n.js");
 
@@ -1323,7 +1323,7 @@ export function faqEntries(entry, ctx) {
   // yalnızca hangi akışın taranacağını söylüyor ve ekrana yazılmıyor,
   // çünkü "Süper Lig beIN'de" cümlesi maç düzeyinde eksik: hangi beIN
   // kanalı olduğunu söylemiyor. Bilinmiyorsa cevap "henüz açıklanmadı".
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  const channel = broadcastLabel(broadcastDisplayChannel(entry, locale), locale);
   const competition = competitionName ? competitionLabel(competitionName, locale) : "";
   // Oynanmış maçta "yayınlanacak" demek sayfayı da şemayı da yanlış
   // yapıyordu; zaman kipi maçın durumunu izler.
@@ -1395,8 +1395,8 @@ export function faqEntries(entry, ctx) {
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
-  const { verifiedBroadcast, broadcastChannel: channelOf } = require("../../services/broadcastSchedule.js");
-  const channel = channelOf(entry);
+  const { verifiedBroadcast, broadcastDisplayChannel: channelOf } = require("../../services/broadcastSchedule.js");
+  const channel = channelOf(entry, ctx.locale);
   if (!channel) return "";
   const record = verifiedBroadcast(entry) || {};
   const sourceUrl = String(record.sourceUrl || entry.broadcastSourceUrl || "").trim();
@@ -1636,7 +1636,7 @@ export function countdownHtml(entry, ctx) {
   const kickoffIso = istanbulIso(entry.kickoff);
   if (!kickoffIso) return "";
 
-  const channel = broadcastChannel(entry);
+  const channel = broadcastDisplayChannel(entry, locale);
   return `<section class="msp-countdown" data-msp-countdown data-msp-countdown-kickoff="${escapeHtml(kickoffIso)}" aria-label="${escapeHtml(text.countdownTitle)}">` +
     `<p class="msp-countdown-when"><time datetime="${escapeHtml(kickoffIso)}">${escapeHtml(longDate(entry.kickoff, locale))}</time>` +
     `<b>${escapeHtml(clock(entry.kickoff))}</b><small>${escapeHtml(text.tsi)}</small></p>` +
@@ -1770,7 +1770,7 @@ export function heroHtml(entry, ctx) {
   const halftime = state === "post" && entry.score && scoreValue(entry.score.halftimeHome) !== null && scoreValue(entry.score.halftimeAway) !== null
     ? `<span class="msp-ht" data-msp-halftime>${escapeHtml(text.halftime)}: ${escapeHtml(entry.score.halftimeHome)}-${escapeHtml(entry.score.halftimeAway)}</span>`
     : `<span class="msp-ht" data-msp-halftime hidden></span>`;
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  const channel = broadcastLabel(broadcastDisplayChannel(entry, locale), locale);
   const kickoffIso = istanbulIso(entry.kickoff);
 
   return `<section class="msp-hero is-${escapeHtml(state)}" data-msp-hero data-msp-state="${escapeHtml(state)}" aria-label="${escapeHtml(`${homeTeam} - ${awayTeam}`)}">

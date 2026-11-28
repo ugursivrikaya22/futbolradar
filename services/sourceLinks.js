@@ -151,6 +151,12 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "fotomac.com.tr",
     "fotospor.com.tr",
     "beinsports.com.tr",
+    // S Sport'un kendi yayın akışı (ssportplus.com/yayin-akisi): yayın
+    // rehberi izleyicisi (services/broadcastWatch.js) La Liga, Bundesliga,
+    // Serie A ve Avrupa kupası maçlarının kanalını buradan okur. Yayıncının
+    // resmî sitesi; services/broadcastRights.js zaten bu adresi tarıyordu
+    // ama listede olmadığı için künyesi gösterilemiyordu.
+    "ssportplus.com",
     "milliyet.com.tr",
     "haberturk.com",
     // CNN Türk: ulusal haber yayıncısı; listedeki ntv.com.tr ve haberturk.com
