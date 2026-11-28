@@ -320,10 +320,11 @@ test("sayfa üretici kabuğu olayların önüne koyar ve yeni rota açmaz", () =
   assert.match(source, /live-commentary\.js/);
   assert.doesNotMatch(source, /canli-anlatim\.html/);
   const route = fs.readFileSync(path.join(root, "api/[...route].js"), "utf8");
-  assert.doesNotMatch(route, /liveCommentary|commentary-allowlist/);
+  assert.match(route, /routeName\(req\) === "commentary"/);
+  assert.equal(fs.existsSync(path.join(root, "api/commentary.js")), false);
   const service = fs.readFileSync(path.join(root, "services/liveCommentary.js"), "utf8");
   assert.doesNotMatch(service, /require\([^)]*fixture-calendar/);
-  const endpoint = fs.readFileSync(path.join(root, "api/commentary.js"), "utf8");
+  const endpoint = fs.readFileSync(path.join(root, "server/liveCommentaryRoute.js"), "utf8");
   assert.doesNotMatch(endpoint, /require\([^)]*fixture-calendar/);
   const allow = JSON.parse(fs.readFileSync(path.join(root, "data/commentary-allowlist.json"), "utf8"));
   assert.equal(allow.default, "deny");
@@ -334,7 +335,7 @@ test("sayfa üretici kabuğu olayların önüne koyar ve yeni rota açmaz", () =
 });
 
 test("eksik fikstür kimliği anlatım açmaz", async () => {
-  const handler = require("../api/commentary.js");
+  const { handleLiveCommentary: handler } = require("../server/liveCommentaryRoute.js");
   const res = {
     statusCode: 0,
     headers: {},

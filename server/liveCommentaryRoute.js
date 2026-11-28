@@ -1,12 +1,12 @@
 /**
  * CANLI ANLATIM UÇ NOKTASI.
  *
- * Hafif: tek fikstür, allowlist kontrolü, olaylardan şablon. Yakalanmış
- * yol (`api/[...route].js`) bu dosyayı yüklemez.
+ * `api/[...route].js` üzerinden servis edilir. Ayrı bir `api/*.js` dosyası
+ * Vercel'de yeni bir işlev sayılır ve Hobby planının 12 işlev sınırını aşar.
  *
  * Olaylar mevcut API-Football istemcisinden gelir (`providerFetch` /
- * `getFixtureEvents`). Anahtar env'den o istemcinin kendi okumasıyla
- * alınır; burada yeni değişken yoktur ve anahtar yazılmaz.
+ * `getFixtureEvents`). Anahtar o istemcinin kendi okumasıyla alınır; burada
+ * yeni değişken yoktur ve anahtar yazılmaz.
  *
  * `data/fixture-calendar.json` okunmaz. O önbellek 2026-11-06'dan beri
  * tazelenmiyor; bu uç nokta onu yamamaya çalışmaz.
@@ -18,7 +18,7 @@ const {
   rejectUnsupportedMethod,
   sendJson,
   setCachePolicy
-} = require("./_utils");
+} = require("../api/_utils");
 const commentary = require("../services/liveCommentary");
 const store = require("../services/liveCommentaryStore");
 
@@ -46,7 +46,7 @@ async function loadProviderFixture(fixtureId) {
   return item;
 }
 
-async function handler(req, res) {
+async function handleLiveCommentary(req, res) {
   if (rejectUnsupportedMethod(req, res)) return;
   if (enforceRateLimit(req, res)) return;
 
@@ -93,4 +93,4 @@ async function handler(req, res) {
   return sendJson(res, 200, body);
 }
 
-module.exports = handler;
+module.exports = { handleLiveCommentary };
