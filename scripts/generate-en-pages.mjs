@@ -2358,9 +2358,13 @@ const PAGE_BUILDERS = {
  * Kapı bu yüzden KALDIRILMIYOR, yalnızca sahibi bilinen rotalar muaf
  * tutuluyor — ve muafiyet bedava değil: dosyanın gerçekten üretilmiş
  * olduğu aşağıda DENETLENİYOR.
+ *
+ * Transfer radarı da kendi üreticisinde doğuyor
+ * (`generate-transfer-radar-page.mjs`): iki dil aynı kayıttan basılıyor.
  */
 const EXTERNAL_PAGE_OWNERS = {
-  nationalTeam: "scripts/generate-national-team-pages.mjs"
+  nationalTeam: "scripts/generate-national-team-pages.mjs",
+  transferRadar: "scripts/generate-transfer-radar-page.mjs"
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });

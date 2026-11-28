@@ -62,19 +62,94 @@ const POLL = Object.freeze({
   ])
 });
 
-function votingOpen() {
-  const closesAt = Date.parse(POLL.closesAt);
+/**
+ * BEŞİKTAŞ - GALATASARAY DERBİSİ (30.11.2026): "DERBİYİ KİM KAZANIR" ANKETİ.
+ *
+ * Fenerbahçe-Beşiktaş anketiyle AYNI uç nokta, AYNI oy deposu, AYNI seçmen
+ * anahtarı; yalnızca ankete özel değerler farklı. `?poll=<anahtar>` ile
+ * seçilir; parametre yoksa eski (Fenerbahçe-Beşiktaş) anket döner — eski
+ * istemci değişmeden çalışır. Oy `home_poll_votes` tablosuna, ankete özel
+ * `poll_id` ile yazılır; yeni tablo/göç/ortam değişkeni GEREKMEZ.
+ *
+ * İki fark var: (1) etiketler TR/EN birlikte tutulur (İngilizce sayfa
+ * `?locale=en` ile İngilizce etiket alır); (2) KAPANIŞTAN SONRA sonuçlar
+ * gösterilmeye DEVAM eder — sunucu yalnızca oyu reddeder (409 POLL_CLOSED).
+ * Yüzdeler en büyük kalan yöntemiyle toplamı tam 100 olacak şekilde yuvarlanır.
+ */
+const DERBY_POLL = Object.freeze({
+  id: "bjk-gs-derby-2026-11-30",
+  question: "Derbiyi kim kazanır?",
+  questionEn: "Who wins the derby?",
+  subtitle:
+    "Okuyucu tahminidir; sitenin doğrulanmış maç verisinden ayrı bir topluluk beklentisidir. Her kişi bir kez oy kullanabilir.",
+  subtitleEn:
+    "A reader prediction, separate from the site's verified match data. One vote per person.",
+  // 30 Kasım 2026 21:00 (Europe/Istanbul, UTC+3) = 18:00 UTC.
+  closesAt: "2026-11-30T21:00:00+03:00",
+  keepResultsAfterClose: true,
+  exactPercent: true,
+  options: Object.freeze([
+    Object.freeze({ id: "besiktas", label: "Beşiktaş", labelEn: "Beşiktaş" }),
+    Object.freeze({ id: "draw", label: "Beraberlik", labelEn: "Draw" }),
+    Object.freeze({ id: "galatasaray", label: "Galatasaray", labelEn: "Galatasaray" })
+  ])
+});
+
+const POLLS = Object.freeze({
+  "fb-bjk": POLL,
+  "bjk-gs-derby": DERBY_POLL
+});
+
+function resolvePoll(req) {
+  let key = "";
+  let locale = "tr";
+  try {
+    const url = new URL(req.url || "/", "http://localhost");
+    key = String(url.searchParams.get("poll") || "").trim();
+    locale = url.searchParams.get("locale") === "en" ? "en" : "tr";
+  } catch (error) {
+    key = "";
+  }
+  if (!key) return { poll: POLL, locale };
+  return Object.prototype.hasOwnProperty.call(POLLS, key) ? { poll: POLLS[key], locale } : { poll: null, locale };
+}
+
+function optionLabel(option, locale) {
+  return locale === "en" && option.labelEn ? option.labelEn : option.label;
+}
+
+function votingOpen(poll = POLL) {
+  const closesAt = Date.parse(poll.closesAt);
   return !Number.isFinite(closesAt) || Date.now() < closesAt;
 }
 
-function pollPayload() {
+function pollPayload(poll = POLL, locale = "tr") {
+  const en = locale === "en";
   return {
-    id: POLL.id,
-    question: POLL.question,
-    subtitle: POLL.subtitle,
-    closesAt: POLL.closesAt,
-    options: POLL.options.map((option) => ({ id: option.id, label: option.label }))
+    id: poll.id,
+    question: en && poll.questionEn ? poll.questionEn : poll.question,
+    subtitle: en && poll.subtitleEn ? poll.subtitleEn : poll.subtitle,
+    closesAt: poll.closesAt,
+    options: poll.options.map((option) => ({ id: option.id, label: optionLabel(option, locale) }))
   };
+}
+
+/** En büyük kalan yöntemi: yüzdeler tam sayı ve toplamı 100. */
+function exactPercents(votes) {
+  const total = votes.reduce((sum, value) => sum + value, 0);
+  if (!total) return votes.map(() => 0);
+  const raw = votes.map((value) => (value / total) * 100);
+  const floors = raw.map((value) => Math.floor(value));
+  let left = 100 - floors.reduce((sum, value) => sum + value, 0);
+  const order = raw
+    .map((value, index) => ({ index, rest: value - Math.floor(value) }))
+    .sort((a, b) => b.rest - a.rest || a.index - b.index);
+  for (const item of order) {
+    if (left <= 0) break;
+    floors[item.index] += 1;
+    left -= 1;
+  }
+  return floors;
 }
 
 function parseCookies(req) {
@@ -137,8 +212,8 @@ async function readJsonBody(req) {
  * (iki seçenek eşitken birini "önde" göstermek veride olmayan bir sıra
  * uydurmak olurdu).
  */
-function presentTally(counts) {
-  const valid = new Map(POLL.options.map((option) => [option.id, option]));
+function presentTally(counts, poll = POLL, locale = "tr") {
+  const valid = new Map(poll.options.map((option) => [option.id, option]));
   const rows = [];
   let total = 0;
 
@@ -147,7 +222,24 @@ function presentTally(counts) {
     const count = Number(rawCount);
     if (!option || !Number.isFinite(count) || count <= 0) continue;
     total += count;
-    rows.push({ optionId, label: option.label, votes: count });
+    rows.push({ optionId, label: optionLabel(option, locale), votes: count });
+  }
+
+  if (poll.exactPercent) {
+    // Türetilmiş anket: üç seçenek de her zaman listelenir (oy almamış olan
+    // %0), yüzdeler toplamı 100 olacak şekilde yuvarlanır ve sıra sabittir
+    // (seçenek sırası) — sonuç satırları oy geldikçe zıplamaz.
+    const byId = new Map(rows.map((row) => [row.optionId, row]));
+    const full = poll.options.map((option) => {
+      const known = byId.get(option.id);
+      return known || { optionId: option.id, label: optionLabel(option, locale), votes: 0 };
+    });
+    const percents = exactPercents(full.map((row) => row.votes));
+    full.forEach((row, index) => { row.percent = percents[index]; });
+    const top = Math.max(...full.map((row) => row.votes));
+    const tiedTop = full.filter((row) => row.votes === top).length > 1;
+    for (const row of full) row.isLeader = total > 0 && !tiedTop && row.votes === top;
+    return { hasVotes: total > 0, results: full.map(({ votes, ...row }) => row) };
   }
 
   for (const row of rows) {
@@ -184,13 +276,17 @@ async function handleMatchWinnerVote(req, res) {
   setCachePolicy(res, "match-winner-vote");
   if (enforceRateLimit(req, res, { windowMs: 60000, limit: method === "POST" ? 20 : 90 })) return undefined;
 
-  const open = votingOpen();
+  const { poll: activePoll, locale } = resolvePoll(req);
+  if (!activePoll) {
+    return sendError(res, 400, "Bilinmeyen anket.", "UNKNOWN_POLL", SOURCE);
+  }
+  const open = votingOpen(activePoll);
 
   if (!isConfigured()) {
     // Depo yoksa anket GÖSTERİLİR ama oy alınmaz: soru statik veriden
     // geliyor, sayım gerçek bir depodan gelmek zorunda.
     return sendSuccess(res, {
-      storage: "unavailable", poll: pollPayload(), votingOpen: open, alreadyVoted: false, choice: null, results: [], hasVotes: false
+      storage: "unavailable", poll: pollPayload(activePoll, locale), votingOpen: open, alreadyVoted: false, choice: null, results: [], hasVotes: false
     }, SOURCE, null, {
       note: "Oy deposu yapilandirilmamis; anket salt okunur.",
       configuration: configurationHint()
@@ -212,40 +308,40 @@ async function handleMatchWinnerVote(req, res) {
 
       // Seçenek gerçekten bu ankette mi? İstemci HTML'i kurcalasa bile
       // geçerli seçenek kümesi değişmez.
-      if (!POLL.options.some((option) => option.id === optionId)) {
+      if (!activePoll.options.some((option) => option.id === optionId)) {
         return sendError(res, 400, "Bu secenek bu ankette yok.", "OPTION_NOT_IN_POLL", SOURCE);
       }
 
-      const outcome = await recordVote(POLL.id, optionId, voterKey);
-      const existing = outcome.counted ? { optionId } : await findVote(POLL.id, voterKey);
+      const outcome = await recordVote(activePoll.id, optionId, voterKey);
+      const existing = outcome.counted ? { optionId } : await findVote(activePoll.id, voterKey);
 
       return sendSuccess(res, {
         storage: "ready",
-        poll: pollPayload(),
+        poll: pollPayload(activePoll, locale),
         votingOpen: open,
         counted: outcome.counted,
         alreadyVoted: true,
         choice: existing.optionId || optionId,
-        ...presentTally(await readTally(POLL.id))
+        ...presentTally(await readTally(activePoll.id), activePoll, locale)
       }, SOURCE, new Date().toISOString());
     }
 
-    const existing = await findVote(POLL.id, voterKey);
+    const existing = await findVote(activePoll.id, voterKey);
 
     return sendSuccess(res, {
       storage: "ready",
-      poll: pollPayload(),
+      poll: pollPayload(activePoll, locale),
       votingOpen: open,
       alreadyVoted: existing.voted,
       choice: existing.optionId || null,
-      ...presentTally(await readTally(POLL.id))
+      ...presentTally(await readTally(activePoll.id), activePoll, locale)
     }, SOURCE, new Date().toISOString());
   } catch (error) {
     // Depo arızası anketi KIRMAZ: istemci cihaz-yerel kipe düşer.
     return sendSuccess(res, {
-      storage: "unavailable", poll: pollPayload(), votingOpen: open, alreadyVoted: false, choice: null, results: [], hasVotes: false
+      storage: "unavailable", poll: pollPayload(activePoll, locale), votingOpen: open, alreadyVoted: false, choice: null, results: [], hasVotes: false
     }, SOURCE, null, { note: "Oy deposuna ulasilamadi; anket cihaz-yerel kipte calisiyor." });
   }
 }
 
-module.exports = { handleMatchWinnerVote, POLL };
+module.exports = { handleMatchWinnerVote, POLL, DERBY_POLL, POLLS, presentTally, exactPercents };
