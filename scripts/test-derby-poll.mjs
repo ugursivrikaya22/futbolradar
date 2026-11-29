@@ -157,7 +157,7 @@ assert.equal(r.json.data.hasVotes, true);
 assert.equal(r.json.data.results.reduce((a, x) => a + x.percent, 0), 100);
 
 // ── Sayfa blokları ───────────────────────────────────────────────────
-const { derbyPollBlock } = await import("./lib/derbyPoll.mjs");
+const { derbyPollBlock, derbyPollShareLinks, DERBY_SHARE_PAGES } = await import("./lib/derbyPoll.mjs");
 const tr = derbyPollBlock("tr");
 const en = derbyPollBlock("en");
 assert.match(tr, /Derbiyi kim kazanır\?/);
@@ -166,6 +166,44 @@ assert.match(en, /Who wins the derby\?/);
 assert.match(en, />Draw</);
 assert.match(en, /data-derby-locale="en"/);
 assert.match(tr, /data-derby-closes="2026-11-30T21:00:00\+03:00"/);
+
+// Paylaşım: sabit intent bağlantıları, oylama verisine bağlı değil.
+function assertShareBlock(html, locale) {
+  const links = derbyPollShareLinks(locale);
+  const matchPage = locale === "en" ? DERBY_SHARE_PAGES.en : DERBY_SHARE_PAGES.tr;
+  assert.equal(links.url, `${matchPage}#derby-anket`);
+  assert.match(html, /data-derby-share-panel/);
+  for (const platform of ["facebook", "x", "whatsapp"]) {
+    const href = links[platform];
+    assert.ok(html.includes(`data-derby-share="${platform}"`), `${locale}: ${platform} düğmesi`);
+    assert.ok(html.includes(`href="${href.replace(/&/g, "&amp;")}"`) || html.includes(`href="${href}"`), `${locale}: ${platform} href`);
+  }
+  assert.match(html, /target="_blank"/);
+  assert.match(html, /rel="noopener noreferrer"/);
+  assert.ok(links.facebook.startsWith("https://www.facebook.com/sharer/sharer.php?u="));
+  assert.ok(links.x.startsWith("https://x.com/intent/post?"));
+  assert.ok(links.whatsapp.startsWith("https://wa.me/?text="));
+  assert.ok(links.x.includes("text=") && links.x.includes("url="));
+  const decodedFb = decodeURIComponent(new URL(links.facebook).searchParams.get("u"));
+  const decodedXUrl = decodeURIComponent(new URL(links.x).searchParams.get("url"));
+  const decodedXText = decodeURIComponent(new URL(links.x).searchParams.get("text"));
+  const decodedWa = decodeURIComponent(new URL(links.whatsapp).searchParams.get("text"));
+  assert.equal(decodedFb, links.url);
+  assert.equal(decodedXUrl, links.url);
+  assert.equal(decodedXText, links.title);
+  assert.equal(decodedWa, `${links.title} ${links.url}`);
+  assert.ok(links.url.startsWith(matchPage), `${locale}: paylaşım maç sayfasına gider`);
+  assert.ok(!html.includes("data-poll-share-link"), `${locale}: ana sayfa anketinin paylaşım kancası yok`);
+}
+
+assert.equal(derbyPollShareLinks("tr").title, "Derbiyi kim kazanır?");
+assert.equal(derbyPollShareLinks("en").title, "Who wins the derby?");
+assertShareBlock(tr, "tr");
+assertShareBlock(en, "en");
+assert.match(tr, /aria-label="Facebook'ta paylaş"/);
+assert.match(en, /aria-label="Share on Facebook"/);
+assert.match(tr, /aria-label="Anketi paylaş"/);
+assert.match(en, /aria-label="Share this poll"/);
 
 const surfaces = [
   ["index.html", "tr"],
@@ -181,6 +219,10 @@ for (const [file, locale] of surfaces) {
   assert.equal((html.match(/<!-- derby-poll:start -->/g) || []).length, 1, `${file}: tek blok`);
   assert.ok(html.includes(`data-derby-locale="${locale}"`), `${file}: dil`);
   assert.ok(!html.includes('href="../bolralar') , `${file}: bolralar linki yok`);
+  assertShareBlock(html, locale);
+  const encodedPage = encodeURIComponent(DERBY_SHARE_PAGES[locale]);
+  assert.ok(html.includes(encodedPage), `${file}: maç sayfası paylaşılır`);
+  assert.ok(!html.includes("u=https%3A%2F%2Fwww.futbolradar.com%2F&") && !html.includes("u=https%3A%2F%2Fwww.futbolradar.com&"), `${file}: kök adres paylaşılmaz`);
 }
 
 // Zincir kaydı + istemci kancası.

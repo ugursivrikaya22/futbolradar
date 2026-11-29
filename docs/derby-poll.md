@@ -9,4 +9,5 @@ Soru: **"Derbiyi kim kazanır?"** / *"Who wins the derby?"* — Beşiktaş · Be
 - **Tek oy:** `(poll_id, voter_key)` benzersiz kısıtı. `voter_key` = tuzlu IP karması (`HOME_POLL_IP_SALT` tanımlıysa) yoksa HttpOnly çerez kimliği. Sınır: çerezi silip IP'si değişen (ya da tuz tanımsızsa yalnızca çerezi silen) biri tekrar oy verebilir; aynı IP'yi paylaşanlar (ortak ağ) tek kişi sayılır. Hesap tabanlı değildir.
 - **Yüzdeler:** toplamı 100 olan en büyük kalan yöntemi; ham oy sayısı ve katılımcı sayısı istemciye gönderilmez.
 - **Geri alma:** `scripts/inject-derby-poll.mjs` içindeki `SURFACES` listesini boşaltıp deploy etmek bloğu sayfalardan siler.
+- **Paylaşım:** Anket bloğunun altında Facebook, X ve WhatsApp düğmeleri vardır. Dört yüzeyde de paylaşılan adres, o dilin maç sayfasının kanonik adresi + `#derby-anket` çapasındır (ana sayfadan paylaşılsa bile alıcı anketin durduğu maç sayfasına iner). Bağlantılar sabit intent adresleridir; oylama verisine bağlı değildir.
 - **Test:** `node scripts/test-derby-poll.mjs`.

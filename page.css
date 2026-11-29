@@ -18539,6 +18539,33 @@ body,
   .motm-poll__bar-fill { transition: none; }
 }
 
+/* Derbi anketi paylaşım sırası: mevcut .poll-share düğme stilleri,
+   üç kanal (Facebook, X, WhatsApp). Ana sayfa anketinin oya bağlı
+   paylaşım paneline ait data-poll-share kancaları burada yok. */
+.motm-poll .poll-share {
+  margin: 16px 0 0;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.motm-poll .poll-share__buttons.is-triple {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .motm-poll .poll-share__buttons.is-triple {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .motm-poll .poll-share__button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motm-poll .poll-share__button { transition: none; }
+}
+
 /* ==========================================================================
    ANA SAYFA TAHMİN ANKETİ
    --------------------------------------------------------------------------
