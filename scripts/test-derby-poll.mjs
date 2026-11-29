@@ -167,6 +167,52 @@ assert.match(en, />Draw</);
 assert.match(en, /data-derby-locale="en"/);
 assert.match(tr, /data-derby-closes="2026-11-30T21:00:00\+03:00"/);
 
+// ── Paylaşım satırı ───────────────────────────────────────────────────
+// Bağlantılar href'siz basılır (adresi site.js kurar; SEO parmak izindeki
+// bağlantı sayısı değişmez) ve harici betik yüklenmez.
+const { derbyShareUrl, DERBY_SHARE_PATH, DERBY_SHARE_CAMPAIGN } = await import("./lib/derbyPoll.mjs");
+assert.equal(DERBY_SHARE_CAMPAIGN, "poll_bjk_gs_derby_2026_11_30", "kampanya anket kimliğinden türer");
+for (const [block, locale, text, copyLabel, nativeLabel] of [
+  [tr, "tr", "Derbiyi kim kazanır? Tahminini yap", "Linki kopyala", "Paylaş"],
+  [en, "en", "Who wins the derby? Make your prediction", "Copy link", "Share"]
+]) {
+  assert.match(block, /data-derby-share /, `${locale}: paylaşım satırı var`);
+  assert.ok(block.indexOf("data-derby-share ") > block.indexOf("data-derby-results"), `${locale}: satır anketin altında`);
+  assert.ok(block.includes(`data-derby-share-text="${text}"`), `${locale}: paylaşım metni`);
+  assert.ok(block.includes(`data-derby-share-url="${derbyShareUrl(locale)}"`), `${locale}: hedef adres`);
+  assert.ok(block.includes('data-derby-share-anchor="derby-anket"'), `${locale}: çapa`);
+  for (const net of ["x", "facebook", "whatsapp", "telegram"]) {
+    assert.ok(block.includes(`data-derby-share-net="${net}"`), `${locale}: ${net} düğmesi`);
+  }
+  assert.ok(block.includes(`>${copyLabel}</button>`), `${locale}: kopyala düğmesi`);
+  assert.ok(block.includes(`data-derby-share-native hidden>${nativeLabel}</button>`), `${locale}: yerel paylaş düğmesi gizli doğar`);
+  assert.doesNotMatch(block, /<a\s[^>]*href=/, `${locale}: statik bağlantı yok (adresi site.js kurar)`);
+  assert.doesNotMatch(block, /<script/i, `${locale}: harici betik yok`);
+}
+assert.match(derbyPollBlock("tr", { surface: "match" }), /data-derby-share-surface="match"/);
+assert.match(tr, /data-derby-share-surface="home"/);
+
+// Hedef sayfa gerçekten var, kanoniği paylaşılan adresle aynı ve bağlantı
+// önizlemesi (WhatsApp / X kartı) için gereken etiketleri taşıyor.
+for (const [locale, file] of [["tr", "mac/besiktas-galatasaray-30-kasim-2026.html"], ["en", "en/match/besiktas-galatasaray-november-30-2026.html"]]) {
+  assert.equal(`/${file.replace(/\.html$/, "")}`, DERBY_SHARE_PATH[locale], `${locale}: paylaşım yolu maç sayfası`);
+  const full = path.join(root, file);
+  if (!fs.existsSync(full)) continue;
+  const head = fs.readFileSync(full, "utf8").split("</head>")[0];
+  assert.ok(head.includes(`<link rel="canonical" href="${derbyShareUrl(locale)}" />`), `${file}: kanonik paylaşılan adresle aynı`);
+  assert.match(head, /<meta property="og:title" content="[^"]+"/, `${file}: og:title`);
+  assert.match(head, /<meta property="og:image" content="https:\/\/www\.futbolradar\.com\/assets\/og-image\.png"/, `${file}: og:image mutlak PNG`);
+  assert.match(head, /<meta name="twitter:card" content="summary_large_image"/, `${file}: büyük X kartı`);
+  assert.match(head, /<meta name="twitter:image" content="https:/, `${file}: twitter:image`);
+  // WhatsApp/Facebook görseli ilk taramada ancak ölçüyü bilirse karta koyar.
+  assert.match(head, /<meta property="og:image:width" content="1200" \/>/, `${file}: og:image:width`);
+  assert.match(head, /<meta property="og:image:height" content="630" \/>/, `${file}: og:image:height`);
+}
+
+const siteJsShare = fs.readFileSync(path.join(root, "site.js"), "utf8");
+assert.match(siteJsShare, /data-derby-share-net/);
+assert.match(siteJsShare, /\(hover: none\) and \(pointer: coarse\)/, "yerel paylaş yalnızca dokunmatik telefonda");
+
 const surfaces = [
   ["index.html", "tr"],
   ["en/index.html", "en"],

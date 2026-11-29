@@ -5393,6 +5393,152 @@
     }
   };
 
+  var SHARE_COPY = {
+    tr: {
+      copied: "Link kopyalandı.",
+      copyFailed: "Link otomatik kopyalanamadı: "
+    },
+    en: {
+      copied: "Link copied.",
+      copyFailed: "Could not copy automatically: "
+    }
+  };
+
+  /**
+   * PAYLAŞIM SATIRI — anketin hemen altında, harici betik YOK.
+   *
+   * Masaüstünde dört ağın düz paylaşım adresi (X, Facebook, WhatsApp,
+   * Telegram) ve "Linki kopyala". Dokunmatik telefonda (`hover: none` +
+   * `pointer: coarse`) ve `navigator.share` varsa bunların YERİNE tek bir
+   * "Paylaş" düğmesi: telefonun kendi paylaşım menüsü zaten bütün uygulamaları
+   * ve kopyalamayı içeriyor, yanına beş düğme daha koymak aynı şeyi iki kez
+   * sormaktır. Yerel menü reddedilirse (izin yok, desteklenmiyor) düğmeler
+   * geri gelir — okuyucu paylaşımsız kalmaz.
+   *
+   * Her kanal AYRI bir `utm_source` alır (x, facebook, whatsapp, telegram,
+   * native, copy); kampanya anket kimliğinden türer ve yapı ana sayfa
+   * anketiyle aynıdır (`withUtm`). `utm_content` paylaşımın hangi yüzeyden
+   * (ana sayfa / maç sayfası) yapıldığını söyler. Adres `#derby-anket` ile
+   * biter: gelen okuyucu doğrudan oy kutusuna iner.
+   *
+   * Anket kapanınca satır GİZLENİR: "Tahminini yap" çağrısı oy kabul etmeyen
+   * bir ankete davet olurdu.
+   */
+  function setupDerbyShare(share, locale, pollKey) {
+    if (!share || share.getAttribute("data-derby-share-ready") === "1") return null;
+    share.setAttribute("data-derby-share-ready", "1");
+
+    var copy = SHARE_COPY[locale] || SHARE_COPY.tr;
+    var baseUrl = share.getAttribute("data-derby-share-url") || "";
+    var anchor = share.getAttribute("data-derby-share-anchor") || "";
+    var campaign = share.getAttribute("data-derby-share-campaign") || "";
+    var surface = share.getAttribute("data-derby-share-surface") || "";
+    var text = share.getAttribute("data-derby-share-text") || "";
+    var status = share.querySelector("[data-derby-share-status]");
+    var nativeButton = share.querySelector("[data-derby-share-native]");
+    var copyButton = share.querySelector("[data-derby-share-copy]");
+    var links = share.querySelectorAll("[data-derby-share-net]");
+    if (!baseUrl) return null;
+
+    function link(platform) {
+      var query = "utm_source=" + encodeURIComponent(platform) +
+        "&utm_medium=social&utm_campaign=" + encodeURIComponent(campaign) +
+        (surface ? "&utm_content=" + encodeURIComponent(surface) : "");
+      return baseUrl + (baseUrl.indexOf("?") < 0 ? "?" : "&") + query + (anchor ? "#" + anchor : "");
+    }
+
+    function intent(platform) {
+      var url = link(platform);
+      var encodedUrl = encodeURIComponent(url);
+      var encodedText = encodeURIComponent(text);
+      if (platform === "x") return "https://twitter.com/intent/tweet?text=" + encodedText + "&url=" + encodedUrl;
+      if (platform === "facebook") return "https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl;
+      if (platform === "whatsapp") return "https://api.whatsapp.com/send?text=" + encodeURIComponent(text + " " + url);
+      if (platform === "telegram") return "https://t.me/share/url?url=" + encodedUrl + "&text=" + encodedText;
+      return url;
+    }
+
+    function track(platform) {
+      try {
+        window.dataLayer = window.dataLayer || [];
+        window.dataLayer.push({ event: "poll_share", platform: platform, pollId: pollKey, locale: locale });
+      } catch (error) {
+        /* izleme paylaşımı kesinlikle engelleyemez */
+      }
+    }
+
+    function say(message) {
+      if (!status) return;
+      status.textContent = message || "";
+      status.hidden = !message;
+    }
+
+    function setMode(nativeMode) {
+      if (nativeButton) nativeButton.hidden = !nativeMode;
+      Array.prototype.forEach.call(links, function (anchorNode) { anchorNode.hidden = nativeMode; });
+      if (copyButton) copyButton.hidden = nativeMode;
+      share.setAttribute("data-derby-share-mode", nativeMode ? "native" : "links");
+    }
+
+    Array.prototype.forEach.call(links, function (anchorNode) {
+      var platform = anchorNode.getAttribute("data-derby-share-net");
+      anchorNode.href = intent(platform);
+      anchorNode.addEventListener("click", function () { track(platform); });
+    });
+
+    if (copyButton) {
+      copyButton.addEventListener("click", function () {
+        var url = link("copy");
+        var done = function () { say(copy.copied); track("copy"); };
+        var fail = function () { say(copy.copyFailed + url); };
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+          navigator.clipboard.writeText(url).then(done, fail);
+          return;
+        }
+        // Eski tarayıcı: görünmez bir alan üzerinden kopyala.
+        try {
+          var field = document.createElement("textarea");
+          field.value = url;
+          field.setAttribute("readonly", "");
+          field.style.position = "fixed";
+          field.style.opacity = "0";
+          document.body.appendChild(field);
+          field.select();
+          var ok = document.execCommand && document.execCommand("copy");
+          document.body.removeChild(field);
+          if (ok) done(); else fail();
+        } catch (error) {
+          fail();
+        }
+      });
+    }
+
+    var canNative = typeof navigator.share === "function";
+    var touchPhone = Boolean(window.matchMedia && window.matchMedia("(hover: none) and (pointer: coarse)").matches);
+
+    if (nativeButton) {
+      nativeButton.addEventListener("click", function () {
+        if (typeof navigator.share !== "function") { setMode(false); return; }
+        navigator.share({ text: text, url: link("native") }).then(function () {
+          track("native");
+        }).catch(function (error) {
+          // Okuyucu menüyü kapattıysa (AbortError) hiçbir şey yapma; başka
+          // bir ret (izin, destek) varsa düz bağlantılara düş.
+          if (!error || error.name !== "AbortError") setMode(false);
+        });
+      });
+    }
+
+    setMode(canNative && touchPhone);
+
+    return {
+      show: function (visible) {
+        share.hidden = !visible;
+        if (!visible) say("");
+      }
+    };
+  }
+
   function setupDerbyPoll(poll) {
     var form = poll.querySelector("[data-derby-form]");
     var results = poll.querySelector("[data-derby-results]");
@@ -5408,9 +5554,14 @@
     var closesStamp = Date.parse(poll.getAttribute("data-derby-closes") || "");
     var timer = null;
     var state = null;
+    var share = setupDerbyShare(poll.querySelector("[data-derby-share]"), locale, pollKey);
 
     function isClosed() {
       return (isFinite(closesStamp) && Date.now() >= closesStamp) || Boolean(state && state.votingOpen === false);
+    }
+
+    function showShare() {
+      if (share) share.show(!poll.hidden && !isClosed());
     }
 
     function request(optionId) {
@@ -5473,6 +5624,11 @@
     }
 
     function show(data) {
+      render(data);
+      showShare();
+    }
+
+    function render(data) {
       state = data;
       var closed = isClosed();
       var hasResults = Boolean(data && data.hasVotes);
@@ -5537,6 +5693,7 @@
         if (response.status === 409) {
           // Kapanış: sunucu reddetti; güncel durumu çekip sonuçları göster.
           closesStamp = 0;
+          showShare();
           request(null).then(function (fresh) {
             if (fresh.data && fresh.data.storage === "ready") show(fresh.data);
           });
@@ -5547,6 +5704,7 @@
     });
 
     poll.hidden = false;
+    showShare();
     request(null).then(function (response) {
       var data = response.data;
       if (data && data.storage === "ready") {
@@ -5556,8 +5714,9 @@
       // Depo ulaşılamıyor: kapanmışsa gösterilecek sonuç yok, bölümü gizle;
       // açıksa oy kutusu görünür kalır ve oy denemesi hata mesajı verir.
       state = data;
-      if (isClosed()) { poll.hidden = true; return; }
+      if (isClosed()) { poll.hidden = true; showShare(); return; }
       form.hidden = false;
+      showShare();
     });
   }
 
