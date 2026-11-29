@@ -4851,6 +4851,39 @@
       "permanent": true
     },
     {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "sec-fetch-site"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/(scripts|services|server|lib|docs|tests|supabase|components|marketing|editorial|\\.github|\\.claude|\\.cron)/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/(package\\.json|package-lock\\.json|tsconfig\\.json|vercel\\.json|DEPLOYMENT\\.md)",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
       "source": "/mac-analizi-galatasaray-fenerbahce.html",
       "destination": "/derbi-radari.html",
       "permanent": true
@@ -4997,6 +5030,10 @@
     }
   ],
   "rewrites": [
+    {
+      "source": "/medya/:path*",
+      "destination": "/api/medya/:path*"
+    },
     {
       "source": "/premier-lig-istatistikleri",
       "destination": "/premier-lig-istatistikleri.html"
@@ -5516,7 +5553,7 @@
   ],
   "headers": [
     {
-      "source": "/(public|api|data|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
+      "source": "/(public|api|data|veri|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -5705,6 +5742,33 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/veri/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/veri/update-status.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/veri/referee-agenda.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
         }
       ]
     },

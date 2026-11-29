@@ -83,3 +83,6 @@ module.exports = async function handler(req, res) {
 
   return sendSuccess(res, data, result.provider.source, undefined, providerMeta(result, { integrity: { violations } }));
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

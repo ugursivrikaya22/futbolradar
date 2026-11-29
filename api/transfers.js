@@ -52,3 +52,6 @@ module.exports = async function handler(req, res) {
   // çizildiğinde ön derlenmiş rozetten farklı bir şey göstermiyor.
   return sendSuccess(res, withDisplayStatus(data), source);
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);
