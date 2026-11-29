@@ -25045,3 +25045,62 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .transfer-radar-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-weight: 800; letter-spacing: .02em; }
 .transfer-radar-badge.is-claim { background: color-mix(in srgb, #b7791f 22%, var(--surface, #fff)); }
 .transfer-radar-badge.is-reported { background: color-mix(in srgb, #138a5b 18%, var(--surface, #fff)); }
+
+/* ----------------------------------------------------------------------------
+   ANA SAYFA BOŞLUK DÜZELTMESİ (29 Kasım 2026)
+   Kural: içerik yoksa alan görünmez, kart yalnızca içeriği kadar yer kaplar.
+   Ölçümler canlı ana sayfada, 390 px ve 1366 px genişlikte alındı.
+   -------------------------------------------------------------------------- */
+
+/* 1. Masaüstü: `.home-page .hero::before` dekoru `inset: -40% 0 auto` ile
+      hero'nun ~244 px YUKARISINA taşıyor; hero `fr-rise` animasyonuyla kendi
+      katmanını kurduğu için bu opak geçiş, önündeki "Bugün …" maç kartının
+      alt yarısını boyuyor. Kart kesik, altı boş bir alan gibi görünüyordu.
+      Kart katmanını hero'nun üstüne alıyoruz; dekor aynı kalıyor. */
+.home-page .home-match-banner {
+  position: relative;
+  z-index: 1;
+}
+
+/* 2. Canlı skor kutusu: `.lsw__body` (96 px) ve öne çıkan kartta 150 px
+      min-height, gövdede yalnızca tek satırlık bekleme notu varken de
+      ayrılıyordu. Not tek başınaysa rezerv kalkar; gerçek skor kartı
+      geldiğinde CLS rezervi aynen geçerli. */
+.lsw__body:has(> .lsw-empty:only-child) {
+  min-height: 0;
+}
+
+/* 3. "Maç Sonu Açıklamaları" şeridi doğrulanmış alıntı yokken yalnızca
+      "Kaynaklardan bekleniyor" yazan 126 px'lik (mobil) bir kutuydu.
+      İşaretleme (data-empty) korunuyor; içerik yoksa şerit görünmüyor. */
+.match-quotes-ticker:has(.match-quotes-ticker__viewport[data-empty="true"]) {
+  display: none;
+}
+
+/* 4. Oyuncu kartlarında sabit 360 px min-height, kısa kartlarda ~70 px
+      boşluk bırakıyordu. */
+.player-detail-card {
+  min-height: 0;
+}
+
+@media (max-width: 640px) {
+  /* 5. Mobil "Bugünün Maçları" yatay kaydırıcısı (`grid-auto-flow: column`)
+        içinde `.match-more-row` `grid-column: 1 / -1` ile İLK sütuna
+        yerleşiyor ve satır yüksekliğine (~316 px) geriliyordu: kartlardan
+        önce boş, dev bir "Daha Fazla Göster" kutusu. "Tüm maçlar" bağlantısı
+        da aynı hücreye biniyordu. İkisi kaydırıcının sonuna, kendi
+        yükseklikleriyle yerleşiyor. */
+  #bugunun-maclari-preview .matches-grid > .match-more-row,
+  #bugunun-maclari-preview .matches-grid > .match-more-all,
+  #todays-matches-preview .matches-grid > .match-more-row,
+  #todays-matches-preview .matches-grid > .match-more-all {
+    grid-column: auto;
+    grid-row: auto;
+    align-self: center;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+    padding-top: 0;
+  }
+}
