@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import {
   player360Description,
+  player360MetaDescription,
   player360FaqPage,
   player360Graph,
   player360H1,
@@ -24,7 +25,7 @@ const { getPlayers } = require("../services/playerService.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { resolvePlayerPhoto, playerPhotoAlt } = require("../services/playerPhotoService.js");
-const { publicPlayerView, statsAreVerified, ratingIsVerified } = require("../services/cardCredibility.js");
+const { publicPlayerView, statsAreVerified, publishedOverallLabel } = require("../services/cardCredibility.js");
 const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
 const { absoluteUrl, hreflangOf } = require("../services/i18n.js");
 // Mevki etiketi TEK tablodan: sağlayıcı İngilizce verir ("Attacker"), sayfa Türkçe basar.
@@ -400,6 +401,9 @@ function playerHreflangLinks(player, canonical) {
     <!-- hreflang:end -->`;
 }
 
+/** Koşu boyunca üretilen meta açıklamalar — benzersizlik denetimi için. */
+const seenMetaDescriptions = new Set();
+
 function pageHtml(player) {
   // TEK YETKİLİ KARAR. URL ve sayfa iskeleti korunur — 110 profilin bilgi
   // mimarisi bozulmaz. Değişen tek şey, doğrulanmamış kayıtta hangi
@@ -457,8 +461,10 @@ function pageHtml(player) {
     : player360Title(model, { locale: "tr" });
   // Meta her zaman kimdir niyetine uygun üretilir; cümle ortadan kesilmez.
   // Transfer kartı görünür kahraman bölümünde kalır, açıklamayı bölmez.
-  const description = player360Description(model, { locale: "tr" });
-  const lead = description;
+  // Görünür giriş paragrafı (lead) ile meta açıklaması AYRI: meta 150–160
+  // karakter, sayfaya özgü ve sayfalar arası benzersizdir (playerMeta.mjs).
+  const lead = player360Description(model, { locale: "tr" });
+  const description = player360MetaDescription(model, { seen: seenMetaDescriptions });
   const canonical = playerUrls.playerCanonicalUrl(player.id);
   // İNDEKS KARARI (ortak işlev, scripts/lib/playerIndexing.mjs): kesinleşmiş
   // transferi olan oyuncu ya da en az bir KAYNAKLI içerik bölümü (sezon,
@@ -472,15 +478,19 @@ function pageHtml(player) {
   // Sıfır ya da tire basılmaz: gerçek bir ölçüm sanılabilir. Doğrulanmamış
   // kayıtta puan rozeti HİÇ çizilmez (aşağıda view.verified ile).
   //
-  // "Overall" ile aşağıdaki "Oyuncu Skoru" FARKLI ölçütlerdir: bu bir radar
-  // modeli tahmini, diğeri maç verisine dayalı, kapsam yetersizse hiç
-  // basılmayan bir skor. `ratingStatus` "estimated" olduğunda ikisi aynı
-  // sayı sanılmasın diye "(tahmini)" eklenir — Osimhen'de "Overall 36
-  // (tahmini)" yanında "Oyuncu Skoru: Hesaplanamadı" görmek, aynı oyuncu
-  // için iki çelişkili KESİN sayı görmekten farklıdır.
-  const overallIsEstimate = view.verified && !ratingIsVerified(player);
+  // TAHMİNİ PUAN YAYIMLANMAZ.
+  //
+  // Kahraman şeridi bu değeri `player.overallRating`'den DOĞRUDAN okuyor ve
+  // "estimated" kayıtlara "(tahmini)" ekleyip yine de basıyordu: Mohamed
+  // Khalil'de "Overall 15 (tahmini)", yayımlanan 529 profilin tamamında aynı
+  // desen. Oysa `ratingStatus` "estimated" tam olarak kadro senkronunun
+  // varsayılanla doldurduğu, ölçülmemiş değeri işaret ediyor
+  // (services/cardCredibility.js · MAINTAINED_RATING_STATUS) ve meta açıklaması,
+  // JSON-LD ve kıyas sayfaları bu yüzden puanı `view.fields` kapısından alıyor.
+  // Şerit de aynı kapıdan geçer; kapı puanı vermiyorsa sayı yerine neden
+  // yazılır: ölçülmüş veri yok.
   const overall = view.verified
-    ? (player.overallRating || player.aiRating || player.rating || "-") + (overallIsEstimate ? " (tahmini)" : "")
+    ? publishedOverallLabel(view)
     : null;
 
   return `<!doctype html>
@@ -571,7 +581,7 @@ function pageHtml(player) {
             <p class="lead">${escapeHtml(lead)}</p>
           </div>
           ${view.verified
-            ? `<span class="hero-meta">Overall ${escapeHtml(overall)} · ${escapeHtml(positionLabelTr(player.position))} · ${escapeHtml(age)}</span>`
+            ? `<span class="hero-meta">${escapeHtml(overall)} · ${escapeHtml(positionLabelTr(player.position))} · ${escapeHtml(age)}</span>`
             // Doğrulanmamış kayıtta puan gösterilmez. Yaş ve mevki bağımsız
             // olarak güvenli bilgiler: kulüpten ve sezondan bağımsızlar.
             : `<span class="hero-meta">${escapeHtml(positionLabelTr(player.position) || "Mevki bekleniyor")} · ${escapeHtml(age)}</span>`}
