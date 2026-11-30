@@ -108,7 +108,9 @@ test("48 saat kuralı", () => {
 });
 
 const ctx = { locale: "tr", homeTeam: "Beşiktaş", awayTeam: "Galatasaray" };
-const resolved = (updatedAt) => ({ status: "ok", competitionId: "super-lig", season: "2026", league: "Süper Lig", table: store["super-lig"].table, updatedAt });
+// Sabit 30 Kasım fikstürü: depodaki canlı tablo her hafta değişir.
+const fixtureTable = buildOfficialEntry(parseTffStandings(fixture), config, store["super-lig"], "2026-11-30T19:00:00.000Z").entry.table;
+const resolved = (updatedAt) => ({ status: "ok", competitionId: "super-lig", season: "2026", league: "Süper Lig", table: fixtureTable, updatedAt });
 
 test("maç sayfası: taze tablo + altında Son güncelleme", () => {
   const updatedAt = "2026-11-30T19:05:00.000Z";

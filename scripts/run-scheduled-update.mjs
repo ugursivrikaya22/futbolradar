@@ -465,6 +465,11 @@ function sourceSteps(type, providerReady, match = "", backfill = "") {
     // başlayınca durur. Öne çıkarılan maç yoksa hiç istek atmaz.
     nodeStep("featured-match-context", "sync-featured-match-context.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 1, timeoutMs: 2 * 60 * 1000, skip: noProvider }),
     nodeStep("standings", "sync-standings.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 2, timeoutMs: 4 * 60 * 1000, skip: noProvider }),
+    // PUAN DURUMU — TFF (ücretsiz, resmî; Süper Lig, 1. Lig, 2. Lig). Sağlayıcı adımından
+    // SONRA çalışır ve tabloyu TFF değerleriyle belirler; her hafta son maç
+    // bitip TFF tabloyu güncelleyince bir sonraki koşuda siteye yansır.
+    // Ücretli istek yok; değişiklik yoksa dosya yazılmaz.
+    nodeStep("standings-tff", "sync-official-standings.mjs", ["--apply", "--skip-unchanged-hours=12"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
     // Gol/asist krallığı: `/players/topscorers` + `/players/topassists`
     // ligin kendisiyle sorgulandığı için players.json'un turnuva-toplamı
     // gol/asist alanlarından BAĞIMSIZ, yalnızca Süper Lig'e ait bir kaynak.
