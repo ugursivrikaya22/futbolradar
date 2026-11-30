@@ -43,6 +43,10 @@ function assertConfig() {
 }
 
 async function providerFetch(path, params) {
+  // İstekler kapalıysa ağa çıkılmaz (services/externalSources.js).
+  if (!require("../externalSources").externalSourceEnabled("footballData")) {
+    throw new ProviderError("PROVIDER_DISABLED", require("../externalSources").DISABLED_MESSAGE);
+  }
   const config = assertConfig();
   const baseUrl = config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`;
   const url = new URL(String(path).replace(/^\/+/, ""), baseUrl);
