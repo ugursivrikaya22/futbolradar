@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { writeMatchShareImage } from "./lib/matchShareImage.mjs";
 import { readMatchEditorial, matchEditorialHtml } from "./lib/matchEditorial.mjs";
 /**
  * HER MAÇA ÖZEL SEO SAYFASI — /mac/<ev>-<dep>-<gün>-<ay>-<yıl> (TR)
@@ -1248,7 +1249,7 @@ function schemaFor(entry, state, locale, ctx, urls) {
 }
 
 function pageHtml(entry, locale, options) {
-  const { state, detail, analysis, report, disambiguate, hrefForMatch, probability } = options;
+  const { state, detail, analysis, report, disambiguate, hrefForMatch, probability, matchShareImage } = options;
   // Availability/form safety must be identical in both language variants.
   const editorial = readMatchEditorial(root, entry);
   if (editorial) entry = { ...entry, referee: editorial.referee };
@@ -1562,11 +1563,11 @@ function pageHtml(entry, locale, options) {
     <meta property="og:title" content="${escapeHtml(titles.title)}" />
     <meta property="og:description" content="${escapeHtml(titles.description)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
-    <meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image" content="${matchShareImage || OG_IMAGE}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(titles.title)}" />
     <meta name="twitter:description" content="${escapeHtml(titles.description)}" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />
+    <meta name="twitter:image" content="${matchShareImage || OG_IMAGE}" />
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
@@ -1855,8 +1856,22 @@ for (const plan of plans) {
   // Tahmin fikstür başına BİR KEZ çözülür; iki dil aynı kaydı paylaşır.
   // Ayrı ayrı çözülseydi TR ve EN sayfada farklı kaynak görünebilirdi.
   const probability = probabilityFor(entry, detail, state);
-  const trPage = pageHtml(entry, "tr", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("tr", "../") });
-  const enPage = pageHtml(entry, "en", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("en", "../../") });
+  const { verifiedBroadcast } = require("../services/broadcastSchedule.js");
+  const { isTimeUnconfirmed } = require("../services/matchStatus.js");
+  const matchSharePath = writeMatchShareImage(root, entry.slug, {
+    home: entry.homeTeam,
+    away: entry.awayTeam,
+    homeLogo: logoFor(entry.homeTeam, entry.homeTeamLogo),
+    awayLogo: logoFor(entry.awayTeam, entry.awayTeamLogo),
+    kickoff: entry.kickoff,
+    confirmedTime: !isTimeUnconfirmed(entry),
+    state,
+    score: entry.score,
+    verifiedBroadcast: verifiedBroadcast(entry)
+  }, { checkOnly: CHECK_ONLY });
+  const matchShareImage = matchSharePath ? DOMAIN + matchSharePath : OG_IMAGE;
+  const trPage = pageHtml(entry, "tr", { state, detail, analysis, report, disambiguate, probability, matchShareImage, hrefForMatch: hrefForMatchFactory("tr", "../") });
+  const enPage = pageHtml(entry, "en", { state, detail, analysis, report, disambiguate, probability, matchShareImage, hrefForMatch: hrefForMatchFactory("en", "../../") });
   for (const page of [trPage, enPage]) {
     if (writeIfChanged(page.relative, page.html)) written += 1; else unchanged += 1;
   }
