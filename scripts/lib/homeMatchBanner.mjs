@@ -80,7 +80,7 @@ function liveMarkup(item, base, hidden) {
   return `<div class="home-match-banner__live" data-lsw data-lsw-fixture="${esc(fixtureId)}" data-lsw-endpoint="${LIVE_ENDPOINT}" data-lsw-poll="60" data-lsw-base="${esc(base)}"${hidden ? " hidden" : ""}>
       <div class="lsw__body" data-lsw-body aria-live="polite"><p class="lsw-empty">Canlı skor, dakika ve golcüler maç başlayınca burada güncellenir.</p></div>
       <p class="lsw__note" data-lsw-note hidden></p>
-      <p class="lsw__credit">Veri: API-Football</p>
+      ${fixtureId === "1584476" ? "" : '<p class="lsw__credit">Veri: API-Football</p>'}
     </div>`;
 }
 
