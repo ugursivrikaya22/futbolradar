@@ -15,6 +15,7 @@
   var TEXT = english ? {
     updated: "Last updated: ",
     waiting: "Last updated: Awaiting update.",
+    standingsUpdating: "Standings are being updated. ",
     liveNote: "Live matches are included provisionally.",
     badge: "LIVE",
     badgeTitle: "Includes a match in progress",
@@ -24,6 +25,7 @@
   } : {
     updated: "Son güncelleme: ",
     waiting: "Son güncelleme: Güncelleme bekleniyor.",
+    standingsUpdating: "Puan durumu güncelleniyor. ",
     liveNote: "Canlı maçlar geçici olarak dahil edildi.",
     badge: "CANLI",
     badgeTitle: "Devam eden maç dahil",
@@ -116,7 +118,10 @@
     });
   }
   function number(value) { return value == null ? "—" : html(value); }
-  function stamp(target, value, live) {
+  // Puan tablosu 48 saatten uzun süredir yenilenemediyse taze gibi sunulmaz
+  // (services/standingsStamp.js ile aynı eşik ve aynı metin).
+  var STANDINGS_STALE_MS = 48 * 60 * 60 * 1000;
+  function stamp(target, value, live, kind) {
     var element = target.querySelector("[data-resource-updated]");
     if (!element) {
       element = document.createElement("p");
@@ -130,7 +135,9 @@
       : TEXT.waiting;
     // CANLI MAÇ VARKEN TABLO RESMÎ DEĞİLDİR VE BUNU SÖYLER. Aksi hâlde
     // okuyucu, sürmekte olan maçın etkisini resmî sonuç sanar.
-    element.innerHTML = text + (live ? ' <span class="standings-live-note">' + html(TEXT.liveNote) + "</span>" : "");
+    var stale = kind === "standings" && Number.isFinite(date.getTime()) && Date.now() - date.getTime() > STANDINGS_STALE_MS;
+    if (kind === "standings") { if (stale) element.setAttribute("data-stale", "true"); else element.removeAttribute("data-stale"); }
+    element.innerHTML = (stale ? html(TEXT.standingsUpdating) : "") + text + (live ? ' <span class="standings-live-note">' + html(TEXT.liveNote) + "</span>" : "");
     var old = document.querySelector(".evergreen-freshness time");
     if (table && old && Number.isFinite(date.getTime())) { old.dateTime = date.toISOString(); old.textContent = element.textContent; }
   }
@@ -292,7 +299,7 @@
 
     if (table && id === league) {
       renderFullTable(view);
-      stamp(table.closest("section"), state.updatedAt, view.live);
+      stamp(table.closest("section"), state.updatedAt, view.live, "standings");
     }
     if (teamBody && id === "super-lig") {
       renderTeamBody(view);
@@ -300,7 +307,7 @@
     panels.forEach(function (panel) {
       if (panel.id.replace("standings-panel-", "") !== id) return;
       renderPanel(panel, id, view);
-      stamp(panel, state.updatedAt, view.live);
+      stamp(panel, state.updatedAt, view.live, "standings");
     });
   }
 
