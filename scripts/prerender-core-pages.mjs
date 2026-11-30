@@ -43,6 +43,7 @@ function writeGeneratedFile(file, contents) {
 }
 // Dış bağlantı politikası tek yerde: services/sourceLinks.js.
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
+const { leadersStampHtml, leadersState } = require("../services/leadersStamp.js");
 /**
  * Oyuncu adresleri tek çözücüden okunur.
  *
@@ -1569,7 +1570,7 @@ function homeLeadersScorersSlot(limit) {
     rows,
     (rank, row) => homeLeaderLeagueRow(rank, row, "goals", "gol"),
     "Gol krallığı sıralaması, oyuncular resmî maçlarda gol attıkça güncellenir."
-  );
+  ) + (rows.length ? leadersStampHtml(leagueLeaders, "goals", "tr") : "");
 }
 
 function homeLeadersAssistsSlot(limit) {
@@ -1578,7 +1579,7 @@ function homeLeadersAssistsSlot(limit) {
     rows,
     (rank, row) => homeLeaderLeagueRow(rank, row, "assists", "asist"),
     "Asist krallığı sıralaması, oyuncular resmî maçlarda asist yaptıkça güncellenir."
-  );
+  ) + (rows.length ? leadersStampHtml(leagueLeaders, "assists", "tr") : "");
 }
 
 /**
@@ -2133,7 +2134,11 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   const pagesArg = process.argv.find(arg => arg.startsWith("--pages="));
   if (pagesArg && !pagesArg.slice(8).split(",").includes(file)) return;
   if (["index.html", "bugunun-maclari.html", "canli-skor.html"].includes(file)) freshness = matchesFreshness;
-  if (["gol-kralligi.html", "asist-kralligi.html"].includes(file)) freshness = { fetchedAt: leagueLeaders.updatedAt || leagueLeaders.generatedAt };
+  if (file === "gol-kralligi.html") freshness = { fetchedAt: leagueLeaders.updatedAt || leagueLeaders.generatedAt, validUntil: leagueLeaders.freshness && leagueLeaders.freshness.validUntil, status: "verified" };
+  if (file === "asist-kralligi.html") {
+    const assists = leadersState(leagueLeaders, "assists");
+    freshness = { fetchedAt: assists.updatedAt, status: assists.stale ? "stale" : "verified" };
+  }
   const sourcePath = path.join(root, file);
   if (!fs.existsSync(sourcePath)) {
     return;
@@ -2278,11 +2283,11 @@ writePage("analizler.html", {
 }, fixtureFreshness);
 
 writePage("gol-kralligi.html", {}, fixtureFreshness, {
-  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topScorers, "goals", "Gol")
+  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topScorers, "goals", "Gol") + leadersStampHtml(leagueLeaders, "goals", "tr")
 });
 
 writePage("asist-kralligi.html", {}, fixtureFreshness, {
-  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topAssists, "assists", "Asist")
+  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topAssists, "assists", "Asist") + leadersStampHtml(leagueLeaders, "assists", "tr")
 });
 
 /**
