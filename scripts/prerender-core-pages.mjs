@@ -2183,8 +2183,10 @@ function homeRecentResultsSlot(nowMs = Date.now()) {
 }
 
 function homeTickerSlot() {
-  const { readTickerFile, selectHomeTickerItems } = require("../services/homeTicker.js");
-  const { items, rejected } = selectHomeTickerItems(readTickerFile(path.join(root, "data", "ticker.json")));
+  const { homeTickerCandidates, selectHomeTickerItems } = require("../services/homeTicker.js");
+  const { readFixtures } = require("../services/tickerFreshness.js");
+  // Son 48 saat + oynanmış maçın ön izlemesi düşer (docs/ticker-freshness.md).
+  const { items, rejected } = selectHomeTickerItems(homeTickerCandidates({ root }), { matches: readFixtures(root) });
   for (const entry of rejected) console.warn(`[home-ticker] öğe atlandı (${entry.id || "?"}): ${entry.errors.join(", ")}`);
   return renderHomeTicker(items, { base: "./" });
 }
