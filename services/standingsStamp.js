@@ -20,11 +20,11 @@ function formatStamp(iso, lang) {
   };
 }
 
-function standingsStampHtml(updatedAt, lang) {
+function standingsStampHtml(updatedAt, lang, source) {
   const copy = COPY[lang] || COPY.tr;
   const stamp = formatStamp(updatedAt, lang);
   if (!stamp) return "";
-  return `<p class="data-stamp" data-resource-updated>${copy.label}<time datetime="${stamp.iso}">${stamp.text}</time> · ${copy.source}</p>`;
+  return `<p class="data-stamp" data-resource-updated>${copy.label}<time datetime="${stamp.iso}">${stamp.text}</time> ${source === "tff" ? `· ${copy.source}` : ""}</p>`.replace(" </p>", "</p>");
 }
 
 module.exports = { formatStamp, standingsStampHtml };
