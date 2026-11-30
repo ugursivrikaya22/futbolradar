@@ -1376,7 +1376,7 @@ function pageHtml(entry, locale, options) {
 
   // MAÇ SONU OTOMATİK ÖZETİ (scripts/lib/postMatchSummary.mjs). Koşulları:
   // TR sayfa, maç bitmiş (state "post"), editoryal özet yok, skor tabelada
-  // ve kayıt API-Football'dan (künye "Veri: API-Football" doğru olsun diye).
+  // ve kayıt doğrulanmış maç kaynağına bağlı.
   const fromApiFootball = Boolean(
     (entry.providerIds && entry.providerIds.apiFootball) ||
     (detail.calendar && (/api-?football/i.test(String(detail.calendar.source || "")) || (detail.calendar.providerIds && detail.calendar.providerIds.apiFootball))) ||
@@ -1580,6 +1580,7 @@ function pageHtml(entry, locale, options) {
       ${matchFollowHtml(ctx)}
       ${countdownHtml(entry, ctx)}
       ${heroHtml(entry, ctx)}
+      <section class="msp-section" data-msp-final-report aria-live="polite" hidden></section>
         ${matchDiscoveryHtml(entry, ctx, { players, next, now: NOW, related: [...forms.home, ...forms.away].map((row) => ({ match: row.match, href: hrefForMatch(row.match) })) })}
       ${matchTabs}
       ${relatedLinksHtml(related, locale)}

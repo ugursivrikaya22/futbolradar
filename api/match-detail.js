@@ -144,6 +144,14 @@ module.exports = async function handler(req, res) {
   // Doğrulama SONRASINA konuldu: `validateMatchDetail` sağlayıcı sözleşmesini
   // denetliyor, bizim eklediğimiz alan o sözleşmenin parçası değil.
   if (detail) {
+    const { buildFinalReport } = require("../services/verifiedFinalReport");
+    const requestedId = String(query.fixtureId || query.id || "");
+    // A local, estimated or mismatched response must never become a final report.
+    const verified = detail.dataStatus === "provider" && provider !== mockProvider &&
+      source === provider.source && /^\d+$/.test(requestedId) &&
+      String(detail.fixtureId || detail.providerId || detail.id || "") === requestedId;
+    const finalReport = buildFinalReport(detail, { verified, locale: query.locale });
+    if (finalReport) detail.finalReport = finalReport;
     detail.quotes = quotesForMatch(detail.id, managerQuoteStore);
     attachProbability(detail);
     detail.preMatch = require("../services/prematchHistory")(detail);

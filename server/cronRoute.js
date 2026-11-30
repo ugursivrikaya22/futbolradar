@@ -35,7 +35,7 @@ function enginePath() {
 }
 
 const SOURCE = "vercel-cron";
-const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "matchday-reminder", "x-news", "telegram-notify", "x-live"]);
+const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "matchday-reminder", "x-news", "telegram-notify", "x-live", "post-match-watchdog"]);
 
 function send(res, statusCode, payload) {
   res.setHeader("Cache-Control", "no-store");
@@ -120,7 +120,11 @@ async function handleCron(req, res, { env = process.env, runners } = {}) {
   if (!JOBS.has(job)) return send(res, 404, { ok: false, source: SOURCE, error: { code: "CRON_JOB_NOT_FOUND" } });
 
   try {
-    const table = runners || await defaultRunners();
+    // The watchdog reuses the public, cached fixture endpoint; it does not
+    // depend on the scheduled writer or load the writer's bundle.
+    const table = runners || (job === "post-match-watchdog"
+      ? { [job]: () => require("../services/cron/postMatchWatchdog").runPostMatchWatchdog() }
+      : await defaultRunners());
     const result = job === "daily" ? await runDaily(table) : await table[job]({ phase });
     console.log(`[cron] ${job} ${phase} → ${JSON.stringify(result).slice(0, 500)}`);
     return send(res, 200, { ok: true, source: SOURCE, job, phase, result });

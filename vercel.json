@@ -7,6 +7,10 @@
   "outputDirectory": ".",
   "crons": [
     {
+      "path": "/api/cron/post-match-watchdog",
+      "schedule": "*/15 * * * *"
+    },
+    {
       "path": "/api/cron/newsletter",
       "schedule": "0 6 * * 1"
     },

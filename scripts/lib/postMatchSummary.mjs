@@ -184,9 +184,10 @@ export function buildPostMatchSummary({ homeTeam, awayTeam, score, timeline = []
 }
 
 /** "Maç özeti" bölümü — mevcut bölümle aynı çapa (#ozet) ve başlık kimliği. */
-export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", reportHref = null, reportLabel = "Ayrıntılı maç raporu", credit = "Veri: API-Football" } = {}) {
+export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", reportHref = null, reportLabel = "Ayrıntılı maç raporu" } = {}) {
   if (!summary) return "";
-  const row = (label, value) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`;
+  const row = (label, value) => value && value !== PENDING
+    ? `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>` : "";
   return `<section class="msp-section" id="ozet" aria-labelledby="msp-summary-title" data-auto-summary>` +
     `<h2 id="msp-summary-title" class="msp-section-title">${escapeHtml(title)}</h2>` +
     `<div class="card msp-summary">` +
@@ -195,7 +196,7 @@ export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", re
     row("Kartlar", summary.cards) +
     (summary.missedPenalties ? row("Kaçan penaltı", summary.missedPenalties) : "") +
     row("Analiz", summary.analysis.join(" ")) +
-    `<p class="muted-copy"><small>${escapeHtml(credit)} · Özet, maç verisinden otomatik derlenir; yorum içermez.</small></p>` +
+    `<p class="muted-copy"><small>Özet, doğrulanmış maç verisinden derlenir.</small></p>` +
     `</div>` +
     (reportHref ? `<p class="msp-more"><a class="detail-link" href="${escapeHtml(reportHref)}">${escapeHtml(reportLabel)}</a></p>` : "") +
     `</section>`;
