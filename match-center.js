@@ -32,9 +32,8 @@
   var titlePost = root.getAttribute("data-msp-title-post") || "";
 
   /**
-   * YOKLANABİLİR Mİ? Bitmiş, ertelenmiş ve iptal edilmiş maçta sağlayıcıya
-   * gidilmez; sağlayıcı kimliği ya da başlama saati olmayan sayfada zaten
-   * gidilemez.
+   * Arşivdeki bitmiş ve ertelenmiş/iptal edilmiş maçlar yoklanmaz.
+   * Yeni biten maçlar eksik olay ve istatistiklerin gelmesi için kısa süre yoklanır.
    *
    * ERKEN DÖNÜLMÜYOR: akış filtresi yoklamadan bağımsız ve asıl orada
    * gerekiyor — 390 maç sayfasının 366'sı bitmiş maç. Erken dönüş, filtre
@@ -42,7 +41,8 @@
    * demekti.
    */
   var pollable = !!query && !isNaN(kickoffMs) &&
-    state !== "post" && state !== "cancelled" && state !== "postponed";
+    (state !== "post" || Date.now() - kickoffMs < 5 * 60 * 60 * 1000) &&
+    state !== "cancelled" && state !== "postponed";
 
   /**
    * YOKLAMA ARALIKLARI SAYFADAN GELİR, KODA GÖMÜLÜ DEĞİL.
@@ -80,6 +80,10 @@
   var lastSignature = "";
   var timer = null;
   var finished = false;
+  var firstFinalAt = null;
+  var lastReportSignature = "";
+  var POST_RETRY_MS = 2 * 60 * 1000;
+  var POST_WINDOW_MS = 30 * 60 * 1000;
 
   function escapeHtml(value) {
     return String(value == null ? "" : value).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&#039;");
@@ -277,6 +281,32 @@
     script.onerror=function(){lineupLoading=false;};document.head.appendChild(script);
   }
 
+  // This panel uses the verified final-only fields, not analysis or predictions.
+  function renderFinalReport(report) {
+    if (!report || typeof report.summary !== "string" || !report.summary) return;
+    var signature = JSON.stringify(report);
+    if (signature === lastReportSignature) return;
+    var panel = root.querySelector("[data-msp-final-report]");
+    if (!panel) return;
+    lastReportSignature = signature;
+    var en = locale === "en";
+    var events = Array.isArray(report.events) ? report.events : [];
+    var stats = Array.isArray(report.stats) ? report.stats : [];
+    panel.innerHTML = '<h2 class="msp-section-title">' + (en ? "Match report" : "Maç sonu raporu") +
+      '</h2><div class="card msp-summary"><p>' + escapeHtml(report.summary) + '</p>' +
+      (events.length ? '<h3>' + (en ? "Match events" : "Maç olayları") + '</h3><ol>' + events.map(function (event) {
+        return '<li>' + escapeHtml(event.minute + "′ " + event.label + ": " + event.player +
+          (event.otherPlayer ? " / " + event.otherPlayer : "") + " (" + event.team + ")") + '</li>';
+      }).join("") + '</ol>' : "") +
+      (stats.length ? '<h3>' + (en ? "Match statistics" : "Maç istatistikleri") + '</h3><table><thead><tr><th>' +
+        (en ? "Statistic" : "İstatistik") + '</th><th>' + escapeHtml(homeName) + '</th><th>' +
+        escapeHtml(awayName) + '</th></tr></thead><tbody>' + stats.map(function (row) {
+        return '<tr><th scope="row">' + escapeHtml(row.label) + '</th><td>' + escapeHtml(row.home) +
+          '</td><td>' + escapeHtml(row.away) + '</td></tr>';
+      }).join("") + '</tbody></table>' : "") + '</div>';
+    panel.removeAttribute("hidden");
+  }
+
   function render(detail) {
     updateLineups(detail);
     var status = statusOf(detail);
@@ -301,7 +331,7 @@
     var pulseSignature = pulse && pulse.pulse
       ? [pulse.pulse.home, pulse.pulse.away, pulse.window ? pulse.window.toMinute : "", (pulse.momentum && pulse.momentum.segments || []).length].join(",")
       : "";
-    var signature = JSON.stringify([status, score, detail.minute, detail.events || [], detail.statistics || [], pulse || null]);
+    var signature = JSON.stringify([status, score, detail.minute, detail.events || [], detail.statistics || [], pulse || null, detail.finalReport || null]);
     var changed = signature !== lastSignature;
     lastSignature = signature;
     if (!changed) return;
@@ -347,7 +377,7 @@
       /* CustomEvent desteklenmiyorsa paylaşım satırı çizilmez, sayfa çalışır */
     }
 
-    if (status === "finished") finished = true;
+    if (status === "finished") renderFinalReport(detail.finalReport);
   }
 
   /**
@@ -417,6 +447,10 @@
   function tick() {
     timer = null;
     if (inFlight || finished) return;
+    if (firstFinalAt !== null && (Date.now() - firstFinalAt >= POST_WINDOW_MS || Date.now() - kickoffMs >= 5 * 60 * 60 * 1000)) {
+      finished = true;
+      return;
+    }
     if (document.hidden) { schedule(LIVE_POLL_MS); return; }
     var now = Date.now();
     // Bu derbide gol, kart ve değişiklikler mevcut maç detayı yoklamasıyla
@@ -436,15 +470,20 @@
       .then(function (payload) {
         var rows = payload && Array.isArray(payload.data) ? payload.data : payload && payload.data ? [payload.data] : [];
         var detail = rows[0] || null;
-        if (detail) render(detail);
         var status = detail ? statusOf(detail) : "scheduled";
-        if (status === "finished") { finished = true; return; }
+        var verifiedFinal = status === "finished" && detail.finalReport;
+        if (detail && (verifiedFinal || (firstFinalAt === null && status !== "finished"))) render(detail);
+        if (verifiedFinal || firstFinalAt !== null) {
+          if (firstFinalAt === null) firstFinalAt = Date.now();
+          schedule(POST_RETRY_MS);
+          return;
+        }
         if (status === "scheduled") markPendingIfPastKickoff();
         // Başlama saati çok geçti ve sağlayıcı canlı demiyor: nadir yokla.
         var stale = status === "scheduled" && now - kickoffMs > GRACE_MS;
         schedule(stale ? 15 * 60 * 1000 : status === "scheduled" ? PRE_POLL_MS : LIVE_POLL_MS);
       })
-      .catch(function () { schedule(LIVE_POLL_MS * 2); })
+      .catch(function () { schedule(firstFinalAt === null ? LIVE_POLL_MS * 2 : POST_RETRY_MS); })
       .finally(function () { inFlight = false; });
   }
 

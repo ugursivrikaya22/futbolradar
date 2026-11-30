@@ -1593,6 +1593,8 @@ function normalizeFixtureEvents(items) {
       type: item.type || "Mac olayi",
       detail: item.detail || "",
       value: details.join(" · "),
+      playerName: player || null,
+      relatedPlayerName: assist || null,
       comments: item.comments || "",
       providerEventAt: Number.isFinite(parsedEventTime) ? new Date(parsedEventTime).toISOString() : null
     };
