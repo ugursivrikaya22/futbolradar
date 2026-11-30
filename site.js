@@ -1,1 +1,5633 @@
-(function(){if(window.__frFetchCoalesce||typeof window.fetch!="function"||typeof URL!="function")return;window.__frFetchCoalesce=!0;var $=window.fetch.bind(window),D=Object.create(null),ie=1500;function le(){try{return new DOMException("The operation was aborted.","AbortError")}catch(m){var N=new Error("The operation was aborted.");return N.name="AbortError",N}}window.fetch=function(N,m){var q="";try{var j=typeof N=="string"?N:N instanceof URL?N.href:"",B=m||{},K=String(B.method||"GET").toUpperCase(),f=B.headers&&typeof B.headers=="object"&&!(B.headers instanceof Headers)?Object.keys(B.headers):null,b=!B.headers||f&&f.length===1&&String(f[0]).toLowerCase()==="accept"&&/json/i.test(String(B.headers[f[0]]));if(!j||K!=="GET"||B.body||!b||B.credentials||B.mode||B.integrity)return $(N,m);var u=new URL(j,window.location.href);if(u.origin!==window.location.origin||!/^\/(api|data)\//.test(u.pathname))return $(N,m);q=u.pathname+u.search}catch(J){return $(N,m)}var w=m&&m.signal;if(w&&w.aborted)return Promise.reject(le());var L=D[q];if(!L){var T=$(N,m&&m.cache?{cache:m.cache}:void 0);L=D[q]={promise:T};var Y=m&&m.cache==="no-store"?0:ie,re=function(){window.setTimeout(function(){D[q]===L&&delete D[q]},Y)};T.then(re,function(){D[q]===L&&delete D[q]})}var X=L.promise.then(function(J){return J.clone()},function(){return $(N,m)});return w?new Promise(function(J,F){var z=function(){F(le())};w.addEventListener("abort",z,{once:!0}),X.then(function(oe){w.removeEventListener("abort",z),J(oe)},function(oe){w.removeEventListener("abort",z),F(oe)})}):X}})(),(function(){function $(){if(!window.__frFavoritesSettled){window.__frFavoritesSettled=!0;try{document.dispatchEvent(new Event("futbolradar:favorites-ready"))}catch(ie){}}}if(window.FutbolRadarFavorites){$();return}var D=document.createElement("script");D.src="/favorites-core.js",D.async=!0,D.onload=$,D.onerror=$,document.head.appendChild(D)})(),(function(){var $=1366,D=window.matchMedia("(min-width: "+$+"px)"),ie=9e3*1e3,le=720*1e3,N="Canl\u0131 veri ge\xE7ici olarak kullan\u0131lam\u0131yor",m="Live data temporarily unavailable";function q(){return String(document.documentElement.getAttribute("lang")||"").toLowerCase().indexOf("en")===0}function j(t){var r=String(t||"").trim();if(!r)return null;var c=r.indexOf("T")!==-1||r.indexOf(":")!==-1,d=Date.parse(c?r:r.slice(0,10)+"T00:00:00+03:00");return isNaN(d)?null:d}function B(t,r){if(t&&(t.classList.remove("is-live"),t.removeAttribute("data-match-live"),Array.prototype.forEach.call(t.querySelectorAll(".is-live"),function(d){d.classList.remove("is-live")}),Array.prototype.forEach.call(t.querySelectorAll(".live-pulse"),function(d){d.parentNode&&d.parentNode.removeChild(d)}),Array.prototype.forEach.call(t.querySelectorAll(".superlig-strip-minute, .live-scores-ticker__minute"),function(d){d.parentNode&&d.parentNode.removeChild(d)}),r)){var c=t.querySelector(".featured-fixture-score span, .fixture-card-state");c&&(c.textContent=r)}}function K(){var t=Date.now(),r=q(),c=r?m:N;Array.prototype.forEach.call(document.querySelectorAll("[data-kickoff]"),function(d){var v=j(d.getAttribute("data-kickoff")),A=d.classList.contains("is-live")||!!d.querySelector(".is-live, .live-pulse");A&&(v===null||t-v>ie)&&(B(d,c),d.setAttribute("data-live-stale","true"))}),Array.prototype.forEach.call(document.querySelectorAll("[data-live-rendered-at]"),function(d){var v=j(d.getAttribute("data-live-rendered-at"));if(!(v!==null&&t-v<=le)){if(d.setAttribute("data-live-stale","true"),d.hasAttribute("data-live-scores-track")){d.classList.add("is-static"),d.innerHTML='<div class="live-scores-ticker__group"><span class="live-scores-ticker__empty"></span></div>';var A=d.querySelector(".live-scores-ticker__empty");A&&(A.textContent=r?"No live matches at the moment.":"\u015Eu anda canl\u0131 ma\xE7 yok.");var O=d.closest?d.closest(".live-scores-ticker"):null;O&&O.setAttribute("data-empty","");return}Array.prototype.forEach.call(d.querySelectorAll(".is-live"),function(n){B(n,c)}),B(d,"")}})}function f(){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date)}function b(){K();var t=f();window.setInterval(function(){if(!document.hidden){K();var r=f();if(r!==t){t=r,Array.prototype.forEach.call(document.querySelectorAll("[data-live-rendered-at]"),function(c){c.setAttribute("data-live-rendered-at","")}),K();try{window.caches&&typeof window.caches.delete=="function"&&window.caches.keys().then(function(c){c.filter(function(d){return d.indexOf("fr-api-")===0}).forEach(function(d){window.caches.delete(d)})})}catch(c){}}}},6e4),document.addEventListener("visibilitychange",function(){document.hidden||K()})}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",b):b();function u(t,r){t.classList.remove("is-open"),r.setAttribute("aria-expanded","false"),r.setAttribute("aria-label","Men\xFCy\xFC a\xE7")}function w(){var t=document.querySelector("main.home-main"),r=document.querySelector("[data-now-football]"),c=!!(r&&r.hasAttribute("data-placeholder"));if(!t||r&&!c)return;var d=(document.documentElement.getAttribute("lang")||"tr").toLowerCase().indexOf("en")===0,v=d?{title:"Football Right Now",live:"live now",today:"today",next:"Next Turkish club match",headline:"Latest"}:{title:"\u015Eimdi Futbolda",live:"canl\u0131 ma\xE7",today:"bug\xFCn ma\xE7",next:"S\u0131radaki T\xFCrk tak\u0131m\u0131 ma\xE7\u0131",headline:"Son geli\u015Fme"},A=c?r:document.createElement("section");A.className="container now-football",A.setAttribute("data-now-football",""),A.setAttribute("aria-label",v.title);var O=document.createElement("div");O.className="now-football__counts",O.setAttribute("data-now-football-counts",""),A.innerHTML='<span class="now-football__title">'+p(v.title)+"</span>",A.appendChild(O);var n="",C="";function k(S){var P=S?S.querySelectorAll(".featured-fixture-team strong"):null;return!P||P.length!==2?"":[P[0].textContent.trim(),P[1].textContent.trim(),S.getAttribute("data-kickoff")||""].join("|")}function U(S,P){if(!S||!S.length)return-1;var I=P?S.indexOf(P):-1;return I>=0?I:0}function G(S,P,I,Q){if(P<0)return"";var fe=!Q||I!==null&&I!==""&&I!=="loading";return fe?S[P]:""}function R(){var S=[],P=[];Array.prototype.forEach.call(document.querySelectorAll('[data-featured-turkish="true"]'),function(fe){var we=k(fe);we&&(S.push(fe),P.push(we))});var I=U(P,C),Q=S.length?S[0].closest("[data-api-target]"):null;return C=G(P,I,Q?Q.getAttribute("data-state"):null,!!Q),I<0?null:S[I]}function x(){var S=R(),P=S&&S.querySelectorAll(".featured-fixture-team strong"),I=S&&S.querySelector(".featured-fixture-score b"),Q=S&&S.querySelector(".featured-fixture-score span"),fe=S&&S.querySelector(".featured-match-actions a[href], a[href]"),we=document.querySelector(".news-ticker-item"),ke=we&&(we.querySelector("span:not(.news-ticker-tag)")||we),Le=[];P&&P.length===2&&I&&Le.push([S.getAttribute("data-featured-reason-label")||v.next,P[0].textContent.trim()+" \u2013 "+P[1].textContent.trim(),I.textContent.trim()+(Q?" \xB7 "+Q.textContent.trim():""),fe&&fe.getAttribute("href")]),ke&&ke.textContent.trim()&&Le.push([v.headline,ke.textContent.trim(),"",we.getAttribute("href")]);var We=JSON.stringify(Le);We!==n&&(n=We,A.querySelectorAll(".now-football__row").forEach(function(Fe){Fe.remove()}),Le.forEach(function(Fe){A.appendChild(y.apply(null,Fe))}))}x();var te=new MutationObserver(x);function ue(){te.disconnect();var S=document.querySelector('[data-featured-turkish="true"]'),P=[S&&(S.closest("[data-api-target]")||S.parentElement),document.querySelector(".news-ticker")];P.forEach(function(I){I&&te.observe(I,{childList:!0,subtree:!0,characterData:!0,attributes:!0,attributeFilter:["data-featured-reason-label","data-state"]})}),x()}ue(),document.addEventListener("futbolradar:rendered",ue),c?(A.removeAttribute("data-placeholder"),A.removeAttribute("aria-hidden")):t.insertBefore(A,t.firstChild),X().then(function(S){if(S){for(var P=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}),I=P.format(new Date),Q=0,fe=0,we=0;we<S.length;we+=1){var ke=S[we];(ke.live===!0||ke.status==="LIVE"||ke.status==="HALFTIME")&&(Q+=1);var Le=Date.parse(ke.kickoff||"");isFinite(Le)&&P.format(new Date(Le))===I&&(fe+=1)}Q&&O.appendChild(h(Q,v.live,!0)),fe&&O.appendChild(h(fe,v.today,!1))}}).catch(function(){})}var L=null,T=6500;function Y(t){var r=window.AbortController?new AbortController:null,c=r?window.setTimeout(function(){r.abort()},T):null,d={headers:{Accept:"application/json"}};return r&&(d.signal=r.signal),window.fetch(t,d).then(function(v){return v.ok?v.json():null}).finally(function(){c&&window.clearTimeout(c)})}function re(t,r){return Y(t).then(function(c){if(c&&Array.isArray(c.data))return c.data;throw new Error("api-read-empty")}).catch(function(){return r?Y(r).then(function(c){return Array.isArray(c)?c:c&&Array.isArray(c.data)?c.data:null}).catch(function(){return null}):null})}function X(){return L||(L=re("/api/matches"),L)}var J=Object.create(null);function F(t,r){return"standings:"+(t||"unknown")+":"+(r||"unknown")}function z(t,r){if(!t)return Promise.resolve(null);var c=F(t,r);if(J[c])return J[c];var d="/api/standings?league="+encodeURIComponent(t)+(r?"&season="+encodeURIComponent(r):"");return J[c]=re(d),J[c]}var oe=null;function a(){return oe||(oe=re("/api/teams","/data/teams.json"),oe)}function s(t){return String(t||"").toLocaleLowerCase("tr-TR").replace(/\b(s\.?k\.?|a\.?ş\.?|fk|fc|spor kulübü)\b/g,"").replace(/[^a-zçğıöşü0-9]+/g,"").trim()}function h(t,r,c){var d=document.createElement("span");return d.className="now-football__count"+(c?" is-live":""),d.innerHTML="<b>"+t+"</b> "+p(r),d}function y(t,r,c,d){var v=document.createElement(d?"a":"div");return v.className="now-football__row",d&&(v.setAttribute("href",d),new URL(d,window.location.href).origin!==window.location.origin&&(v.setAttribute("target","_blank"),v.setAttribute("rel","nofollow noopener noreferrer"))),v.innerHTML='<span class="now-football__label">'+p(t)+'</span><span class="now-football__value">'+p(r)+"</span>"+(c?'<span class="now-football__meta">'+p(c)+"</span>":""),v}function p(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;")}var H="futbolradar-favourite-team",W=["galatasaray","fenerbahce","besiktas","trabzonspor"];function ae(){return window.FutbolRadarFavorites||null}function pe(){var t=ae();if(t)return t.primaryTeam();try{return window.localStorage.getItem(H)||""}catch(r){return""}}function se(t){var r=ae();if(r){t&&r.setPrimaryTeam(t);return}try{t?window.localStorage.setItem(H,t):window.localStorage.removeItem(H)}catch(c){}}function Me(t){if(window.__frFavoritesSettled){t();return}var r=!1;function c(){r||(r=!0,t())}document.addEventListener("futbolradar:favorites-ready",c,{once:!0}),window.setTimeout(c,2500)}function Ne(){return a().then(function(t){if(!t)return[];for(var r=[],c=0;c<t.length;c+=1){var d=t[c];!d||!d.isCurrentSuperLigTeam||!d.id||!d.name||r.push({id:String(d.id),name:d.name,logo:/^\d+$/.test(String(d.providerId||""))?"/public/img/teams/"+d.providerId+".png":"/public/img/teams/placeholder.svg"})}return r.sort(function(v,A){var O=W.indexOf(v.id),n=W.indexOf(A.id);return O>=0||n>=0?(O<0?99:O)-(n<0?99:n):String(v.name).localeCompare(String(A.name),"tr")})})}var _e={};function Te(t){return _e[t]||(_e[t]=Y(t).then(function(r){return Array.isArray(r)?r:r&&Array.isArray(r.data)?r.data:null}).catch(function(){return null})),_e[t]}var e=null;function o(){return e||(e=Y("/api/super-lig-fixtures").then(function(t){var r=t&&(t.data||t);if(r&&Array.isArray(r.rounds))return r.rounds;throw new Error("fixtures-empty")}).catch(function(){return Y("/data/super-lig-fixtures.json").then(function(t){return t&&Array.isArray(t.rounds)?t.rounds:[]}).catch(function(){return[]})})),e}function l(t){try{var r=new URL(String(t||""),window.location.href),c=r.origin===window.location.origin||/(^|\.)futbolradar\.com$/.test(r.hostname);return!c||!/^https?:$/.test(r.protocol)?"":/^\/[A-Za-z0-9\/_\-.%~]*$/.test(r.pathname)?r.pathname:""}catch(d){return""}}function i(){var t=document.querySelector("main.home-main"),r=document.querySelector("[data-favourite-team]"),c=!!(r&&r.hasAttribute("data-placeholder"));if(!t||r&&!c)return;var d=(document.documentElement.getAttribute("lang")||"tr").toLowerCase().indexOf("en")===0,v=d?{pick:"Pick your team",title:"My Team's Matches",change:"change",cancel:"cancel",next:"Next match",last:"Last result",table:"Table",pos:"pos.",news:"Latest news",matches:"Fixtures",standings:"Standings",following:"Following"}:{pick:"Favori tak\u0131m\u0131n\u0131 se\xE7",title:"Tak\u0131m\u0131m\u0131n Ma\xE7lar\u0131",change:"de\u011Fi\u015Ftir",cancel:"vazge\xE7",next:"S\u0131radaki ma\xE7",last:"Son sonu\xE7",table:"Puan durumu",pos:"s\u0131ra",news:"Son haberler",matches:"Ma\xE7lar\u0131",standings:"Puan durumu",following:"Takip Ettiklerim"},A=c?r:document.createElement("section");c||(A.className="container favourite-team",A.setAttribute("data-favourite-team","")),t.insertBefore(A,t.firstChild);var O=[],n=!1;try{var C=["futbolradar:favorites:v1",H,"fr_favorite_team"].some(function(S){return!!window.localStorage.getItem(S)});C&&(A.style.minHeight="250px")}catch(S){}Me(function(){Ne().then(function(S){if(!S.length){c&&A.parentNode.removeChild(A);return}O=S,c?(A.removeAttribute("data-placeholder"),A.removeAttribute("aria-hidden")):t.insertBefore(A,t.firstChild),k(),document.addEventListener("futbolradar:favorites-change",function(){n=!1,k()})})});function k(){for(var S=pe(),P=null,I=0;I<O.length;I+=1)O[I].id===S&&(P=O[I]);if(A.innerHTML="",A.style.minHeight=P&&!n?"250px":"",P&&!n){var Q=ae()?ae().getState().teams:[S];Q.forEach(function(fe){var we=O.find(function(Le){return Le.id===fe});if(we){var ke=document.createElement("article");ke.setAttribute("data-favorite-id",fe),ke.style.cssText="min-width:0;padding:12px 0;border-bottom:1px solid var(--border, #293849)",A.appendChild(ke),x(we,ke)}})}else U()}function U(){var S=document.createElement("span");S.className="favourite-team__title",S.textContent="\u2B50 "+v.pick,A.appendChild(S);var P=document.createElement("div");P.className="favourite-team__rail";for(var I=0;I<O.length;I+=1)P.appendChild(G(O[I]));if(A.appendChild(P),n){var Q=document.createElement("button");Q.type="button",Q.className="favourite-team__change",Q.textContent=v.cancel,Q.addEventListener("click",function(){n=!1,k()}),A.appendChild(Q)}}function G(S){var P=document.createElement("button");if(P.type="button",P.className="favourite-team__pick",P.setAttribute("data-team",S.id),P.title=S.name,S.logo){var I=document.createElement("img");I.src=S.logo,I.alt="",I.width=28,I.height=28,I.loading="lazy",I.decoding="async",I.referrerPolicy="no-referrer",P.appendChild(I)}var Q=document.createElement("span");return Q.textContent=S.name,P.appendChild(Q),P.addEventListener("click",function(){se(S.id),n=!1,k()}),P}function R(S,P,I){var Q=document.createElement("a");return Q.href=S,Q.textContent=P,I&&(Q.className=I),Q}function x(S,P){var I=document.createElement("span");I.className="favourite-team__title",I.textContent="\u2B50 "+v.title,P.appendChild(I);var Q=document.createElement("div");if(Q.className="favourite-team__head",S.logo){var fe=document.createElement("img");fe.src=S.logo,fe.alt="",fe.width=26,fe.height=26,fe.loading="lazy",fe.decoding="async",fe.referrerPolicy="no-referrer",Q.appendChild(fe)}var we=document.createElement("span");we.className="favourite-team__name";var ke=document.createElement("b");ke.textContent=S.name,we.appendChild(ke),Q.appendChild(we);var Le=document.createElement("button");Le.type="button",Le.className="favourite-team__change",Le.textContent=v.change,Le.addEventListener("click",function(){n=!0,k()}),Q.appendChild(Le),P.appendChild(Q);var We=s(S.name),Fe=document.createElement("div");Fe.className="favourite-team__rows",P.appendChild(Fe);var Ge=document.createElement("div");Ge.className="favourite-team__links",P.appendChild(Ge);function Je(Se,ce){var ye=s(Se),Ee=s(ce);return!!ye&&!!Ee&&(ye===Ee||ye.length>=4&&Ee.indexOf(ye)===0||Ee.length>=4&&ye.indexOf(Ee)===0)}function Xe(Se){var ce=Date.now(),ye={},Ee=Se.filter(function(ve){var Ke=Date.parse(ve.kickoff||""),Ve=String(ve.status||"SCHEDULED").toUpperCase();if(!isFinite(Ke)||Ke<ce||Ve==="FINISHED"||Ve==="CANCELLED"||!(Je(ve.homeTeam,S.name)||Je(ve.awayTeam,S.name)))return!1;var Oe=s(ve.homeTeam)+"|"+s(ve.awayTeam)+"|"+String(ve.kickoff).slice(0,10);return ye[Oe]?!1:(ye[Oe]=!0,!0)}).sort(function(ve,Ke){return Date.parse(ve.kickoff)-Date.parse(Ke.kickoff)});return Ee}function $e(Se){Se.slice(0,2).forEach(function(ce,ye){var Ee=ce.time||(ce.kickoff?new Date(ce.kickoff).toLocaleString("tr-TR",{timeZone:"Europe/Istanbul",day:"numeric",month:"long",hour:"2-digit",minute:"2-digit",hour12:!1}):"");Fe.insertBefore(ue(ye===0?v.next:"",ce.homeTeam+" \u2013 "+ce.awayTeam,Ee,te(ce)),Fe.firstChild&&ye===0?Fe.firstChild:null)})}X().then(function(Se){Se=Se||[];var ce=null;Se.forEach(function(Ee){if(!(!/^(FINISHED|FT|AET|PEN)$/.test(String(Ee.providerStatus||Ee.status).toUpperCase())||!(Je(Ee.homeTeam,S.name)||Je(Ee.awayTeam,S.name)))){var ve=Date.parse(Ee.kickoff||"");isFinite(ve)&&(!ce||ve>Date.parse(ce.kickoff))&&(ce=Ee)}});var ye=Xe(Se);$e(ye),ce&&ce.score&&Fe.appendChild(ue(v.last,ce.homeTeam+" "+ce.score.home+"\u2013"+ce.score.away+" "+ce.awayTeam,"",te(ce))),!(ye.length&&ce)&&o().then(function(Ee){var ve=[];if((Ee||[]).forEach(function(Oe){(Array.isArray(Oe&&Oe.matches)?Oe.matches:[]).forEach(function(Ye){Ye&&Ye.homeTeam&&Ye.awayTeam&&Ye.kickoff&&ve.push(Ye)})}),ye.length||$e(Xe(ve)),!ce){var Ke=ve.filter(function(Oe){return/^(FINISHED|FT|AET|PEN)$/.test(String(Oe.providerStatus||Oe.status).toUpperCase())&&(Je(Oe.homeTeam,S.name)||Je(Oe.awayTeam,S.name))&&Oe.score&&Number.isFinite(Oe.score.home)&&Number.isFinite(Oe.score.away)}).sort(function(Oe,Ye){return Date.parse(Ye.kickoff)-Date.parse(Oe.kickoff)});if(Ke[0]){var Ve=Ke[0];Fe.appendChild(ue(v.last,Ve.homeTeam+" "+Ve.score.home+"\u2013"+Ve.score.away+" "+Ve.awayTeam,"",te(Ve)))}}})}),z("super-lig").then(function(Se){if(Se){for(var ce=0;ce<Se.length;ce+=1)if(s(Se[ce].team||Se[ce].name)===We){Fe.appendChild(ue(v.table,Se[ce].rank+". "+v.pos,Se[ce].points+" P"));return}}}).catch(function(){}),!d&&(Te("/data/slim/news-lite.json").then(function(Se){if(Se){var ce=Se.filter(function(ve){return ve&&ve.team&&s(ve.team)===We&&l(ve.url)&&ve.title}).slice(0,2);if(ce.length){var ye=document.createElement("div");ye.className="favourite-team__news";var Ee=document.createElement("span");Ee.className="favourite-team__label",Ee.textContent=v.news,ye.appendChild(Ee),ce.forEach(function(ve){ye.appendChild(R(l(ve.url),String(ve.title),"favourite-team__news-link"))}),Fe.appendChild(ye)}}}),Te("/data/slim/team-pages.json").then(function(Se){var ce=(Se||[]).filter(function(ye){return ye&&String(ye.id)===S.id&&/^[a-z0-9-]+$/.test(String(ye.slug))})[0];ce&&(Ge.appendChild(R("/"+ce.slug+"-maclari.html",v.matches)),Ge.appendChild(R("/"+ce.slug+"-puan-durumu.html",v.standings))),Ge.appendChild(R("/takip-ettiklerim",v.following))}))}function te(S){var P=S&&(S.matchPage||S.analysisPage),I=P?l("/"+String(P).replace(/^\.?\//,"")):"";return I||""}function ue(S,P,I,Q){var fe=document.createElement("div");fe.className="favourite-team__row";var we=document.createElement("span");we.className="favourite-team__label",we.textContent=S,fe.appendChild(we);var ke=Q?document.createElement("a"):document.createElement("span");if(ke.className="favourite-team__value",ke.textContent=P,Q&&(ke.href=Q),fe.appendChild(ke),I){var Le=document.createElement("span");Le.className="favourite-team__meta",Le.textContent=I,fe.appendChild(Le)}return fe}}function g(){var t=document.querySelector("[data-bottom-nav]");if(t){for(var r=window.location.pathname.replace(/\/+$/,""),c=r.slice(r.lastIndexOf("/")+1)||"index.html",d=/(^|\/)en\//.test(window.location.pathname),v=t.querySelectorAll("[data-bottom-nav-item]"),A=0;A<v.length;A+=1){var O=v[A].getAttribute("href")||"",n=O.slice(O.lastIndexOf("/")+1),C=/(^|\/)en\//.test(O);n===c&&C===d&&(v[A].classList.add("is-active"),v[A].setAttribute("aria-current","page"))}var k=t.querySelector("[data-bottom-nav-menu]"),U=document.querySelector(".nav .nav-toggle");!k||!U||k.addEventListener("click",function(){U.click();var G=U.getAttribute("aria-expanded")==="true";k.setAttribute("aria-expanded",G?"true":"false"),k.classList.toggle("is-active",G)})}}function _(t){var r=t.querySelector(".nav-toggle"),c=t.querySelector(".nav-menu");if(!(!r||!c)){r.addEventListener("click",function(){var v=t.classList.toggle("is-open");r.setAttribute("aria-expanded",v?"true":"false"),r.setAttribute("aria-label",v?"Men\xFCy\xFC kapat":"Men\xFCy\xFC a\xE7")});var d=t.querySelector(".nav-search-toggle-mobile");d&&d.addEventListener("click",function(){t.classList.add("is-open"),r.setAttribute("aria-expanded","true"),r.setAttribute("aria-label","Men\xFCy\xFC kapat");var v=t.querySelector(".site-search-input");v&&window.setTimeout(function(){v.focus()},60)}),c.querySelectorAll("a").forEach(function(v){v.addEventListener("click",function(){u(t,r)})}),document.addEventListener("keydown",function(v){v.key==="Escape"&&t.classList.contains("is-open")&&(u(t,r),r.focus())}),document.addEventListener("click",function(v){!D.matches&&t.classList.contains("is-open")&&!c.contains(v.target)&&!v.target.closest(".nav-toggle, .nav-search-toggle-mobile, .site-search, .brand, .theme-toggle, [data-lang-switch], [data-bottom-nav-menu]")&&u(t,r)}),D.addEventListener("change",function(v){v.matches&&u(t,r)})}}function M(t){var r=String(t||"").split("#")[0].split("?")[0].replace(/^\.\//,"");return!r||r==="/"?"index.html":r.replace(/^\/+/,"")}function Z(){var t=M(window.location.pathname.split("/").pop()||"index.html");document.querySelectorAll(".nav-menu a[href]").forEach(function(r){var c=M(r.getAttribute("href"));c===t?r.setAttribute("aria-current","page"):r.removeAttribute("aria-current")})}function de(){var t=document.querySelector(".topbar-premium");if(!t)return;var r=!1;function c(){t.classList.toggle("is-stuck",window.scrollY>8),r=!1}window.addEventListener("scroll",function(){r||(r=!0,window.requestAnimationFrame(c))},{passive:!0}),c()}var ee=null;function E(t){return ee||(ee=fetch(t+"search-index.json",{cache:"force-cache"}).then(function(r){if(!r.ok)throw new Error("search-index "+r.status);return r.json()}).then(function(r){return Array.isArray(r)?r:r&&Array.isArray(r.items)?r.items:[]}).catch(function(){return ee=null,[]})),ee}function he(t){return String(t||"").toLocaleLowerCase("tr").replace(/ı/g,"i").replace(/ş/g,"s").replace(/ğ/g,"g").replace(/ü/g,"u").replace(/ö/g,"o").replace(/ç/g,"c").replace(/\s+/g," ").trim()}function ge(t,r,c){var d=he(t.title),v=he(t.subtitle),A=c&&t.locale===c?12:0;return d.indexOf(r)===0?100-d.length+A:d.indexOf(" "+r)>-1?80-d.length+A:d.indexOf(r)>-1?60-d.length+A:v.indexOf(r)>-1?30+A:-1}function be(t){return String(t==null?"":t).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#039;")}function Ie(t){var r=t.querySelector(".site-search-input"),c=t.querySelector(".site-search-panel"),d=t.querySelector(".site-search-clear"),v=t.getAttribute("data-search-base")||"./",A=t.getAttribute("data-search-locale")||"tr";if(!r||!c)return;var O=[],n=-1,C=0;function k(){C+=1,c.hidden=!0,c.innerHTML="",r.setAttribute("aria-expanded","false"),n=-1,O=[],r.removeAttribute("aria-activedescendant")}function U(){c.querySelectorAll(".site-search-option").forEach(function(x,te){x.classList.toggle("is-active",te===n),x.id=(c.id||"site-search-results")+"-"+te,x.setAttribute("aria-selected",te===n?"true":"false"),te===n&&r.setAttribute("aria-activedescendant",x.id)})}function G(x,te){if(O=x,n=x.length?0:-1,!x.length){c.innerHTML='<div class="site-search-empty">&quot;'+be(te)+"&quot; i\xE7in e\u015Fle\u015Fme yok. Enter ile oyuncu radar\u0131nda aratabilirsin.</div>",c.hidden=!1,r.setAttribute("aria-expanded","true");return}c.innerHTML=x.map(function(ue){var S=ue.badge||(ue.type==="team"?"TKM":ue.type==="player"?"OYN":"SYF");return'<a class="site-search-option" role="option" href="'+be(v+ue.href)+'"><i aria-hidden="true">'+be(S)+"</i><strong>"+be(ue.title)+"</strong><span>"+be(ue.subtitle||"")+"</span></a>"}).join(""),c.hidden=!1,r.setAttribute("aria-expanded","true"),U()}function R(){var x=r.value.trim();if(d&&(d.hidden=x.length===0),x.length<2){k();return}var te=he(x),ue=++C;E(v).then(function(S){if(!(r.value.trim()!==x||ue!==C)){var P=S.map(function(I){return A==="en"&&I.enHref&&(I=Object.assign({},I,{href:I.enHref,locale:"en",badge:"EN"})),{entry:I,score:ge(I,te,A)}}).filter(function(I){return I.score>=0}).sort(function(I,Q){return Q.score-I.score}).slice(0,8).map(function(I){return I.entry});G(P,x)}})}r.addEventListener("input",R),r.addEventListener("focus",R),r.addEventListener("keydown",function(x){if(x.key==="Escape"){k();return}c.hidden||!O.length||(x.key==="ArrowDown"?(x.preventDefault(),n=(n+1)%O.length,U()):x.key==="ArrowUp"?(x.preventDefault(),n=(n-1+O.length)%O.length,U()):x.key==="Enter"&&n>-1?(x.preventDefault(),window.location.href=v+O[n].href):x.key==="Escape"&&k())}),t.addEventListener("futbolradar:search-close",k),d&&d.addEventListener("click",function(){r.value="",d.hidden=!0,k(),r.focus()}),document.addEventListener("click",function(x){t.contains(x.target)||k()})}function xe(){document.querySelectorAll("[data-slider]").forEach(function(t){var r=t.querySelector(".slider-rail"),c=t.querySelector("[data-slider-prev]"),d=t.querySelector("[data-slider-next]");if(!r||r.dataset.sliderReady==="1")return;r.dataset.sliderReady="1";function v(){var n=r.firstElementChild,C=n?n.getBoundingClientRect().width:260;return Math.round(C+12)}function A(){var n=r.scrollWidth-r.clientWidth-2;c&&(c.disabled=r.scrollLeft<=2),d&&(d.disabled=r.scrollLeft>=n)}if(c&&c.addEventListener("click",function(){r.scrollBy({left:-v(),behavior:"smooth"})}),d&&d.addEventListener("click",function(){r.scrollBy({left:v(),behavior:"smooth"})}),r.addEventListener("scroll",A,{passive:!0}),window.addEventListener("resize",A),new MutationObserver(A).observe(r,{childList:!0,subtree:!0}),window.ResizeObserver){var O=new ResizeObserver(A);O.observe(r)}A()})}function qe(){if(document.querySelector('script[src*="app.js"]'))return;var t=document.querySelector("[data-featured-carousel]");if(!t||t.dataset.featuredBound==="true")return;var r=Array.prototype.slice.call(t.querySelectorAll("[data-featured-slide]"));if(!r.length)return;var c=Array.prototype.slice.call(t.querySelectorAll("[data-featured-go]")),d=t.querySelector("[data-featured-pause]"),v=Number(t.dataset.featuredInterval)>0?Number(t.dataset.featuredInterval):1e4,A=Math.max(0,r.findIndex(function(R){return R.classList.contains("is-active")})),O=null,n=!1;function C(){d&&(d.classList.toggle("is-paused",n),d.setAttribute("aria-pressed",n?"true":"false"),d.setAttribute("aria-label",n?"Resume automatic rotation":"Pause automatic rotation"))}function k(R){A=(R+r.length)%r.length,r.forEach(function(x,te){var ue=te===A;x.classList.toggle("is-active",ue),x.hidden=!ue}),c.forEach(function(x,te){var ue=te===A;x.classList.toggle("is-active",ue),x.setAttribute("aria-selected",ue?"true":"false")})}if(t.dataset.featuredBound="true",k(A),r.length<2)return;t.addEventListener("click",function(R){var x=R.target&&R.target.closest?R.target.closest("[data-featured-go], [data-featured-prev], [data-featured-next], [data-featured-pause]"):null;if(x){if(R.preventDefault(),x.hasAttribute("data-featured-pause")){n=!n,C(),n?U():G();return}x.hasAttribute("data-featured-prev")?k(A-1):x.hasAttribute("data-featured-next")?k(A+1):k(Number(x.getAttribute("data-featured-go"))||0),G()}});function U(){O&&(window.clearInterval(O),O=null)}function G(){n||(U(),!(window.matchMedia&&window.matchMedia("(prefers-reduced-motion: reduce)").matches)&&(O=window.setInterval(function(){k(A+1)},v)))}t.addEventListener("mouseenter",U),t.addEventListener("focusin",U),t.addEventListener("mouseleave",G),t.addEventListener("focusout",G),G()}function Ae(){document.querySelector('script[src*="app.js"]')||document.addEventListener("click",function(t){var r=t.target&&t.target.closest?t.target.closest("[data-match-more]"):null;if(r){t.preventDefault();var c=r.getAttribute("aria-expanded")!=="true",d=r.closest&&r.closest("[data-match-list]")||document;d.querySelectorAll("[data-match-overflow]").forEach(function(v){c?v.removeAttribute("hidden"):v.setAttribute("hidden","")}),r.setAttribute("aria-expanded",c?"true":"false"),r.querySelectorAll("[data-match-more-label]").forEach(function(v){var A=v.getAttribute("data-match-more-label")==="expanded";A===c?v.removeAttribute("hidden"):v.setAttribute("hidden","")})}})}function je(){document.addEventListener("click",function(t){var r=t.target.closest?t.target.closest("[data-share-popup]"):null;if(!(!r||t.defaultPrevented||t.button!==0||t.metaKey||t.ctrlKey||t.shiftKey||t.altKey)){t.preventDefault(),t.stopPropagation();var c=Math.min(640,Math.max(320,window.outerWidth-32)),d=Math.min(680,Math.max(460,window.outerHeight-48)),v=Math.max(0,window.screenX+Math.round((window.outerWidth-c)/2)),A=Math.max(0,window.screenY+Math.round((window.outerHeight-d)/2)),O=r.getAttribute("data-share-platform")||"share",n=window.open(r.href,"futbolradar-"+O+"-share","popup=yes,width="+c+",height="+d+",left="+v+",top="+A+",noopener,noreferrer");n&&(n.opener=null,n.focus())}})}document.querySelectorAll(".nav").forEach(_),g(),w(),i(),document.querySelectorAll(".site-search").forEach(Ie);function Re(){for(var t=document.querySelectorAll(".site-search"),r=0;r<t.length;r+=1)if(t[r].offsetParent!==null||D.matches)return t[r];return t[0]||null}function ne(t){if(t){var r=t.querySelector(".site-search-input");if(r){var c=!1,d=function(){c||!t.classList.contains("is-expanded")&&D.matches||(r.focus(),c=document.activeElement===r,typeof r.select=="function"&&r.select())};typeof window.requestAnimationFrame=="function"&&window.requestAnimationFrame(function(){window.requestAnimationFrame(d)}),window.setTimeout(d,220)}}}function V(){document.querySelectorAll(".site-search.is-expanded").forEach(function(t){t.classList.remove("is-expanded"),t.dispatchEvent(new Event("futbolradar:search-close"));var r=t.querySelector(".site-search-panel");r&&(r.hidden=!0)}),document.querySelectorAll("[data-search-open]").forEach(function(t){t.setAttribute("aria-expanded","false")}),document.querySelectorAll(".nav.is-searching").forEach(function(t){t.classList.remove("is-searching")})}document.addEventListener("click",function(t){var r=t.target.closest?t.target.closest("[data-search-open]"):null;if(r){t.preventDefault();var c=Re();if(!c)return;if(D.matches){var d=!c.classList.contains("is-expanded");if(V(),d){c.classList.add("is-expanded");var v=document.querySelector(".nav");v&&v.classList.add("is-searching"),r.setAttribute("aria-expanded","true"),ne(c)}return}var A=document.querySelector(".nav"),O=A&&A.querySelector(".nav-toggle");A&&(A.classList.add("is-open"),O&&(O.setAttribute("aria-expanded","true"),O.setAttribute("aria-label","Men\xFCy\xFC kapat"))),ne(Re());return}(!t.target.closest||!t.target.closest(".site-search"))&&V()}),document.addEventListener("keydown",function(t){t.key==="Escape"&&V()}),D.addEventListener("change",function(){V()}),Z(),document.querySelectorAll("[data-lang-switch]").forEach(function(t){if(location.search){var r=new URL(t.href);new URLSearchParams(location.search).forEach(function(c,d){["id","fixtureId","date","team","teamId","status","league","week","search","page"].indexOf(d)>=0&&r.searchParams.set(d,c)}),t.href=r.pathname+r.search+r.hash}}),de(),xe(),qe(),Ae(),je(),document.addEventListener("futbolradar:rendered",xe),document.querySelectorAll('[role="tablist"]').forEach(function(t){var r=Array.from(t.querySelectorAll('label[role="tab"][for]'));if(!r.length)return;function c(){r.forEach(function(d){var v=document.getElementById(d.htmlFor);v&&(v.tabIndex=-1,d.tabIndex=v.checked?0:-1,d.setAttribute("aria-selected",v.checked?"true":"false"))})}r.forEach(function(d,v){var A=document.getElementById(d.htmlFor);A&&(A.addEventListener("change",c),d.addEventListener("keydown",function(O){var n=v;if(O.key==="ArrowRight"||O.key==="ArrowDown")n=(v+1)%r.length;else if(O.key==="ArrowLeft"||O.key==="ArrowUp")n=(v+r.length-1)%r.length;else if(O.key==="Home")n=0;else if(O.key==="End")n=r.length-1;else if(O.key!=="Enter"&&O.key!==" ")return;O.preventDefault(),document.getElementById(r[n].htmlFor).click(),r[n].focus({preventScroll:!0}),r[n].scrollIntoView({block:"nearest",inline:"nearest"})}))}),c()});var me='.fixture-card, .cl-match-card, .column-card, .news-card, .team-card, [data-card="team"], .player-card, .player-detail-card, .league-card, .trend-card';function Ce(t){return t.querySelector(".team-card-actions a[href]")||t.querySelector(".fixture-card-action, h2 a[href], h3 a[href], .detail-link[href], .cl-match-card__actions a[href]")||t.querySelector("a[href]")}function De(){document.querySelectorAll(me).forEach(function(t){t.tagName!=="A"&&Ce(t)&&t.classList.add("interactive-card")})}document.addEventListener("click",function(t){if(!(t.defaultPrevented||t.target.closest('a,button,input,select,textarea,label,summary,[role="button"]'))){var r=t.target.closest(me);if(!(!r||r.tagName==="A"||String(window.getSelection()).trim())){var c=Ce(r);c&&(t.ctrlKey||t.metaKey||t.shiftKey?window.open(c.href,"_blank","noopener"):c.click())}}}),De();var Be=document.querySelector("[data-en-transfer-filter]");if(Be){let t=function(){var r=0;document.querySelectorAll("[data-transfer-team]").forEach(function(d){d.hidden=!!(Pe.value&&d.dataset.transferTeam!==Pe.value&&d.dataset.transferFrom!==Pe.value),d.hidden||r++}),document.querySelector("[data-transfer-filter-status]").textContent=r?r+" transfers":"No confirmed transfers for this club.";var c=new URL(location.href);Pe.value?c.searchParams.set("team",Pe.value):c.searchParams.delete("team"),history.replaceState(null,"",c.pathname+c.search)};var ze=t,Pe=Be.querySelector("select");Pe.value=new URLSearchParams(location.search).get("team")||"",Be.addEventListener("submit",function(r){r.preventDefault(),t()}),Pe.addEventListener("change",t),Be.addEventListener("reset",function(){setTimeout(t,0)}),t()}document.addEventListener("futbolradar:rendered",De);var Ue=document.querySelector("main");if(Ue){var He;new MutationObserver(function(){He||(He=window.requestAnimationFrame(function(){He=null,De()}))}).observe(Ue,{childList:!0,subtree:!0})}})(),(function(){var $="futbolradar:motm:";function D(f){try{var b=window.localStorage.getItem($+f);if(!b)return null;var u=JSON.parse(b);return u&&typeof u=="object"?u:null}catch(w){return null}}function ie(f,b){try{return window.localStorage.setItem($+f,JSON.stringify(b)),!0}catch(u){return!1}}function le(f,b){return b?Math.round(f/b*100):0}function N(f,b,u){var w=f.querySelector("[data-motm-results]"),L=f.querySelector('[data-motm-note="community"]'),T=f.querySelector('[data-motm-note="local"]'),Y=f.querySelector('[data-motm-note="closed"]'),re=f.querySelector("[data-motm-form]"),X=f.querySelector("[data-motm-thanks]");if(w){var J=b&&b.counts?b.counts:{},F=0,z;for(z in J)Object.prototype.hasOwnProperty.call(J,z)&&(F+=J[z]);var oe=[],a=f.querySelectorAll(".motm-poll__option");Array.prototype.forEach.call(a,function(h){var y=h.querySelector(".motm-poll__radio"),p=h.querySelector(".motm-poll__name");if(!(!y||!p)){var H=y.value,W=J[H]||0;W&&oe.push({id:H,name:p.textContent,count:W,percent:le(W,F)})}}),oe.sort(function(h,y){return y.count-h.count||h.name.localeCompare(y.name,"tr")}),w.innerHTML="",oe.forEach(function(h){var y=document.createElement("div");y.className="motm-poll__result"+(b&&b.choice===h.id?" is-yours":"");var p=document.createElement("div");p.className="motm-poll__result-head";var H=document.createElement("span");if(H.className="motm-poll__result-name",H.textContent=h.name,p.appendChild(H),b&&b.choice===h.id){var W=document.createElement("span");W.className="motm-poll__result-mine",W.textContent="Senin oyun",p.appendChild(W)}var ae=document.createElement("span");ae.className="motm-poll__result-percent",ae.textContent=h.percent+"%",p.appendChild(ae);var pe=document.createElement("div");pe.className="motm-poll__bar";var se=document.createElement("span");se.className="motm-poll__bar-fill",se.style.width=h.percent+"%",pe.appendChild(se),y.appendChild(p),y.appendChild(pe),w.appendChild(y)}),re&&(re.hidden=!0),X&&(X.hidden=!!u),Y&&(Y.hidden=!u),w.hidden=!1;var s=!!(b&&b.remote);L&&(L.hidden=!s),T&&(T.hidden=s)}}function m(f,b){var u={headers:{Accept:"application/json"},credentials:"same-origin"},w="/api/motm-vote";return b?(u.method="POST",u.headers["Content-Type"]="application/json",u.body=JSON.stringify({matchId:f,optionId:b})):w+="?matchId="+encodeURIComponent(f),typeof window.fetch!="function"?Promise.resolve(null):window.fetch(w,u).then(function(L){return L.ok?L.json():null}).then(function(L){var T=L&&L.data?L.data:null;return T&&T.storage==="ready"?T:null}).catch(function(){return null})}function q(f,b){var u={};return(f.results||[]).forEach(function(w){u[w.optionId]=Number(w.percent)||0}),{counts:u,choice:b||f.choice||null,remote:!0}}var j=6e4;function B(f){var b=f.getAttribute("data-motm-match"),u=f.querySelector("[data-motm-form]");if(!b||!u)return;f.hidden=!1;var w=D(b),L=null,T=Date.parse(f.getAttribute("data-motm-closes")||"");function Y(){return isFinite(T)&&T>0&&Date.now()>=T}function re(){L&&(window.clearInterval(L),L=null)}function X(F){u.hidden=!0;var z=F?q(F,w&&w.choice):w&&w.choice?w:null;if(z)N(f,z,!0);else{var oe=f.querySelector('[data-motm-note="closed"]');oe&&(oe.hidden=!1)}re()}function J(){L||typeof window.fetch!="function"||(L=window.setInterval(function(){document.hidden||m(b,null).then(function(F){if(F){if(Y()||F.votingOpen===!1){X(F);return}(F.alreadyVoted||w&&w.choice)&&N(f,q(F,w&&w.choice))}})},j))}if(Y()){u.hidden=!0,m(b,null).then(X);return}m(b,null).then(function(F){if(F&&F.votingOpen===!1){X(F);return}if(F&&(F.alreadyVoted||F.hasVotes)&&F.alreadyVoted){N(f,q(F,w&&w.choice)),J();return}w&&w.choice&&(N(f,w),J())}),u.addEventListener("submit",function(F){F.preventDefault();var z=u.querySelector(".motm-poll__radio:checked");if(z){if(Y()){m(b,null).then(X);return}var oe=u.querySelector("[data-motm-submit]");oe&&(oe.disabled=!0);var a=D(b)||{counts:{}};(!a.counts||typeof a.counts!="object")&&(a.counts={}),a.counts[z.value]=(a.counts[z.value]||0)+1,a.choice=z.value,a.votedAt=new Date().toISOString(),ie(b,a),w=a,m(b,z.value).then(function(s){oe&&(oe.disabled=!1),N(f,s?q(s,z.value):a),J()})}})}function K(){var f=document.querySelectorAll("[data-motm-poll]");Array.prototype.forEach.call(f,B)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",K):K()})(),(function(){var $="futbolradar:fbbjk-poll",D=6e4;function ie(){try{var f=window.localStorage.getItem($);if(!f)return null;var b=JSON.parse(f);return b&&typeof b=="object"?b:null}catch(u){return null}}function le(f){try{return window.localStorage.setItem($,JSON.stringify(f)),!0}catch(b){return!1}}function N(f,b){return b?Math.round(f/b*100):0}function m(f,b){var u=f.querySelector("[data-fbbjk-results]"),w=f.querySelector('[data-fbbjk-note="community"]'),L=f.querySelector('[data-fbbjk-note="local"]'),T=f.querySelector("[data-fbbjk-form]"),Y=f.querySelector("[data-fbbjk-thanks]");if(u){var re=b&&b.counts?b.counts:{},X=0,J;for(J in re)Object.prototype.hasOwnProperty.call(re,J)&&(X+=re[J]);var F=[],z=f.querySelectorAll(".motm-poll__option");Array.prototype.forEach.call(z,function(a){var s=a.querySelector(".motm-poll__radio"),h=a.querySelector(".motm-poll__name");if(!(!s||!h)){var y=s.value,p=re[y]||0;p&&F.push({id:y,name:h.textContent,count:p,percent:N(p,X)})}}),F.sort(function(a,s){return s.count-a.count||a.name.localeCompare(s.name,"tr")}),u.innerHTML="",F.forEach(function(a){var s=document.createElement("div");s.className="motm-poll__result"+(b&&b.choice===a.id?" is-yours":"");var h=document.createElement("div");h.className="motm-poll__result-head";var y=document.createElement("span");if(y.className="motm-poll__result-name",y.textContent=a.name,h.appendChild(y),b&&b.choice===a.id){var p=document.createElement("span");p.className="motm-poll__result-mine",p.textContent="Senin oyun",h.appendChild(p)}var H=document.createElement("span");H.className="motm-poll__result-percent",H.textContent=a.percent+"%",h.appendChild(H);var W=document.createElement("div");W.className="motm-poll__bar";var ae=document.createElement("span");ae.className="motm-poll__bar-fill",ae.style.width=a.percent+"%",W.appendChild(ae),s.appendChild(h),s.appendChild(W),u.appendChild(s)}),T&&(T.hidden=!0),Y&&(Y.hidden=!1);var oe=!!(b&&b.remote);w&&(w.hidden=!oe),L&&(L.hidden=oe),u.hidden=!1}}function q(f){var b={headers:{Accept:"application/json"},credentials:"same-origin"},u="/api/match-winner-vote";return f&&(b.method="POST",b.headers["Content-Type"]="application/json",b.body=JSON.stringify({optionId:f})),typeof window.fetch!="function"?Promise.resolve(null):window.fetch(u,b).then(function(w){return w.ok?w.json():null}).then(function(w){var L=w&&w.data?w.data:null;return L&&L.storage==="ready"?L:null}).catch(function(){return null})}function j(f,b){var u={};return(f.results||[]).forEach(function(w){u[w.optionId]=Number(w.percent)||0}),{counts:u,choice:b||f.choice||null,remote:!0}}function B(f){var b=f.querySelector("[data-fbbjk-form]");if(!b)return;var u=Date.parse(f.getAttribute("data-fbbjk-closes")||"");function w(){return isFinite(u)&&u>0&&Date.now()>=u}if(w()){f.hidden=!0;return}f.hidden=!1;var L=ie(),T=null;function Y(){T&&(window.clearInterval(T),T=null)}function re(){T||typeof window.fetch!="function"||(T=window.setInterval(function(){if(!document.hidden){if(w()){f.hidden=!0,Y();return}q(null).then(function(X){X&&(X.alreadyVoted||L&&L.choice)&&m(f,j(X,L&&L.choice))})}},D))}q(null).then(function(X){if(X&&X.alreadyVoted){m(f,j(X,L&&L.choice)),re();return}L&&L.choice&&(m(f,L),re())}),b.addEventListener("submit",function(X){X.preventDefault();var J=b.querySelector(".motm-poll__radio:checked");if(J){if(w()){f.hidden=!0,Y();return}var F=b.querySelector("[data-fbbjk-submit]");F&&(F.disabled=!0);var z=ie()||{counts:{}};(!z.counts||typeof z.counts!="object")&&(z.counts={}),z.counts[J.value]=(z.counts[J.value]||0)+1,z.choice=J.value,z.votedAt=new Date().toISOString(),le(z),L=z,q(J.value).then(function(oe){F&&(F.disabled=!1),m(f,oe?j(oe,J.value):z),re()})}})}function K(){var f=document.querySelectorAll("[data-fbbjk-poll]");Array.prototype.forEach.call(f,B)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",K):K()})(),(function(){function $(m,q){var j=document.createElement("span");return j.className=m+" is-initials",j.textContent=q||"?",j.setAttribute("aria-hidden","true"),j}function D(m,q,j,B,K){if(!q)return $(m,K);var f=document.createElement("img");return f.className=m,f.src=q,f.alt=j||"",f.width=B,f.height=B,f.loading="lazy",f.decoding="async",f.referrerPolicy="no-referrer",f.addEventListener("error",function(){f.parentNode&&f.parentNode.replaceChild($(m,K),f)}),f}function ie(m){var q=m&&m.getAttribute("data-motm-week-locale");return q==="en"?{votes:" votes",report:"Match report \u2192"}:{votes:" oy",report:"Ma\xE7 raporu \u2192"}}function le(m,q,j){var B=document.createElement("li");B.className="motm-week__item",B.style.setProperty("--motm-week-delay",q*70+"ms");var K=document.createElement(m.reportHref?"a":"div");K.className="motm-week__card",m.reportHref&&(K.href=m.reportHref);var f=document.createElement("span");f.className="motm-week__rank",f.textContent=String(q+1),K.appendChild(f);var b=document.createElement("span");b.className="motm-week__media",b.appendChild(D("motm-week__photo",m.photo&&m.photo.url,m.name,56,m.photo&&m.photo.initials||"")),b.appendChild(D("motm-week__club",m.teamLogo,m.team,22,m.teamInitials)),K.appendChild(b);var u=document.createElement("span");u.className="motm-week__info";var w=document.createElement("strong");if(w.className="motm-week__name",w.textContent=m.name,u.appendChild(w),m.team){var L=document.createElement("span");L.className="motm-week__team",L.textContent=m.team,u.appendChild(L)}var T=document.createElement("span");T.className="motm-week__match",T.textContent=m.matchLabel||"",u.appendChild(T),K.appendChild(u);var Y=document.createElement("span");Y.className="motm-week__score";var re=document.createElement("b");re.className="motm-week__percent",re.textContent="%"+m.percent,Y.appendChild(re);var X=document.createElement("span");X.className="motm-week__votes",X.textContent=m.votes+j.votes,Y.appendChild(X);var J=document.createElement("span");J.className="motm-week__bar";var F=document.createElement("span");if(F.className="motm-week__bar-fill",J.appendChild(F),Y.appendChild(J),m.reportHref){var z=document.createElement("span");z.className="motm-week__cta",z.textContent=j.report,Y.appendChild(z)}return K.appendChild(Y),B.appendChild(K),window.requestAnimationFrame(function(){window.requestAnimationFrame(function(){F.style.width=Math.max(0,Math.min(100,m.percent))+"%"})}),B}function N(){var m=document.querySelector("[data-motm-week]");if(!(!m||typeof window.fetch!="function")){var q=m.querySelector("[data-motm-week-list]"),j=m.getAttribute("data-motm-week-source")||"/api/motm-week";q&&window.fetch(j,{headers:{Accept:"application/json"}}).then(function(B){return B.ok?B.json():null}).then(function(B){var K=B&&B.data?B.data:null,f=K&&K.storage==="ready"&&Array.isArray(K.players)?K.players:[];if(f.length){q.innerHTML="";var b=ie(m);f.forEach(function(u,w){q.appendChild(le(u,w,b))}),m.hidden=!1,window.requestAnimationFrame(function(){m.classList.add("is-ready")})}}).catch(function(){})}}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",N):N()})(),(function(){var $="futbolradar:home-poll:",D=6e4;function ie(e){try{var o=window.localStorage.getItem($+e);return o?JSON.parse(o):null}catch(l){return null}}function le(e,o){try{window.localStorage.setItem($+e,JSON.stringify(o))}catch(l){}}function N(e,o){e&&(e.textContent=o||"")}function m(e,o){e&&(e.hidden=!o)}function q(e){var o=Number(e)||0;try{return o.toLocaleString(document.documentElement.lang==="en"?"en-GB":"tr-TR")}catch(l){return String(o)}}function j(e){if(!e.logo){var o=document.createElement("span");return o.className="home-poll__crest is-initials",o.textContent=e.initials||"?",o.setAttribute("aria-hidden","true"),o}var l=document.createElement("img");return l.className="home-poll__crest",l.src=e.logo,l.alt="",l.width=32,l.height=32,l.loading="lazy",l.decoding="async",l.referrerPolicy="no-referrer",l.addEventListener("error",function(){var i=document.createElement("span");i.className="home-poll__crest is-initials",i.textContent=e.initials||"?",i.setAttribute("aria-hidden","true"),l.parentNode&&l.parentNode.replaceChild(i,l)}),l}function B(e,o){var l=o&&o.path||e.getAttribute("data-home-poll-path")||"";return l?window.location.origin+l:window.location.origin+window.location.pathname}function K(e,o){return String(e||"").replace(/\{(\w+)\}/g,function(l,i){return Object.prototype.hasOwnProperty.call(o,i)?String(o[i]):l})}function f(e,o,l){var i="poll_"+String(l||"").replace(/-/g,"_"),g="utm_source="+encodeURIComponent(o)+"&utm_medium=social&utm_campaign="+encodeURIComponent(i);return e+(e.indexOf("?")<0?"?":"&")+g}function b(e,o){var l=e&&e.share||{},i=o&&o.results||[],g=null,_;if(o&&o.choice){for(_=0;_<i.length;_+=1)if(i[_].optionId===o.choice){g=i[_];break}if(!g&&e&&e.options){for(_=0;_<e.options.length;_+=1)if(e.options[_].id===o.choice){g={label:e.options[_].label,percent:0};break}}}return g?g.percent>0?K(l.voted,{team:g.label,percent:g.percent}):K(l.votedWithoutResult,{team:g.label}):i.length&&o.hasVotes?K(l.leader,{team:i[0].label,percent:i[0].percent}):K(l.plain,{question:e?e.question:""})}function u(e,o,l){if(y("poll_share",{platform:o,pollId:e}),typeof window.fetch=="function")try{window.fetch("/api/home-poll",{method:"POST",headers:{"Content-Type":"application/json",Accept:"application/json"},credentials:"same-origin",body:JSON.stringify({action:"share",pollId:e,platform:o,locale:l})}).catch(function(){})}catch(i){}}var w={square:{width:1080,height:1080},story:{width:1080,height:1920}};function L(e){return new Promise(function(o){if(!e||typeof window.Image!="function"){o(null);return}var l=new window.Image;l.crossOrigin="anonymous",l.referrerPolicy="no-referrer",l.onload=function(){o(l)},l.onerror=function(){o(null)},l.src=e})}function T(e,o,l,i){for(var g=String(o||"").split(/\s+/).filter(Boolean),_=[],M="",Z=0;Z<g.length;Z+=1){var de=M?M+" "+g[Z]:g[Z];if(e.measureText(de).width<=l||!M)M=de;else if(_.push(M),M=g[Z],_.length===i-1)break}return M&&_.length<i&&_.push(M),_}function Y(e,o,l,i,g,_){e.beginPath(),e.moveTo(o+_,l),e.lineTo(o+i-_,l),e.quadraticCurveTo(o+i,l,o+i,l+_),e.lineTo(o+i,l+g-_),e.quadraticCurveTo(o+i,l+g,o+i-_,l+g),e.lineTo(o+_,l+g),e.quadraticCurveTo(o,l+g,o,l+g-_),e.lineTo(o,l+_),e.quadraticCurveTo(o,l,o+_,l),e.closePath()}function re(e){var o=w[e.format]||w.square,l=document.createElement("canvas");if(!l.getContext)return Promise.resolve(null);l.width=o.width,l.height=o.height;var i=l.getContext("2d");if(!i)return Promise.resolve(null);var g=e.format==="story",_=90,M=o.width/2,Z=o.width-_*2,de=i.createLinearGradient(0,0,o.width,o.height);de.addColorStop(0,"#07281c"),de.addColorStop(.55,"#0b3d2a"),de.addColorStop(1,"#05100c"),i.fillStyle=de,i.fillRect(0,0,o.width,o.height),i.fillStyle="rgba(11, 143, 90, 0.25)",i.beginPath(),i.arc(o.width,g?240:120,420,0,Math.PI*2),i.fill(),i.textAlign="center";var ee=g?220:130;i.fillStyle="#4ade80",i.font="900 46px 'Segoe UI', Roboto, Arial, sans-serif",i.fillText("FUTBOLRADAR",M,ee);var E=g?220:180,he=o.height-E,ge={top:ee+(g?70:52),bottom:he-(g?60:40)};i.font="700 44px 'Segoe UI', Roboto, Arial, sans-serif";var be=T(i,e.question,Z,3);i.font="900 72px 'Segoe UI', Roboto, Arial, sans-serif";var Ie=T(i,e.team,Z,2),xe={question:58,team:84,label:46,percent:92,total:52},qe=g?44:30,Ae=g?260:210;function je(){return be.length*xe.question+qe+xe.label+qe+Ae+qe+Ie.length*xe.team+(e.percentText?xe.percent:0)+(e.totalText?xe.total:0)}for(var Re=ge.bottom-ge.top;je()>Re&&Ae>96;)Ae-=10;for(;je()>Re&&qe>10;)qe-=2;var ne=ge.top+Math.max(0,(Re-je())/2);i.fillStyle="rgba(255,255,255,0.86)",i.font="700 44px 'Segoe UI', Roboto, Arial, sans-serif",be.forEach(function(me){ne+=xe.question,i.fillText(me,M,ne)}),ne+=qe,ne+=xe.label,i.fillStyle="#4ade80",i.font="800 34px 'Segoe UI', Roboto, Arial, sans-serif",i.fillText(e.pickLabel.toLocaleUpperCase("tr-TR"),M,ne),ne+=qe,e.crest?i.drawImage(e.crest,M-Ae/2,ne,Ae,Ae):(i.fillStyle="rgba(255,255,255,0.12)",i.beginPath(),i.arc(M,ne+Ae/2,Ae/2,0,Math.PI*2),i.fill(),i.fillStyle="#ffffff",i.font="900 "+Math.round(Ae/2.4)+"px 'Segoe UI', Roboto, Arial, sans-serif",i.textBaseline="middle",i.fillText(e.initials||"?",M,ne+Ae/2),i.textBaseline="alphabetic"),ne+=Ae+qe,i.fillStyle="#ffffff",i.font="900 72px 'Segoe UI', Roboto, Arial, sans-serif",Ie.forEach(function(me){ne+=xe.team,i.fillText(me,M,ne)}),e.percentText&&(ne+=xe.percent,i.fillStyle="#4ade80",i.font="900 86px 'Segoe UI', Roboto, Arial, sans-serif",i.fillText(e.percentText,M,ne)),e.totalText&&(ne+=xe.total,i.fillStyle="rgba(255,255,255,0.72)",i.font="600 38px 'Segoe UI', Roboto, Arial, sans-serif",i.fillText(e.totalText,M,ne)),i.fillStyle="rgba(255,255,255,0.08)",Y(i,_/2,he,o.width-_,E-_/2,28),i.fill(),i.fillStyle="#ffffff",i.font="800 42px 'Segoe UI', Roboto, Arial, sans-serif",i.fillText(e.ctaText,M,he+70),i.fillStyle="rgba(255,255,255,0.7)",i.font="600 32px 'Segoe UI', Roboto, Arial, sans-serif";var V=i.measureText(e.urlText).width;return V>Z&&(i.font="600 "+Math.max(20,Math.floor(32*Z/V))+"px 'Segoe UI', Roboto, Arial, sans-serif"),i.fillText(e.urlText,M,he+122),new Promise(function(me){if(typeof l.toBlob!="function"){me(null);return}try{l.toBlob(function(Ce){me(Ce||null)},"image/png")}catch(Ce){me(null)}})}function X(e){var o=e.getAttribute("data-home-poll-source")||"/api/home-poll",l=e.getAttribute("data-home-poll-locale")==="en"?"en":"tr",i=e.querySelector("[data-home-poll-form]"),O=e.querySelector("[data-home-poll-options]"),g=e.querySelector("[data-home-poll-results]"),_=e.querySelector("[data-home-poll-total]"),M=e.querySelector("[data-home-poll-podium]"),Z=e.querySelector("[data-poll-share]"),de=e.querySelector("[data-home-poll-submit]");if(!i||!O||!g||typeof window.fetch!="function")return;var ee=l==="en"?{votes:"votes",leader:"Leading",yours:"\u2713 Your vote",ends:"Voting closes:",pickLabel:"My pick",leaderLabel:"Leading",cardCta:"Cast your vote too"}:{votes:"oy",leader:"\xD6nde",yours:"\u2713 Senin oyun",ends:"Oylama biti\u015Fi:",pickLabel:"Benim se\xE7imim",leaderLabel:"Ankette lider",cardCta:"Sen de oyunu kullan"},E=null,he=null,ge=null,be=!1;function Ie(){if(de){var n=i.querySelector(".home-poll__radio:checked");de.disabled=!be||!n}}function xe(){he&&(window.clearInterval(he),he=null)}function qe(n){var C={headers:{Accept:"application/json"},credentials:"same-origin"},k=o;return n?(C.method="POST",C.headers["Content-Type"]="application/json",C.body=JSON.stringify({optionId:n,locale:l,pollId:E&&E.id})):k+=(k.indexOf("?")<0?"?":"&")+"locale="+encodeURIComponent(l),window.fetch(k,C).then(function(U){return U.ok?U.json():null}).then(function(U){return U&&U.data?U.data:null}).catch(function(){return null})}function Ae(n){O.innerHTML="",n.forEach(function(C,k){var U=document.createElement("li");U.className="home-poll__option";var G=document.createElement("input");G.className="home-poll__radio",G.type="radio",G.name="home-poll-choice",G.id="home-poll-"+C.id,G.value=C.id;var R=document.createElement("label");R.className="home-poll__label",R.htmlFor=G.id,R.appendChild(j(C));var x=document.createElement("span");x.className="home-poll__option-name",x.textContent=C.label,R.appendChild(x),U.appendChild(G),U.appendChild(R),U.style.setProperty("--home-poll-delay",Math.min(k,12)*25+"ms"),O.appendChild(U)})}function je(n){var C=n.results||[];g.innerHTML="",C.forEach(function(k,U){var G=document.createElement("li");G.className="home-poll__result"+(k.isLeader?" is-leader":"")+(n.choice&&n.choice===k.optionId?" is-yours":""),G.style.setProperty("--home-poll-delay",Math.min(U,12)*45+"ms");var R=document.createElement("div");R.className="home-poll__result-head";for(var x=null,te=0;E&&te<E.options.length;te+=1)if(E.options[te].id===k.optionId){x=E.options[te];break}x&&R.appendChild(j(x));var ue=document.createElement("span");if(ue.className="home-poll__result-name",ue.textContent=k.label,R.appendChild(ue),k.isLeader){var S=document.createElement("span");S.className="home-poll__badge",S.textContent=ee.leader,R.appendChild(S)}if(n.choice&&n.choice===k.optionId){var P=document.createElement("span");P.className="home-poll__badge is-yours",P.textContent=ee.yours,R.appendChild(P)}var I=document.createElement("span");I.className="home-poll__result-percent",I.textContent="%"+k.percent,R.appendChild(I);var Q=document.createElement("div");Q.className="home-poll__bar";var fe=document.createElement("span");fe.className="home-poll__bar-fill",Q.appendChild(fe),G.appendChild(R),G.appendChild(Q),g.appendChild(G),window.requestAnimationFrame(function(){window.requestAnimationFrame(function(){fe.style.width=Math.max(0,Math.min(100,k.percent))+"%"})})}),m(g,C.length>0),_&&(N(_,""),m(_,!1))}function Re(n){if(M){var C=(n.results||[]).slice(0,3);if(M.innerHTML="",!C.length||!n.hasVotes){m(M,!1);return}var k=["\u{1F947}","\u{1F948}","\u{1F949}"];C.forEach(function(U,G){var R=document.createElement("li");R.className="poll-podium__item is-rank-"+(G+1)+(n.choice&&n.choice===U.optionId?" is-yours":"");var x=document.createElement("span");x.className="poll-podium__medal",x.textContent=k[G],R.appendChild(x);var te=document.createElement("span");te.className="poll-podium__name",te.textContent=U.label,R.appendChild(te);var ue=document.createElement("span");ue.className="poll-podium__percent",ue.textContent="%"+U.percent,R.appendChild(ue),M.appendChild(R)}),m(M,!0)}}var ne=!1,V={text:"",url:"",blob:null,format:"square",objectUrl:"",signature:""};function me(n){var C=e.querySelector("[data-poll-share-status]");C&&(N(C,n),m(C,!!n))}function Ce(n,C,k){var U=f(k,n,E&&E.id),G=encodeURIComponent(C),R=encodeURIComponent(U);return n==="x"?"https://twitter.com/intent/tweet?text="+G+"&url="+R:n==="whatsapp"?"https://api.whatsapp.com/send?text="+encodeURIComponent(C+" "+U):n==="facebook"?"https://www.facebook.com/sharer/sharer.php?u="+R:n==="telegram"?"https://t.me/share/url?url="+R+"&text="+G:U}function De(n){var C=n.results||[],k;if(n.choice){for(k=0;k<C.length;k+=1)if(C[k].optionId===n.choice)return{row:C[k],mine:!0};for(k=0;E&&k<E.options.length;k+=1)if(E.options[k].id===n.choice)return{row:{optionId:n.choice,label:E.options[k].label,percent:0},mine:!0}}return C.length?{row:C[0],mine:!1}:null}function Be(n){for(var C=0;E&&C<E.options.length;C+=1)if(E.options[C].id===n)return E.options[C];return null}function Pe(n){var C=e.querySelector("[data-poll-card]");if(C){var k=De(n);if(!k){m(C,!1);return}var U=[V.format,k.row.optionId,k.row.percent].join("|");if(U!==V.signature){V.signature=U;var G=Be(k.row.optionId),R=k.row.percent>0?"%"+k.row.percent:"",x="";L(G&&G.logo).then(function(te){return re({format:V.format,question:E.question,pickLabel:k.mine?ee.pickLabel:ee.leaderLabel,team:k.row.label,crest:te,initials:G&&G.initials,percentText:R,totalText:x,ctaText:ee.cardCta,urlText:V.url.replace(/^https?:\/\//,"")})}).then(function(te){var ue=e.querySelector("[data-poll-card-preview]"),S=e.querySelector("[data-poll-card-download]"),P=e.querySelector("[data-poll-card-share]");if(!te){m(C,!1);return}V.objectUrl&&window.URL.revokeObjectURL(V.objectUrl),V.blob=te,V.objectUrl=window.URL.createObjectURL(te),ue&&(ue.src=V.objectUrl,m(ue,!0)),m(S,!0),m(P,Ue(te)),m(C,!0)}).catch(function(){m(C,!1)})}}}function Ue(n){if(!n||typeof window.File!="function"||!navigator.canShare)return!1;try{return navigator.canShare({files:[new window.File([n],"card.png",{type:"image/png"})]})}catch(C){return!1}}function He(n){if(!V.blob||typeof window.File!="function"||!navigator.share)return!1;var C=new window.File([V.blob],"futbolradar-"+(E.slug||E.id)+".png",{type:"image/png"});return navigator.canShare&&!navigator.canShare({files:[C]})?!1:(navigator.share({files:[C],text:V.text,url:f(V.url,n,E&&E.id)}).then(function(){u(E.id,n,l)}).catch(function(){}),!0)}function ze(){if(!V.objectUrl)return!1;var n=document.createElement("a");return n.href=V.objectUrl,n.download="futbolradar-"+(E.slug||E.id)+"-"+V.format+".png",document.body.appendChild(n),n.click(),document.body.removeChild(n),u(E.id,"download",l),!0}function t(){if(!(ne||!Z)){ne=!0,Array.prototype.forEach.call(Z.querySelectorAll("[data-poll-share-link]"),function(R){R.addEventListener("click",function(){var x=R.getAttribute("data-poll-share-link"),te=Ce(x,V.text,V.url);u(E&&E.id,x,l),window.open(te,"_blank","noopener,noreferrer")})});var n=Z.querySelector("[data-poll-share-native]");n&&n.addEventListener("click",function(){navigator.share&&navigator.share({title:E?E.question:"FutbolRadar",text:V.text,url:f(V.url,"native",E&&E.id)}).then(function(){u(E.id,"native",l)}).catch(function(){})});var C=Z.querySelector("[data-poll-share-copy]");C&&C.addEventListener("click",function(){var R=V.text+" "+f(V.url,"copy",E&&E.id),x=navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(R):Promise.reject(new Error("clipboard-unavailable"));x.then(function(){me((E.share||{}).copied),u(E.id,"copy",l)}).catch(function(){me((E.share||{}).copyFailed)})});var k=Z.querySelector("[data-poll-share-instagram]");k&&k.addEventListener("click",function(){He("instagram")||ze()||me((E.share||{}).copyFailed)});var U=Z.querySelector("[data-poll-card-share]");U&&U.addEventListener("click",function(){He("native")});var G=Z.querySelector("[data-poll-card-download]");G&&G.addEventListener("click",function(){ze()}),Array.prototype.forEach.call(Z.querySelectorAll("[data-poll-card-format]"),function(R){R.addEventListener("click",function(){var x=R.getAttribute("data-poll-card-format");V.format!==x&&(V.format=x,Array.prototype.forEach.call(Z.querySelectorAll("[data-poll-card-format]"),function(te){te.setAttribute("aria-pressed",te===R?"true":"false")}),ge&&Pe(ge))})})}}function r(n){if(!(!Z||!E)){var C=!!(n.alreadyVoted||n.choice),k=n.status==="closed";if(!C&&!k){m(Z,!1);return}V.text=b(E,n),V.url=B(e,E),N(Z.querySelector("[data-poll-share-text]"),V.text),m(Z.querySelector("[data-poll-share-native]"),!!navigator.share),t(),Pe(n),m(Z,!0)}}function c(n){if(E=n.poll,!!E){N(e.querySelector("[data-home-poll-question]"),E.question);var C=e.querySelector("[data-home-poll-subtitle]");N(C,E.subtitle),m(C,!!E.subtitle);var k=n.status==="closed",U=n.storage!=="ready",G=ie(E.id),R=!!(n.alreadyVoted||G&&G.choice);!n.choice&&G&&G.choice&&(n.choice=G.choice);var x=e.querySelector("[data-home-poll-deadline]");if(x&&!k&&E.endsAt){var te=new Date(E.endsAt);N(x,ee.ends+" "+te.toLocaleDateString(l==="en"?"en-GB":"tr-TR",{day:"numeric",month:"long",year:"numeric"})),m(x,!0)}var ue=e.getAttribute("data-home-poll-id");ue!==E.id&&(Ae(E.options),e.setAttribute("data-home-poll-id",E.id)),be=!k&&!U&&!R,m(i,be),Ie(),m(e.querySelector("[data-home-poll-thanks]"),R&&!k),m(e.querySelector('[data-home-poll-note="closed"]'),k),m(e.querySelector('[data-home-poll-note="offline"]'),U&&!R&&!k),m(e.querySelector('[data-home-poll-note="community"]'),!U&&(R||k)),m(e.querySelector('[data-home-poll-note="local"]'),U&&R),ge=n,je(n),Re(n),r(n),e.hidden=!1,window.requestAnimationFrame(function(){e.classList.add("is-ready")}),e.hasAttribute("data-poll-impression-tracked")||(e.setAttribute("data-poll-impression-tracked","true"),p(e,"main")),k||U||!R?xe():d()}}function d(){he||(he=window.setInterval(function(){document.hidden||qe(null).then(function(n){n&&n.poll&&c(n)})},D))}var v=!1;function A(n){v||!E||!n||i.hidden||(v=!0,de&&(de.disabled=!0),i.className=i.className.indexOf("is-sending")<0?i.className+" is-sending":i.className,le(E.id,{choice:n,votedAt:new Date().toISOString()}),qe(n).then(function(C){v=!1,i.className=i.className.replace(/\s*is-sending/g,""),C&&C.poll?(c(C),y("poll_vote_complete",{location:"main",pollId:E.id})):de&&(de.disabled=!1)}))}var O=e.querySelector("[data-home-poll-options]");O&&(O.addEventListener("click",function(n){var C=n.target.closest?n.target.closest(".home-poll__label"):null;if(C){var k=document.getElementById(C.getAttribute("for"));k&&(n.preventDefault(),k.checked=!0,Ie())}}),O.addEventListener("keydown",function(n){if(!(n.key!=="Enter"&&n.key!==" "&&n.key!=="Spacebar")){var C=n.target;!C||C.className.indexOf("home-poll__radio")<0||(n.preventDefault(),C.checked=!0,Ie())}})),i.addEventListener("submit",function(n){n.preventDefault();var C=i.querySelector(".home-poll__radio:checked");C&&A(C.value)}),qe(null).then(function(n){if(n&&n.poll){c(n);return}if(n&&!n.poll){if(e.hasAttribute("data-home-poll-pinned")){be=!1,m(i,!1),m(e.querySelector('[data-home-poll-note="offline"]'),!0);return}e.hidden=!0;return}})}function J(e){return e==="en"?{votes:"votes",total:"total votes",leader:"Leading",yours:"\u2713 Your vote",open:"Open",closed:"Closed",upcoming:"Upcoming",endsPrefix:"Closes",startsPrefix:"Opens",closedAt:"Closed on",button:"Cast Your Vote",thanks:"Thanks! Live results are below.",noVotes:"No votes recorded yet.",noStore:"The vote store cannot be reached, so no counts are shown.",empty:"There are no polls scheduled right now.",failed:"Polls could not be loaded.",openPoll:"Open the poll page and share it"}:{votes:"oy",total:"toplam oy",leader:"\xD6nde",yours:"\u2713 Senin oyun",open:"A\xE7\u0131k",closed:"Kapand\u0131",upcoming:"Yak\u0131nda",endsPrefix:"Biti\u015F",startsPrefix:"Ba\u015Flang\u0131\xE7",closedAt:"Kapan\u0131\u015F",button:"Oyunu Ver",thanks:"Te\u015Fekk\xFCrler! G\xFCncel sonu\xE7lar a\u015Fa\u011F\u0131da.",noVotes:"Hen\xFCz oy verilmemi\u015F.",noStore:"Oy deposuna ula\u015F\u0131lamad\u0131\u011F\u0131 i\xE7in say\u0131mlar g\xF6sterilemiyor.",empty:"\u015Eu an planlanm\u0131\u015F bir anket yok.",failed:"Anketler y\xFCklenemedi.",openPoll:"Anket sayfas\u0131n\u0131 a\xE7 ve payla\u015F"}}function F(e,o){var l=Date.parse(e||"");return isFinite(l)?new Date(l).toLocaleDateString(o==="en"?"en-GB":"tr-TR",{day:"numeric",month:"long",year:"numeric"}):""}function z(e,o,l,i){var g=document.createElement("article");g.className="poll-archive__card is-"+e.status;var _=document.createElement("div");_.className="poll-archive__head";var M=document.createElement("span");M.className="poll-archive__badge is-"+e.status,M.textContent=o[e.status]||e.status,_.appendChild(M);var Z=document.createElement("span");Z.className="poll-archive__when",Z.textContent=e.status==="upcoming"?o.startsPrefix+": "+F(e.startsAt,l):(e.status==="closed"?o.closedAt:o.endsPrefix)+": "+F(e.endsAt,l),_.appendChild(Z),g.appendChild(_);var de=document.createElement("h2");if(de.className="poll-archive__question",de.textContent=e.question,g.appendChild(de),e.subtitle){var ee=document.createElement("p");ee.className="poll-archive__subtitle",ee.textContent=e.subtitle,g.appendChild(ee)}if(e.status==="upcoming"){var E=document.createElement("ul");return E.className="poll-archive__preview",e.options.slice(0,6).forEach(function(ne){var V=document.createElement("li");V.appendChild(j(ne));var me=document.createElement("span");me.textContent=ne.label,V.appendChild(me),E.appendChild(V)}),g.appendChild(E),g}var he=e.status==="open"&&!e.alreadyVoted&&e.storage==="ready";if(he){var ge=document.createElement("form");ge.className="home-poll__form";var be=document.createElement("ul");be.className="home-poll__options",e.options.forEach(function(ne){var V=document.createElement("li");V.className="home-poll__option";var me=document.createElement("input");me.className="home-poll__radio",me.type="radio",me.name="poll-"+e.id,me.id="poll-"+e.id+"-"+ne.id,me.value=ne.id;var Ce=document.createElement("label");Ce.className="home-poll__label",Ce.htmlFor=me.id,Ce.appendChild(j(ne));var De=document.createElement("span");De.className="home-poll__option-name",De.textContent=ne.label,Ce.appendChild(De),V.appendChild(me),V.appendChild(Ce),be.appendChild(V)}),ge.appendChild(be);var Ie=document.createElement("button");return Ie.className="home-poll__submit",Ie.type="submit",Ie.textContent=o.button,Ie.disabled=!0,ge.appendChild(Ie),be.addEventListener("change",function(){Ie.disabled=!be.querySelector(".home-poll__radio:checked")}),ge.addEventListener("submit",function(ne){ne.preventDefault();var V=ge.querySelector(".home-poll__radio:checked");V&&(Ie.disabled=!0,i(e,V.value,function(){Ie.disabled=!1}))}),g.appendChild(ge),g}var xe=e.results||[];if(!xe.length){var qe=document.createElement("p");return qe.className="poll-archive__note",qe.textContent=e.storage==="ready"?o.noVotes:o.noStore,g.appendChild(qe),g}if(e.alreadyVoted&&e.status==="open"){var Ae=document.createElement("p");Ae.className="home-poll__thanks",Ae.textContent=o.thanks,g.appendChild(Ae)}var je=document.createElement("ol");if(je.className="home-poll__results",xe.forEach(function(ne,V){var me=document.createElement("li");me.className="home-poll__result"+(ne.isLeader?" is-leader":"")+(e.choice&&e.choice===ne.optionId?" is-yours":""),me.style.setProperty("--home-poll-delay",Math.min(V,12)*40+"ms");var Ce=document.createElement("div");Ce.className="home-poll__result-head";for(var De=null,Be=0;Be<e.options.length;Be+=1)if(e.options[Be].id===ne.optionId){De=e.options[Be];break}De&&Ce.appendChild(j(De));var Pe=document.createElement("span");if(Pe.className="home-poll__result-name",Pe.textContent=ne.label,Ce.appendChild(Pe),ne.isLeader){var Ue=document.createElement("span");Ue.className="home-poll__badge",Ue.textContent=o.leader,Ce.appendChild(Ue)}if(e.choice&&e.choice===ne.optionId){var He=document.createElement("span");He.className="home-poll__badge is-yours",He.textContent=o.yours,Ce.appendChild(He)}var ze=document.createElement("span");ze.className="home-poll__result-percent",ze.textContent="%"+ne.percent,Ce.appendChild(ze);var t=document.createElement("div");t.className="home-poll__bar";var r=document.createElement("span");r.className="home-poll__bar-fill",t.appendChild(r),me.appendChild(Ce),me.appendChild(t),je.appendChild(me),window.requestAnimationFrame(function(){window.requestAnimationFrame(function(){r.style.width=Math.max(0,Math.min(100,ne.percent))+"%"})})}),g.appendChild(je),e.path){var Re=document.createElement("a");Re.className="poll-archive__link",Re.href=e.path,Re.textContent=o.openPoll,g.appendChild(Re)}return g}function oe(e){var o=e.querySelector("[data-poll-archive-list]"),l=e.querySelector("[data-poll-archive-status]"),i=e.getAttribute("data-poll-archive-source")||"/api/home-poll",g=e.getAttribute("data-poll-archive-locale")==="en"?"en":"tr",_=J(g);if(!o||typeof window.fetch!="function")return;function M(){return window.fetch(i+"?scope=all&locale="+encodeURIComponent(g),{headers:{Accept:"application/json"},credentials:"same-origin"}).then(function(ee){return ee.ok?ee.json():null}).then(function(ee){return ee&&ee.data?ee.data:null}).catch(function(){return null})}function Z(ee,E,he){window.fetch(i,{method:"POST",headers:{Accept:"application/json","Content-Type":"application/json"},credentials:"same-origin",body:JSON.stringify({optionId:E,locale:g,pollId:ee.id})}).then(function(ge){return ge.ok?ge.json():null}).catch(function(){return null}).then(function(){return he(),de()})}function de(){return M().then(function(ee){var E=ee&&Array.isArray(ee.polls)?ee.polls:[];if(!E.length){l&&(l.hidden=!1,l.textContent=ee?_.empty:_.failed),o.innerHTML="",e.classList.remove("is-ready");return}l&&(l.hidden=!0),o.innerHTML="",E.forEach(function(he){var ge={};for(var be in he)Object.prototype.hasOwnProperty.call(he,be)&&(ge[be]=he[be]);ge.storage=ee.storage,o.appendChild(z(ge,_,g,Z))}),e.classList.add("is-ready")})}de()}function a(e){return e==="en"?{open:"Voting open",closed:"Closed",votes:"votes",leading:"Leading",closesPrefix:"Closes",vote:"Vote on the match page",view:"See the result",noVotes:"No votes yet",noStore:"Counts unavailable",empty:"No match polls yet.",failed:"Match polls could not be loaded.",trNote:" (TR)"}:{open:"Oylama a\xE7\u0131k",closed:"Kapand\u0131",votes:"oy",leading:"\xD6nde",closesPrefix:"Kapan\u0131\u015F",vote:"Ma\xE7 sayfas\u0131nda oy ver",view:"Sonucu g\xF6r",noVotes:"Hen\xFCz oy yok",noStore:"Say\u0131m g\xF6sterilemiyor",empty:"Hen\xFCz ma\xE7 anketi yok.",failed:"Ma\xE7 anketleri y\xFCklenemedi.",trNote:""}}function s(e,o,l){var i=document.createElement("article");i.className="motm-archive__card"+(e.votingOpen?" is-open":" is-closed");var g=document.createElement("div");g.className="poll-archive__head";var _=document.createElement("span");if(_.className="poll-archive__badge is-"+(e.votingOpen?"open":"closed"),_.textContent=e.votingOpen?o.open:o.closed,g.appendChild(_),e.votingOpen&&e.closesAt){var M=document.createElement("span");M.className="poll-archive__when",M.textContent=o.closesPrefix+": "+F(e.closesAt,l),g.appendChild(M)}i.appendChild(g);var Z=document.createElement("h3");Z.className="motm-archive__match",Z.textContent=e.matchLabel,i.appendChild(Z);var de=document.createElement("p");de.className="motm-archive__meta",e.leader?de.textContent=o.leading+": "+e.leader.name+" \xB7 %"+e.leader.percent+" ("+e.leader.votes+" "+o.votes+")":e.total?de.textContent=e.total+" "+o.votes:de.textContent=e.storage==="ready"?o.noVotes:o.noStore,i.appendChild(de);var ee=document.createElement("a");return ee.className="detail-link",ee.href=e.href,ee.textContent=(e.votingOpen?o.vote:o.view)+o.trNote,l==="en"&&(ee.setAttribute("hreflang","tr"),ee.setAttribute("lang","tr")),i.appendChild(ee),i}function h(e){var o=e.querySelector("[data-motm-archive-list]"),l=e.querySelector("[data-motm-archive-status]"),i=e.getAttribute("data-motm-archive-source")||"/api/motm-week",g=e.getAttribute("data-motm-archive-locale")==="en"?"en":"tr",_=a(g);!o||typeof window.fetch!="function"||window.fetch(i+"?scope=matches",{headers:{Accept:"application/json"}}).then(function(M){return M.ok?M.json():null}).then(function(M){return M&&M.data?M.data:null}).catch(function(){return null}).then(function(M){var Z=M&&Array.isArray(M.matches)?M.matches:[];if(!Z.length){l&&(l.hidden=!1,l.textContent=M?_.empty:_.failed),o.innerHTML="",e.classList.remove("is-ready");return}l&&(l.hidden=!0),o.innerHTML="",Z.forEach(function(de){de.storage=M.storage,o.appendChild(s(de,_,g))}),e.classList.add("is-ready")})}function y(e,o){try{window.dataLayer=window.dataLayer||[];var l={event:e};for(var i in o)Object.prototype.hasOwnProperty.call(o,i)&&(l[i]=o[i]);window.dataLayer.push(l)}catch(g){}}function p(e,o){if(!(!e||typeof window.IntersectionObserver!="function")){var l=new window.IntersectionObserver(function(i){!i[0]||!i[0].isIntersecting||(y("poll_impression",{location:o}),l.disconnect())},{threshold:.4});l.observe(e)}}var H={};function W(e){var o=e==="en"?"en":"tr";return H[o]||(H[o]=typeof window.fetch!="function"?Promise.resolve(null):window.fetch("/api/home-poll?locale="+o,{headers:{Accept:"application/json"},credentials:"same-origin"}).then(function(l){return l.ok?l.json():null}).then(function(l){return l&&l.data?l.data:null}).catch(function(){return null})),H[o]}function ae(e){var o=e&&e.querySelectorAll?e:document,l=o.querySelectorAll("[data-poll-promo]:not([data-poll-promo-ready])");Array.prototype.forEach.call(l,function(i){i.setAttribute("data-poll-promo-ready","true");var g=i.getAttribute("data-poll-promo-locale")==="en"?"en":"tr";W(g).then(function(_){if(!_||!_.poll||_.status==="closed"){i.remove();return}var M=i.querySelector("[data-poll-promo-question]");M&&!M.textContent&&(M.textContent=_.poll.question),p(i,"promo");var Z=i.querySelector("[data-poll-promo-cta]");Z&&Z.addEventListener("click",function(){y("poll_click",{location:"promo"})})})})}var pe="futbolradar:poll-sticky-dismissed-at",se=1440*60*1e3;function Me(){try{var e=window.localStorage.getItem(pe);return!!e&&Date.now()-Number(e)<se}catch(o){return!1}}function Ne(){var e=document.querySelector("[data-poll-sticky]"),o=document.getElementById("tahmin-anketi");if(!e||!o||typeof window.IntersectionObserver!="function")return;var l=e.getAttribute("data-poll-sticky-locale")==="en"?"en":"tr",i=!1,g=!0,_=!1;function M(){var E=i&&!g&&!Me();E!==_&&(_=E,e.hidden=!_,_&&p(e,"sticky"))}var Z=new window.IntersectionObserver(function(E){g=!!(E[0]&&E[0].isIntersecting),M()},{threshold:0});Z.observe(o);var de=e.querySelector("[data-poll-sticky-dismiss]");de&&de.addEventListener("click",function(){try{window.localStorage.setItem(pe,String(Date.now()))}catch(E){}e.hidden=!0,_=!1,y("poll_dismiss",{location:"sticky"})});var ee=e.querySelector("[data-poll-sticky-cta]");ee&&ee.addEventListener("click",function(){y("poll_click",{location:"sticky"})}),W(l).then(function(E){if(!(!E||!E.poll||E.status==="closed")){i=!0;var he=e.querySelector("[data-poll-sticky-question]");he&&(he.textContent=E.poll.question),M()}})}function _e(){var e=document.querySelectorAll("[data-nav-badge-until]");Array.prototype.forEach.call(e,function(o){var l=Date.parse(o.getAttribute("data-nav-badge-until")||"");(!l||Date.now()>l)&&o.remove()})}function Te(){var e=document.querySelectorAll("[data-home-poll]");Array.prototype.forEach.call(e,X);var o=document.querySelectorAll("[data-poll-archive]");Array.prototype.forEach.call(o,oe);var l=document.querySelectorAll("[data-motm-archive]");if(Array.prototype.forEach.call(l,h),ae(document),Ne(),_e(),typeof window.MutationObserver=="function"){var i=new window.MutationObserver(function(g){for(var _=0;_<g.length;_+=1)if(g[_].addedNodes&&g[_].addedNodes.length){ae(document);return}});i.observe(document.body,{childList:!0,subtree:!0})}}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",Te):Te()})(),(function(){var $="/api/match-lineup",D=6e4,ie=45e3,le=18e5,N=3;function m(a){return a==="en"?{pending:"Line-ups have not been announced yet",partial:"One side's line-up has been announced",confirmed:"Official XI",badge:"LINE-UPS ANNOUNCED",homeBadge:"OFFICIAL XI",heading:"Official XI",officialPromoTitleFor:function(s,h){return s+"'s Official XI vs "+h+" Announced"},officialPromoSpot:"The probable selection has been replaced with the official line-up published by the data provider. Open the match hub for shirt numbers, formation and substitutes.",sidePending:"This side's line-up has not been announced yet",starting:"Starting XI",substitutes:"Substitutes",formation:"Formation",live:"Live",finished:"Full time",finishedBadge:"FULL TIME",overPending:"Match finished \u2014 the result and official line-ups are in the match report",statusScheduled:"Not started",countdown:"Kicks off in",day:"d",hour:"h",minute:"m",confirmedNote:"Official line-ups as published by the data provider."}:{pending:"\u0130lk 11'ler hen\xFCz a\xE7\u0131klanmad\u0131",partial:"Bir tak\u0131m\u0131n ilk 11'i a\xE7\u0131kland\u0131",confirmed:"Resm\xEE \u0130lk 11",badge:"\u0130LK 11'LER A\xC7IKLANDI",homeBadge:"RESM\xCE \u0130LK 11",heading:"Resm\xEE \u0130lk 11",officialPromoTitleFor:function(s,h){return s+"'\u0131n "+h+" Ma\xE7\u0131 Resm\xEE \u0130lk 11'i A\xE7\u0131kland\u0131"},officialPromoSpot:"Muhtemel kadro kald\u0131r\u0131ld\u0131 ve veri sa\u011Flay\u0131c\u0131s\u0131n\u0131n yay\u0131mlad\u0131\u011F\u0131 resm\xEE kadroyla de\u011Fi\u015Ftirildi. Forma numaralar\u0131, dizili\u015F ve yedekler ma\xE7 merkezinde.",sidePending:"Bu tak\u0131m\u0131n kadrosu hen\xFCz a\xE7\u0131klanmad\u0131",starting:"\u0130lk 11",substitutes:"Yedekler",formation:"Dizili\u015F",live:"Canl\u0131",finished:"Tamamland\u0131",finishedBadge:"MA\xC7 B\u0130TT\u0130",overPending:"Ma\xE7 tamamland\u0131 \u2014 sonu\xE7 ve resm\xEE kadrolar ma\xE7 raporunda",statusScheduled:"Ba\u015Flamad\u0131",countdown:"Ma\xE7a kalan",day:"g",hour:"sa",minute:"dk",confirmedNote:"Kadrolar veri sa\u011Flay\u0131c\u0131s\u0131n\u0131n yay\u0131mlad\u0131\u011F\u0131 resm\xEE listelerdir."}}function q(a,s){a&&(a.textContent=s)}function j(a,s){a&&(a.hidden=!s)}function B(a,s){var h=Math.max(0,Math.floor(a/6e4)),y=Math.floor(h/1440),p=Math.floor(h%1440/60),H=h%60;return y>0?y+" "+s.day+" "+p+" "+s.hour:p>0?p+" "+s.hour+" "+H+" "+s.minute:H+" "+s.minute}function K(a){var s=document.createElement("li");if(s.className="match-special__lineup-player",a.number!=null&&a.number!==""){var h=document.createElement("span");h.className="match-special__lineup-number",h.textContent=String(a.number),s.appendChild(h)}var y=document.createElement("span");if(y.className="match-special__lineup-name",y.textContent=a.name,s.appendChild(y),a.position){var p=document.createElement("span");p.className="match-special__lineup-position",p.textContent=a.position,s.appendChild(p)}return s}function f(a,s,h){var y=document.createElement("div");y.className=h;var p=document.createElement("h4");p.textContent=s,y.appendChild(p);var H=document.createElement("ul");return a.forEach(function(W){H.appendChild(K(W))}),y.appendChild(H),y}function b(a,s){var h=document.createElement("article");h.className="match-special__lineup-side";var y=document.createElement("header");if(a.logo){var p=document.createElement("img");p.src=a.logo,p.alt="",p.width=28,p.height=28,p.loading="lazy",p.decoding="async",p.referrerPolicy="no-referrer",p.addEventListener("error",function(){p.parentNode&&p.parentNode.removeChild(p)}),y.appendChild(p)}var H=document.createElement("h3");if(H.textContent=a.team||"",y.appendChild(H),a.formation){var W=document.createElement("span");W.className="match-special__lineup-formation",W.textContent=s.formation+" "+a.formation,y.appendChild(W)}h.appendChild(y);var ae=a.startingXI||[];if(!ae.length){var pe=document.createElement("p");return pe.className="match-special__lineup-empty",pe.textContent=s.sidePending,h.appendChild(pe),h}return h.appendChild(f(ae,s.starting,"match-special__lineup-list")),(a.substitutes||[]).length&&h.appendChild(f(a.substitutes,s.substitutes,"match-special__lineup-subs")),h}function u(a,s){var h=document.querySelector("[data-lineup-grid]");if(h){if(a.status!=="confirmed"&&a.status!=="partial"){j(h,!1);return}h.innerHTML="",h.appendChild(b(a.home,s)),h.appendChild(b(a.away,s)),j(h,!0);var y=document.querySelector("[data-lineup-note]");y&&a.status==="confirmed"&&q(y,s.confirmedNote)}}function w(a,s){var h=document.querySelector("[data-match-special-score]"),y=document.querySelector("[data-match-special-status]"),p=a.scoreboard||{},H=p.home!=null&&p.away!=null;y&&(p.live?q(y,p.minute?s.live+" \xB7 "+p.minute+"'":s.live):p.finished||p.unknown?q(y,s.finished):q(y,s.statusScheduled)),h&&(H&&(p.live||p.finished)?(q(h,p.home+" - "+p.away),j(h,!0)):j(h,!1))}function L(a){return String(a||"").toLocaleLowerCase("tr").replace(/[çğıöşü]/g,function(s){return{\u00E7:"c",\u011F:"g",\u0131:"i",\u00F6:"o",\u015F:"s",\u00FC:"u"}[s]||s}).replace(/[^a-z0-9]+/g," ").replace(/\s+/g," ").trim()}function T(a,s){var h=L(a);if(!h)return!1;for(var y=0;y<s.length;y+=1){var p=L(s[y]);if(p){if(h===p)return!0;var H=h.length<=p.length?h:p,W=h.length<=p.length?p:h;if(!(H.length<4)&&new RegExp("(^| )"+H.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"( |$)").test(W))return!0}}return!1}function Y(a){return a?a.phase==="final"?!0:!!(a.scoreboard&&a.scoreboard.finished):!1}function re(a,s,h,y){if(a){var p=s.scoreboard||{};if(y.over){var H=p.home!=null&&p.away!=null;a.classList.add("is-final"),q(a.querySelector("[data-lineup-promo-badge]"),H?h.finishedBadge+" \xB7 "+p.home+"-"+p.away:h.finishedBadge);return}if(y.homeOfficial){var W=(s.confirmed&&s.confirmed.home?s.home:s.away)||{},ae=(s.confirmed&&s.confirmed.home?s.away:s.home)||{};a.classList.add("is-official"),q(a.querySelector("[data-lineup-promo-badge]"),y.announced?h.badge:h.homeBadge),W.team&&ae.team&&q(a.querySelector("[data-lineup-promo-title]"),h.officialPromoTitleFor(W.team,ae.team)),q(a.querySelector("[data-lineup-promo-spot]"),h.officialPromoSpot)}}}function X(a,s,h){var y=h||{},p=a.status==="confirmed",H=!!(a.confirmed&&a.confirmed.home),W=Y(a);if(!y.lineupSection){re(y.promo,a,s,{announced:p,homeOfficial:H,over:W});return}var ae=document.querySelectorAll("[data-lineup-badge]");Array.prototype.forEach.call(ae,function(e){q(e,s.badge),j(e,p)});var pe=document.querySelectorAll("[data-lineup-card]");Array.prototype.forEach.call(pe,function(e){e.classList.toggle("is-announced",p||H)});var se=[];a.confirmed&&a.confirmed.home&&a.home&&a.home.team&&se.push(a.home.team),a.confirmed&&a.confirmed.away&&a.away&&a.away.team&&se.push(a.away.team);var Me=document.querySelectorAll("[data-probable-lineup]");if(Array.prototype.forEach.call(Me,function(e){var o=e.getAttribute("data-lineup-team")||"",l=o?T(o,se):!1;j(e,o?!l:!H)}),p||H){var Ne=document.querySelectorAll("[data-lineup-heading]");Array.prototype.forEach.call(Ne,function(e){q(e,s.heading)}),document.querySelector("h1[data-lineup-heading]")&&(document.title=document.title.replace(/^[^|]+/,s.heading+" "))}re(y.promo,a,s,{announced:p,homeOfficial:H,over:W});var _e=document.querySelector("[data-lineup-status]");if(_e){var Te=s.pending;p?Te=s.confirmed:a.status==="partial"?Te=s.partial:W&&(Te=s.overPending),q(_e,Te),_e.classList.toggle("is-announced",p),_e.classList.toggle("is-over",!p&&W)}}function J(a){var s=a.scoreboard||{};if(s.finished&&a.status==="confirmed"||a.phase==="final")return null;if(a.phase==="in-play")return ie;if(a.phase==="pre-match")return D;if(a.phase==="unknown")return null;var h=a.kickoff?Date.parse(a.kickoff):NaN;if(!isFinite(h))return null;var y=h-Date.now()-180*6e4;return Math.max(D,Math.min(y,le))}function F(a,s){var h=s.lineupSection||null,y=s.promo||null,p=s.board||null,H=h?h.getAttribute("data-lineup-locale"):null,W=(H||document.documentElement.lang)==="en"?"en":"tr",ae=m(W),pe=p?p.querySelector("[data-match-special-countdown]"):null,se=p?p.getAttribute("data-kickoff"):null,Me=se?Date.parse(se):NaN,Ne=0,_e=null,Te=null,e=!1;function o(){if(!(!pe||!isFinite(Me))){var g=Me-Date.now();if(g<=0){j(pe,!1),Te&&window.clearInterval(Te),Te=null;return}q(pe,ae.countdown+": "+B(g,ae)),j(pe,!0)}}function l(g){e||g==null||(_e&&window.clearTimeout(_e),_e=window.setTimeout(i,g))}function i(){if(document.hidden){l(D);return}window.fetch($+"?matchId="+encodeURIComponent(a),{headers:{Accept:"application/json"}}).then(function(g){return g.ok?g.json():null}).then(function(g){var _=g&&g.ok&&g.data?g.data:null;if(!_){Ne+=1,Ne<N?l(D):e=!0;return}Ne=0,!isFinite(Me)&&_.kickoff&&(Me=Date.parse(_.kickoff)),X(_,ae,{promo:y,lineupSection:h}),h&&u(_,ae),p&&w(_,ae),o();var M=J(_);M==null?e=!0:l(M)}).catch(function(){Ne+=1,Ne<N?l(D):e=!0})}o(),isFinite(Me)&&Me>Date.now()&&(Te=window.setInterval(o,3e4)),document.addEventListener("visibilitychange",function(){!document.hidden&&!e&&(_e&&window.clearTimeout(_e),_e=window.setTimeout(i,1e3))}),i()}function z(){if(!(typeof window.fetch!="function"||window.location.protocol==="file:")){var a=document.querySelector("[data-match-lineups]"),s=document.querySelector("[data-match-special-board]"),h=a||s,y=h?h.getAttribute("data-match-id"):null,p=document.querySelectorAll("[data-lineup-promo]"),H=null;Array.prototype.forEach.call(p,function(W){!H&&y&&W.getAttribute("data-match-id")===y&&(H=W)}),y&&F(y,{lineupSection:a,board:s,promo:H}),Array.prototype.forEach.call(p,function(W){var ae=W.getAttribute("data-match-id");!ae||ae===y||F(ae,{promo:W})})}}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",z):z();function oe(){var a=document.querySelector("[data-match-live-stats]");if(!a)return;var s=a.getAttribute("data-provider-fixture"),h=Date.parse(a.getAttribute("data-kickoff")||""),y=a.querySelector("[data-match-live-stats-body]");if(!s||!y||isNaN(h))return;var p=!1;function H(se){var Me=se&&Array.isArray(se.statistics)?se.statistics:[],Ne=se&&se.score,_e=Ne&&Ne.home!=null&&Ne.away!=null?'<p class="match-live-stats-score">'+Number(Ne.home)+" - "+Number(Ne.away)+(se.minute!=null&&!["FT","AET","PEN"].includes(String(se.providerStatus||""))?" <small>"+Number(se.minute)+"&#39;</small>":"")+"</p>":"";if(!Me.length){y.innerHTML=_e+'<p class="muted-copy">Canl\u0131 istatistik ak\u0131\u015F\u0131 bu ma\xE7 i\xE7in hen\xFCz yay\u0131mlanmad\u0131. <a href="../canli-skor.html">Canl\u0131 skor ekran\u0131ndan</a> takip edebilirsiniz.</p>';return}var Te=Me.map(function(e){var o=e.category||e.type||"",l=e.home==null?"-":e.home,i=e.away==null?"-":e.away,g=e.unit==="%"?"%":"";return'<div class="match-live-stat-row"><b>'+l+g+"</b><span>"+o+"</span><b>"+i+g+"</b></div>"}).join("");y.innerHTML=_e+Te}function W(){p||(p=!0,fetch("/api/match-detail?fixtureId="+encodeURIComponent(s)).then(function(se){if(!se.ok)throw new Error("http "+se.status);return se.json()}).then(function(se){H(se&&(se.data||se))}).catch(function(){p=!1,y.innerHTML='<p class="muted-copy">\u0130statistikler \u015Fu anda al\u0131namad\u0131. <a href="../canli-skor.html">Canl\u0131 skor ekran\u0131ndan</a> takip edebilirsiniz.</p>'}))}var ae=Date.now();if(ae>=h){W();return}var pe=h-ae;pe<=3600*1e3&&window.setTimeout(W,pe+60*1e3)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",oe):oe()})(),(function(){function $(){var D=document.querySelectorAll(".leaders-tabs__radio");if(!D.length)return;function ie(){Array.prototype.forEach.call(D,function(le){var N=document.getElementById("leaders-tablabel-"+le.id.replace("leaders-tab-",""));N&&N.setAttribute("aria-selected",le.checked?"true":"false")})}Array.prototype.forEach.call(D,function(le){le.addEventListener("change",ie)}),ie()}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",$):$()})(),(function(){var $="futbolradar-standings-tab";function D(){var N=document.querySelectorAll(".standings-tabs__radio");if(!N.length)return;function m(){Array.prototype.forEach.call(N,function(q){var j=document.getElementById("standings-tablabel-"+q.id.replace("standings-tab-",""));j&&j.setAttribute("aria-selected",q.checked?"true":"false")})}Array.prototype.forEach.call(N,function(q){q.addEventListener("change",function(){if(m(),!!q.checked)try{window.localStorage.setItem($,q.id.replace("standings-tab-",""))}catch(j){}})}),m()}function ie(){var N=Date.now();Array.prototype.forEach.call(document.querySelectorAll(".live-scores-ticker"),function(m){var q=m.querySelectorAll(".live-scores-ticker__item[data-live-until]");if(q.length){var j=0;if(Array.prototype.forEach.call(q,function(w){var L=Date.parse(w.getAttribute("data-live-until"));!isFinite(L)||N<=L||(w.parentNode.removeChild(w),j+=1)}),!!j&&!m.querySelector(".live-scores-ticker__item")){var B=m.querySelector(".live-scores-ticker__viewport");if(B){var K=m.getAttribute("data-live-empty-text")||"",f=document.createElement("div");f.className="live-scores-ticker__track is-static",f.setAttribute("data-live-scores-track",""),f.setAttribute("data-live-scores-empty","");var b=document.createElement("div");b.className="live-scores-ticker__group";var u=document.createElement("span");u.className="live-scores-ticker__empty",u.textContent=K,b.appendChild(u),f.appendChild(b),B.innerHTML="",B.appendChild(f),m.setAttribute("data-empty","")}}}})}function le(){ie(),window.setInterval(ie,6e4),document.addEventListener("visibilitychange",function(){document.hidden||ie()})}document.readyState==="loading"?(document.addEventListener("DOMContentLoaded",D),document.addEventListener("DOMContentLoaded",le)):(D(),le())})(),(function(){var $=document.documentElement.lang;$!=="tr"&&$!=="en"||!document.querySelector(".standings-tabs__panel, .evergreen-table, [data-api-target=standings]")||["/live-standings-core.js?v=20260913","/data-refresh.js?v=20261108"].forEach(function(D){var ie=document.createElement("script");ie.src=D,ie.async=!1,document.head.appendChild(ie)})})(),(function(){if(window.FutbolRadarFollow||document.querySelector("script[data-live-follow-module]"))return;function $(){var D=document.createElement("script");D.src="/live-follow.js",D.defer=!0,D.setAttribute("data-live-follow-module",""),document.head.appendChild(D)}window.__frFavoritesSettled?$():document.addEventListener("futbolradar:favorites-ready",$,{once:!0})})(),(function(){var $=document.querySelectorAll('.news-ticker[data-ticker-render="client"]');if(!$.length||typeof window.fetch!="function")return;var D=$[0],ie=D.getAttribute("data-ticker-src");if(!ie)return;function le(u,w,L){var T=document.createElement(u);return w&&(T.className=w),L&&(T.textContent=L),T}function N(u,w){var L=String(u.href||"");if(!/^(https?:\/\/|\/|[A-Za-z0-9_.\-][^:]*$)/.test(L))return null;var T=le("a","news-ticker-item");T.setAttribute("href",u.external||/^https?:|^\//i.test(L)?L:w+L),u.external&&(T.setAttribute("target","_blank"),T.setAttribute("rel","nofollow noopener noreferrer"));var Y=u.attribution||"",re=document.documentElement.lang==="en"?"en":"tr";u.textLang&&String(u.textLang).toLowerCase()!==re&&T.appendChild(le("span","news-ticker-lang",String(u.textLang).toUpperCase())),u.label&&T.appendChild(le("span","news-ticker-tag",u.label)),u.confidenceBadge&&T.appendChild(le("span","news-ticker-confidence is-"+String(u.confidence||"rumour").replace(/[^a-z0-9_-]/gi,""),u.confidenceBadge)),T.appendChild(le("span","news-ticker-text",u.text)),Y&&T.appendChild(le("span","news-ticker-source",Y));var X=typeof u.fullText=="string"&&u.fullText?u.fullText:u.text,J=u.confidenceBadge?u.confidenceBadge+": "+X:X;return(Y||u.confidenceBadge||X!==u.text)&&T.setAttribute("aria-label",J+(Y?" \u2014 "+(document.documentElement.lang==="en"?"source":"kaynak")+": "+Y:"")),Y&&T.setAttribute("title",(document.documentElement.lang==="en"?"Source: ":"Kaynak: ")+Y),T}function m(u,w){var L=u.getAttribute("data-ticker-locale")==="en"?"en":"tr",T=w&&w[L];if(!(!T||!Array.isArray(T.items)||!T.items.length)){var Y=u.getAttribute("data-ticker-base")||"",re=u.querySelector(".news-ticker-group");if(re){var X=[];if(T.items.slice(0,3).forEach(function(z){if(!(!z||!z.text)){var oe=N(z,Y);oe&&X.push(oe)}}),!!X.length){for(;re.firstChild;)re.removeChild(re.firstChild);X.forEach(function(z,oe){oe&&re.appendChild(le("span","news-ticker-sep")).setAttribute("aria-hidden","true"),re.appendChild(z)});var J=u.querySelector(".news-ticker-badge");if(J&&T.badge){if(J.textContent="",T.live){var F=le("i","live-pulse");F.setAttribute("aria-hidden","true"),J.appendChild(F)}J.appendChild(document.createTextNode(T.badge)),J.classList.toggle("is-live",!!T.live)}u.setAttribute("data-ticker-state","ready")}}}}var q="fr-ticker-feed:v1",j=3e5;function B(){try{var u=window.sessionStorage&&window.sessionStorage.getItem(q),w=u&&JSON.parse(u),L=w&&Date.now()-w.t;if(w&&w.src===ie&&typeof L=="number"&&L>=0&&L<j&&w.data)return w.data}catch(T){}return null}function K(u){try{window.sessionStorage&&window.sessionStorage.setItem(q,JSON.stringify({t:Date.now(),src:ie,data:u}))}catch(w){}}function f(u){Array.prototype.forEach.call($,function(w){m(w,u)})}var b=B();if(b){f(b);return}window.fetch(ie,{credentials:"same-origin",headers:{Accept:"application/json"}}).then(function(u){return u.ok?u.json():null}).then(function(u){!u||!u.tr||(K(u),f(u))}).catch(function(){})})(),(function(){var $=document.querySelector("[data-weekly-predictors]");if(!$)return;var D=!1;function ie(){if(!D){D=!0;var N=document.createElement("script");N.src="/home-predictors.js",N.async=!0,document.head.appendChild(N)}}if("IntersectionObserver"in window){var le=new IntersectionObserver(function(N){N.some(function(m){return m.isIntersecting})&&(le.disconnect(),ie())},{rootMargin:"100px"});le.observe($)}else"requestIdleCallback"in window?requestIdleCallback(ie):setTimeout(ie,1500)})(),(function(){var $=6e4,D={tr:{mine:"Senin oyun",thanks:"Oyun kaydedildi, te\u015Fekk\xFCrler.",closed:"Oylama kapand\u0131. Sonu\xE7lar y\xFCzde olarak g\xF6steriliyor.",community:"Sonu\xE7lar t\xFCm okuyucular\u0131n oylar\u0131n\u0131 yans\u0131t\u0131r.",error:"Oyun \u015Fu an kaydedilemedi. L\xFCtfen biraz sonra tekrar dene.",pick:"\xD6nce bir se\xE7enek se\xE7."},en:{mine:"Your vote",thanks:"Your vote is recorded, thank you.",closed:"Voting has closed. Results are shown as percentages.",community:"Results reflect the votes of all readers.",error:"We could not save your vote right now. Please try again shortly.",pick:"Pick an option first."}};function ie(N){var m=N.querySelector("[data-derby-form]"),q=N.querySelector("[data-derby-results]"),j=N.querySelector("[data-derby-thanks]"),B=N.querySelector("[data-derby-note]"),K=N.querySelector("[data-derby-error]"),f=N.querySelector("[data-derby-submit]");if(!m||!q)return;var b=N.getAttribute("data-derby-locale")==="en"?"en":"tr",u=D[b],w=N.getAttribute("data-derby-poll")||"bjk-gs-derby",L=Date.parse(N.getAttribute("data-derby-closes")||""),T=null,Y=null;function re(){return isFinite(L)&&Date.now()>=L||!!(Y&&Y.votingOpen===!1)}function X(a){if(typeof window.fetch!="function")return Promise.resolve({status:0,data:null});var s="/api/match-winner-vote?poll="+encodeURIComponent(w)+"&locale="+b,h={headers:{Accept:"application/json"},credentials:"same-origin"};return a&&(h.method="POST",h.headers["Content-Type"]="application/json",h.body=JSON.stringify({optionId:a})),window.fetch(s,h).then(function(y){return y.json().then(function(p){return{status:y.status,data:p&&p.data?p.data:null}},function(){return{status:y.status,data:null}})}).catch(function(){return{status:0,data:null}})}function J(a){q.textContent="",(a.results||[]).forEach(function(s){var h=Math.max(0,Math.min(100,Number(s.percent)||0)),y=document.createElement("div");y.className="motm-poll__result"+(a.choice===s.optionId?" is-yours":"");var p=document.createElement("div");p.className="motm-poll__result-head";var H=document.createElement("span");if(H.className="motm-poll__result-name",H.textContent=s.label,p.appendChild(H),a.choice===s.optionId){var W=document.createElement("span");W.className="motm-poll__result-mine",W.textContent=u.mine,p.appendChild(W)}var ae=document.createElement("span");ae.className="motm-poll__result-percent",ae.textContent=h+"%",p.appendChild(ae);var pe=document.createElement("div");pe.className="motm-poll__bar";var se=document.createElement("span");se.className="motm-poll__bar-fill",se.style.width=h+"%",pe.appendChild(se),y.appendChild(p),y.appendChild(pe),q.appendChild(y)}),q.hidden=!1}function F(a){Y=a;var s=re(),h=!!(a&&a.hasVotes);if(K&&(K.hidden=!0),s){m.hidden=!0,j&&(j.hidden=!0),h?J(a):q.hidden=!0,B&&(B.textContent=u.closed,B.hidden=!1),z();return}if(a&&a.alreadyVoted){m.hidden=!0,j&&(j.textContent=u.thanks,j.hidden=!1),h&&J(a),B&&(B.textContent=u.community,B.hidden=!h),oe();return}m.hidden=!1,j&&(j.hidden=!0),q.hidden=!0,B&&(B.hidden=!0)}function z(){T&&(window.clearInterval(T),T=null)}function oe(){T||typeof window.fetch!="function"||(T=window.setInterval(function(){document.hidden||X(null).then(function(a){a.data&&a.data.storage==="ready"?F(a.data):re()&&Y&&F(Y)})},$))}m.addEventListener("submit",function(a){a.preventDefault();var s=m.querySelector("input[name='derby-winner']:checked");if(!s){K&&(K.textContent=u.pick,K.hidden=!1);return}f&&(f.disabled=!0),X(s.value).then(function(h){f&&(f.disabled=!1);var y=h.data;if(y&&y.storage==="ready"){F(y);return}if(h.status===409){L=0,X(null).then(function(p){p.data&&p.data.storage==="ready"&&F(p.data)});return}K&&(K.textContent=u.error,K.hidden=!1)})}),N.hidden=!1,X(null).then(function(a){var s=a.data;if(s&&s.storage==="ready"){F(s);return}if(Y=s,re()){N.hidden=!0;return}m.hidden=!1})}function le(){var N=document.querySelectorAll("[data-derby-poll]");Array.prototype.forEach.call(N,ie)}document.readyState==="loading"?document.addEventListener("DOMContentLoaded",le):le()})();
+/**
+ * AYNI ADRESE AYNI ANDA İKİ İSTEK GİTMESİN.
+ *
+ * Ana sayfada site.js, app.js ve live-follow.js birbirinden habersiz aynı
+ * /api/matches (1,7 MB, sunucusuz işlev çağrısı) ve /data/*.json adreslerini
+ * ayrı ayrı çekiyordu. Burada aynı GET adresine 1,5 sn içinde gelen ikinci
+ * istek, ilkinin yanıtının kopyasını alır. Yalnızca /api/ ve /data/ altındaki,
+ * gövdesiz GET istekleri (başlık olarak yalnızca Accept: application/json) birleştirilir; AbortSignal her çağıran
+ * için ayrı çalışır (biri zaman aşımına uğrasa ötekinin isteği kesilmez).
+ * Başarısız birleşik istek, çağıranın kendi isteğiyle bir kez yeniden denenir.
+ */
+(function () {
+  if (window.__frFetchCoalesce || typeof window.fetch !== "function" || typeof URL !== "function") return;
+  window.__frFetchCoalesce = true;
+  var nativeFetch = window.fetch.bind(window);
+  var entries = Object.create(null);
+  var HOLD_MS = 1500;
+
+  function abortError() {
+    try { return new DOMException("The operation was aborted.", "AbortError"); } catch (error) {
+      var fallback = new Error("The operation was aborted.");
+      fallback.name = "AbortError";
+      return fallback;
+    }
+  }
+
+  window.fetch = function (input, init) {
+    var key = "";
+    try {
+      var url = typeof input === "string" ? input : (input instanceof URL ? input.href : "");
+      var options = init || {};
+      var method = String(options.method || "GET").toUpperCase();
+      var headerKeys = options.headers && typeof options.headers === "object" && !(options.headers instanceof Headers) ? Object.keys(options.headers) : null;
+      // Tek izin verilen başlık: Accept: application/json (JSON uç noktaları ona bakmaz).
+      var plainHeaders = !options.headers || (headerKeys && headerKeys.length === 1 && String(headerKeys[0]).toLowerCase() === "accept" && /json/i.test(String(options.headers[headerKeys[0]])));
+      if (!url || method !== "GET" || options.body || !plainHeaders || options.credentials || options.mode || options.integrity) {
+        return nativeFetch(input, init);
+      }
+      var resolved = new URL(url, window.location.href);
+      if (resolved.origin !== window.location.origin || !/^\/(api|data)\//.test(resolved.pathname)) {
+        return nativeFetch(input, init);
+      }
+      key = resolved.pathname + resolved.search;
+    } catch (error) {
+      return nativeFetch(input, init);
+    }
+
+    var signal = init && init.signal;
+    if (signal && signal.aborted) return Promise.reject(abortError());
+
+    var entry = entries[key];
+    if (!entry) {
+      var shared = nativeFetch(input, init && init.cache ? { cache: init.cache } : undefined);
+      entry = entries[key] = { promise: shared };
+      // no-store isteği (canlı yoklama) yalnızca uçuştayken paylaşılır; bitince bekletilmez:
+      // ardışık yoklamalar hep taze yanıt görür. Diğerleri 1,5 sn tutulur (sayfa açılışındaki yinelenenler).
+      var hold = init && init.cache === "no-store" ? 0 : HOLD_MS;
+      var release = function () { window.setTimeout(function () { if (entries[key] === entry) delete entries[key]; }, hold); };
+      shared.then(release, function () { if (entries[key] === entry) delete entries[key]; });
+    }
+
+    var own = entry.promise.then(function (response) { return response.clone(); }, function () {
+      return nativeFetch(input, init);
+    });
+    if (!signal) return own;
+    return new Promise(function (resolve, reject) {
+      var onAbort = function () { reject(abortError()); };
+      signal.addEventListener("abort", onAbort, { once: true });
+      own.then(function (value) { signal.removeEventListener("abort", onAbort); resolve(value); },
+        function (error) { signal.removeEventListener("abort", onAbort); reject(error); });
+    });
+  };
+})();
+
+/**
+ * FAVORİLER DEPOSU (favorites-core.js) — erken ve tek sefer yüklenir.
+ * Ana sayfa kutusu, yıldız düğmeleri ve takip paneli ona bağlı; yüklenemezse
+ * (ağ hatası) `futbolradar:favorites-ready` yine yayınlanır ve her bileşen
+ * kendi yedek davranışına düşer.
+ */
+(function () {
+  function settle() {
+    if (window.__frFavoritesSettled) return;
+    window.__frFavoritesSettled = true;
+    try { document.dispatchEvent(new Event("futbolradar:favorites-ready")); } catch (error) { /* eski tarayıcı */ }
+  }
+  if (window.FutbolRadarFavorites) { settle(); return; }
+  var script = document.createElement("script");
+  script.src = "/favorites-core.js";
+  script.async = true;
+  script.onload = settle;
+  script.onerror = settle;
+  document.head.appendChild(script);
+})();
+
+(function () {
+  // Üst çubuğun daraldığı genişlik. CSS'teki eşikle (1365px) aynı olmalı:
+  // ikisi ayrıştığında JS masaüstü sanırken CSS çekmece düzenini gösteriyor
+  // ve arama düğmesi hiçbir şey açmıyordu. Eşik 1180'den 1365'e taşındı:
+  // 1181-1365 bandında dokuz menü bağlantısı + düğmeler ölçülebilir biçimde
+  // sığmıyor ve "Arşiv" ile "Maç Merkezi" üst üste biniyordu.
+  var DESKTOP_MIN_WIDTH = 1366;
+  var desktopQuery = window.matchMedia("(min-width: " + DESKTOP_MIN_WIDTH + "px)");
+
+
+  // live-freshness-dom-guard:start
+  //
+  // ÖN DERLENMİŞ "CANLI" İDDİASININ SON KAPISI.
+  //
+  // Ana sayfa, /canli-skor ve maç merkezi bölümlerinin bir kısmı derleme
+  // anında statik HTML'e basılır. Derleme BİR ANDIR: "Canlı 81'" yazan bir
+  // kart HTML'e dondurulduğu anda doğrudur, bir saat sonra yanlıştır, ertesi
+  // gün geçmiş bir maçı canlı gösterir. Statik HTML kendi kendini
+  // düzeltemez çünkü içinde zaman yoktur — Fenerbahçe - Roma maçının
+  // bitiminden sonra ana sayfada "81' CANLI" olarak asılı kalması tam olarak
+  // buydu. Aynı şey CDN/Vercel önbelleğinden dönen eski bir sayfa ya da
+  // sağlayıcı erişilemezken servis edilen yedek JSON için de geçerli.
+  //
+  // Bu geçiş, sayfadaki HER ön derlenmiş canlı iddiasını SUNUCU/istemci
+  // saatine göre yeniden değerlendirir ve ömrü dolmuşsa söker. API'ye hiç
+  // bağlanmadan, ilk boyamadan önce çalışır; canlı veriyi yeniden çizen
+  // istemci kodu (app.js) yüklenmese, gecikse ya da başarısız olsa bile
+  // ekranda bayat bir "CANLI" rozeti kalmaz.
+  //
+  // BURASI YALNIZCA SÖKER, HİÇ ÜRETMEZ: skor ya da dakika uydurmaz,
+  // yalnızca doğrulanamayan canlılık iddiasını geri çeker.
+  //
+  // Eşikler app.js'teki `LiveGuard` ve services/matchStatus.js ile AYNI
+  // olmak zorunda; scripts/test-live-freshness-guard.mjs üçünü karşılaştırır.
+  var LIVE_DOM_GRACE_MS = 150 * 60 * 1000;
+  var LIVE_DOM_DATA_STALE_MS = 12 * 60 * 1000;
+  var LIVE_UNAVAILABLE_TR = "Canlı veri geçici olarak kullanılamıyor";
+  var LIVE_UNAVAILABLE_EN = "Live data temporarily unavailable";
+
+  function liveDomIsEnglish() {
+    return String(document.documentElement.getAttribute("lang") || "").toLowerCase().indexOf("en") === 0;
+  }
+
+  function liveDomParseMs(value) {
+    var raw = String(value || "").trim();
+    if (!raw) return null;
+    var hasTime = raw.indexOf("T") !== -1 || raw.indexOf(":") !== -1;
+    var parsed = Date.parse(hasTime ? raw : raw.slice(0, 10) + "T00:00:00+03:00");
+    return isNaN(parsed) ? null : parsed;
+  }
+
+  /** Rozetin içinden canlılık işaretlerini söker; metni nötr hâle getirir. */
+  function stripLiveMarkers(element, replacementText) {
+    if (!element) return;
+    element.classList.remove("is-live");
+    element.removeAttribute("data-match-live");
+
+    Array.prototype.forEach.call(element.querySelectorAll(".is-live"), function (node) {
+      node.classList.remove("is-live");
+    });
+    // Yanıp sönen canlı noktası "şu anda oynanıyor" diyen görsel iddiadır.
+    Array.prototype.forEach.call(element.querySelectorAll(".live-pulse"), function (node) {
+      if (node.parentNode) node.parentNode.removeChild(node);
+    });
+    // Donmuş dakika ("81'") kaldırılır: doğru dakika bilinmiyor, uydurulmaz.
+    Array.prototype.forEach.call(
+      element.querySelectorAll(".superlig-strip-minute, .live-scores-ticker__minute"),
+      function (node) { if (node.parentNode) node.parentNode.removeChild(node); }
+    );
+
+    if (replacementText) {
+      var label = element.querySelector(".featured-fixture-score span, .fixture-card-state");
+      if (label) label.textContent = replacementText;
+    }
+  }
+
+  /**
+   * Ön derlenmiş canlı iddialarını tazeliğe göre süzer.
+   *
+   * İki bağımsız ölçüt, ikisi de sunucu/istemci saatine karşı:
+   *
+   *   1. `data-kickoff` — kartın kendi başlama saati. Maç süresi + payı
+   *      aşılmışsa kart canlı olamaz (dünkü maç hiçbir koşulda canlı değil).
+   *   2. `data-live-rendered-at` — bloğun derlenme anı. Tazelik ömrü
+   *      dolmuşsa bloktaki TÜM canlı iddiaları geri çekilir; blok hangi
+   *      maçları taşıdığını bilmek zorunda değildir.
+   */
+  function neutralizeStaleLive() {
+    var now = Date.now();
+    var english = liveDomIsEnglish();
+    var unavailable = english ? LIVE_UNAVAILABLE_EN : LIVE_UNAVAILABLE_TR;
+
+    // 1. Kendi başlama saatini taşıyan kartlar.
+    Array.prototype.forEach.call(document.querySelectorAll("[data-kickoff]"), function (card) {
+      var kickoff = liveDomParseMs(card.getAttribute("data-kickoff"));
+      var claimsLive = card.classList.contains("is-live") ||
+        Boolean(card.querySelector(".is-live, .live-pulse"));
+      if (!claimsLive) return;
+      // Başlama saati okunamayan bir kart canlılığını DOĞRULAYAMAZ; süresi
+      // dolmuş kart da öyle. İkisi de iddiayı kaybeder.
+      if (kickoff === null || now - kickoff > LIVE_DOM_GRACE_MS) {
+        stripLiveMarkers(card, unavailable);
+        card.setAttribute("data-live-stale", "true");
+      }
+    });
+
+    // 2. Derleme damgası taşıyan bloklar.
+    Array.prototype.forEach.call(document.querySelectorAll("[data-live-rendered-at]"), function (block) {
+      var renderedAt = liveDomParseMs(block.getAttribute("data-live-rendered-at"));
+      if (renderedAt !== null && now - renderedAt <= LIVE_DOM_DATA_STALE_MS) return;
+
+      block.setAttribute("data-live-stale", "true");
+
+      // Skor bandı: bayat şerit boş duruma çevrilir, öğeler silinir.
+      if (block.hasAttribute("data-live-scores-track")) {
+        block.classList.add("is-static");
+        block.innerHTML = '<div class="live-scores-ticker__group"><span class="live-scores-ticker__empty"></span></div>';
+        var empty = block.querySelector(".live-scores-ticker__empty");
+        if (empty) empty.textContent = english ? "No live matches at the moment." : "Şu anda canlı maç yok.";
+        var shell = block.closest ? block.closest(".live-scores-ticker") : null;
+        if (shell) shell.setAttribute("data-empty", "");
+        return;
+      }
+
+      // Diğer bloklar (hero karuseli, "Süper Lig'de Bugün" şeridi, kart
+      // ızgaraları): yalnızca canlılık iddiası geri çekilir, içerik kalır.
+      Array.prototype.forEach.call(block.querySelectorAll(".is-live"), function (node) {
+        stripLiveMarkers(node, unavailable);
+      });
+      stripLiveMarkers(block, "");
+    });
+  }
+
+  /**
+   * GÜN DEĞİŞİMİ — ESKİ CANLI DURUM TAMAMEN TEMİZLENİR.
+   *
+   * Sekme açık bırakıldığında (telefonda gecelik, masaüstünde sürekli) sayfa
+   * yenilenmez; ekrandaki "bugün" dünün günüdür ve dünün canlı kartları
+   * ekranda kalır. Europe/Istanbul takvim günü değiştiği anda ön derlenmiş
+   * canlı durum yeniden değerlendirilir ve sayfa bir kez tazelenir.
+   */
+  function istanbulDayNow() {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date());
+  }
+
+  function watchLiveFreshness() {
+    neutralizeStaleLive();
+
+    var currentDay = istanbulDayNow();
+
+    // Dakikada bir yeniden değerlendirme: sayfa açık dururken de kart
+    // kendiliğinden düşsün. Sayfa gizliyken beklemenin anlamı yok.
+    window.setInterval(function () {
+      if (document.hidden) return;
+      neutralizeStaleLive();
+
+      var day = istanbulDayNow();
+      if (day === currentDay) return;
+
+      // GÜN DEĞİŞTİ. Ön derlenmiş her canlı iddiası artık düne aittir.
+      currentDay = day;
+      Array.prototype.forEach.call(document.querySelectorAll("[data-live-rendered-at]"), function (block) {
+        block.setAttribute("data-live-rendered-at", "");
+      });
+      neutralizeStaleLive();
+      try {
+        // Önbellekteki dünün anlık görüntüsü de düşsün: sayfa gün
+        // değişiminde bir kez ağdan tazelenir.
+        if (window.caches && typeof window.caches.delete === "function") {
+          window.caches.keys().then(function (keys) {
+            keys.filter(function (key) { return key.indexOf("fr-api-") === 0; })
+              .forEach(function (key) { window.caches.delete(key); });
+          });
+        }
+      } catch (error) {
+        // Önbellek API'si kapalı olabilir; tazelik kararı DOM tarafında
+        // zaten verildi.
+      }
+    }, 60000);
+
+    // Sekmeye geri dönüldüğünde (uyandırma, arka plandan öne alma) karar
+    // hemen yenilenir: aradan geçen süre saatlerce olabilir.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) neutralizeStaleLive();
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", watchLiveFreshness);
+  } else {
+    watchLiveFreshness();
+  }
+  // live-freshness-dom-guard:end
+
+  function closeNav(nav, toggle) {
+    nav.classList.remove("is-open");
+    toggle.setAttribute("aria-expanded", "false");
+    toggle.setAttribute("aria-label", "Menüyü aç");
+  }
+
+  /**
+   * "ŞİMDİ FUTBOLDA" — mobil ilk ekran özeti.
+   *
+   * Telefonu açan okuyucunun ilk saniyelerde sorduğu dört soruya tek şeritte
+   * cevap verir: kaç maç canlı, bugün kaç maç var, Türk takımlarının sıradaki
+   * maçı ne zaman, son gelişme ne.
+   *
+   * İKİ BİLGİ ZATEN SAYFADA, YENİDEN HESAPLANMIYOR:
+   *   · sıradaki Türk takımı maçı → `[data-featured-turkish="true"]`
+   *     (sunucuda services/matchRelevance ile seçiliyor; burada aynı kuralı
+   *     ikinci kez yazmak iki mantığı ayrıştırırdı)
+   *   · son gelişme → haber şeridinin ilk maddesi
+   * İkisi de DOM'dan okunuyor: sıfır istek, anında çizim, düzen kaymaz.
+   *
+   * TEK İSTEK sayılar için: canlı/bugün maç sayısı taze veri gerektiriyor ve
+   * hiçbir yerde hazır durmuyor. Türkçe tarafta app.js aynı uç noktayı zaten
+   * çağırdığı için tarayıcı önbelleği çoğu ziyarette bunu bedavaya getiriyor.
+   *
+   * SAYI GELMEZSE SATIR HİÇ ÇİZİLMEZ — "0 canlı maç" ile "sayamadım" aynı şey
+   * değil ve ikincisini birinciymiş gibi göstermek okuyucuyu yanıltır.
+   */
+  function setupNowFootball() {
+    // Yalnızca ana sayfada: iç sayfalarda okuyucu zaten ne aradığını biliyor.
+    var main = document.querySelector("main.home-main");
+    var placeholder = document.querySelector("[data-now-football]");
+    // Baştan basılmış boş yer tutucu varsa o doldurulur (yeri ayrılmış: eklenince kayma olmaz).
+    var reserved = Boolean(placeholder && placeholder.hasAttribute("data-placeholder"));
+    if (!main || (placeholder && !reserved)) return;
+
+    var en = (document.documentElement.getAttribute("lang") || "tr").toLowerCase().indexOf("en") === 0;
+    var s = en
+      ? { title: "Football Right Now", live: "live now", today: "today",
+        next: "Next Turkish club match", headline: "Latest" }
+      : { title: "Şimdi Futbolda", live: "canlı maç", today: "bugün maç",
+        next: "Sıradaki Türk takımı maçı", headline: "Son gelişme" };
+
+    var strip = reserved ? placeholder : document.createElement("section");
+    strip.className = "container now-football";
+    strip.setAttribute("data-now-football", "");
+    strip.setAttribute("aria-label", s.title);
+
+    var counts = document.createElement("div");
+    counts.className = "now-football__counts";
+    counts.setAttribute("data-now-football-counts", "");
+
+    strip.innerHTML = '<span class="now-football__title">' + escapeText(s.title) + "</span>";
+    strip.appendChild(counts);
+
+    // Reuse the visible match card and ticker, including later live updates.
+    var summarySignature = "";
+
+    /**
+     * ÖZET SATIRI, YAZDIĞI MAÇA GÖTÜRÜR.
+     *
+     * Öne çıkan maç listesi canlı yoklamada (20 sn) yeniden sıralanıyor:
+     * başlayan bir maç öne geçtiğinde ilk kart değişiyor ve bu satır
+     * sessizce BAŞKA bir maça bağlanıyordu. Üretim denetiminde ölçüldü
+     * (19 Eylül, tıklanabilirlik taraması): satırın bağlantısı okunduğunda
+     * "Ankaragücü - Serik Spor" (mac-detay.html?id=1591610), tıklandığında
+     * varılan yer /mac/basaksehir-genclerbirligi-19-eylul-2026 idi.
+     * Okuyucu gördüğü maça dokunup başka maçın sayfasına düşüyordu.
+     *
+     * Çözüm satırı bir maça SABİTLEMEK: o maçın kartı öne çıkanlar
+     * arasında durdukça satır onu izler (skor ve dakika dahil), kart
+     * listeden düştüğünde yeni maça geçer. Böylece bağlantı, parmağın
+     * altında değişmez.
+     */
+    var summaryPinnedKey = "";
+
+    function featuredCardKey(card) {
+      var teams = card ? card.querySelectorAll(".featured-fixture-team strong") : null;
+      if (!teams || teams.length !== 2) return "";
+      return [
+        teams[0].textContent.trim(),
+        teams[1].textContent.trim(),
+        card.getAttribute("data-kickoff") || ""
+      ].join("|");
+    }
+
+    // summary-pin:start
+    // Bu blok scripts/test-summary-pin.mjs tarafından ayıklanıp doğrudan
+    // sınanıyor: kartların kimlik dizisi ve sabitlenmiş kimlik verilince
+    // hangi kartın izleneceğini söyler. İşaret yorumlarını silme.
+    function pickSummaryCardIndex(keys, pinnedKey) {
+      if (!keys || !keys.length) return -1;
+      var pinned = pinnedKey ? keys.indexOf(pinnedKey) : -1;
+      // Sabitlenen maç hâlâ listedeyse — sırası değişmiş olsa bile — o
+      // izlenir; düştüyse listenin ilki devralır.
+      return pinned >= 0 ? pinned : 0;
+    }
+
+    // SABİTLEME YALNIZCA İSTEMCİ ÇİZİMİNDEN SONRA.
+    //
+    // Sunucu ön-render'ı (prerender-core-pages) ile istemci (app.js) öne
+    // çıkan maç listesini aynı sırayla kurmuyor: ön-render U19 maçlarını
+    // almıyor, istemci alıyor. Satır ön-render kartına sabitlenirse,
+    // istemci listeyi yeniden kurduğunda kahraman kartı başka maçı
+    // gösterirken özet eski maçta kalıyordu (CI denetimi 37996238770:
+    // kart "Alanyaspor U19 – Erzurumspor U19", özet "Boluspor –
+    // Antalyaspor"). Bölüm henüz istemcide çizilmediyse (`data-state` yok
+    // ya da "loading") satır ilk kartı izler ama SABİTLENMEZ; sabitleme
+    // canlı yoklamadaki yeniden sıralamaya karşıdır ve o noktadan sonra
+    // başlar. Kahraman istemcide çizilmeyen sayfalarda (kök yok) eskisi gibi
+    // hemen sabitlenir.
+    function summaryPinKey(keys, index, sectionState, hasClientSection) {
+      if (index < 0) return "";
+      var settled = !hasClientSection || (sectionState !== null && sectionState !== "" && sectionState !== "loading");
+      return settled ? keys[index] : "";
+    }
+    // summary-pin:end
+
+    function pinnedFeaturedCard() {
+      var cards = [];
+      var keys = [];
+      Array.prototype.forEach.call(document.querySelectorAll('[data-featured-turkish="true"]'), function (card) {
+        var key = featuredCardKey(card);
+        if (!key) return;
+        cards.push(card);
+        keys.push(key);
+      });
+      var index = pickSummaryCardIndex(keys, summaryPinnedKey);
+      var section = cards.length ? cards[0].closest("[data-api-target]") : null;
+      summaryPinnedKey = summaryPinKey(keys, index, section ? section.getAttribute("data-state") : null, Boolean(section));
+      return index < 0 ? null : cards[index];
+    }
+
+    function syncSummary() {
+      var featured = pinnedFeaturedCard();
+      var teams = featured && featured.querySelectorAll(".featured-fixture-team strong");
+      var when = featured && featured.querySelector(".featured-fixture-score b");
+      var status = featured && featured.querySelector(".featured-fixture-score span");
+      var action = featured && featured.querySelector(".featured-match-actions a[href], a[href]");
+      var head = document.querySelector(".news-ticker-item");
+      var headline = head && (head.querySelector("span:not(.news-ticker-tag)") || head);
+      var rows = [];
+      if (teams && teams.length === 2 && when) {
+        rows.push([featured.getAttribute("data-featured-reason-label") || s.next,
+          teams[0].textContent.trim() + " – " + teams[1].textContent.trim(),
+          when.textContent.trim() + (status ? " · " + status.textContent.trim() : ""),
+          action && action.getAttribute("href")]);
+      }
+      if (headline && headline.textContent.trim()) rows.push([s.headline, headline.textContent.trim(), "", head.getAttribute("href")]);
+      var signature = JSON.stringify(rows);
+      if (signature === summarySignature) return;
+      summarySignature = signature;
+      strip.querySelectorAll(".now-football__row").forEach(function (row) { row.remove(); });
+      rows.forEach(function (row) { strip.appendChild(nowRow.apply(null, row)); });
+    }
+    syncSummary();
+    var summaryObserver = new MutationObserver(syncSummary);
+    function watchSummarySources() {
+      summaryObserver.disconnect();
+      var featured = document.querySelector('[data-featured-turkish="true"]');
+      var roots = [featured && (featured.closest("[data-api-target]") || featured.parentElement), document.querySelector(".news-ticker")];
+      roots.forEach(function (root) {
+        if (root) summaryObserver.observe(root, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["data-featured-reason-label", "data-state"] });
+      });
+      syncSummary();
+    }
+    watchSummarySources();
+    document.addEventListener("futbolradar:rendered", watchSummarySources);
+
+    if (reserved) {
+      strip.removeAttribute("data-placeholder");
+      strip.removeAttribute("aria-hidden");
+    } else {
+      main.insertBefore(strip, main.firstChild);
+    }
+
+    // ── Tek istek: canlı ve bugünkü maç sayısı ───────────────────────────
+    matchesOnce()
+      .then(function (list) {
+        if (!list) return;
+
+        var dayFormat = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
+        var todayKey = dayFormat.format(new Date());
+        var live = 0;
+        var today = 0;
+        for (var i = 0; i < list.length; i += 1) {
+          var m = list[i];
+          if (m.live === true || m.status === "LIVE" || m.status === "HALFTIME") live += 1;
+          var t = Date.parse(m.kickoff || "");
+          if (isFinite(t) && dayFormat.format(new Date(t)) === todayKey) today += 1;
+        }
+
+        if (live) counts.appendChild(nowCount(live, s.live, true));
+        if (today) counts.appendChild(nowCount(today, s.today, false));
+      })
+      // Ağ hatası kullanıcıya teknik metin olarak BASILMAZ; şerit sayısız
+      // kalır, geri kalan iki satır yerinde durur.
+      .catch(function () {});
+  }
+
+  /**
+   * MAÇ LİSTESİ TEK KEZ İSTENİR.
+   *
+   * Hem "Şimdi Futbolda" şeridi hem "Favori Takımım" kartı aynı listeye
+   * bakıyor. İkisi ayrı ayrı çağırsaydı her mobil açılışta aynı yanıt iki
+   * kez indirilirdi. Söz (promise) saklanıyor, ikinci çağıran hazır olanı
+   * alıyor. Hata durumunda `null` dönülür — çağıranlar kendi bölümlerini
+   * çizmez, kullanıcıya teknik hata metni BASILMAZ.
+   */
+  var matchesPromise = null;
+
+  /**
+   * ANA SAYFA OKUMALARI SÜRE SINIRLI.
+   *
+   * Bu üç istek çıplak fetch'ti ve sınırsızdı: API yanıt vermediğinde söz
+   * hiç çözülmüyor, bölümler ne çiziliyor ne de sessizce kapanıyordu.
+   * app.js'teki fetchJson ile aynı sınır (6,5 sn) uygulanıyor; süre dolunca
+   * istek iptal edilir ve `fallbackUrl` verilmişse statik kopyaya düşülür.
+   * Statik kopya düz dizi (`data/teams.json`), API ise `{ data: [...] }`.
+   */
+  var API_READ_TIMEOUT_MS = 6500;
+
+  function readJsonWithTimeout(url) {
+    var controller = window.AbortController ? new AbortController() : null;
+    var timer = controller
+      ? window.setTimeout(function () { controller.abort(); }, API_READ_TIMEOUT_MS)
+      : null;
+    var options = { headers: { Accept: "application/json" } };
+    if (controller) options.signal = controller.signal;
+    return window.fetch(url, options)
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .finally(function () { if (timer) window.clearTimeout(timer); });
+  }
+
+  function readListOnce(url, fallbackUrl) {
+    return readJsonWithTimeout(url)
+      .then(function (payload) {
+        if (payload && Array.isArray(payload.data)) return payload.data;
+        throw new Error("api-read-empty");
+      })
+      .catch(function () {
+        if (!fallbackUrl) return null;
+        return readJsonWithTimeout(fallbackUrl)
+          .then(function (payload) {
+            if (Array.isArray(payload)) return payload;
+            return payload && Array.isArray(payload.data) ? payload.data : null;
+          })
+          .catch(function () { return null; });
+      });
+  }
+
+  function matchesOnce() {
+    if (matchesPromise) return matchesPromise;
+    matchesPromise = readListOnce("/api/matches");
+    return matchesPromise;
+  }
+
+  /**
+   * PUAN DURUMU DA TEK KEZ İSTENİR.
+   *
+   * Favori takım kartı sıralamayı, mini tablo ilk beşi aynı yanıttan
+   * okuyor. Maç listesindeki gerekçenin aynısı: iki bölüm ayrı çağırsaydı
+   * aynı yanıt iki kez inerdi.
+   */
+  var standingsPromises = Object.create(null);
+
+  /**
+   * ÖNBELLEK ANAHTARI LİG VE SEZON TAŞIR: `standings:{leagueId}:{seasonId}`.
+   *
+   * Burası eskiden TEK bir `standingsPromise` tutuyor ve `/api/standings`i
+   * ligsiz çağırıyordu; sunucu da ligsiz isteğe Süper Lig tablosu
+   * döndürüyordu. Bu betik her sayfada (maç sayfaları dahil) yüklendiği
+   * için, bir ligin tablosu global anahtar üzerinden başka bir sayfaya
+   * taşınabiliyordu. Artık lig zorunlu ve her lig/sezon kendi girdisinde.
+   */
+  function standingsCacheKey(league, season) {
+    return "standings:" + (league || "unknown") + ":" + (season || "unknown");
+  }
+
+  function standingsOnce(league, season) {
+    if (!league) return Promise.resolve(null);
+    var key = standingsCacheKey(league, season);
+    if (standingsPromises[key]) return standingsPromises[key];
+    var url = "/api/standings?league=" + encodeURIComponent(league) +
+      (season ? "&season=" + encodeURIComponent(season) : "");
+    standingsPromises[key] = readListOnce(url);
+    return standingsPromises[key];
+  }
+
+  /**
+   * TAKIM LİSTESİ DE TEK KEZ İSTENİR — `/api/teams`DEN, ANKETTEN DEĞİL.
+   *
+   * "Favori Takımım" kartı eskiden bu listeyi anketin basılı DOM'undan
+   * (`[data-home-poll-options]`) okuyordu: anket kapanınca ya da takvimde
+   * yayında anket olmayınca kart tamamen kaybolurdu, çünkü okuyacağı bir
+   * işaretleme yoktu. "Takımını sev"le "şampiyon tahmin et" kavramca ayrı
+   * iki şey; biri diğerine muhtaç olmamalı. Kimlikler (`id`) her iki
+   * kaynakta da aynı (`data/teams.json`nin `id` alanı ile anketin seçenek
+   * kimliği aynı katlama kuralından türüyor — `services/homePoll.js`), bu
+   * yüzden geçiş tarayıcıda önceden kaydedilmiş bir seçimi bozmuyor.
+   */
+  var teamsPromise = null;
+
+  function teamsOnce() {
+    if (teamsPromise) return teamsPromise;
+    teamsPromise = readListOnce("/api/teams", "/data/teams.json");
+    return teamsPromise;
+  }
+
+  /** Ad karşılaştırması: "Gençlerbirliği S.K." ile "Gençlerbirliği" eşleşmeli. */
+  function teamKey(value) {
+    return String(value || "")
+      .toLocaleLowerCase("tr-TR")
+      .replace(/\b(s\.?k\.?|a\.?ş\.?|fk|fc|spor kulübü)\b/g, "")
+      .replace(/[^a-zçğıöşü0-9]+/g, "")
+      .trim();
+  }
+
+  function nowCount(value, label, isLive) {
+    var el = document.createElement("span");
+    el.className = "now-football__count" + (isLive ? " is-live" : "");
+    el.innerHTML = '<b>' + value + "</b> " + escapeText(label);
+    return el;
+  }
+
+  function nowRow(label, value, meta, href) {
+    var row = document.createElement(href ? "a" : "div");
+    row.className = "now-football__row";
+    if (href) {
+      row.setAttribute("href", href);
+      if (new URL(href, window.location.href).origin !== window.location.origin) {
+        row.setAttribute("target", "_blank");
+        row.setAttribute("rel", "nofollow noopener noreferrer");
+      }
+    }
+    row.innerHTML = '<span class="now-football__label">' + escapeText(label) + "</span>" +
+      '<span class="now-football__value">' + escapeText(value) + "</span>" +
+      (meta ? '<span class="now-football__meta">' + escapeText(meta) + "</span>" : "");
+    return row;
+  }
+
+  function escapeText(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  /**
+   * "FAVORİ TAKIMIM" — mobil ana sayfada kişisel kısayol.
+   *
+   * TAKIM LİSTESİ YENİDEN ÜRETİLMİYOR. Ana sayfadaki anket zaten güncel
+   * Süper Lig kadrosunu ad + arma ile basıyor (data/teams.json içindeki
+   * `isCurrentSuperLigTeam` bayrağından türetiliyor). Liste oradan
+   * okunuyor: ek istek yok ve lig kadrosu değişince burası kendiliğinden
+   * doğru kalıyor. Ayrı bir sabit liste tutmak, küme düşen bir takımı
+   * aylarca burada göstermek demekti.
+   *
+   * SEÇİM localStorage'DA. Giriş zorunlu değil; kullanıcı sisteminde bir
+   * hesap yok ve tahmin/kısayol özelliği için hesap istemek bedeli ağır
+   * bir bedel olurdu.
+   *
+   * VERİ GELMEZSE SATIR ÇİZİLMEZ. Sıradaki maç, son sonuç ve sıralama
+   * ayrı ayrı koşullu: hangisi varsa o görünür, olmayan için yer tutucu
+   * yazılmaz.
+   */
+  var FAVOURITE_KEY = "futbolradar-favourite-team";
+  var PRIORITY_TEAMS = ["galatasaray", "fenerbahce", "besiktas", "trabzonspor"];
+
+  /**
+   * Seçim tek yerel depoda (favorites-core.js): ana sayfa kutusu, PWA paneli,
+   * "Takip Ettiklerim" sayfası ve radar kartı aynı seçimi görür. Depo yüklenemediyse
+   * (ağ hatası) eski tek anahtara düşülür; kutu yine çalışır.
+   */
+  function favStore() { return window.FutbolRadarFavorites || null; }
+
+  function readFavourite() {
+    var store = favStore();
+    if (store) return store.primaryTeam();
+    try { return window.localStorage.getItem(FAVOURITE_KEY) || ""; } catch (e) { return ""; }
+  }
+
+  function writeFavourite(value) {
+    var store = favStore();
+    if (store) { if (value) store.setPrimaryTeam(value); return; }
+    try {
+      if (value) window.localStorage.setItem(FAVOURITE_KEY, value);
+      else window.localStorage.removeItem(FAVOURITE_KEY);
+    } catch (e) { /* gizli sekmede yazma reddedilebilir; özellik sessizce kapalı kalır */ }
+  }
+
+  function whenFavorites(callback) {
+    if (window.__frFavoritesSettled) { callback(); return; }
+    var done = false;
+    function go() { if (done) return; done = true; callback(); }
+    document.addEventListener("futbolradar:favorites-ready", go, { once: true });
+    window.setTimeout(go, 2500);
+  }
+
+  /** `/api/teams`den güncel Süper Lig kadrosu; arma `providerId`den kurulur. Dört büyük takım başta. */
+  function favouriteTeams() {
+    return teamsOnce().then(function (rows) {
+      if (!rows) return [];
+      var out = [];
+      for (var i = 0; i < rows.length; i += 1) {
+        var team = rows[i];
+        if (!team || !team.isCurrentSuperLigTeam || !team.id || !team.name) continue;
+        out.push({
+          id: String(team.id),
+          name: team.name,
+          logo: /^\d+$/.test(String(team.providerId || "")) ? "/public/img/teams/" + team.providerId + ".png" : "/public/img/teams/placeholder.svg"
+        });
+      }
+      return out.sort(function (a, b) {
+        var pa = PRIORITY_TEAMS.indexOf(a.id), pb = PRIORITY_TEAMS.indexOf(b.id);
+        if (pa >= 0 || pb >= 0) return (pa < 0 ? 99 : pa) - (pb < 0 ? 99 : pb);
+        return String(a.name).localeCompare(String(b.name), "tr");
+      });
+    });
+  }
+
+  /** Küçük statik JSON'lar (takım sayfaları, haber vitrini): adres başına tek istek, hata = null. */
+  var jsonOnceCache = {};
+  function jsonOnce(url) {
+    if (!jsonOnceCache[url]) {
+      jsonOnceCache[url] = readJsonWithTimeout(url).then(function (payload) {
+        if (Array.isArray(payload)) return payload;
+        return payload && Array.isArray(payload.data) ? payload.data : null;
+      }).catch(function () { return null; });
+    }
+    return jsonOnceCache[url];
+  }
+
+  /** Sezon fikstürü (mevcut /api/super-lig-fixtures; yoksa statik kopya): yalnızca yaklaşan maç eksikse çağrılır. */
+  var fixturesPromise = null;
+  function fixturesOnce() {
+    if (!fixturesPromise) {
+      fixturesPromise = readJsonWithTimeout("/api/super-lig-fixtures").then(function (payload) {
+        var data = payload && (payload.data || payload);
+        if (data && Array.isArray(data.rounds)) return data.rounds;
+        throw new Error("fixtures-empty");
+      }).catch(function () {
+        return readJsonWithTimeout("/data/super-lig-fixtures.json").then(function (payload) {
+          return payload && Array.isArray(payload.rounds) ? payload.rounds : [];
+        }).catch(function () { return []; });
+      });
+    }
+    return fixturesPromise;
+  }
+
+  /** Haber bağlantısı yalnızca kendi alan adımıza (ya da göreli) kabul edilir; yol olarak döner. */
+  function ownPath(value) {
+    try {
+      var url = new URL(String(value || ""), window.location.href);
+      var own = url.origin === window.location.origin || /(^|\.)futbolradar\.com$/.test(url.hostname);
+      if (!own || !/^https?:$/.test(url.protocol)) return "";
+      return /^\/[A-Za-z0-9\/_\-.%~]*$/.test(url.pathname) ? url.pathname : "";
+    } catch (error) { return ""; }
+  }
+
+  function setupFavouriteTeam() {
+    var main = document.querySelector("main.home-main");
+    var existing = document.querySelector("[data-favourite-team]");
+    // Sayfada baştan basılmış boş yer tutucu varsa onu doldur (yeri ayrılmış,
+    // yani eklenince düzen kaymaz); yoksa eskisi gibi yeni kutu eklenir.
+    var reserved = Boolean(existing && existing.hasAttribute("data-placeholder"));
+    if (!main || (existing && !reserved)) return;
+
+    var en = (document.documentElement.getAttribute("lang") || "tr").toLowerCase().indexOf("en") === 0;
+    var s = en
+      ? { pick: "Pick your team", title: "My Team's Matches", change: "change", cancel: "cancel",
+        next: "Next match", last: "Last result", table: "Table", pos: "pos.", news: "Latest news",
+        matches: "Fixtures", standings: "Standings", following: "Following" }
+      : { pick: "Favori takımını seç", title: "Takımımın Maçları", change: "değiştir", cancel: "vazgeç",
+        next: "Sıradaki maç", last: "Son sonuç", table: "Puan durumu", pos: "sıra", news: "Son haberler",
+        matches: "Maçları", standings: "Puan durumu", following: "Takip Ettiklerim" };
+
+    var box = reserved ? existing : document.createElement("section");
+    if (!reserved) {
+      box.className = "container favourite-team";
+      box.setAttribute("data-favourite-team", "");
+    }
+
+    // Keep every selected team above the general homepage content.
+    main.insertBefore(box, main.firstChild);
+    var teams = [];
+    var picking = false;
+
+    // Daha önce takım seçmiş okuyucuda kutu seçici yüksekliğinden büyük açılır: yeri
+    // veri gelmeden ayır (kayma olmasın). Depo henüz yüklenmeden ham anahtarlara bakılır.
+    try {
+      var hasSaved = ["futbolradar:favorites:v1", FAVOURITE_KEY, "fr_favorite_team"].some(function (k) { return Boolean(window.localStorage.getItem(k)); });
+      if (hasSaved) box.style.minHeight = "250px";
+    } catch (e) { /* depo kapalı: ayrılmış varsayılan yükseklik kalır */ }
+
+    whenFavorites(function () {
+      favouriteTeams().then(function (list) {
+        // Liste hâlâ boşsa (sağlayıcı ulaşılamadı) kutu hiç eklenmez — boş bir
+        // takım seçici, yer tutucu uydurmanın sessiz biçimi olurdu.
+        if (!list.length) {
+          if (reserved) box.parentNode.removeChild(box);
+          return;
+        }
+        teams = list;
+        if (reserved) {
+          box.removeAttribute("data-placeholder");
+          box.removeAttribute("aria-hidden");
+        } else {
+          main.insertBefore(box, main.firstChild);
+        }
+        render();
+        // Başka sekmede/sayfada seçim değişirse kutu güncellenir.
+        document.addEventListener("futbolradar:favorites-change", function () { picking = false; render(); });
+      });
+    });
+
+    function render() {
+      var chosen = readFavourite();
+      var team = null;
+      for (var i = 0; i < teams.length; i += 1) if (teams[i].id === chosen) team = teams[i];
+      box.innerHTML = "";
+      // Seçili hâl satırlar/haberler/bağlantılarla uzar; yer baştan ayrılır, seçici hâlinde serbest.
+      box.style.minHeight = team && !picking ? "250px" : "";
+      if (team && !picking) {
+        var ids = favStore() ? favStore().getState().teams : [chosen];
+        ids.forEach(function(id) {
+          var selected = teams.find(function(item){return item.id === id;});
+          if (!selected) return;
+          var card = document.createElement('article');
+          card.setAttribute('data-favorite-id', id);
+          card.style.cssText = 'min-width:0;padding:12px 0;border-bottom:1px solid var(--border, #293849)';
+          box.appendChild(card);
+          renderChosen(selected, card);
+        });
+      } else renderPicker();
+    }
+
+    function renderPicker() {
+      var title = document.createElement("span");
+      title.className = "favourite-team__title";
+      title.textContent = "⭐ " + s.pick;
+      box.appendChild(title);
+
+      var rail = document.createElement("div");
+      rail.className = "favourite-team__rail";
+      for (var i = 0; i < teams.length; i += 1) rail.appendChild(teamButton(teams[i]));
+      box.appendChild(rail);
+
+      if (picking) {
+        var cancel = document.createElement("button");
+        cancel.type = "button";
+        cancel.className = "favourite-team__change";
+        cancel.textContent = s.cancel;
+        cancel.addEventListener("click", function () { picking = false; render(); });
+        box.appendChild(cancel);
+      }
+    }
+
+    function teamButton(team) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "favourite-team__pick";
+      b.setAttribute("data-team", team.id);
+      b.title = team.name;
+      if (team.logo) {
+        var img = document.createElement("img");
+        img.src = team.logo; img.alt = ""; img.width = 28; img.height = 28;
+        img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
+        b.appendChild(img);
+      }
+      var label = document.createElement("span");
+      label.textContent = team.name;
+      b.appendChild(label);
+      b.addEventListener("click", function () { writeFavourite(team.id); picking = false; render(); });
+      return b;
+    }
+
+    function linkEl(href, text, className) {
+      var a = document.createElement("a");
+      a.href = href; a.textContent = text;
+      if (className) a.className = className;
+      return a;
+    }
+
+    function renderChosen(team, box) {
+      var title = document.createElement("span");
+      title.className = "favourite-team__title";
+      title.textContent = "⭐ " + s.title;
+      box.appendChild(title);
+
+      var head = document.createElement("div");
+      head.className = "favourite-team__head";
+      if (team.logo) {
+        var logo = document.createElement("img");
+        logo.src = team.logo; logo.alt = ""; logo.width = 26; logo.height = 26;
+        logo.loading = "lazy"; logo.decoding = "async"; logo.referrerPolicy = "no-referrer";
+        head.appendChild(logo);
+      }
+      var name = document.createElement("span");
+      name.className = "favourite-team__name";
+      var strong = document.createElement("b");
+      strong.textContent = team.name;
+      name.appendChild(strong);
+      head.appendChild(name);
+
+      var change = document.createElement("button");
+      change.type = "button";
+      change.className = "favourite-team__change";
+      change.textContent = s.change;
+      change.addEventListener("click", function () { picking = true; render(); });
+      head.appendChild(change);
+      box.appendChild(head);
+
+      var key = teamKey(team.name);
+      var rowsHost = document.createElement("div");
+      rowsHost.className = "favourite-team__rows";
+      box.appendChild(rowsHost);
+      var linksHost = document.createElement("div");
+      linksHost.className = "favourite-team__links";
+      box.appendChild(linksHost);
+
+      // Maç verisi mevcut tek ortak yanıttan (/api/matches); ek istek yok. Yaklaşan maç
+      // orada yoksa (yanıt yalnızca birkaç günlük pencere) sezon fikstüründen tamamlanır.
+      function sameClub(a, b) {
+        var x = teamKey(a), y = teamKey(b);
+        return Boolean(x) && Boolean(y) && (x === y || (x.length >= 4 && y.indexOf(x) === 0) || (y.length >= 4 && x.indexOf(y) === 0));
+      }
+      function addUpcoming(list) {
+        var now = Date.now();
+        var seen = {};
+        var upcoming = list.filter(function (m) {
+          var t = Date.parse(m.kickoff || "");
+          var status = String(m.status || "SCHEDULED").toUpperCase();
+          if (!isFinite(t) || t < now || status === "FINISHED" || status === "CANCELLED") return false;
+          if (!(sameClub(m.homeTeam, team.name) || sameClub(m.awayTeam, team.name))) return false;
+          var k = teamKey(m.homeTeam) + "|" + teamKey(m.awayTeam) + "|" + String(m.kickoff).slice(0, 10);
+          if (seen[k]) return false;
+          seen[k] = true;
+          return true;
+        }).sort(function (a, b) { return Date.parse(a.kickoff) - Date.parse(b.kickoff); });
+        return upcoming;
+      }
+      function showUpcoming(upcoming) {
+        upcoming.slice(0, 2).forEach(function (m, index) {
+          var when = m.time || (m.kickoff ? new Date(m.kickoff).toLocaleString("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", hour: "2-digit", minute: "2-digit", hour12: false }) : "");
+          rowsHost.insertBefore(favRow(index === 0 ? s.next : "", m.homeTeam + " – " + m.awayTeam, when, matchHref(m)), rowsHost.firstChild && index === 0 ? rowsHost.firstChild : null);
+        });
+      }
+
+      matchesOnce().then(function (list) {
+        list = list || [];
+        var finished = null;
+        list.forEach(function (m) {
+          if (!/^(FINISHED|FT|AET|PEN)$/.test(String(m.providerStatus || m.status).toUpperCase()) || !(sameClub(m.homeTeam, team.name) || sameClub(m.awayTeam, team.name))) return;
+          var t = Date.parse(m.kickoff || "");
+          if (isFinite(t) && (!finished || t > Date.parse(finished.kickoff))) finished = m;
+        });
+        var upcoming = addUpcoming(list);
+        showUpcoming(upcoming);
+        if (finished && finished.score) {
+          rowsHost.appendChild(favRow(s.last,
+            finished.homeTeam + " " + finished.score.home + "–" + finished.score.away + " " + finished.awayTeam, "", matchHref(finished)));
+        }
+        if (upcoming.length && finished) return;
+        fixturesOnce().then(function (rounds) {
+          var all = [];
+          (rounds || []).forEach(function (round) { (Array.isArray(round && round.matches) ? round.matches : []).forEach(function (m) { if (m && m.homeTeam && m.awayTeam && m.kickoff) all.push(m); }); });
+          if (!upcoming.length) showUpcoming(addUpcoming(all));
+          if (!finished) {
+            var results = all.filter(function(m){return /^(FINISHED|FT|AET|PEN)$/.test(String(m.providerStatus || m.status).toUpperCase()) && (sameClub(m.homeTeam,team.name)||sameClub(m.awayTeam,team.name)) && m.score && Number.isFinite(m.score.home) && Number.isFinite(m.score.away);}).sort(function(a,b){return Date.parse(b.kickoff)-Date.parse(a.kickoff);});
+            if (results[0]) {var last = results[0];rowsHost.appendChild(favRow(s.last,last.homeTeam+' '+last.score.home+'–'+last.score.away+' '+last.awayTeam,'',matchHref(last)));}
+          }
+        });
+      });
+
+      // Tablo AÇIKÇA super-lig'den istenir — ligsiz bir istekten dönen varsayılan tablo değil.
+      standingsOnce("super-lig")
+        .then(function (rows) {
+          if (!rows) return;
+          for (var i = 0; i < rows.length; i += 1) {
+            if (teamKey(rows[i].team || rows[i].name) !== key) continue;
+            rowsHost.appendChild(favRow(s.table, rows[i].rank + ". " + s.pos, rows[i].points + " P"));
+            return;
+          }
+        })
+        .catch(function () {});
+
+      if (en) return;
+
+      // İlgili haberler: hafif vitrin dosyasından (40 kayıt), takım adına göre; en çok 2.
+      jsonOnce("/data/slim/news-lite.json").then(function (items) {
+        if (!items) return;
+        var picked = items.filter(function (item) {
+          return item && item.team && teamKey(item.team) === key && ownPath(item.url) && item.title;
+        }).slice(0, 2);
+        if (!picked.length) return;
+        var wrap = document.createElement("div");
+        wrap.className = "favourite-team__news";
+        var label = document.createElement("span");
+        label.className = "favourite-team__label";
+        label.textContent = s.news;
+        wrap.appendChild(label);
+        picked.forEach(function (item) { wrap.appendChild(linkEl(ownPath(item.url), String(item.title), "favourite-team__news-link")); });
+        rowsHost.appendChild(wrap);
+      });
+
+      // Takım sayfaları: slug takım kimliğinden türetilemiyor (gaziantep-fk, erzurumspor); derlemede üretilen küçük eşleme.
+      jsonOnce("/data/slim/team-pages.json").then(function (pages) {
+        var page = (pages || []).filter(function (entry) { return entry && String(entry.id) === team.id && /^[a-z0-9-]+$/.test(String(entry.slug)); })[0];
+        if (page) {
+          linksHost.appendChild(linkEl("/" + page.slug + "-maclari.html", s.matches));
+          linksHost.appendChild(linkEl("/" + page.slug + "-puan-durumu.html", s.standings));
+        }
+        linksHost.appendChild(linkEl("/takip-ettiklerim", s.following));
+      });
+    }
+
+    /** Kart bağlantısı: yalnızca kalıcı maç sayfası ya da güvenli göreli yol. */
+    function matchHref(match) {
+      var page = match && (match.matchPage || match.analysisPage);
+      var path = page ? ownPath("/" + String(page).replace(/^\.?\//, "")) : "";
+      return path || "";
+    }
+
+    function favRow(label, value, meta, href) {
+      var row = document.createElement("div");
+      row.className = "favourite-team__row";
+      var labelEl = document.createElement("span");
+      labelEl.className = "favourite-team__label";
+      labelEl.textContent = label;
+      row.appendChild(labelEl);
+      var valueEl = href ? document.createElement("a") : document.createElement("span");
+      valueEl.className = "favourite-team__value";
+      valueEl.textContent = value;
+      if (href) valueEl.href = href;
+      row.appendChild(valueEl);
+      if (meta) {
+        var metaEl = document.createElement("span");
+        metaEl.className = "favourite-team__meta";
+        metaEl.textContent = meta;
+        row.appendChild(metaEl);
+      }
+      return row;
+    }
+  }
+
+  /**
+   * ALT NAVİGASYON: aktif sayfa işareti + "Menü" düğmesi.
+   *
+   * Çubuk ~900 sayfaya AYNI çıktıyla basılıyor (scripts/lib/layout.mjs) ve
+   * hangi dosyaya yazıldığını bilmiyor; aktif bağlantı bu yüzden burada,
+   * `location.pathname` ile bulunuyor.
+   *
+   * Eşleştirme dosya adına bakıyor, tam yola değil: aynı çubuk kökte
+   * (`/index.html`), alt klasörde (`/mac/...`) ve İngilizce tarafta
+   * (`/en/index.html`) aynı işaretlemeyle duruyor, bağlantılar ise göreli
+   * (`../index.html`). Tam yol karşılaştırması bu üç durumdan yalnızca
+   * birinde çalışırdı.
+   */
+  function setupBottomNav() {
+    var bar = document.querySelector("[data-bottom-nav]");
+    if (!bar) return;
+
+    var here = window.location.pathname.replace(/\/+$/, "");
+    var hereFile = here.slice(here.lastIndexOf("/") + 1) || "index.html";
+    var hereEn = /(^|\/)en\//.test(window.location.pathname);
+
+    var items = bar.querySelectorAll("[data-bottom-nav-item]");
+    for (var i = 0; i < items.length; i += 1) {
+      var href = items[i].getAttribute("href") || "";
+      var file = href.slice(href.lastIndexOf("/") + 1);
+      // "index.html" iki dilde de aynı dosya adı; hangi tarafta olduğumuzu
+      // da kontrol etmezsek Türkçe ana sayfa İngilizce sekmesini de yakar.
+      var linkEn = /(^|\/)en\//.test(href);
+      if (file === hereFile && linkEn === hereEn) {
+        items[i].classList.add("is-active");
+        items[i].setAttribute("aria-current", "page");
+      }
+    }
+
+    var menuButton = bar.querySelector("[data-bottom-nav-menu]");
+    var navToggle = document.querySelector(".nav .nav-toggle");
+    if (!menuButton || !navToggle) return;
+
+    // Çekmeceyi AÇAN kod tek yerde kalsın diye mevcut düğme tetikleniyor;
+    // burada ikinci bir aç/kapa mantığı yazmak iki davranışı ayrıştırırdı.
+    menuButton.addEventListener("click", function () {
+      navToggle.click();
+      var open = navToggle.getAttribute("aria-expanded") === "true";
+      menuButton.setAttribute("aria-expanded", open ? "true" : "false");
+      menuButton.classList.toggle("is-active", open);
+    });
+  }
+
+  function setupNav(nav) {
+    var toggle = nav.querySelector(".nav-toggle");
+    var menu = nav.querySelector(".nav-menu");
+
+    if (!toggle || !menu) {
+      return;
+    }
+
+    toggle.addEventListener("click", function () {
+      var isOpen = nav.classList.toggle("is-open");
+      toggle.setAttribute("aria-expanded", isOpen ? "true" : "false");
+      toggle.setAttribute("aria-label", isOpen ? "Menüyü kapat" : "Menüyü aç");
+    });
+
+    // Mobilde arama kutusu çekmecenin içinde yaşıyor; büyüteç düğmesi çekmeceyi
+    // açıp doğrudan girdiye odaklanır, böylece arama tek dokunuş uzakta kalır.
+    var searchToggle = nav.querySelector(".nav-search-toggle-mobile");
+    if (searchToggle) {
+      searchToggle.addEventListener("click", function () {
+        nav.classList.add("is-open");
+        toggle.setAttribute("aria-expanded", "true");
+        toggle.setAttribute("aria-label", "Menüyü kapat");
+        var input = nav.querySelector(".site-search-input");
+        if (input) {
+          window.setTimeout(function () {
+            input.focus();
+          }, 60);
+        }
+      });
+    }
+
+    menu.querySelectorAll("a").forEach(function (link) {
+      link.addEventListener("click", function () {
+        closeNav(nav, toggle);
+      });
+    });
+
+    document.addEventListener("keydown", function (event) {
+      if (event.key === "Escape" && nav.classList.contains("is-open")) {
+        closeNav(nav, toggle);
+        toggle.focus();
+      }
+    });
+
+    document.addEventListener("click", function (event) {
+      if (!desktopQuery.matches && nav.classList.contains("is-open") &&
+          !menu.contains(event.target) && !event.target.closest(".nav-toggle, .nav-search-toggle-mobile, .site-search, .brand, .theme-toggle, [data-lang-switch], [data-bottom-nav-menu]")) {
+        closeNav(nav, toggle);
+      }
+    });
+
+    desktopQuery.addEventListener("change", function (event) {
+      if (event.matches) {
+        closeNav(nav, toggle);
+      }
+    });
+  }
+
+  function normalizePath(path) {
+    var clean = String(path || "").split("#")[0].split("?")[0].replace(/^\.\//, "");
+
+    if (!clean || clean === "/") {
+      return "index.html";
+    }
+
+    return clean.replace(/^\/+/, "");
+  }
+
+  function markCurrentPage() {
+    var current = normalizePath(window.location.pathname.split("/").pop() || "index.html");
+
+    document.querySelectorAll(".nav-menu a[href]").forEach(function (link) {
+      var href = normalizePath(link.getAttribute("href"));
+
+      if (href === current) {
+        link.setAttribute("aria-current", "page");
+      } else {
+        link.removeAttribute("aria-current");
+      }
+    });
+  }
+
+  /**
+   * Yapışkan başlık, sayfa kaydırıldığında gölge/opaklık kazanır. Böylece
+   * içerik başlığın altından geçerken sınır belirsizleşmiyor.
+   */
+  function setupStickyHeader() {
+    var header = document.querySelector(".topbar-premium");
+
+    if (!header) {
+      return;
+    }
+
+    var ticking = false;
+
+    function apply() {
+      header.classList.toggle("is-stuck", window.scrollY > 8);
+      ticking = false;
+    }
+
+    window.addEventListener(
+      "scroll",
+      function () {
+        if (!ticking) {
+          ticking = true;
+          window.requestAnimationFrame(apply);
+        }
+      },
+      { passive: true }
+    );
+
+    apply();
+  }
+
+  /* --------------------------------------------------------------------------
+     Site içi arama
+     Küçük bir dizin (takımlar, oyuncular, ana sayfalar) derleme sırasında
+     search-index.json olarak üretilir. Dizin yüklenemezse form yine de
+     çalışır: arama parametresiyle oyuncu radarına gider.
+     ------------------------------------------------------------------------ */
+  var searchIndexPromise = null;
+
+  function loadSearchIndex(base) {
+    if (!searchIndexPromise) {
+      searchIndexPromise = fetch(base + "search-index.json", { cache: "force-cache" })
+        .then(function (response) {
+          if (!response.ok) {
+            throw new Error("search-index " + response.status);
+          }
+          return response.json();
+        })
+        .then(function (payload) {
+          if (Array.isArray(payload)) {
+            return payload;
+          }
+          return payload && Array.isArray(payload.items) ? payload.items : [];
+        })
+        .catch(function () {
+          // Başarısızlık ÖNBELLEĞE ALINMAZ: eskiden boş dizi kalıcı olarak
+          // saklanıyordu ve tek bir geçici ağ hatası, o sayfa oturumunun geri
+          // kalanında aramayı tamamen ölü bırakıyordu. Söz sıfırlanır, bir
+          // sonraki tuş vuruşu yeniden dener.
+          searchIndexPromise = null;
+          return [];
+        });
+    }
+
+    return searchIndexPromise;
+  }
+
+  function foldTurkish(value) {
+    return String(value || "")
+      .toLocaleLowerCase("tr")
+      .replace(/ı/g, "i")
+      .replace(/ş/g, "s")
+      .replace(/ğ/g, "g")
+      .replace(/ü/g, "u")
+      .replace(/ö/g, "o")
+      .replace(/ç/g, "c")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  /**
+   * Eşleşme puanı.
+   *
+   * `locale`, ARAYAN SAYFANIN dilidir. Dizin iki dilli sayfaları birlikte
+   * taşıyor; İngilizce bir sayfada arayan okuyucuya İngilizce karşılığı olan
+   * sayfa önce gösterilir. Bu bir SIRALAMA tercihi, bir süzgeç değil: Türkçe
+   * sonuçlar listeden düşmez, çünkü sitenin içeriğinin çoğu orada ve onları
+   * gizlemek aramayı işe yaramaz kılardı.
+   */
+  function scoreEntry(entry, needle, locale) {
+    var name = foldTurkish(entry.title);
+    var extra = foldTurkish(entry.subtitle);
+    var localeBonus = locale && entry.locale === locale ? 12 : 0;
+
+    if (name.indexOf(needle) === 0) {
+      return 100 - name.length + localeBonus;
+    }
+    if (name.indexOf(" " + needle) > -1) {
+      return 80 - name.length + localeBonus;
+    }
+    if (name.indexOf(needle) > -1) {
+      return 60 - name.length + localeBonus;
+    }
+    if (extra.indexOf(needle) > -1) {
+      return 30 + localeBonus;
+    }
+
+    return -1;
+  }
+
+  function escapeHtml(value) {
+    return String(value === undefined || value === null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;")
+      .replace(/'/g, "&#039;");
+  }
+
+  function setupSearch(form) {
+    var input = form.querySelector(".site-search-input");
+    var panel = form.querySelector(".site-search-panel");
+    var clear = form.querySelector(".site-search-clear");
+    var base = form.getAttribute("data-search-base") || "./";
+    // Arayan sayfanın dili: aynı dildeki sonuçlar öne alınır (süzgeç değil).
+    var searchLocale = form.getAttribute("data-search-locale") || "tr";
+
+    if (!input || !panel) {
+      return;
+    }
+
+    var results = [];
+    var activeIndex = -1;
+    var searchVersion = 0;
+
+    function hidePanel() {
+      searchVersion += 1;
+      panel.hidden = true;
+      panel.innerHTML = "";
+      input.setAttribute("aria-expanded", "false");
+      activeIndex = -1;
+      results = [];
+      input.removeAttribute("aria-activedescendant");
+    }
+
+    function highlight() {
+      panel.querySelectorAll(".site-search-option").forEach(function (node, index) {
+        node.classList.toggle("is-active", index === activeIndex);
+        node.id = (panel.id || "site-search-results") + "-" + index;
+        node.setAttribute("aria-selected", index === activeIndex ? "true" : "false");
+        if (index === activeIndex) input.setAttribute("aria-activedescendant", node.id);
+      });
+    }
+
+    function render(matches, needle) {
+      results = matches;
+      activeIndex = matches.length ? 0 : -1;
+
+      if (!matches.length) {
+        panel.innerHTML =
+          '<div class="site-search-empty">&quot;' +
+          escapeHtml(needle) +
+          '&quot; için eşleşme yok. Enter ile oyuncu radarında aratabilirsin.</div>';
+        panel.hidden = false;
+        input.setAttribute("aria-expanded", "true");
+        return;
+      }
+
+      panel.innerHTML = matches
+        .map(function (entry) {
+          var badge = entry.badge || (entry.type === "team" ? "TKM" : entry.type === "player" ? "OYN" : "SYF");
+          return (
+            '<a class="site-search-option" role="option" href="' +
+            escapeHtml(base + entry.href) +
+            '"><i aria-hidden="true">' +
+            escapeHtml(badge) +
+            "</i><strong>" +
+            escapeHtml(entry.title) +
+            "</strong><span>" +
+            escapeHtml(entry.subtitle || "") +
+            "</span></a>"
+          );
+        })
+        .join("");
+      panel.hidden = false;
+      input.setAttribute("aria-expanded", "true");
+      highlight();
+    }
+
+    function search() {
+      var raw = input.value.trim();
+      if (clear) {
+        clear.hidden = raw.length === 0;
+      }
+
+      if (raw.length < 2) {
+        hidePanel();
+        return;
+      }
+
+      var needle = foldTurkish(raw);
+      var version = ++searchVersion;
+
+      loadSearchIndex(base).then(function (index) {
+        if (input.value.trim() !== raw || version !== searchVersion) {
+          return;
+        }
+
+        var matches = index
+          .map(function (entry) {
+            if (searchLocale === "en" && entry.enHref) {
+              entry = Object.assign({}, entry, { href: entry.enHref, locale: "en", badge: "EN" });
+            }
+            return { entry: entry, score: scoreEntry(entry, needle, searchLocale) };
+          })
+          .filter(function (row) {
+            return row.score >= 0;
+          })
+          .sort(function (left, right) {
+            return right.score - left.score;
+          })
+          .slice(0, 8)
+          .map(function (row) {
+            return row.entry;
+          });
+
+        render(matches, raw);
+      });
+    }
+
+    input.addEventListener("input", search);
+    input.addEventListener("focus", search);
+
+    input.addEventListener("keydown", function (event) {
+      if (event.key === "Escape") {
+        hidePanel();
+        return;
+      }
+      if (panel.hidden || !results.length) {
+        return;
+      }
+
+      if (event.key === "ArrowDown") {
+        event.preventDefault();
+        activeIndex = (activeIndex + 1) % results.length;
+        highlight();
+      } else if (event.key === "ArrowUp") {
+        event.preventDefault();
+        activeIndex = (activeIndex - 1 + results.length) % results.length;
+        highlight();
+      } else if (event.key === "Enter" && activeIndex > -1) {
+        event.preventDefault();
+        window.location.href = base + results[activeIndex].href;
+      } else if (event.key === "Escape") {
+        hidePanel();
+      }
+    });
+    form.addEventListener("futbolradar:search-close", hidePanel);
+
+    if (clear) {
+      clear.addEventListener("click", function () {
+        input.value = "";
+        clear.hidden = true;
+        hidePanel();
+        input.focus();
+      });
+    }
+
+    document.addEventListener("click", function (event) {
+      if (!form.contains(event.target)) {
+        hidePanel();
+      }
+    });
+  }
+
+  /**
+   * Yatay şeritler için ok düğmeleri. Şerit zaten dokunmatik kaydırma ile
+   * çalışır; düğmeler masaüstünde kolaylık ve klavye erişimi sağlar.
+   */
+  function setupSliders() {
+    document.querySelectorAll("[data-slider]").forEach(function (shell) {
+      var rail = shell.querySelector(".slider-rail");
+      var prev = shell.querySelector("[data-slider-prev]");
+      var next = shell.querySelector("[data-slider-next]");
+
+      if (!rail || rail.dataset.sliderReady === "1") {
+        return;
+      }
+
+      rail.dataset.sliderReady = "1";
+
+      function step() {
+        var first = rail.firstElementChild;
+        var width = first ? first.getBoundingClientRect().width : 260;
+        return Math.round(width + 12);
+      }
+
+      function sync() {
+        var maxScroll = rail.scrollWidth - rail.clientWidth - 2;
+        if (prev) {
+          prev.disabled = rail.scrollLeft <= 2;
+        }
+        if (next) {
+          next.disabled = rail.scrollLeft >= maxScroll;
+        }
+      }
+
+      if (prev) {
+        prev.addEventListener("click", function () {
+          rail.scrollBy({ left: -step(), behavior: "smooth" });
+        });
+      }
+
+      if (next) {
+        next.addEventListener("click", function () {
+          rail.scrollBy({ left: step(), behavior: "smooth" });
+        });
+      }
+
+      rail.addEventListener("scroll", sync, { passive: true });
+      window.addEventListener("resize", sync);
+      new MutationObserver(sync).observe(rail, { childList: true, subtree: true });
+      if (window.ResizeObserver) {
+        var observer = new ResizeObserver(sync);
+        observer.observe(rail);
+      }
+      sync();
+    });
+  }
+
+  /**
+   * ÖNE ÇIKAN MAÇ KARUSELİ — YALNIZCA app.js YÜKLENMEYEN SAYFALARDA.
+   *
+   * Türkçe ana sayfada karuseli `app.js` çeviriyor; o dosya İngilizce
+   * sayfalara yüklenmiyor (bütün etiketleri Türkçe basardı). İngilizce ana
+   * sayfa aynı işaretlemeyi taşıdığı için, app.js yokken kart dönmüyor ve
+   * oklar ölü kalıyordu. Bu yüzden burada aynı davranışın bağımsız ve
+   * küçük bir kopyası duruyor; `data-featured-bound` bayrağı app.js'inkiyle
+   * AYNI, yani iki denetleyici asla aynı karusele bağlanamaz.
+   */
+  function setupFeaturedCarousel() {
+    // app.js sayfadaysa karusel ONUN işi: orada seçim günlüğü ve içerik
+    // yenilendikçe yeniden bağlanma gibi ek davranışlar var.
+    if (document.querySelector('script[src*="app.js"]')) {
+      return;
+    }
+
+    var root = document.querySelector("[data-featured-carousel]");
+    if (!root || root.dataset.featuredBound === "true") {
+      return;
+    }
+
+    var slides = Array.prototype.slice.call(root.querySelectorAll("[data-featured-slide]"));
+    if (!slides.length) {
+      return;
+    }
+
+    var dots = Array.prototype.slice.call(root.querySelectorAll("[data-featured-go]"));
+    var pauseButton = root.querySelector("[data-featured-pause]");
+    var interval = Number(root.dataset.featuredInterval) > 0 ? Number(root.dataset.featuredInterval) : 10000;
+    var index = Math.max(0, slides.findIndex(function (slide) {
+      return slide.classList.contains("is-active");
+    }));
+    var timer = null;
+    var manualPause = false;
+
+    function updatePauseButton() {
+      if (!pauseButton) {
+        return;
+      }
+      pauseButton.classList.toggle("is-paused", manualPause);
+      pauseButton.setAttribute("aria-pressed", manualPause ? "true" : "false");
+      pauseButton.setAttribute("aria-label", manualPause ? "Resume automatic rotation" : "Pause automatic rotation");
+    }
+
+    function show(next) {
+      index = (next + slides.length) % slides.length;
+      slides.forEach(function (slide, position) {
+        var active = position === index;
+        slide.classList.toggle("is-active", active);
+        slide.hidden = !active;
+      });
+      dots.forEach(function (dot, position) {
+        var active = position === index;
+        dot.classList.toggle("is-active", active);
+        dot.setAttribute("aria-selected", active ? "true" : "false");
+      });
+    }
+
+    root.dataset.featuredBound = "true";
+    show(index);
+
+    if (slides.length < 2) {
+      return;
+    }
+
+    root.addEventListener("click", function (event) {
+      var target = event.target && event.target.closest
+        ? event.target.closest("[data-featured-go], [data-featured-prev], [data-featured-next], [data-featured-pause]")
+        : null;
+      if (!target) {
+        return;
+      }
+      event.preventDefault();
+      if (target.hasAttribute("data-featured-pause")) {
+        manualPause = !manualPause;
+        updatePauseButton();
+        if (manualPause) {
+          stop();
+        } else {
+          restart();
+        }
+        return;
+      }
+      if (target.hasAttribute("data-featured-prev")) {
+        show(index - 1);
+      } else if (target.hasAttribute("data-featured-next")) {
+        show(index + 1);
+      } else {
+        show(Number(target.getAttribute("data-featured-go")) || 0);
+      }
+      restart();
+    });
+
+    function stop() {
+      if (timer) {
+        window.clearInterval(timer);
+        timer = null;
+      }
+    }
+
+    function restart() {
+      // Pause düğmesiyle sabitlenmişse fare/klavye kartın üzerinden
+      // ayrılsa bile dönüş kendiliğinden geri gelmez.
+      if (manualPause) {
+        return;
+      }
+      stop();
+      // Hareketi azaltmak isteyen kullanıcı için kendiliğinden dönme yok;
+      // oklar ve noktalar çalışmaya devam eder.
+      if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        return;
+      }
+      timer = window.setInterval(function () {
+        show(index + 1);
+      }, interval);
+    }
+
+    root.addEventListener("mouseenter", stop);
+    root.addEventListener("focusin", stop);
+    root.addEventListener("mouseleave", restart);
+    root.addEventListener("focusout", restart);
+    restart();
+  }
+
+  /**
+   * "DAHA FAZLA GÖSTER" — YALNIZCA app.js YÜKLENMEYEN SAYFALARDA.
+   *
+   * Türkçe tarafta maç listesi penceresini `app.js` çiziyor ve düğmeyi o
+   * çeviriyor. İngilizce sayfada pencere derleme sırasında kuruluyor
+   * (fazlalık kartlar `data-match-overflow` + `hidden`), ama düğmeyi
+   * çevirecek kimse yoktu. Buradaki kopya app.js'inkiyle AYNI sözleşmeyi
+   * kullanıyor: aynı öznitelikler, aynı etiket değişimi, aynı kapsam.
+   */
+  function setupMatchListToggles() {
+    // app.js sayfadaysa düğme ONUN işi; iki dinleyici durumu ters çevirir.
+    if (document.querySelector('script[src*="app.js"]')) {
+      return;
+    }
+
+    document.addEventListener("click", function (event) {
+      var button = event.target && event.target.closest
+        ? event.target.closest("[data-match-more]")
+        : null;
+      if (!button) {
+        return;
+      }
+
+      event.preventDefault();
+      var expanded = button.getAttribute("aria-expanded") !== "true";
+      // Kapsam: aynı sayfada birden çok liste olabilir, bu yüzden document
+      // geneline değil düğmenin kendi listesine bakılır.
+      var scope = (button.closest && button.closest("[data-match-list]")) || document;
+
+      scope.querySelectorAll("[data-match-overflow]").forEach(function (card) {
+        if (expanded) {
+          card.removeAttribute("hidden");
+        } else {
+          card.setAttribute("hidden", "");
+        }
+      });
+
+      button.setAttribute("aria-expanded", expanded ? "true" : "false");
+      button.querySelectorAll("[data-match-more-label]").forEach(function (label) {
+        var isExpandedLabel = label.getAttribute("data-match-more-label") === "expanded";
+        if (isExpandedLabel === expanded) {
+          label.removeAttribute("hidden");
+        } else {
+          label.setAttribute("hidden", "");
+        }
+      });
+    });
+  }
+
+  function setupSharePopups() {
+    document.addEventListener("click", function (event) {
+      var link = event.target.closest ? event.target.closest("[data-share-popup]") : null;
+
+      if (!link || event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+
+      // Kartın kendi etkileşimlerine sızmadan, paylaşım penceresini kullanıcı
+      // tıklamasıyla ortada aç. Bağlantıdaki target/rel, JavaScript kapalıyken
+      // aynı güvenli davranışın yedeğidir.
+      event.preventDefault();
+      event.stopPropagation();
+
+      var width = Math.min(640, Math.max(320, window.outerWidth - 32));
+      var height = Math.min(680, Math.max(460, window.outerHeight - 48));
+      var left = Math.max(0, window.screenX + Math.round((window.outerWidth - width) / 2));
+      var top = Math.max(0, window.screenY + Math.round((window.outerHeight - height) / 2));
+      var platform = link.getAttribute("data-share-platform") || "share";
+      var popup = window.open(
+        link.href,
+        "futbolradar-" + platform + "-share",
+        "popup=yes,width=" + width + ",height=" + height + ",left=" + left + ",top=" + top + ",noopener,noreferrer"
+      );
+
+      if (popup) {
+        popup.opener = null;
+        popup.focus();
+      }
+    });
+  }
+
+  document.querySelectorAll(".nav").forEach(setupNav);
+  // Çekmece kurulduktan SONRA: alt çubuğun "Menü" düğmesi onun tetikleyicisini
+  // arıyor, sıra ters olsaydı düğme sessizce işlevsiz kalırdı.
+  setupBottomNav();
+  setupNowFootball();
+  setupFavouriteTeam();
+  document.querySelectorAll(".site-search").forEach(setupSearch);
+
+  /* --------------------------------------------------------------------------
+     Arama düğmesi (büyüteç)
+     Düğme üst çubukta "Maç Merkezi" ile "Koyu Tema" arasında durur ve tek işi
+     vardır: takım/futbolcu arama arayüzünü açmak.
+
+     Daha önce düğme yalnızca mobil çekmeceyi açıyordu. Masaüstünde çekmece
+     zaten kapalı bir kavram olduğu için tıklama görünür hiçbir şey yapmıyor,
+     arama kutusu dar genişliklerde gizli olduğundan odak da hiçbir yere
+     gitmiyordu — düğme ölüydü. Artık iki düzen ayrı ele alınır:
+       • masaüstü: arama formu açılır (is-expanded), girdi odaklanır
+       • çekmece düzeni: menü açılır ve içindeki arama girdisine odaklanılır
+     ------------------------------------------------------------------------ */
+  function activeSearchForm() {
+    var forms = document.querySelectorAll(".site-search");
+    for (var i = 0; i < forms.length; i += 1) {
+      if (forms[i].offsetParent !== null || desktopQuery.matches) {
+        return forms[i];
+      }
+    }
+    return forms[0] || null;
+  }
+
+  function focusSearchInput(form) {
+    if (!form) {
+      return;
+    }
+    var input = form.querySelector(".site-search-input");
+    if (!input) {
+      return;
+    }
+
+    // Kutu kapalıyken `visibility: hidden` taşır ve gizli bir öğe odak
+    // alamaz: sınıf eklendikten hemen sonra focus() çağrılırsa sessizce
+    // düşer, kullanıcı düğmeye basar ama imleç girdide belirmez. Odak,
+    // tarayıcı yeni durumu boyadıktan sonra iki kare beklenerek verilir;
+    // görünürlük geçişi tamamlanmazsa kısa bir zamanlayıcı yedeğe geçer.
+    var focused = false;
+    var apply = function () {
+      if (focused || !form.classList.contains("is-expanded") && desktopQuery.matches) {
+        return;
+      }
+      input.focus();
+      focused = document.activeElement === input;
+      if (typeof input.select === "function") {
+        input.select();
+      }
+    };
+
+    if (typeof window.requestAnimationFrame === "function") {
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(apply);
+      });
+    }
+
+    window.setTimeout(apply, 220);
+  }
+
+  function closeDesktopSearch() {
+    document.querySelectorAll(".site-search.is-expanded").forEach(function (form) {
+      form.classList.remove("is-expanded");
+      form.dispatchEvent(new Event("futbolradar:search-close"));
+      var panel = form.querySelector(".site-search-panel");
+      if (panel) {
+        panel.hidden = true;
+      }
+    });
+    document.querySelectorAll("[data-search-open]").forEach(function (button) {
+      button.setAttribute("aria-expanded", "false");
+    });
+    document.querySelectorAll(".nav.is-searching").forEach(function (nav) {
+      nav.classList.remove("is-searching");
+    });
+  }
+
+  document.addEventListener("click", function (event) {
+    var opener = event.target.closest ? event.target.closest("[data-search-open]") : null;
+
+    if (opener) {
+      event.preventDefault();
+      var form = activeSearchForm();
+      if (!form) {
+        return;
+      }
+
+      if (desktopQuery.matches) {
+        var willOpen = !form.classList.contains("is-expanded");
+        closeDesktopSearch();
+        if (willOpen) {
+          form.classList.add("is-expanded");
+          var navEl = document.querySelector(".nav");
+          if (navEl) {
+            navEl.classList.add("is-searching");
+          }
+          opener.setAttribute("aria-expanded", "true");
+          focusSearchInput(form);
+        }
+        return;
+      }
+
+      // Çekmece düzeni: menüyü aç, içindeki arama girdisine odaklan.
+      var nav = document.querySelector(".nav");
+      var navToggle = nav && nav.querySelector(".nav-toggle");
+      if (nav) {
+        nav.classList.add("is-open");
+        if (navToggle) {
+          navToggle.setAttribute("aria-expanded", "true");
+          navToggle.setAttribute("aria-label", "Menüyü kapat");
+        }
+      }
+      focusSearchInput(activeSearchForm());
+      return;
+    }
+
+    // Dışarı tıklama arama kutusunu kapatır; kutunun ve panelin kendi içine
+    // yapılan tıklama (sonuç seçimi dahil) kapatmaz.
+    if (!event.target.closest || !event.target.closest(".site-search")) {
+      closeDesktopSearch();
+    }
+  });
+
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeDesktopSearch();
+    }
+  });
+
+  // Genişlik değişince açık kalan masaüstü kutusu kapanır: çekmece düzenine
+  // geçildiğinde arama iki farklı yerde açık görünmemeli.
+  desktopQuery.addEventListener("change", function () {
+    closeDesktopSearch();
+  });
+  markCurrentPage();
+  // Keep fixture identity and filters when changing language on paired hubs.
+  document.querySelectorAll('[data-lang-switch]').forEach(function (link) {
+    if (!location.search) return;
+    var url = new URL(link.href);
+    new URLSearchParams(location.search).forEach(function (value, key) {
+      if (['id', 'fixtureId', 'date', 'team', 'teamId', 'status', 'league', 'week', 'search', 'page'].indexOf(key) >= 0) url.searchParams.set(key, value);
+    });
+    link.href = url.pathname + url.search + url.hash;
+  });
+  setupStickyHeader();
+  setupSliders();
+  setupFeaturedCarousel();
+  setupMatchListToggles();
+  setupSharePopups();
+
+  // app.js istemci tarafında şerit bastığında yeniden bağlanır.
+  document.addEventListener("futbolradar:rendered", setupSliders);
+
+  // Radio-backed visual tabs retain their no-JS behavior, with a roving
+  // keyboard focus target and the same selection path for pointer and keys.
+  document.querySelectorAll('[role="tablist"]').forEach(function (list) {
+    var labels = Array.from(list.querySelectorAll('label[role="tab"][for]'));
+    if (!labels.length) return;
+    function syncTabs() {
+      labels.forEach(function (label) {
+        var radio = document.getElementById(label.htmlFor);
+        if (!radio) return;
+        radio.tabIndex = -1;
+        label.tabIndex = radio.checked ? 0 : -1;
+        label.setAttribute("aria-selected", radio.checked ? "true" : "false");
+      });
+    }
+    labels.forEach(function (label, index) {
+      var radio = document.getElementById(label.htmlFor);
+      if (!radio) return;
+      radio.addEventListener("change", syncTabs);
+      label.addEventListener("keydown", function (event) {
+        var next = index;
+        if (event.key === "ArrowRight" || event.key === "ArrowDown") next = (index + 1) % labels.length;
+        else if (event.key === "ArrowLeft" || event.key === "ArrowUp") next = (index + labels.length - 1) % labels.length;
+        else if (event.key === "Home") next = 0;
+        else if (event.key === "End") next = labels.length - 1;
+        else if (event.key !== "Enter" && event.key !== " ") return;
+        event.preventDefault();
+        document.getElementById(labels[next].htmlFor).click();
+        labels[next].focus({ preventScroll: true });
+        labels[next].scrollIntoView({ block: "nearest", inline: "nearest" });
+      });
+    });
+    syncTabs();
+  });
+
+  // Card surfaces share the existing primary link; controls and secondary
+  // links keep their own actions. No nested anchors or click-catching overlays.
+  var cardSelector = '.fixture-card, .cl-match-card, .column-card, .news-card, .team-card, [data-card="team"], .player-card, .player-detail-card, .league-card, .trend-card';
+  function primaryCardLink(card) {
+    return card.querySelector('.team-card-actions a[href]') || card.querySelector('.fixture-card-action, h2 a[href], h3 a[href], .detail-link[href], .cl-match-card__actions a[href]') || card.querySelector('a[href]');
+  }
+  function setupCards() {
+    document.querySelectorAll(cardSelector).forEach(function (card) {
+      if (card.tagName !== 'A' && primaryCardLink(card)) card.classList.add('interactive-card');
+    });
+  }
+  document.addEventListener('click', function (event) {
+    if (event.defaultPrevented || event.target.closest('a,button,input,select,textarea,label,summary,[role="button"]')) return;
+    var card = event.target.closest(cardSelector);
+    if (!card || card.tagName === 'A' || String(window.getSelection()).trim()) return;
+    var link = primaryCardLink(card);
+    if (!link) return;
+    if (event.ctrlKey || event.metaKey || event.shiftKey) window.open(link.href, '_blank', 'noopener');
+    else link.click();
+  });
+  setupCards();
+  var transferFilter = document.querySelector('[data-en-transfer-filter]');
+  if (transferFilter) {
+    var clubSelect = transferFilter.querySelector('select');
+    clubSelect.value = new URLSearchParams(location.search).get('team') || '';
+    function filterTransfers() {
+      var count = 0;
+      document.querySelectorAll('[data-transfer-team]').forEach(function (row) {
+        row.hidden = Boolean(clubSelect.value && row.dataset.transferTeam !== clubSelect.value && row.dataset.transferFrom !== clubSelect.value);
+        if (!row.hidden) count++;
+      });
+      document.querySelector('[data-transfer-filter-status]').textContent = count ? count + ' transfers' : 'No confirmed transfers for this club.';
+      var url = new URL(location.href);
+      if (clubSelect.value) url.searchParams.set('team', clubSelect.value); else url.searchParams.delete('team');
+      history.replaceState(null, '', url.pathname + url.search);
+    }
+    transferFilter.addEventListener('submit', function (event) { event.preventDefault(); filterTransfers(); });
+    clubSelect.addEventListener('change', filterTransfers);
+    transferFilter.addEventListener('reset', function () { setTimeout(filterTransfers, 0); });
+    filterTransfers();
+  }
+  document.addEventListener('futbolradar:rendered', setupCards);
+  var main = document.querySelector('main');
+  if (main) {
+    var cardUpdate;
+    new MutationObserver(function () {
+      if (cardUpdate) return;
+      cardUpdate = window.requestAnimationFrame(function () { cardUpdate = null; setupCards(); });
+    }).observe(main, { childList: true, subtree: true });
+  }
+})();
+
+/**
+ * MAÇIN ADAMI ANKETİ.
+ *
+ * Anket sunucusuz çalışır: oy bu tarayıcının `localStorage`ında tutulur.
+ * Bu bir eksiklik değil, AÇIKÇA SÖYLENEN bir sınır — blok, sonucun
+ * topluluk ortalaması olmadığını yazıyla belirtir (motm-poll__note).
+ * Yüzdeyi "herkesin oyu" gibi sunmak, tek kullanıcının oyunu kitlenin
+ * kararı gibi göstermek olurdu.
+ *
+ * `localStorage` erişilemeyebilir (gizli sekme, üçüncü taraf çerez
+ * engeli, kota dolu). Her erişim korumalı: depo çalışmıyorsa anket yine
+ * de oy alır ve sonucu gösterir, yalnızca oy KALICI olmaz. Bir depolama
+ * hatası yüzünden sayfanın kırılması, anketin kendisinden daha kötüdür.
+ *
+ * BLOK `hidden` DOĞAR. JavaScript çalışmıyorsa anket hiç görünmez; basınca
+ * hiçbir şey yapmayan bir "Oy Ver" düğmesi göstermektense yok olması
+ * dürüsttür. Açma işi burada, önyüklemenin ilk adımında yapılır.
+ */
+(function () {
+  var STORAGE_PREFIX = "futbolradar:motm:";
+
+  function readStore(matchId) {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_PREFIX + matchId);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStore(matchId, state) {
+    try {
+      window.localStorage.setItem(STORAGE_PREFIX + matchId, JSON.stringify(state));
+      return true;
+    } catch (error) {
+      // Depo yoksa oy oturum boyunca geçerli kalır; sayfa kırılmaz.
+      return false;
+    }
+  }
+
+  /** Sayımdan yüzde. Toplam sıfırsa yüzde YOK — 0/0 bir oran değildir. */
+  function toPercent(count, total) {
+    if (!total) return 0;
+    return Math.round((count / total) * 100);
+  }
+
+  function renderResults(poll, state, closed) {
+    var results = poll.querySelector("[data-motm-results]");
+    // İKİ NOT, İKİ İDDİA. Sayım sunucudan geliyorsa sonuç topluluk
+    // ortalamasıdır; gelmiyorsa yalnızca bu tarayıcının oylarıdır. Hangi
+    // cümlenin gösterildiği, gösterilen sayının ne olduğuna bağlı.
+    var noteCommunity = poll.querySelector('[data-motm-note="community"]');
+    var noteLocal = poll.querySelector('[data-motm-note="local"]');
+    var noteClosed = poll.querySelector('[data-motm-note="closed"]');
+    var form = poll.querySelector("[data-motm-form]");
+    var thanks = poll.querySelector("[data-motm-thanks]");
+    if (!results) return;
+
+    var counts = state && state.counts ? state.counts : {};
+    var total = 0;
+    var key;
+    for (key in counts) {
+      if (Object.prototype.hasOwnProperty.call(counts, key)) total += counts[key];
+    }
+
+    // Adayların görünen adı işaretlemeden okunur: istemci hiçbir oyuncu
+    // adını kendisi üretmez, sayfada zaten basılı olanı kullanır.
+    var rows = [];
+    var labels = poll.querySelectorAll(".motm-poll__option");
+    Array.prototype.forEach.call(labels, function (item) {
+      var input = item.querySelector(".motm-poll__radio");
+      var nameNode = item.querySelector(".motm-poll__name");
+      if (!input || !nameNode) return;
+      var id = input.value;
+      var count = counts[id] || 0;
+      if (!count) return;
+      rows.push({ id: id, name: nameNode.textContent, count: count, percent: toPercent(count, total) });
+    });
+
+    rows.sort(function (left, right) {
+      return right.count - left.count || left.name.localeCompare(right.name, "tr");
+    });
+
+    results.innerHTML = "";
+    rows.forEach(function (row) {
+      var line = document.createElement("div");
+      line.className = "motm-poll__result" + (state && state.choice === row.id ? " is-yours" : "");
+
+      var head = document.createElement("div");
+      head.className = "motm-poll__result-head";
+
+      var name = document.createElement("span");
+      name.className = "motm-poll__result-name";
+      name.textContent = row.name;
+      head.appendChild(name);
+
+      if (state && state.choice === row.id) {
+        var mine = document.createElement("span");
+        mine.className = "motm-poll__result-mine";
+        mine.textContent = "Senin oyun";
+        head.appendChild(mine);
+      }
+
+      var percent = document.createElement("span");
+      percent.className = "motm-poll__result-percent";
+      percent.textContent = row.percent + "%";
+      head.appendChild(percent);
+
+      var bar = document.createElement("div");
+      bar.className = "motm-poll__bar";
+      var fill = document.createElement("span");
+      fill.className = "motm-poll__bar-fill";
+      fill.style.width = row.percent + "%";
+      bar.appendChild(fill);
+
+      line.appendChild(head);
+      line.appendChild(bar);
+      results.appendChild(line);
+    });
+
+    if (form) form.hidden = true;
+    // Kapanmış ankette "Teşekkürler" değil "oylama kapandı" konuşur:
+    // teşekkür bir oy eylemine cevaptır, kilitli sonuçta eylem yok.
+    if (thanks) thanks.hidden = Boolean(closed);
+    if (noteClosed) noteClosed.hidden = !closed;
+    results.hidden = false;
+
+    var remote = Boolean(state && state.remote);
+    if (noteCommunity) noteCommunity.hidden = !remote;
+    if (noteLocal) noteLocal.hidden = remote;
+  }
+
+  /**
+   * SUNUCU SAYIMI.
+   *
+   * Uç nokta yapılandırılmış bir depo bulursa `storage: "ready"` ve gerçek
+   * toplam döner; bulamazsa `"unavailable"` der. İstemci bu iki durumu
+   * ayırır ve HANGİSİNİ gösterdiğini kullanıcıya yazıyla söyler — cihazdaki
+   * tek oyu topluluk sonucu gibi sunmak, sayının kendisinden daha kötü bir
+   * hata olurdu.
+   *
+   * Ağ hatası anketi KIRMAZ: her başarısızlık cihaz-yerel kipe düşer.
+   */
+  function requestTally(matchId, optionId) {
+    var options = { headers: { Accept: "application/json" }, credentials: "same-origin" };
+    var url = "/api/motm-vote";
+
+    if (optionId) {
+      options.method = "POST";
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify({ matchId: matchId, optionId: optionId });
+    } else {
+      url += "?matchId=" + encodeURIComponent(matchId);
+    }
+
+    if (typeof window.fetch !== "function") return Promise.resolve(null);
+
+    return window.fetch(url, options)
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var data = payload && payload.data ? payload.data : null;
+        return data && data.storage === "ready" ? data : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  /** Sunucu yanıtını render'ın beklediği biçime çevirir. */
+  function serverState(data, choice) {
+    var counts = {};
+    // Sunucu ham oy sayısı göndermiyor; yüzde, oranı koruyan ağırlık olarak kullanılır.
+    (data.results || []).forEach(function (row) { counts[row.optionId] = Number(row.percent) || 0; });
+    return { counts: counts, choice: choice || data.choice || null, remote: true };
+  }
+
+  /**
+   * CANLI TAZELEME ARALIĞI. Yüzdeler oy verildikçe değişir; sonucu açık
+   * tutan okuyucu güncel sayıyı görmeli. Aralık bilinçli olarak geniş:
+   * anket bir skor bandı değil ve her sekmenin dakikada bir istekten
+   * fazlasını atması uç noktanın hız sınırına da saygısızlık olurdu.
+   */
+  var REFRESH_INTERVAL_MS = 60000;
+
+  function setupPoll(poll) {
+    var matchId = poll.getAttribute("data-motm-match");
+    var form = poll.querySelector("[data-motm-form]");
+    if (!matchId || !form) return;
+
+    // JavaScript çalışıyor: anket artık gösterilebilir.
+    poll.hidden = false;
+
+    var stored = readStore(matchId);
+    var refreshTimer = null;
+
+    // OYLAMA PENCERESİ: kapanış saati işaretlemede taşınır ve KARAR ANLIK
+    // verilir — sayfa pencere açıkken derlenmiş olabilir. Sunucu kendi
+    // kapısını ayrıca tutuyor; buradaki kilit görünümü dürüst tutmak için.
+    var closesStamp = Date.parse(poll.getAttribute("data-motm-closes") || "");
+    function votingClosed() {
+      return isFinite(closesStamp) && closesStamp > 0 && Date.now() >= closesStamp;
+    }
+
+    function stopRefresh() {
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    }
+
+    /** Kilitli görünüm: form yok, kapanış notu var, eldeki en iyi sonuç. */
+    function renderLocked(data) {
+      form.hidden = true;
+      var state = data ? serverState(data, stored && stored.choice)
+        : (stored && stored.choice ? stored : null);
+      if (state) {
+        renderResults(poll, state, true);
+      } else {
+        // Gösterilecek sayım yok: yalnızca kapanış bilgisi verilir. Boş
+        // sonuç listesi çizip "%0" iddia etmek uydurma olurdu.
+        var noteClosed = poll.querySelector('[data-motm-note="closed"]');
+        if (noteClosed) noteClosed.hidden = false;
+      }
+      stopRefresh();
+    }
+
+    /**
+     * Sonuç görünümdeyken sayım periyodik tazelenir. Sekme arka plandaysa
+     * istek atılmaz; pencere kapandıysa son bir kez kilitli çizilir ve
+     * zamanlayıcı durur — kilitli sonuç artık değişmez.
+     */
+    function startRefresh() {
+      if (refreshTimer || typeof window.fetch !== "function") return;
+      refreshTimer = window.setInterval(function () {
+        if (document.hidden) return;
+        requestTally(matchId, null).then(function (data) {
+          if (!data) return;
+          if (votingClosed() || data.votingOpen === false) {
+            renderLocked(data);
+            return;
+          }
+          if (data.alreadyVoted || (stored && stored.choice)) {
+            renderResults(poll, serverState(data, stored && stored.choice));
+          }
+        });
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    if (votingClosed()) {
+      // Kilitli anket: herkes sonucu görür, kimse form görmez.
+      form.hidden = true;
+      requestTally(matchId, null).then(renderLocked);
+      return;
+    }
+
+    // Sunucuda sayım varsa onu göster. Yoksa cihazdaki kayda düş.
+    requestTally(matchId, null).then(function (data) {
+      if (data && data.votingOpen === false) {
+        // Saat farkı olan cihazda sunucunun kararı geçerlidir.
+        renderLocked(data);
+        return;
+      }
+      if (data && (data.alreadyVoted || data.hasVotes)) {
+        // Sunucu "bu tarayıcı oy verdi" diyorsa form yerine sonuç gösterilir;
+        // hangi seçeneğe oy verildiği yalnızca cihazda biliniyor (sunucu
+        // seçmeni oyuna bağlamıyor), o yüzden işaret oradan alınır.
+        if (data.alreadyVoted) {
+          renderResults(poll, serverState(data, stored && stored.choice));
+          startRefresh();
+          return;
+        }
+      }
+      if (stored && stored.choice) {
+        renderResults(poll, stored);
+        startRefresh();
+      }
+    });
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var selected = form.querySelector(".motm-poll__radio:checked");
+      if (!selected) return;
+
+      if (votingClosed()) {
+        // Sayfa açıkken pencere kapandı: oy denemesi yerine kilit gösterilir.
+        requestTally(matchId, null).then(renderLocked);
+        return;
+      }
+
+      var submit = form.querySelector("[data-motm-submit]");
+      if (submit) submit.disabled = true;
+
+      // Oy her hâlükârda cihaza yazılır: sunucu erişilemese de kullanıcı
+      // tekrar tekrar oy vermeye çağrılmasın.
+      var local = readStore(matchId) || { counts: {} };
+      if (!local.counts || typeof local.counts !== "object") local.counts = {};
+      local.counts[selected.value] = (local.counts[selected.value] || 0) + 1;
+      local.choice = selected.value;
+      local.votedAt = new Date().toISOString();
+      writeStore(matchId, local);
+      stored = local;
+
+      requestTally(matchId, selected.value).then(function (data) {
+        if (submit) submit.disabled = false;
+        renderResults(poll, data ? serverState(data, selected.value) : local);
+        startRefresh();
+      });
+    });
+  }
+
+  function setupMotmPolls() {
+    var polls = document.querySelectorAll("[data-motm-poll]");
+    Array.prototype.forEach.call(polls, setupPoll);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupMotmPolls);
+  } else {
+    setupMotmPolls();
+  }
+})();
+
+/**
+ * FENERBAHÇE - BEŞİKTAŞ "KİM KAZANIR" ANKETİ.
+ *
+ * Maçın adamı anketiyle AYNI kabuk (`.motm-poll__*` sınıfları) ve AYNI
+ * cihaz-yerel yedek düzeni kullanılıyor; yalnızca veri kancaları farklı
+ * (`data-fbbjk-*`) — bu TEK bir maça özel, takvimsiz bir anket ve
+ * `services/homePoll.js`in 14 günlük kampanya modeline girmiyor (bkz.
+ * server/matchWinnerVoteRoute.js).
+ *
+ * MAÇ BİTİNCE TAMAMEN GİZLENİR. Maçın adamı anketi kapanınca kilitli
+ * sonucu göstermeye devam eder; bu anket "yayından kaldırma" istiyor —
+ * kapanış saatinden (`data-fbbjk-closes`) sonra bölüm bir daha hiç
+ * görünmez, kilitli sonuç bile çizilmez. Sunucu da aynı saatten sonra
+ * oyu ayrıca reddeder (409); buradaki saat yalnızca görünümü yönetir.
+ */
+(function () {
+  var STORAGE_KEY = "futbolradar:fbbjk-poll";
+  var REFRESH_INTERVAL_MS = 60000;
+
+  function readStore() {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      return parsed && typeof parsed === "object" ? parsed : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStore(state) {
+    try {
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      return true;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function toPercent(count, total) {
+    if (!total) return 0;
+    return Math.round((count / total) * 100);
+  }
+
+  function renderResults(poll, state) {
+    var results = poll.querySelector("[data-fbbjk-results]");
+    var noteCommunity = poll.querySelector('[data-fbbjk-note="community"]');
+    var noteLocal = poll.querySelector('[data-fbbjk-note="local"]');
+    var form = poll.querySelector("[data-fbbjk-form]");
+    var thanks = poll.querySelector("[data-fbbjk-thanks]");
+    if (!results) return;
+
+    var counts = state && state.counts ? state.counts : {};
+    var total = 0;
+    var key;
+    for (key in counts) {
+      if (Object.prototype.hasOwnProperty.call(counts, key)) total += counts[key];
+    }
+
+    // Seçenek adı işaretlemeden okunur: istemci hiçbir seçenek adını
+    // kendisi üretmez, sayfada zaten basılı olanı kullanır.
+    var rows = [];
+    var labels = poll.querySelectorAll(".motm-poll__option");
+    Array.prototype.forEach.call(labels, function (item) {
+      var input = item.querySelector(".motm-poll__radio");
+      var nameNode = item.querySelector(".motm-poll__name");
+      if (!input || !nameNode) return;
+      var id = input.value;
+      var count = counts[id] || 0;
+      if (!count) return;
+      rows.push({ id: id, name: nameNode.textContent, count: count, percent: toPercent(count, total) });
+    });
+
+    rows.sort(function (left, right) {
+      return right.count - left.count || left.name.localeCompare(right.name, "tr");
+    });
+
+    results.innerHTML = "";
+    rows.forEach(function (row) {
+      var line = document.createElement("div");
+      line.className = "motm-poll__result" + (state && state.choice === row.id ? " is-yours" : "");
+
+      var head = document.createElement("div");
+      head.className = "motm-poll__result-head";
+
+      var name = document.createElement("span");
+      name.className = "motm-poll__result-name";
+      name.textContent = row.name;
+      head.appendChild(name);
+
+      if (state && state.choice === row.id) {
+        var mine = document.createElement("span");
+        mine.className = "motm-poll__result-mine";
+        mine.textContent = "Senin oyun";
+        head.appendChild(mine);
+      }
+
+      var percent = document.createElement("span");
+      percent.className = "motm-poll__result-percent";
+      percent.textContent = row.percent + "%";
+      head.appendChild(percent);
+
+      var bar = document.createElement("div");
+      bar.className = "motm-poll__bar";
+      var fill = document.createElement("span");
+      fill.className = "motm-poll__bar-fill";
+      fill.style.width = row.percent + "%";
+      bar.appendChild(fill);
+
+      line.appendChild(head);
+      line.appendChild(bar);
+      results.appendChild(line);
+    });
+
+    if (form) form.hidden = true;
+    if (thanks) thanks.hidden = false;
+
+    var remote = Boolean(state && state.remote);
+    if (noteCommunity) noteCommunity.hidden = !remote;
+    if (noteLocal) noteLocal.hidden = remote;
+    results.hidden = false;
+  }
+
+  /** Ağ hatası anketi KIRMAZ: her başarısızlık cihaz-yerel kipe düşer. */
+  function requestTally(optionId) {
+    var options = { headers: { Accept: "application/json" }, credentials: "same-origin" };
+    var url = "/api/match-winner-vote";
+
+    if (optionId) {
+      options.method = "POST";
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify({ optionId: optionId });
+    }
+
+    if (typeof window.fetch !== "function") return Promise.resolve(null);
+
+    return window.fetch(url, options)
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var data = payload && payload.data ? payload.data : null;
+        return data && data.storage === "ready" ? data : null;
+      })
+      .catch(function () { return null; });
+  }
+
+  function serverState(data, choice) {
+    var counts = {};
+    // Sunucu ham oy sayısı göndermiyor; yüzde, oranı koruyan ağırlık olarak kullanılır.
+    (data.results || []).forEach(function (row) { counts[row.optionId] = Number(row.percent) || 0; });
+    return { counts: counts, choice: choice || data.choice || null, remote: true };
+  }
+
+  function setupPoll(poll) {
+    var form = poll.querySelector("[data-fbbjk-form]");
+    if (!form) return;
+
+    // KAPANIŞ SAATİ işaretlemede taşınır, karar ANLIK verilir — sayfa
+    // pencere açıkken derlenmiş olabilir. Sunucu kendi kapısını ayrıca
+    // tutar; buradaki kilit yalnızca görünümü yönetir.
+    var closesStamp = Date.parse(poll.getAttribute("data-fbbjk-closes") || "");
+    function isClosed() {
+      return isFinite(closesStamp) && closesStamp > 0 && Date.now() >= closesStamp;
+    }
+
+    if (isClosed()) {
+      poll.hidden = true;
+      return;
+    }
+
+    poll.hidden = false;
+
+    var stored = readStore();
+    var refreshTimer = null;
+
+    function stopRefresh() {
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    }
+
+    function startRefresh() {
+      if (refreshTimer || typeof window.fetch !== "function") return;
+      refreshTimer = window.setInterval(function () {
+        if (document.hidden) return;
+        if (isClosed()) {
+          poll.hidden = true;
+          stopRefresh();
+          return;
+        }
+        requestTally(null).then(function (data) {
+          if (!data) return;
+          if (data.alreadyVoted || (stored && stored.choice)) {
+            renderResults(poll, serverState(data, stored && stored.choice));
+          }
+        });
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    requestTally(null).then(function (data) {
+      if (data && data.alreadyVoted) {
+        renderResults(poll, serverState(data, stored && stored.choice));
+        startRefresh();
+        return;
+      }
+      if (stored && stored.choice) {
+        renderResults(poll, stored);
+        startRefresh();
+      }
+    });
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var selected = form.querySelector(".motm-poll__radio:checked");
+      if (!selected) return;
+
+      if (isClosed()) {
+        poll.hidden = true;
+        stopRefresh();
+        return;
+      }
+
+      var submit = form.querySelector("[data-fbbjk-submit]");
+      if (submit) submit.disabled = true;
+
+      // Oy her hâlükârda cihaza yazılır: sunucu erişilemese de kullanıcı
+      // tekrar tekrar oy vermeye çağrılmasın.
+      var local = readStore() || { counts: {} };
+      if (!local.counts || typeof local.counts !== "object") local.counts = {};
+      local.counts[selected.value] = (local.counts[selected.value] || 0) + 1;
+      local.choice = selected.value;
+      local.votedAt = new Date().toISOString();
+      writeStore(local);
+      stored = local;
+
+      requestTally(selected.value).then(function (data) {
+        if (submit) submit.disabled = false;
+        renderResults(poll, data ? serverState(data, selected.value) : local);
+        startRefresh();
+      });
+    });
+  }
+
+  function setupFbBjkPolls() {
+    var polls = document.querySelectorAll("[data-fbbjk-poll]");
+    Array.prototype.forEach.call(polls, setupPoll);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupFbBjkPolls);
+  } else {
+    setupFbBjkPolls();
+  }
+})();
+
+/**
+ * BU HAFTANIN EN ÇOK OY ALAN OYUNCULARI — ANA SAYFA WIDGET'I.
+ *
+ * Bölüm `hidden` doğar ve yalnızca `/api/motm-week` GERÇEK bir sayım
+ * döndürürse açılır. Depo kapalıysa, ağ hatası varsa ya da bu hafta hiç oy
+ * yoksa bölüm hiç görünmez: ana sayfada boş bir vitrin, yer tutucu
+ * uydurmanın sessiz biçimi olurdu.
+ *
+ * Bütün metin ve görsel adresleri sunucu yanıtından gelir ve DOM'a yalnızca
+ * `textContent`/`setAttribute` ile yazılır — burada HTML kurulmaz.
+ * Fotoğraf yüklenemezse baş harflere düşülür; kırık görsel bırakılmaz.
+ */
+(function () {
+  function initialsSpan(className, initials) {
+    var span = document.createElement("span");
+    span.className = className + " is-initials";
+    span.textContent = initials || "?";
+    span.setAttribute("aria-hidden", "true");
+    return span;
+  }
+
+  /** Görsel: yüklenemezse aynı boyutlu baş-harf kutusuna düşer. */
+  function mediaImage(className, url, alt, size, initials) {
+    if (!url) return initialsSpan(className, initials);
+    var img = document.createElement("img");
+    img.className = className;
+    img.src = url;
+    img.alt = alt || "";
+    img.width = size;
+    img.height = size;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", function () {
+      if (img.parentNode) img.parentNode.replaceChild(initialsSpan(className, initials), img);
+    });
+    return img;
+  }
+
+  function motmCopy(section) {
+    var locale = section && section.getAttribute("data-motm-week-locale");
+    if (locale === "en") return { votes: " votes", report: "Match report →" };
+    return { votes: " oy", report: "Maç raporu →" };
+  }
+
+  function renderRow(row, index, copy) {
+    var item = document.createElement("li");
+    item.className = "motm-week__item";
+    item.style.setProperty("--motm-week-delay", (index * 70) + "ms");
+
+    // Raporu olan maçın kartı rapora gider; olmayan kart bağlantı vaat etmez.
+    var card = document.createElement(row.reportHref ? "a" : "div");
+    card.className = "motm-week__card";
+    if (row.reportHref) card.href = row.reportHref;
+
+    var rank = document.createElement("span");
+    rank.className = "motm-week__rank";
+    rank.textContent = String(index + 1);
+    card.appendChild(rank);
+
+    var media = document.createElement("span");
+    media.className = "motm-week__media";
+    media.appendChild(mediaImage("motm-week__photo", row.photo && row.photo.url, row.name, 56,
+      (row.photo && row.photo.initials) || ""));
+    media.appendChild(mediaImage("motm-week__club", row.teamLogo, row.team, 22, row.teamInitials));
+    card.appendChild(media);
+
+    var info = document.createElement("span");
+    info.className = "motm-week__info";
+    var name = document.createElement("strong");
+    name.className = "motm-week__name";
+    name.textContent = row.name;
+    info.appendChild(name);
+    if (row.team) {
+      var team = document.createElement("span");
+      team.className = "motm-week__team";
+      team.textContent = row.team;
+      info.appendChild(team);
+    }
+    var match = document.createElement("span");
+    match.className = "motm-week__match";
+    match.textContent = row.matchLabel || "";
+    info.appendChild(match);
+    card.appendChild(info);
+
+    var score = document.createElement("span");
+    score.className = "motm-week__score";
+    var percent = document.createElement("b");
+    percent.className = "motm-week__percent";
+    percent.textContent = "%" + row.percent;
+    score.appendChild(percent);
+    var votes = document.createElement("span");
+    votes.className = "motm-week__votes";
+    votes.textContent = row.votes + copy.votes;
+    score.appendChild(votes);
+    var bar = document.createElement("span");
+    bar.className = "motm-week__bar";
+    var fill = document.createElement("span");
+    fill.className = "motm-week__bar-fill";
+    bar.appendChild(fill);
+    score.appendChild(bar);
+    if (row.reportHref) {
+      var cta = document.createElement("span");
+      cta.className = "motm-week__cta";
+      cta.textContent = copy.report;
+      score.appendChild(cta);
+    }
+    card.appendChild(score);
+
+    item.appendChild(card);
+    // Çubuk 0'dan gerçek paya animasyonla dolar (CSS geçişi); genişlik
+    // yerleştirme SONRASI verilir ki geçiş görülsün.
+    window.requestAnimationFrame(function () {
+      window.requestAnimationFrame(function () {
+        fill.style.width = Math.max(0, Math.min(100, row.percent)) + "%";
+      });
+    });
+    return item;
+  }
+
+  function setupWeeklyWidget() {
+    var section = document.querySelector("[data-motm-week]");
+    if (!section || typeof window.fetch !== "function") return;
+    var list = section.querySelector("[data-motm-week-list]");
+    var source = section.getAttribute("data-motm-week-source") || "/api/motm-week";
+    if (!list) return;
+
+    window.fetch(source, { headers: { Accept: "application/json" } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var data = payload && payload.data ? payload.data : null;
+        var rows = data && data.storage === "ready" && Array.isArray(data.players) ? data.players : [];
+        if (!rows.length) return; // Gerçek sayım yok: bölüm hiç açılmaz.
+
+        list.innerHTML = "";
+        var copy = motmCopy(section);
+        rows.forEach(function (row, index) {
+          list.appendChild(renderRow(row, index, copy));
+        });
+        section.hidden = false;
+        window.requestAnimationFrame(function () {
+          section.classList.add("is-ready");
+        });
+      })
+      .catch(function () { /* Ağ hatası widget'ı değil, yalnızca bu isteği düşürür; bölüm kapalı kalır. */ });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupWeeklyWidget);
+  } else {
+    setupWeeklyWidget();
+  }
+})();
+
+/**
+ * ANA SAYFA TAHMİN ANKETİ.
+ *
+ * Kabuk iki dilde de aynı; soru, seçenekler ve sayım `/api/home-poll`ten
+ * gelir (`data-home-poll-locale` hangi dilde istendiğini söyler). Bölüm
+ * `hidden` doğar: takvimde yayında anket yoksa ya da uç noktaya
+ * ulaşılamıyorsa ana sayfada hiç görünmez — boş bir anket kutusu, yer
+ * tutucu uydurmanın sessiz biçimi olurdu.
+ *
+ * ÜÇ DURUM, ÜÇ GÖRÜNÜM:
+ *   • açık + oy verilmemiş → form
+ *   • açık + oy verilmiş   → canlı sonuçlar (lider vurgulu)
+ *   • kapanmış             → kilitli sonuçlar, form yok
+ *
+ * `localStorage` yalnızca NEZAKET katmanıdır: sayan katman sunucudur
+ * (çerez + IP karması + veritabanı benzersiz kısıtı). Depo erişilemezse
+ * anket salt okunur görünür; sayfa hiçbir koşulda kırılmaz.
+ */
+(function () {
+  var STORAGE_PREFIX = "futbolradar:home-poll:";
+  /** Sonuç görünümdeyken canlı tazeleme; maçın adamı bandıyla aynı ritim. */
+  var REFRESH_INTERVAL_MS = 60000;
+
+  function readStore(pollId) {
+    try {
+      var raw = window.localStorage.getItem(STORAGE_PREFIX + pollId);
+      return raw ? JSON.parse(raw) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  function writeStore(pollId, state) {
+    try {
+      window.localStorage.setItem(STORAGE_PREFIX + pollId, JSON.stringify(state));
+    } catch (error) {
+      /* Depo yoksa oy oturum boyunca geçerli kalır; sayfa kırılmaz. */
+    }
+  }
+
+  function setText(node, value) {
+    if (node) node.textContent = value || "";
+  }
+
+  function show(node, visible) {
+    if (node) node.hidden = !visible;
+  }
+
+  /** Binlik ayraçlı sayı; eski tarayıcıda ham sayıya düşer (kırılmaz). */
+  function formatCount(value) {
+    var number = Number(value) || 0;
+    try {
+      return number.toLocaleString(document.documentElement.lang === "en" ? "en-GB" : "tr-TR");
+    } catch (error) {
+      return String(number);
+    }
+  }
+
+  /** Arma: yüklenemezse aynı boyutlu baş-harf kutusuna düşer. */
+  function crest(option) {
+    if (!option.logo) {
+      var fallback = document.createElement("span");
+      fallback.className = "home-poll__crest is-initials";
+      fallback.textContent = option.initials || "?";
+      fallback.setAttribute("aria-hidden", "true");
+      return fallback;
+    }
+    var img = document.createElement("img");
+    img.className = "home-poll__crest";
+    img.src = option.logo;
+    img.alt = "";
+    img.width = 32;
+    img.height = 32;
+    img.loading = "lazy";
+    img.decoding = "async";
+    img.referrerPolicy = "no-referrer";
+    img.addEventListener("error", function () {
+      var span = document.createElement("span");
+      span.className = "home-poll__crest is-initials";
+      span.textContent = option.initials || "?";
+      span.setAttribute("aria-hidden", "true");
+      if (img.parentNode) img.parentNode.replaceChild(span, img);
+    });
+    return img;
+  }
+
+
+  /* ══════════════════════════════════════════════════════════════════════
+     PAYLAŞIM — METİN, BAĞLANTI VE GÖRSEL KART.
+
+     Anket ancak paylaşılabildiği kadar yayılır, ama paylaşılan şey DOĞRU
+     olmak zorunda: metin kullanıcının SEÇTİĞİ takımı ve anketin O ANKİ
+     sonucunu söyler. İkisi de derleme anında bilinmediği için bu bölüm
+     tamamen istemcide kuruluyor.
+
+     ŞABLON BURADA YAZILMAZ. Türkçe/İngilizce cümleler uç noktadan geliyor
+     (`services/homePoll.js` → `SHARE_COPY`, anket kaydı kendi metnini
+     yazabiliyor). Burada yalnızca yer tutucular dolduruluyor — metni ikinci
+     kez tarayıcıya yazmak, bir gün iki sürümün ayrışması demekti.
+
+     YÜZDE UYDURULMAZ. Sayım yoksa yüzdesiz şablon kullanılır; "%0 ile lider"
+     demek veride olmayan bir sayı iddia etmektir.
+     ══════════════════════════════════════════════════════════════════════ */
+
+  /** Anketin kendi sayfası. Yoksa bulunulan sayfa (hash/sorgu atılmış). */
+  function pollShareUrl(section, poll) {
+    var path = (poll && poll.path) || section.getAttribute("data-home-poll-path") || "";
+    if (path) return window.location.origin + path;
+    return window.location.origin + window.location.pathname;
+  }
+
+  function fillTemplate(template, values) {
+    return String(template || "").replace(/\{(\w+)\}/g, function (match, key) {
+      return Object.prototype.hasOwnProperty.call(values, key) ? String(values[key]) : match;
+    });
+  }
+
+  /**
+   * KAMPANYA ETİKETİ ANKET KİMLİĞİNDEN TÜRER.
+   *
+   * Hangi ağdan kaç okuyucu geldiği ancak adres ayrışırsa ölçülebilir.
+   * Etiket elle yazılsaydı, yeni anket eklendiğinde birinin bir sabiti
+   * güncellemeyi unutması an meselesiydi.
+   */
+  function withUtm(url, platform, pollId) {
+    var campaign = "poll_" + String(pollId || "").replace(/-/g, "_");
+    var query = "utm_source=" + encodeURIComponent(platform) +
+      "&utm_medium=social&utm_campaign=" + encodeURIComponent(campaign);
+    return url + (url.indexOf("?") < 0 ? "?" : "&") + query;
+  }
+
+  /**
+   * Paylaşım metni: önce KENDİ oyun, sonra ANKETİN lideri, en sonda yalın
+   * soru. Sıra okuyucunun sahiplendiği şeye göre — kendi oyunu paylaşan
+   * kişi "benim seçimim" cümlesini bekler.
+   */
+  function buildShareText(poll, data) {
+    var copy = (poll && poll.share) || {};
+    var rows = (data && data.results) || [];
+    var mine = null;
+    var index;
+
+    if (data && data.choice) {
+      for (index = 0; index < rows.length; index += 1) {
+        if (rows[index].optionId === data.choice) { mine = rows[index]; break; }
+      }
+      // Sayımda satır yoksa (depo kapalı) seçenek listesinden etiketi al:
+      // "oy verdim" demek için yüzdeye ihtiyaç yok.
+      if (!mine && poll && poll.options) {
+        for (index = 0; index < poll.options.length; index += 1) {
+          if (poll.options[index].id === data.choice) {
+            mine = { label: poll.options[index].label, percent: 0 };
+            break;
+          }
+        }
+      }
+    }
+
+    if (mine) {
+      return mine.percent > 0
+        ? fillTemplate(copy.voted, { team: mine.label, percent: mine.percent })
+        : fillTemplate(copy.votedWithoutResult, { team: mine.label });
+    }
+    if (rows.length && data.hasVotes) {
+      return fillTemplate(copy.leader, { team: rows[0].label, percent: rows[0].percent });
+    }
+    return fillTemplate(copy.plain, { question: poll ? poll.question : "" });
+  }
+
+  /**
+   * PAYLAŞIM SAYACI — SESSİZ VE ENGELLEYİCİ DEĞİL.
+   *
+   * İstek arka planda gider; başarısız olması paylaşımı durdurmaz. Sayılan
+   * şey bir NİYETTİR: hiçbir ağ bize paylaşımın tamamlandığını bildirmiyor
+   * ve bildirdiğini varsaymak, olmayan bir veriyi raporlamak olurdu.
+   */
+  function trackShare(pollId, platform, locale) {
+    trackPollEvent("poll_share", { platform: platform, pollId: pollId });
+    if (typeof window.fetch !== "function") return;
+    try {
+      window.fetch("/api/home-poll", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Accept: "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ action: "share", pollId: pollId, platform: platform, locale: locale })
+      }).catch(function () { /* sayaç paylaşımı engelleyemez */ });
+    } catch (error) {
+      /* aynı gerekçe */
+    }
+  }
+
+  /* ── PAYLAŞILABİLİR GÖRSEL KART ────────────────────────────────────────
+     Metin ve bağlantı her ağda çalışır; Instagram'da ise paylaşılan şey
+     GÖRSELDİR. Kart bu yüzden tarayıcıda çiziliyor: sunucuda üretmek yeni
+     bir sunucusuz işlev demekti ve Vercel Hobby planındaki 12 işlev sınırı
+     dolu (gerekçe server/homePollRoute.js başlığında).
+
+     ARMA CORS'SUZ ÇİZİLMEZ. Kulüp armaları başka bir alan adından geliyor;
+     `crossOrigin="anonymous"` olmadan çizilen bir görsel tuvali KİRLETİR ve
+     `toBlob()` sessizce başarısız olur. Arma yüklenemezse baş harfli daire
+     çiziliyor — kart yine çıkıyor, yalnızca armasız.
+     ──────────────────────────────────────────────────────────────────── */
+
+  var CARD_FORMATS = {
+    square: { width: 1080, height: 1080 },
+    story: { width: 1080, height: 1920 }
+  };
+
+  function loadCrestImage(url) {
+    return new Promise(function (resolve) {
+      if (!url || typeof window.Image !== "function") { resolve(null); return; }
+      var img = new window.Image();
+      img.crossOrigin = "anonymous";
+      img.referrerPolicy = "no-referrer";
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { resolve(null); };
+      img.src = url;
+    });
+  }
+
+  /** Satır kaydırma: tuvalde otomatik sarma yok, elle hesaplanır. */
+  function wrapText(ctx, text, maxWidth, maxLines) {
+    var words = String(text || "").split(/\s+/).filter(Boolean);
+    var lines = [];
+    var current = "";
+    for (var i = 0; i < words.length; i += 1) {
+      var candidate = current ? current + " " + words[i] : words[i];
+      if (ctx.measureText(candidate).width <= maxWidth || !current) {
+        current = candidate;
+      } else {
+        lines.push(current);
+        current = words[i];
+        if (lines.length === maxLines - 1) break;
+      }
+    }
+    if (current && lines.length < maxLines) lines.push(current);
+    return lines;
+  }
+
+  function roundedRect(ctx, x, y, width, height, radius) {
+    ctx.beginPath();
+    ctx.moveTo(x + radius, y);
+    ctx.lineTo(x + width - radius, y);
+    ctx.quadraticCurveTo(x + width, y, x + width, y + radius);
+    ctx.lineTo(x + width, y + height - radius);
+    ctx.quadraticCurveTo(x + width, y + height, x + width - radius, y + height);
+    ctx.lineTo(x + radius, y + height);
+    ctx.quadraticCurveTo(x, y + height, x, y + height - radius);
+    ctx.lineTo(x, y + radius);
+    ctx.quadraticCurveTo(x, y, x + radius, y);
+    ctx.closePath();
+  }
+
+  /**
+   * Kartı çiz. Dönen söz bir `Blob`; çizim yapılamıyorsa (tuval yok, eski
+   * tarayıcı) `null` — ve o durumda paylaşım yine metin/bağlantı olarak
+   * çalışır, yalnızca görsel kart görünmez.
+   */
+  function drawShareCard(spec) {
+    var size = CARD_FORMATS[spec.format] || CARD_FORMATS.square;
+    var canvas = document.createElement("canvas");
+    if (!canvas.getContext) return Promise.resolve(null);
+    canvas.width = size.width;
+    canvas.height = size.height;
+    var ctx = canvas.getContext("2d");
+    if (!ctx) return Promise.resolve(null);
+
+    var story = spec.format === "story";
+    var padding = 90;
+    var centerX = size.width / 2;
+    var maxTextWidth = size.width - padding * 2;
+
+    // Zemin: FutbolRadar yeşilinden koyuya. Marka rengi sayfayla aynı;
+    // kart sitenin bir parçası gibi görünmeli.
+    var background = ctx.createLinearGradient(0, 0, size.width, size.height);
+    background.addColorStop(0, "#07281c");
+    background.addColorStop(0.55, "#0b3d2a");
+    background.addColorStop(1, "#05100c");
+    ctx.fillStyle = background;
+    ctx.fillRect(0, 0, size.width, size.height);
+
+    ctx.fillStyle = "rgba(11, 143, 90, 0.25)";
+    ctx.beginPath();
+    ctx.arc(size.width, story ? 240 : 120, 420, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.textAlign = "center";
+
+    // Marka şeridi ve alt bant SABİT; aradaki her şey ölçülüp o boşluğa
+    // sığdırılıyor.
+    var brandY = story ? 220 : 130;
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "900 46px 'Segoe UI', Roboto, Arial, sans-serif";
+    ctx.fillText("FUTBOLRADAR", centerX, brandY);
+
+    var footerHeight = story ? 220 : 180;
+    var footerTop = size.height - footerHeight;
+
+    /* ── DÜZEN ÖNCE ÖLÇÜLÜR, SONRA ÇİZİLİR ─────────────────────────────
+       İlk sürüm blokları yukarıdan aşağı, sabit aralıklarla basıyordu.
+       Soru iki satıra sarınca yığın alt banda taşıyor ve "Toplam … oy"
+       satırı çağrı metninin ÜSTÜNE biniyordu — kartı paylaşan herkes o
+       çakışmayı paylaşırdı.
+
+       Artık bloklar önce ölçülüyor: toplam yükseklik boşluğu aşarsa önce
+       arma küçülüyor (en çok yer kaplayan ve en az bilgi taşıyan öğe o),
+       yetmezse aralıklar daralıyor. Metin hiçbir koşulda kırpılmıyor. */
+    var region = { top: brandY + (story ? 70 : 52), bottom: footerTop - (story ? 60 : 40) };
+
+    ctx.font = "700 44px 'Segoe UI', Roboto, Arial, sans-serif";
+    var questionLines = wrapText(ctx, spec.question, maxTextWidth, 3);
+    ctx.font = "900 72px 'Segoe UI', Roboto, Arial, sans-serif";
+    var teamLines = wrapText(ctx, spec.team, maxTextWidth, 2);
+
+    var lineHeights = { question: 58, team: 84, label: 46, percent: 92, total: 52 };
+    var gap = story ? 44 : 30;
+    var crestSize = story ? 260 : 210;
+
+    function stackHeight() {
+      return questionLines.length * lineHeights.question + gap +
+        lineHeights.label + gap +
+        crestSize + gap +
+        teamLines.length * lineHeights.team +
+        (spec.percentText ? lineHeights.percent : 0) +
+        (spec.totalText ? lineHeights.total : 0);
+    }
+
+    var available = region.bottom - region.top;
+    // Arma 96 pikselin altına inmez: o boyutun altında arma tanınmaz olur
+    // ve kartta bir anlam taşımayan bir leke kalırdı.
+    while (stackHeight() > available && crestSize > 96) crestSize -= 10;
+    while (stackHeight() > available && gap > 10) gap -= 2;
+
+    var y = region.top + Math.max(0, (available - stackHeight()) / 2);
+
+    // Soru
+    ctx.fillStyle = "rgba(255,255,255,0.86)";
+    ctx.font = "700 44px 'Segoe UI', Roboto, Arial, sans-serif";
+    questionLines.forEach(function (line) {
+      y += lineHeights.question;
+      ctx.fillText(line, centerX, y);
+    });
+    y += gap;
+
+    // "Benim seçimim" / "Ankette lider"
+    y += lineHeights.label;
+    ctx.fillStyle = "#4ade80";
+    ctx.font = "800 34px 'Segoe UI', Roboto, Arial, sans-serif";
+    ctx.fillText(spec.pickLabel.toLocaleUpperCase("tr-TR"), centerX, y);
+    y += gap;
+
+    // Arma (yoksa baş harfli daire)
+    if (spec.crest) {
+      ctx.drawImage(spec.crest, centerX - crestSize / 2, y, crestSize, crestSize);
+    } else {
+      ctx.fillStyle = "rgba(255,255,255,0.12)";
+      ctx.beginPath();
+      ctx.arc(centerX, y + crestSize / 2, crestSize / 2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 " + Math.round(crestSize / 2.4) + "px 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.textBaseline = "middle";
+      ctx.fillText(spec.initials || "?", centerX, y + crestSize / 2);
+      ctx.textBaseline = "alphabetic";
+    }
+    y += crestSize + gap;
+
+    // Takım adı
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "900 72px 'Segoe UI', Roboto, Arial, sans-serif";
+    teamLines.forEach(function (line) {
+      y += lineHeights.team;
+      ctx.fillText(line, centerX, y);
+    });
+
+    // YÜZDE VE TOPLAM YALNIZCA GERÇEK SAYIM VARSA. Sıfır oyu "%0" diye
+    // yazmak da bir iddiadır ve o iddia ancak bir sayım varsa yapılabilir.
+    if (spec.percentText) {
+      y += lineHeights.percent;
+      ctx.fillStyle = "#4ade80";
+      ctx.font = "900 86px 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillText(spec.percentText, centerX, y);
+    }
+    if (spec.totalText) {
+      y += lineHeights.total;
+      ctx.fillStyle = "rgba(255,255,255,0.72)";
+      ctx.font = "600 38px 'Segoe UI', Roboto, Arial, sans-serif";
+      ctx.fillText(spec.totalText, centerX, y);
+    }
+
+    // Alt bant: çağrı + adres
+    ctx.fillStyle = "rgba(255,255,255,0.08)";
+    roundedRect(ctx, padding / 2, footerTop, size.width - padding, footerHeight - padding / 2, 28);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.font = "800 42px 'Segoe UI', Roboto, Arial, sans-serif";
+    ctx.fillText(spec.ctaText, centerX, footerTop + 70);
+    ctx.fillStyle = "rgba(255,255,255,0.7)";
+    ctx.font = "600 32px 'Segoe UI', Roboto, Arial, sans-serif";
+    // Adres uzunsa kırpmak yerine küçültülür: paylaşılan kartta adresin
+    // yarısını göstermek, hiç göstermemekten kötüdür.
+    var urlWidth = ctx.measureText(spec.urlText).width;
+    if (urlWidth > maxTextWidth) {
+      ctx.font = "600 " + Math.max(20, Math.floor(32 * maxTextWidth / urlWidth)) + "px 'Segoe UI', Roboto, Arial, sans-serif";
+    }
+    ctx.fillText(spec.urlText, centerX, footerTop + 122);
+
+    return new Promise(function (resolve) {
+      if (typeof canvas.toBlob !== "function") { resolve(null); return; }
+      try {
+        canvas.toBlob(function (blob) { resolve(blob || null); }, "image/png");
+      } catch (error) {
+        // Tuval kirlenmişse (arma CORS'suz yüklendiyse) burada düşer.
+        resolve(null);
+      }
+    });
+  }
+
+  function setupPoll(section) {
+    var source = section.getAttribute("data-home-poll-source") || "/api/home-poll";
+    var locale = section.getAttribute("data-home-poll-locale") === "en" ? "en" : "tr";
+    var form = section.querySelector("[data-home-poll-form]");
+    var optionList = section.querySelector("[data-home-poll-options]");
+    var resultList = section.querySelector("[data-home-poll-results]");
+    var totalNode = section.querySelector("[data-home-poll-total]");
+    var podiumList = section.querySelector("[data-home-poll-podium]");
+    var sharePanel = section.querySelector("[data-poll-share]");
+    var submit = section.querySelector("[data-home-poll-submit]");
+    if (!form || !optionList || !resultList || typeof window.fetch !== "function") return;
+
+    var strings = locale === "en"
+      ? {
+        votes: "votes", leader: "Leading", yours: "✓ Your vote", ends: "Voting closes:",
+        // Katılımcı/oy sayısı metni yok: sonuçlarda yalnızca yüzde görünür.
+        pickLabel: "My pick", leaderLabel: "Leading",
+        cardCta: "Cast your vote too"
+      }
+      : {
+        votes: "oy", leader: "Önde", yours: "✓ Senin oyun", ends: "Oylama bitişi:",
+
+        pickLabel: "Benim seçimim", leaderLabel: "Ankette lider",
+        cardCta: "Sen de oyunu kullan"
+      };
+
+    var poll = null;
+    var refreshTimer = null;
+    // Son çizilen yanıt. Kart biçimi (kare/story) değiştiğinde yeni bir ağ
+    // isteği atmadan yeniden çizebilmek için saklanıyor.
+    var lastData = null;
+    // Formun ŞU AN oy alıp alamayacağı (anket açık + depo hazır + oy
+    // verilmemiş). `render()`de güncellenir, `updateSubmitEnabled()`de
+    // okunur — tıklama/klavye seçim yaptığında düğmeyi doğru açıp kapatmak
+    // için `render()`in dışından da erişilebilir olması gerekiyor.
+    var canVote = false;
+
+    /**
+     * OY AÇIK VE NİYETLİ OLMALI: seçeneğe tıklamak/Enter'a basmak yalnızca
+     * SEÇER, OY VERMEZ. "Oyunu Ver" düğmesi hem bir seçenek işaretliyken
+     * hem depo hazırken açılır — tek tıkla geri alınamaz bir oyun kilitlenmesi
+     * masaüstünde "yanlışlıkla tıkladım" şikâyetinin en sık nedeniydi.
+     */
+    function updateSubmitEnabled() {
+      if (!submit) return;
+      var selected = form.querySelector(".home-poll__radio:checked");
+      submit.disabled = !canVote || !selected;
+    }
+
+    function stopRefresh() {
+      if (refreshTimer) {
+        window.clearInterval(refreshTimer);
+        refreshTimer = null;
+      }
+    }
+
+    function request(optionId) {
+      var options = { headers: { Accept: "application/json" }, credentials: "same-origin" };
+      var url = source;
+      if (optionId) {
+        options.method = "POST";
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({ optionId: optionId, locale: locale, pollId: poll && poll.id });
+      } else {
+        url += (url.indexOf("?") < 0 ? "?" : "&") + "locale=" + encodeURIComponent(locale);
+      }
+      return window.fetch(url, options)
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) { return payload && payload.data ? payload.data : null; })
+        .catch(function () { return null; });
+    }
+
+    /** Seçenek listesi: kulüp arması + resmi ad; sıra sunucudan gelir. */
+    function renderOptions(options) {
+      optionList.innerHTML = "";
+      options.forEach(function (option, index) {
+        var item = document.createElement("li");
+        item.className = "home-poll__option";
+
+        var input = document.createElement("input");
+        input.className = "home-poll__radio";
+        input.type = "radio";
+        input.name = "home-poll-choice";
+        input.id = "home-poll-" + option.id;
+        input.value = option.id;
+
+        var label = document.createElement("label");
+        label.className = "home-poll__label";
+        label.htmlFor = input.id;
+        label.appendChild(crest(option));
+        var name = document.createElement("span");
+        name.className = "home-poll__option-name";
+        name.textContent = option.label;
+        label.appendChild(name);
+
+        item.appendChild(input);
+        item.appendChild(label);
+        item.style.setProperty("--home-poll-delay", Math.min(index, 12) * 25 + "ms");
+        optionList.appendChild(item);
+      });
+    }
+
+    /**
+     * SONUÇLAR: en çok oy alan üstte, lider vurgulu. Sıra ve lider işareti
+     * sunucudan gelir — beraberlikte lider işareti VERİLMEZ, çünkü eşitken
+     * birini "önde" göstermek veride olmayan bir sıra uydurmaktır.
+     */
+    function renderResults(data) {
+      var rows = data.results || [];
+      resultList.innerHTML = "";
+
+      rows.forEach(function (row, index) {
+        var item = document.createElement("li");
+        item.className = "home-poll__result" +
+          (row.isLeader ? " is-leader" : "") +
+          (data.choice && data.choice === row.optionId ? " is-yours" : "");
+        item.style.setProperty("--home-poll-delay", Math.min(index, 12) * 45 + "ms");
+
+        var head = document.createElement("div");
+        head.className = "home-poll__result-head";
+
+        var option = null;
+        for (var i = 0; poll && i < poll.options.length; i += 1) {
+          if (poll.options[i].id === row.optionId) { option = poll.options[i]; break; }
+        }
+        if (option) head.appendChild(crest(option));
+
+        var name = document.createElement("span");
+        name.className = "home-poll__result-name";
+        name.textContent = row.label;
+        head.appendChild(name);
+
+        if (row.isLeader) {
+          var leader = document.createElement("span");
+          leader.className = "home-poll__badge";
+          leader.textContent = strings.leader;
+          head.appendChild(leader);
+        }
+        if (data.choice && data.choice === row.optionId) {
+          var mine = document.createElement("span");
+          mine.className = "home-poll__badge is-yours";
+          mine.textContent = strings.yours;
+          head.appendChild(mine);
+        }
+
+        var percent = document.createElement("span");
+        percent.className = "home-poll__result-percent";
+        percent.textContent = "%" + row.percent;
+        head.appendChild(percent);
+
+        // Oy sayısı gösterilmez: anket sonuçlarında yalnızca yüzde görünür.
+
+        var bar = document.createElement("div");
+        bar.className = "home-poll__bar";
+        var fill = document.createElement("span");
+        fill.className = "home-poll__bar-fill";
+        bar.appendChild(fill);
+
+        item.appendChild(head);
+        item.appendChild(bar);
+        resultList.appendChild(item);
+
+        window.requestAnimationFrame(function () {
+          window.requestAnimationFrame(function () {
+            fill.style.width = Math.max(0, Math.min(100, row.percent)) + "%";
+          });
+        });
+      });
+
+      show(resultList, rows.length > 0);
+      if (totalNode) {
+        // Binlik ayracı okuyucunun diline göre: "13.842" (tr) / "13,842" (en).
+        // Katılımcı sayısı gösterilmez; yalnızca yüzdeler.
+        setText(totalNode, "");
+        show(totalNode, false);
+      }
+    }
+
+    /**
+     * ANKET LİDERLERİ — İLK ÜÇ, MADALYALARLA.
+     *
+     * Sonuç listesi zaten sıralı geliyor; podyum onun ilk üçünü büyütüyor.
+     * NEDEN AYRI: on sekiz satırlık bir listede "kim önde" sorusu ancak
+     * kaydırarak yanıtlanıyordu; paylaşmaya değer olan da bu üç satır.
+     *
+     * SAYIM YOKSA PODYUM ÇİZİLMEZ. Boş bir listeye madalya asmak, olmayan
+     * bir yarışın sonucunu bildirmek olurdu.
+     */
+    function renderPodium(data) {
+      if (!podiumList) return;
+      var rows = (data.results || []).slice(0, 3);
+      podiumList.innerHTML = "";
+      if (!rows.length || !data.hasVotes) {
+        show(podiumList, false);
+        return;
+      }
+
+      var medals = ["🥇", "🥈", "🥉"];
+      rows.forEach(function (row, index) {
+        var item = document.createElement("li");
+        item.className = "poll-podium__item is-rank-" + (index + 1) +
+          (data.choice && data.choice === row.optionId ? " is-yours" : "");
+
+        var medal = document.createElement("span");
+        medal.className = "poll-podium__medal";
+        medal.textContent = medals[index];
+        item.appendChild(medal);
+
+        var name = document.createElement("span");
+        name.className = "poll-podium__name";
+        name.textContent = row.label;
+        item.appendChild(name);
+
+        var percent = document.createElement("span");
+        percent.className = "poll-podium__percent";
+        percent.textContent = "%" + row.percent;
+        item.appendChild(percent);
+
+        podiumList.appendChild(item);
+      });
+      show(podiumList, true);
+    }
+
+
+    /* ── PAYLAŞIM PANELİ ────────────────────────────────────────────────
+       Panel oy verildikten (ya da anket kapandıktan) SONRA açılır: paylaşacak
+       bir şey olmadan "sonucu paylaş" demek, boş bir vaat olurdu.
+
+       Olay dinleyicileri BİR KEZ bağlanır (`shareWired`); `render()` canlı
+       tazelemede dakikada bir koşuyor ve her koşuda yeniden bağlamak aynı
+       tıklamayı birden çok kez saydırırdı.
+       ──────────────────────────────────────────────────────────────────── */
+    var shareWired = false;
+    var shareState = { text: "", url: "", blob: null, format: "square", objectUrl: "", signature: "" };
+
+    function shareStatus(message) {
+      var node = section.querySelector("[data-poll-share-status]");
+      if (!node) return;
+      setText(node, message);
+      show(node, Boolean(message));
+    }
+
+    function shareIntent(platform, text, url) {
+      var target = withUtm(url, platform, poll && poll.id);
+      var encodedText = encodeURIComponent(text);
+      var encodedUrl = encodeURIComponent(target);
+      if (platform === "x") return "https://twitter.com/intent/tweet?text=" + encodedText + "&url=" + encodedUrl;
+      if (platform === "whatsapp") return "https://api.whatsapp.com/send?text=" + encodeURIComponent(text + " " + target);
+      if (platform === "facebook") return "https://www.facebook.com/sharer/sharer.php?u=" + encodedUrl;
+      if (platform === "telegram") return "https://t.me/share/url?url=" + encodedUrl + "&text=" + encodedText;
+      return target;
+    }
+
+    /** Seçilen (yoksa önde giden) seçenek — kart ve metin ikisi de bunu anlatır. */
+    function shareSubject(data) {
+      var rows = data.results || [];
+      var index;
+      if (data.choice) {
+        for (index = 0; index < rows.length; index += 1) {
+          if (rows[index].optionId === data.choice) {
+            return { row: rows[index], mine: true };
+          }
+        }
+        for (index = 0; poll && index < poll.options.length; index += 1) {
+          if (poll.options[index].id === data.choice) {
+            return { row: { optionId: data.choice, label: poll.options[index].label, percent: 0 }, mine: true };
+          }
+        }
+      }
+      return rows.length ? { row: rows[0], mine: false } : null;
+    }
+
+    function optionById(optionId) {
+      for (var index = 0; poll && index < poll.options.length; index += 1) {
+        if (poll.options[index].id === optionId) return poll.options[index];
+      }
+      return null;
+    }
+
+    /**
+     * Kartı üret ve önizlemeye koy. Kart üretilemezse (eski tarayıcı, tuval
+     * yok) kart bölümü GİZLENİR — metin ve bağlantı paylaşımı çalışmaya
+     * devam eder. Çalışmayan bir düğme göstermek, seçenek sunmak değildir.
+     */
+    function refreshCard(data) {
+      var cardBox = section.querySelector("[data-poll-card]");
+      if (!cardBox) return;
+      var subject = shareSubject(data);
+      if (!subject) { show(cardBox, false); return; }
+
+      // AYNI KART İKİ KEZ ÇİZİLMEZ. Sonuç görünümdeyken `render()` dakikada
+      // bir koşuyor; her koşuda 1080 piksellik bir tuvali yeniden çizmek ve
+      // PNG'ye kodlamak, hiçbir şey değişmemişken telefonun pilini yakardı.
+      var signature = [shareState.format, subject.row.optionId, subject.row.percent].join("|");
+      if (signature === shareState.signature) return;
+      shareState.signature = signature;
+
+      var option = optionById(subject.row.optionId);
+      var percentText = subject.row.percent > 0 ? "%" + subject.row.percent : "";
+      // Paylaşım kartında toplam oy satırı yok: yalnızca yüzde.
+      var totalText = "";
+
+      loadCrestImage(option && option.logo).then(function (image) {
+        return drawShareCard({
+          format: shareState.format,
+          question: poll.question,
+          pickLabel: subject.mine ? strings.pickLabel : strings.leaderLabel,
+          team: subject.row.label,
+          crest: image,
+          initials: option && option.initials,
+          percentText: percentText,
+          totalText: totalText,
+          ctaText: strings.cardCta,
+          urlText: shareState.url.replace(/^https?:\/\//, "")
+        });
+      }).then(function (blob) {
+        var preview = section.querySelector("[data-poll-card-preview]");
+        var download = section.querySelector("[data-poll-card-download]");
+        var cardShare = section.querySelector("[data-poll-card-share]");
+
+        if (!blob) {
+          show(cardBox, false);
+          return;
+        }
+        if (shareState.objectUrl) window.URL.revokeObjectURL(shareState.objectUrl);
+        shareState.blob = blob;
+        shareState.objectUrl = window.URL.createObjectURL(blob);
+
+        if (preview) {
+          preview.src = shareState.objectUrl;
+          show(preview, true);
+        }
+        show(download, true);
+        // GÖRSEL PAYLAŞIMI HER YERDE YOK: `canShare({files})` desteklenmiyorsa
+        // düğme gizli kalır ve okuyucuya indirme seçeneği sunulur.
+        show(cardShare, canShareFile(blob));
+        show(cardBox, true);
+      }).catch(function () {
+        show(cardBox, false);
+      });
+    }
+
+    function canShareFile(blob) {
+      if (!blob || typeof window.File !== "function" || !navigator.canShare) return false;
+      try {
+        return navigator.canShare({ files: [new window.File([blob], "card.png", { type: "image/png" })] });
+      } catch (error) {
+        return false;
+      }
+    }
+
+    function shareImage(platform) {
+      if (!shareState.blob || typeof window.File !== "function" || !navigator.share) return false;
+      var file = new window.File([shareState.blob],
+        "futbolradar-" + (poll.slug || poll.id) + ".png", { type: "image/png" });
+      if (navigator.canShare && !navigator.canShare({ files: [file] })) return false;
+      navigator.share({
+        files: [file],
+        text: shareState.text,
+        url: withUtm(shareState.url, platform, poll && poll.id)
+      }).then(function () {
+        trackShare(poll.id, platform, locale);
+      }).catch(function () { /* kullanıcı vazgeçti; hata değil */ });
+      return true;
+    }
+
+    /**
+     * Görseli indir. Bağlantı DOM'da durmuyor (hedefsiz bir `<a>` bırakmamak
+     * için); tıklama anında geçici bir bağlantı kurulup tıklanıyor ve hemen
+     * kaldırılıyor. Kart henüz üretilmediyse `false` döner ve çağıran
+     * kullanıcıya bir şey söyler — sessizce hiçbir şey yapmayan bir düğme,
+     * bozuk bir düğmedir.
+     */
+    function downloadCard() {
+      if (!shareState.objectUrl) return false;
+      var link = document.createElement("a");
+      link.href = shareState.objectUrl;
+      link.download = "futbolradar-" + (poll.slug || poll.id) + "-" + shareState.format + ".png";
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      trackShare(poll.id, "download", locale);
+      return true;
+    }
+
+    function wireShare() {
+      if (shareWired || !sharePanel) return;
+      shareWired = true;
+
+      // KANAL DÜĞMELERİ PENCEREYİ KENDİLERİ AÇAR. Adres oy ve sayım
+      // bilinince kuruluyor, yani derleme anında bir `href` yazılamıyordu;
+      // hedefsiz bir `<a>` ise klavye sırasına girmeyen, denetimde de haklı
+      // olarak kırık sayılan bir bağlantı olurdu.
+      Array.prototype.forEach.call(sharePanel.querySelectorAll("[data-poll-share-link]"), function (button) {
+        button.addEventListener("click", function () {
+          var platform = button.getAttribute("data-poll-share-link");
+          var target = shareIntent(platform, shareState.text, shareState.url);
+          trackShare(poll && poll.id, platform, locale);
+          window.open(target, "_blank", "noopener,noreferrer");
+        });
+      });
+
+      var nativeButton = sharePanel.querySelector("[data-poll-share-native]");
+      if (nativeButton) {
+        nativeButton.addEventListener("click", function () {
+          if (!navigator.share) return;
+          navigator.share({
+            title: poll ? poll.question : "FutbolRadar",
+            text: shareState.text,
+            url: withUtm(shareState.url, "native", poll && poll.id)
+          }).then(function () {
+            trackShare(poll.id, "native", locale);
+          }).catch(function () { /* kullanıcı vazgeçti */ });
+        });
+      }
+
+      var copyButton = sharePanel.querySelector("[data-poll-share-copy]");
+      if (copyButton) {
+        copyButton.addEventListener("click", function () {
+          var payload = shareState.text + " " + withUtm(shareState.url, "copy", poll && poll.id);
+          var copy = navigator.clipboard && navigator.clipboard.writeText
+            ? navigator.clipboard.writeText(payload)
+            : Promise.reject(new Error("clipboard-unavailable"));
+          copy.then(function () {
+            shareStatus((poll.share || {}).copied);
+            trackShare(poll.id, "copy", locale);
+          }).catch(function () {
+            shareStatus((poll.share || {}).copyFailed);
+          });
+        });
+      }
+
+      /**
+       * INSTAGRAM: SAHTE ENTEGRASYON YOK.
+       *
+       * Instagram web'den doğrudan gönderi paylaşımına izin vermiyor. Bu
+       * yüzden burada "Instagram'a gönder" taklidi yapılmıyor: desteklenen
+       * cihazda telefonun kendi paylaşım penceresi GÖRSELLE açılıyor
+       * (kullanıcı oradan Instagram'ı seçiyor), desteklenmeyen yerde görsel
+       * indiriliyor ve kullanıcı onu uygulamaya kendisi yüklüyor.
+       */
+      var instagramButton = sharePanel.querySelector("[data-poll-share-instagram]");
+      if (instagramButton) {
+        instagramButton.addEventListener("click", function () {
+          if (shareImage("instagram")) return;
+          if (downloadCard()) return;
+          shareStatus((poll.share || {}).copyFailed);
+        });
+      }
+
+      var cardShare = sharePanel.querySelector("[data-poll-card-share]");
+      if (cardShare) cardShare.addEventListener("click", function () { shareImage("native"); });
+
+      var cardDownload = sharePanel.querySelector("[data-poll-card-download]");
+      if (cardDownload) {
+        cardDownload.addEventListener("click", function () { downloadCard(); });
+      }
+
+      Array.prototype.forEach.call(sharePanel.querySelectorAll("[data-poll-card-format]"), function (button) {
+        button.addEventListener("click", function () {
+          var wanted = button.getAttribute("data-poll-card-format");
+          if (shareState.format === wanted) return;
+          shareState.format = wanted;
+          Array.prototype.forEach.call(sharePanel.querySelectorAll("[data-poll-card-format]"), function (other) {
+            other.setAttribute("aria-pressed", other === button ? "true" : "false");
+          });
+          if (lastData) refreshCard(lastData);
+        });
+      });
+    }
+
+    /** Paneli güncelle: metin, bağlantılar, kart. */
+    function renderShare(data) {
+      if (!sharePanel || !poll) return;
+      var voted = Boolean(data.alreadyVoted || data.choice);
+      var closed = data.status === "closed";
+      // Paylaşacak bir şey ancak oy verildiyse ya da sonuç kesinleştiyse var.
+      if (!voted && !closed) {
+        show(sharePanel, false);
+        return;
+      }
+
+      shareState.text = buildShareText(poll, data);
+      shareState.url = pollShareUrl(section, poll);
+      setText(sharePanel.querySelector("[data-poll-share-text]"), shareState.text);
+
+      show(sharePanel.querySelector("[data-poll-share-native]"), Boolean(navigator.share));
+
+      wireShare();
+      refreshCard(data);
+      show(sharePanel, true);
+    }
+
+    function render(data) {
+      poll = data.poll;
+      if (!poll) return;
+
+      setText(section.querySelector("[data-home-poll-question]"), poll.question);
+      var subtitle = section.querySelector("[data-home-poll-subtitle]");
+      setText(subtitle, poll.subtitle);
+      show(subtitle, Boolean(poll.subtitle));
+
+      var closed = data.status === "closed";
+      var readOnly = data.storage !== "ready";
+      var stored = readStore(poll.id);
+      // Sunucu "oy verdin" demiyorsa cihazdaki işaret yine de dikkate alınır:
+      // depo erişilemezken kullanıcıyı tekrar tekrar oya çağırmamak için.
+      var voted = Boolean(data.alreadyVoted || (stored && stored.choice));
+      if (!data.choice && stored && stored.choice) data.choice = stored.choice;
+
+      var deadline = section.querySelector("[data-home-poll-deadline]");
+      if (deadline && !closed && poll.endsAt) {
+        var ends = new Date(poll.endsAt);
+        setText(deadline, strings.ends + " " + ends.toLocaleDateString(locale === "en" ? "en-GB" : "tr-TR", {
+          day: "numeric", month: "long", year: "numeric"
+        }));
+        show(deadline, true);
+      }
+
+      // SEÇENEKLER ZATEN BASILI — YENİDEN ÇİZİLMEZ.
+      //
+      // İşaretleme derleme anında dolu doğuyor (scripts/lib/homePoll.mjs),
+      // yani kullanıcı bu noktada seçeneklerden birini çoktan işaretlemiş
+      // olabilir. Listeyi yeniden kurmak o seçimi silerdi. Yalnızca sunucu
+      // BAŞKA bir anket bildirirse liste yeniden kurulur (takvim kayması).
+      var printedId = section.getAttribute("data-home-poll-id");
+      if (printedId !== poll.id) {
+        renderOptions(poll.options);
+        section.setAttribute("data-home-poll-id", poll.id);
+      }
+
+      // Form yalnızca anket AÇIK, depo HAZIR ve oy VERİLMEMİŞSE oy alabilir.
+      canVote = !closed && !readOnly && !voted;
+      show(form, canVote);
+      // GÖNDER DÜĞMESİ KAPALI DOĞAR: depo hazır olsa BİLE bir seçenek
+      // işaretlenmeden açılmaz (gerekçe `updateSubmitEnabled` başında).
+      updateSubmitEnabled();
+      show(section.querySelector("[data-home-poll-thanks]"), voted && !closed);
+      show(section.querySelector('[data-home-poll-note="closed"]'), closed);
+      // Depo kapalıyken ve henüz oy verilmemişken kutunun NEDEN oy almadığı
+      // yazılır; sessizce çalışmayan bir form açıklanmamış bir arıza olurdu.
+      show(section.querySelector('[data-home-poll-note="offline"]'), readOnly && !voted && !closed);
+      show(section.querySelector('[data-home-poll-note="community"]'), !readOnly && (voted || closed));
+      show(section.querySelector('[data-home-poll-note="local"]'), readOnly && voted);
+
+      lastData = data;
+      renderResults(data);
+      renderPodium(data);
+      renderShare(data);
+      section.hidden = false;
+      window.requestAnimationFrame(function () { section.classList.add("is-ready"); });
+      if (!section.hasAttribute("data-poll-impression-tracked")) {
+        section.setAttribute("data-poll-impression-tracked", "true");
+        trackImpressionOnce(section, "main");
+      }
+
+      if (closed || readOnly || !voted) stopRefresh();
+      else startRefresh();
+    }
+
+    /** Sonuç görünümdeyken sayım tazelenir; arka plan sekmede istek atılmaz. */
+    function startRefresh() {
+      if (refreshTimer) return;
+      refreshTimer = window.setInterval(function () {
+        if (document.hidden) return;
+        request(null).then(function (data) {
+          if (data && data.poll) render(data);
+        });
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    /**
+     * OY GÖNDERME — TEK GİRİŞ NOKTASI.
+     *
+     * Üç yol da buraya çıkıyor: seçeneğe tıklamak, klavyeden Enter/Boşluk,
+     * ve "Oyunu Ver" düğmesi. Aynı işi üç yerde yazmak, birinin uçuş
+     * kilidini ya da yerel kaydı unutmasıyla biterdi.
+     *
+     * UÇUŞ KİLİDİ: `sending` olmadan hızlı iki tık iki istek gönderiyordu.
+     * Sunucu ikinciyi "zaten oy verdin" diye eleyecekti ama ekran bu arada
+     * iki kez yeniden çiziliyordu.
+     */
+    var sending = false;
+
+    function castVote(optionId) {
+      if (sending || !poll || !optionId) return;
+      // Kapalı anket ya da oy verilmiş durum: tıklama sessizce yutulur.
+      // Görsel olarak da tıklanabilir görünmüyor (`.home-poll__form` gizli).
+      if (form.hidden) return;
+
+      sending = true;
+      if (submit) submit.disabled = true;
+      // Gönderim görünür olsun: seçenekler soluklaşır ve tıklama almaz.
+      form.className = form.className.indexOf("is-sending") < 0
+        ? form.className + " is-sending" : form.className;
+
+      writeStore(poll.id, { choice: optionId, votedAt: new Date().toISOString() });
+
+      request(optionId).then(function (data) {
+        sending = false;
+        form.className = form.className.replace(/\s*is-sending/g, "");
+        if (data && data.poll) {
+          render(data);
+          trackPollEvent("poll_vote_complete", { location: "main", pollId: poll.id });
+        } else if (submit) submit.disabled = false;
+      });
+    }
+
+    /**
+     * SEÇENEĞİN TAMAMI TIKLANABİLİR — AMA TIK ARTIK OY DEĞİL, SEÇİM.
+     *
+     * Eskiden tıklama doğrudan oy gönderiyordu: masaüstünde bir takıma
+     * bakmak için tıklayan (ya da yanlışlıkla iki takım üstünden geçen)
+     * okuyucu geri alınamaz biçimde oy vermiş oluyordu — "tıklama sorunu"
+     * diye bildirilen şikâyetlerin kaynağı büyük olasılıkla buydu. Artık
+     * tıklama/Enter/Boşluk yalnızca radyo düğmesini işaretliyor; oy YALNIZCA
+     * "Oyunu Ver" düğmesine açık basışla gidiyor (`updateSubmitEnabled`).
+     *
+     * KLAVYE OKU İLE SEÇİM DE OY DEĞİL. Radyo grubunda yön tuşu seçimi
+     * değiştirir ve `change` olayı üretir; bu olaya bağlanmıyoruz — listeyi
+     * oklarla gezen bir okuyucu geçtiği her takımı işaretlemiş sayılmamalı.
+     */
+    var optionList = section.querySelector("[data-home-poll-options]");
+    if (optionList) {
+      optionList.addEventListener("click", function (event) {
+        var label = event.target.closest ? event.target.closest(".home-poll__label") : null;
+        if (!label) return;
+        var radio = document.getElementById(label.getAttribute("for"));
+        if (!radio) return;
+        event.preventDefault();
+        radio.checked = true;
+        updateSubmitEnabled();
+      });
+
+      optionList.addEventListener("keydown", function (event) {
+        if (event.key !== "Enter" && event.key !== " " && event.key !== "Spacebar") return;
+        var radio = event.target;
+        if (!radio || radio.className.indexOf("home-poll__radio") < 0) return;
+        event.preventDefault();
+        radio.checked = true;
+        updateSubmitEnabled();
+      });
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var selected = form.querySelector(".home-poll__radio:checked");
+      if (selected) castVote(selected.value);
+    });
+
+    request(null).then(function (data) {
+      if (data && data.poll) {
+        render(data);
+        return;
+      }
+      // SUNUCU "ANKET YOK" DİYORSA BASILI BLOK GİZLENİR.
+      //
+      // İşaretleme derleme anında basıldığı için takvim kayması mümkün:
+      // blok basıldıktan sonra anket kapanmış ve sırada başlayan olmayabilir
+      // (site saatte bir derleniyor). Sunucunun sözü SON SÖZDÜR.
+      if (data && !data.poll) {
+        // ANKET SAYFASINDA BLOK GİZLENMEZ. `/anket/<slug>` yalnızca bu anket
+        // için var; kutuyu gizlemek sayfayı bomboş bırakırdı. Takvimden
+        // düşmüş bir anket için basılı soru ve seçenekler durur, oy formu
+        // kapalı kalır ve nedeni yazılır.
+        if (section.hasAttribute("data-home-poll-pinned")) {
+          canVote = false;
+          show(form, false);
+          show(section.querySelector('[data-home-poll-note="offline"]'), true);
+          return;
+        }
+        section.hidden = true;
+        return;
+      }
+      // Ağ hatası BAŞKA BİR ŞEY: basılı içerik derlemeden geliyor ve
+      // büyük olasılıkla doğru. Geçici bir hata yüzünden geçerli bir anketi
+      // gizlemek, göstermekten kötü olurdu — kutu kalır, düğme kapalı.
+    });
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     ANKET SAYFASI — TÜM ANKETLER BİR ARADA.
+     Ana sayfa tek anket gösterir; bu sayfa takvimin tamamını ister
+     (`?scope=all`): oy verilebilen üstte, kapanmışlar sonuçlarıyla, en altta
+     planlananlar. Çizim yardımcıları (crest) yukarıdaki anketle ORTAK —
+     ikinci bir kopya, iki yüzeyin zamanla ayrışması demek olurdu.
+     ──────────────────────────────────────────────────────────────────────── */
+
+  function pollStrings(locale) {
+    return locale === "en"
+      ? {
+        votes: "votes", total: "total votes", leader: "Leading", yours: "✓ Your vote",
+        open: "Open", closed: "Closed", upcoming: "Upcoming",
+        endsPrefix: "Closes", startsPrefix: "Opens", closedAt: "Closed on",
+        button: "Cast Your Vote", thanks: "Thanks! Live results are below.",
+        noVotes: "No votes recorded yet.", noStore: "The vote store cannot be reached, so no counts are shown.",
+        empty: "There are no polls scheduled right now.", failed: "Polls could not be loaded.",
+        openPoll: "Open the poll page and share it"
+      }
+      : {
+        votes: "oy", total: "toplam oy", leader: "Önde", yours: "✓ Senin oyun",
+        open: "Açık", closed: "Kapandı", upcoming: "Yakında",
+        endsPrefix: "Bitiş", startsPrefix: "Başlangıç", closedAt: "Kapanış",
+        button: "Oyunu Ver", thanks: "Teşekkürler! Güncel sonuçlar aşağıda.",
+        noVotes: "Henüz oy verilmemiş.", noStore: "Oy deposuna ulaşılamadığı için sayımlar gösterilemiyor.",
+        empty: "Şu an planlanmış bir anket yok.", failed: "Anketler yüklenemedi.",
+        openPoll: "Anket sayfasını aç ve paylaş"
+      };
+  }
+
+  function formatPollDate(value, locale) {
+    var stamp = Date.parse(value || "");
+    if (!isFinite(stamp)) return "";
+    return new Date(stamp).toLocaleDateString(locale === "en" ? "en-GB" : "tr-TR", {
+      day: "numeric", month: "long", year: "numeric"
+    });
+  }
+
+  /** Tek anket kartı: başlık, durum rozeti, tarih ve sonuç/oy alanı. */
+  function pollCard(poll, strings, locale, onVote) {
+    var card = document.createElement("article");
+    card.className = "poll-archive__card is-" + poll.status;
+
+    var head = document.createElement("div");
+    head.className = "poll-archive__head";
+
+    var badge = document.createElement("span");
+    badge.className = "poll-archive__badge is-" + poll.status;
+    badge.textContent = strings[poll.status] || poll.status;
+    head.appendChild(badge);
+
+    var when = document.createElement("span");
+    when.className = "poll-archive__when";
+    when.textContent = poll.status === "upcoming"
+      ? strings.startsPrefix + ": " + formatPollDate(poll.startsAt, locale)
+      : (poll.status === "closed" ? strings.closedAt : strings.endsPrefix) + ": " + formatPollDate(poll.endsAt, locale);
+    head.appendChild(when);
+    card.appendChild(head);
+
+    var title = document.createElement("h2");
+    title.className = "poll-archive__question";
+    title.textContent = poll.question;
+    card.appendChild(title);
+
+    if (poll.subtitle) {
+      var lead = document.createElement("p");
+      lead.className = "poll-archive__subtitle";
+      lead.textContent = poll.subtitle;
+      card.appendChild(lead);
+    }
+
+    // BAŞLAMAMIŞ ANKETTE SEÇENEK GÖSTERİLİR, SONUÇ GÖSTERİLMEZ: henüz oy
+    // yok ve "%0" basmak veride olmayan bir sayı iddia etmek olurdu.
+    if (poll.status === "upcoming") {
+      var preview = document.createElement("ul");
+      preview.className = "poll-archive__preview";
+      poll.options.slice(0, 6).forEach(function (option) {
+        var item = document.createElement("li");
+        item.appendChild(crest(option));
+        var name = document.createElement("span");
+        name.textContent = option.label;
+        item.appendChild(name);
+        preview.appendChild(item);
+      });
+      card.appendChild(preview);
+      return card;
+    }
+
+    var canVote = poll.status === "open" && !poll.alreadyVoted && poll.storage === "ready";
+
+    if (canVote) {
+      var form = document.createElement("form");
+      form.className = "home-poll__form";
+
+      var list = document.createElement("ul");
+      list.className = "home-poll__options";
+      poll.options.forEach(function (option) {
+        var item = document.createElement("li");
+        item.className = "home-poll__option";
+
+        var input = document.createElement("input");
+        input.className = "home-poll__radio";
+        input.type = "radio";
+        input.name = "poll-" + poll.id;
+        input.id = "poll-" + poll.id + "-" + option.id;
+        input.value = option.id;
+
+        var labelEl = document.createElement("label");
+        labelEl.className = "home-poll__label";
+        labelEl.htmlFor = input.id;
+        labelEl.appendChild(crest(option));
+        var optionName = document.createElement("span");
+        optionName.className = "home-poll__option-name";
+        optionName.textContent = option.label;
+        labelEl.appendChild(optionName);
+
+        item.appendChild(input);
+        item.appendChild(labelEl);
+        list.appendChild(item);
+      });
+      form.appendChild(list);
+
+      var submit = document.createElement("button");
+      submit.className = "home-poll__submit";
+      submit.type = "submit";
+      submit.textContent = strings.button;
+      // Ana sayfadaki anketle AYNI kural: düğme bir seçenek işaretlenene
+      // kadar kapalı — buradaki formda tıklama zaten oy vermiyordu, ama
+      // görünüşte açık bir düğmenin sessizce hiçbir şey yapmaması da
+      // kafa karıştırıcıydı.
+      submit.disabled = true;
+      form.appendChild(submit);
+
+      list.addEventListener("change", function () {
+        submit.disabled = !list.querySelector(".home-poll__radio:checked");
+      });
+
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+        var selected = form.querySelector(".home-poll__radio:checked");
+        if (!selected) return;
+        submit.disabled = true;
+        onVote(poll, selected.value, function () { submit.disabled = false; });
+      });
+      card.appendChild(form);
+      return card;
+    }
+
+    var rows = poll.results || [];
+    if (!rows.length) {
+      var note = document.createElement("p");
+      note.className = "poll-archive__note";
+      note.textContent = poll.storage === "ready" ? strings.noVotes : strings.noStore;
+      card.appendChild(note);
+      return card;
+    }
+
+    if (poll.alreadyVoted && poll.status === "open") {
+      var thanks = document.createElement("p");
+      thanks.className = "home-poll__thanks";
+      thanks.textContent = strings.thanks;
+      card.appendChild(thanks);
+    }
+
+    var results = document.createElement("ol");
+    results.className = "home-poll__results";
+    rows.forEach(function (row, index) {
+      var item = document.createElement("li");
+      item.className = "home-poll__result" +
+        (row.isLeader ? " is-leader" : "") +
+        (poll.choice && poll.choice === row.optionId ? " is-yours" : "");
+      item.style.setProperty("--home-poll-delay", Math.min(index, 12) * 40 + "ms");
+
+      var rowHead = document.createElement("div");
+      rowHead.className = "home-poll__result-head";
+
+      var option = null;
+      for (var i = 0; i < poll.options.length; i += 1) {
+        if (poll.options[i].id === row.optionId) { option = poll.options[i]; break; }
+      }
+      if (option) rowHead.appendChild(crest(option));
+
+      var name = document.createElement("span");
+      name.className = "home-poll__result-name";
+      name.textContent = row.label;
+      rowHead.appendChild(name);
+
+      if (row.isLeader) {
+        var leaderBadge = document.createElement("span");
+        leaderBadge.className = "home-poll__badge";
+        leaderBadge.textContent = strings.leader;
+        rowHead.appendChild(leaderBadge);
+      }
+      if (poll.choice && poll.choice === row.optionId) {
+        var mine = document.createElement("span");
+        mine.className = "home-poll__badge is-yours";
+        mine.textContent = strings.yours;
+        rowHead.appendChild(mine);
+      }
+
+      var percent = document.createElement("span");
+      percent.className = "home-poll__result-percent";
+      percent.textContent = "%" + row.percent;
+      rowHead.appendChild(percent);
+
+
+      var bar = document.createElement("div");
+      bar.className = "home-poll__bar";
+      var fill = document.createElement("span");
+      fill.className = "home-poll__bar-fill";
+      bar.appendChild(fill);
+
+      item.appendChild(rowHead);
+      item.appendChild(bar);
+      results.appendChild(item);
+
+      window.requestAnimationFrame(function () {
+        window.requestAnimationFrame(function () {
+          fill.style.width = Math.max(0, Math.min(100, row.percent)) + "%";
+        });
+      });
+    });
+    card.appendChild(results);
+
+
+    // HER ANKETİN KENDİ SAYFASI VAR — VE PAYLAŞILAN ADRES ODUR.
+    // Arşiv kartı tam paylaşım panelini taşımıyor (panel seçime ve canlı
+    // sonuca bağlı, sayfada 3-4 kartla birlikte tekrarlanması karmaşa
+    // olurdu); onun yerine okuyucuyu anketin kendi sayfasına gönderiyor.
+    if (poll.path) {
+      var link = document.createElement("a");
+      link.className = "poll-archive__link";
+      link.href = poll.path;
+      link.textContent = strings.openPoll;
+      card.appendChild(link);
+    }
+
+    return card;
+  }
+
+  function setupPollArchive(section) {
+    var list = section.querySelector("[data-poll-archive-list]");
+    var status = section.querySelector("[data-poll-archive-status]");
+    var source = section.getAttribute("data-poll-archive-source") || "/api/home-poll";
+    var locale = section.getAttribute("data-poll-archive-locale") === "en" ? "en" : "tr";
+    var strings = pollStrings(locale);
+    if (!list || typeof window.fetch !== "function") return;
+
+    function load() {
+      return window.fetch(source + "?scope=all&locale=" + encodeURIComponent(locale), {
+        headers: { Accept: "application/json" },
+        credentials: "same-origin"
+      })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) { return payload && payload.data ? payload.data : null; })
+        .catch(function () { return null; });
+    }
+
+    /** Oy verildikten sonra liste yeniden çizilir: sıra ve lider değişebilir. */
+    function vote(poll, optionId, done) {
+      window.fetch(source, {
+        method: "POST",
+        headers: { Accept: "application/json", "Content-Type": "application/json" },
+        credentials: "same-origin",
+        body: JSON.stringify({ optionId: optionId, locale: locale, pollId: poll.id })
+      })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .catch(function () { return null; })
+        .then(function () { done(); return render(); });
+    }
+
+    function render() {
+      return load().then(function (data) {
+        var polls = data && Array.isArray(data.polls) ? data.polls : [];
+        // Açık, kapalı ve hata durumları AYNI ANDA görünemez: her dal hem
+        // durum metnini hem listeyi kendi başına ayarlar, birbirine güvenmez.
+        // Eskiden yalnızca başarı dalı `status.hidden`ı sıfırlıyordu; oy
+        // sonrası yeniden çizimde ağ hatası olursa metin "hidden" kalıyor,
+        // bir önceki başarılı listenin bayat kartları ekranda asılı kalıyordu.
+        if (!polls.length) {
+          if (status) {
+            status.hidden = false;
+            status.textContent = data ? strings.empty : strings.failed;
+          }
+          list.innerHTML = "";
+          section.classList.remove("is-ready");
+          return;
+        }
+        if (status) status.hidden = true;
+        list.innerHTML = "";
+        polls.forEach(function (poll) {
+          // Depo durumu anket başına değil yanıt başına geliyor; karta
+          // taşınıyor ki "sayım yok" ile "oy yok" ayrımı korunsun.
+          var entry = {};
+          for (var key in poll) {
+            if (Object.prototype.hasOwnProperty.call(poll, key)) entry[key] = poll[key];
+          }
+          entry.storage = data.storage;
+          list.appendChild(pollCard(entry, strings, locale, vote));
+        });
+        section.classList.add("is-ready");
+      });
+    }
+
+    render();
+  }
+
+  /* ────────────────────────────────────────────────────────────────────────
+     MAÇIN ADAMI ANKETLERİ — ANKET SAYFASINDAKİ İKİNCİ LİSTE.
+     Oy BURADA VERİLMEZ: her maçın oylaması kendi sayfasında yaşıyor ve
+     pencere kapısı orada. Bu liste yalnızca "hangi maçta anket var, açık mı,
+     kim önde" sorusunu yanıtlar ve maç sayfasına götürür.
+     ──────────────────────────────────────────────────────────────────────── */
+
+  function motmStrings(locale) {
+    return locale === "en"
+      ? {
+        open: "Voting open", closed: "Closed", votes: "votes", leading: "Leading",
+        closesPrefix: "Closes", vote: "Vote on the match page", view: "See the result",
+        noVotes: "No votes yet", noStore: "Counts unavailable",
+        empty: "No match polls yet.", failed: "Match polls could not be loaded.",
+        trNote: " (TR)"
+      }
+      : {
+        open: "Oylama açık", closed: "Kapandı", votes: "oy", leading: "Önde",
+        closesPrefix: "Kapanış", vote: "Maç sayfasında oy ver", view: "Sonucu gör",
+        noVotes: "Henüz oy yok", noStore: "Sayım gösterilemiyor",
+        empty: "Henüz maç anketi yok.", failed: "Maç anketleri yüklenemedi.",
+        trNote: ""
+      };
+  }
+
+  function motmCard(row, strings, locale) {
+    var card = document.createElement("article");
+    card.className = "motm-archive__card" + (row.votingOpen ? " is-open" : " is-closed");
+
+    var head = document.createElement("div");
+    head.className = "poll-archive__head";
+
+    var badge = document.createElement("span");
+    badge.className = "poll-archive__badge is-" + (row.votingOpen ? "open" : "closed");
+    badge.textContent = row.votingOpen ? strings.open : strings.closed;
+    head.appendChild(badge);
+
+    if (row.votingOpen && row.closesAt) {
+      var when = document.createElement("span");
+      when.className = "poll-archive__when";
+      when.textContent = strings.closesPrefix + ": " + formatPollDate(row.closesAt, locale);
+      head.appendChild(when);
+    }
+    card.appendChild(head);
+
+    var title = document.createElement("h3");
+    title.className = "motm-archive__match";
+    title.textContent = row.matchLabel;
+    card.appendChild(title);
+
+    var meta = document.createElement("p");
+    meta.className = "motm-archive__meta";
+    if (row.leader) {
+      // Lider yalnızca GERÇEK sayım varsa ve beraberlik yoksa gelir;
+      // sunucu eşitlikte lider bildirmiyor.
+      meta.textContent = strings.leading + ": " + row.leader.name +
+        " · %" + row.leader.percent + " (" + row.leader.votes + " " + strings.votes + ")";
+    } else if (row.total) {
+      meta.textContent = row.total + " " + strings.votes;
+    } else {
+      meta.textContent = row.storage === "ready" ? strings.noVotes : strings.noStore;
+    }
+    card.appendChild(meta);
+
+    // Maç raporu Türkçe yayımlanıyor; İngilizce sayfada bağlantı bunu söyler.
+    var link = document.createElement("a");
+    link.className = "detail-link";
+    link.href = row.href;
+    link.textContent = (row.votingOpen ? strings.vote : strings.view) + strings.trNote;
+    if (locale === "en") {
+      link.setAttribute("hreflang", "tr");
+      link.setAttribute("lang", "tr");
+    }
+    card.appendChild(link);
+
+    return card;
+  }
+
+  function setupMotmArchive(section) {
+    var list = section.querySelector("[data-motm-archive-list]");
+    var status = section.querySelector("[data-motm-archive-status]");
+    var source = section.getAttribute("data-motm-archive-source") || "/api/motm-week";
+    var locale = section.getAttribute("data-motm-archive-locale") === "en" ? "en" : "tr";
+    var strings = motmStrings(locale);
+    if (!list || typeof window.fetch !== "function") return;
+
+    window.fetch(source + "?scope=matches", { headers: { Accept: "application/json" } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) { return payload && payload.data ? payload.data : null; })
+      .catch(function () { return null; })
+      .then(function (data) {
+        var rows = data && Array.isArray(data.matches) ? data.matches : [];
+        // setupPollArchive ile aynı kural: durum metni ve liste birlikte
+        // güncellenir, biri diğerine bakmadan "hidden" bırakılmaz.
+        if (!rows.length) {
+          if (status) {
+            status.hidden = false;
+            status.textContent = data ? strings.empty : strings.failed;
+          }
+          list.innerHTML = "";
+          section.classList.remove("is-ready");
+          return;
+        }
+        if (status) status.hidden = true;
+        list.innerHTML = "";
+        rows.forEach(function (row) {
+          row.storage = data.storage;
+          list.appendChild(motmCard(row, strings, locale));
+        });
+        section.classList.add("is-ready");
+      });
+  }
+
+  /**
+   * ANKET İZLEME — gösterim, tıklama, tamamlanma.
+   *
+   * Sitede GA4/GTM henüz kurulu değil (bkz. `api/health.js` içindeki
+   * denetim). Bu yüzden burada gerçek bir analiz sağlayıcısına GÖNDERİLMEZ;
+   * yalnızca standart `window.dataLayer` kuyruğuna itilir. GTM/GA4 ileride
+   * kurulursa bu olaylar sıfır kod değişikliğiyle görünür olur; kurulana
+   * kadar da sayfa hiçbir şeyi kırmaz, kuyruk sessizce birikir.
+   */
+  function trackPollEvent(name, detail) {
+    try {
+      window.dataLayer = window.dataLayer || [];
+      var payload = { event: name };
+      for (var key in detail) if (Object.prototype.hasOwnProperty.call(detail, key)) payload[key] = detail[key];
+      window.dataLayer.push(payload);
+    } catch (error) {
+      /* izleme sayfayı kesinlikle kıramaz */
+    }
+  }
+
+  /** Bir öğe ekranda İLK KEZ göründüğünde bir kez izler, sonra kendini bırakır. */
+  function trackImpressionOnce(el, location) {
+    if (!el || typeof window.IntersectionObserver !== "function") return;
+    var observer = new window.IntersectionObserver(function (entries) {
+      if (!entries[0] || !entries[0].isIntersecting) return;
+      trackPollEvent("poll_impression", { location: location });
+      observer.disconnect();
+    }, { threshold: 0.4 });
+    observer.observe(el);
+  }
+
+  /**
+   * PAYLAŞILAN ANKET GETİRİŞİ — vitrin kartları ve sabit kutu için TEK istek.
+   *
+   * Ana form (`setupPoll`) kendi `request()` kapanışını KORUYOR — bu paylaşılan
+   * önbellek onu değiştirmiyor, yalnızca yeni eklenen ikincil yüzeyler (vitrin
+   * kartları, sabit kutu) aynı ankete kaç yerden bakarsa baksın tek ağ isteği
+   * paylaşsın diye var.
+   */
+  var SHARED_POLL_FETCH = {};
+  function sharedHomePollFetch(locale) {
+    var key = locale === "en" ? "en" : "tr";
+    if (!SHARED_POLL_FETCH[key]) {
+      SHARED_POLL_FETCH[key] = typeof window.fetch !== "function"
+        ? Promise.resolve(null)
+        : window.fetch("/api/home-poll?locale=" + key, { headers: { Accept: "application/json" }, credentials: "same-origin" })
+          .then(function (response) { return response.ok ? response.json() : null; })
+          .then(function (payload) { return payload && payload.data ? payload.data : null; })
+          .catch(function () { return null; });
+    }
+    return SHARED_POLL_FETCH[key];
+  }
+
+
+  /**
+   * VİTRİN KARTLARINI DOLDUR — soru + canlı katılım sayısı.
+   *
+   * Sunucuda basılan kartların sorusu zaten dolu (derleme anındaki geçerli
+   * anketten); istemcide eklenenlerin (haberler.html'in canlı yeniden
+   * çizimi) sorusu BOŞ doğar. İkisi de burada aynı yoldan geçer: soru varsa
+   * DOKUNULMAZ (üzerine yazmak takvim kaymasında yanlış olurdu), yoksa
+   * doldurulur. Kapanmış/kalmamış ankette kart tamamen kaldırılır — "oy ver"
+   * çağrısı süresi geçmiş bir ankete asla yapılmaz.
+   */
+  function hydratePollPromoCards(root) {
+    var scope = root && root.querySelectorAll ? root : document;
+    var cards = scope.querySelectorAll("[data-poll-promo]:not([data-poll-promo-ready])");
+    Array.prototype.forEach.call(cards, function (card) {
+      card.setAttribute("data-poll-promo-ready", "true");
+      var locale = card.getAttribute("data-poll-promo-locale") === "en" ? "en" : "tr";
+      sharedHomePollFetch(locale).then(function (data) {
+        if (!data || !data.poll || data.status === "closed") {
+          card.remove();
+          return;
+        }
+        var question = card.querySelector("[data-poll-promo-question]");
+        if (question && !question.textContent) question.textContent = data.poll.question;
+        // Katılım sayısı gösterilmez (yalnızca yüzde kuralı).
+        trackImpressionOnce(card, "promo");
+        var cta = card.querySelector("[data-poll-promo-cta]");
+        if (cta) cta.addEventListener("click", function () { trackPollEvent("poll_click", { location: "promo" }); });
+      });
+    });
+  }
+
+  /**
+   * SABİT/YAPIŞKAN ANKET KUTUSU — yalnızca ana sayfada basılıyor.
+   *
+   * Görünürlük kuralı: ana anket (`#tahmin-anketi`) ekrandan çıkınca belirir,
+   * geri gelince kaybolur. Kapatılırsa 24 saat boyunca hiç gösterilmez
+   * (localStorage). `position: fixed` olduğu için açılıp kapanması sayfa
+   * akışını etkilemez — düzen kayması (CLS) yaratmaz.
+   */
+  var STICKY_DISMISS_KEY = "futbolradar:poll-sticky-dismissed-at";
+  var STICKY_DISMISS_MS = 24 * 60 * 60 * 1000;
+
+  function pollStickyDismissed() {
+    try {
+      var raw = window.localStorage.getItem(STICKY_DISMISS_KEY);
+      return Boolean(raw) && (Date.now() - Number(raw)) < STICKY_DISMISS_MS;
+    } catch (error) {
+      return false;
+    }
+  }
+
+  function setupPollSticky() {
+    var widget = document.querySelector("[data-poll-sticky]");
+    var pollSection = document.getElementById("tahmin-anketi");
+    if (!widget || !pollSection || typeof window.IntersectionObserver !== "function") return;
+
+    var locale = widget.getAttribute("data-poll-sticky-locale") === "en" ? "en" : "tr";
+    var pollOpen = false;
+    var pollInView = true;
+    var visible = false;
+
+    function updateVisibility() {
+      var shouldShow = pollOpen && !pollInView && !pollStickyDismissed();
+      if (shouldShow === visible) return;
+      visible = shouldShow;
+      widget.hidden = !visible;
+      if (visible) trackImpressionOnce(widget, "sticky");
+    }
+
+    var observer = new window.IntersectionObserver(function (entries) {
+      pollInView = Boolean(entries[0] && entries[0].isIntersecting);
+      updateVisibility();
+    }, { threshold: 0 });
+    observer.observe(pollSection);
+
+    var dismissBtn = widget.querySelector("[data-poll-sticky-dismiss]");
+    if (dismissBtn) {
+      dismissBtn.addEventListener("click", function () {
+        try { window.localStorage.setItem(STICKY_DISMISS_KEY, String(Date.now())); } catch (error) { /* nezaket katmanı, kırmaz */ }
+        widget.hidden = true;
+        visible = false;
+        trackPollEvent("poll_dismiss", { location: "sticky" });
+      });
+    }
+
+    var ctaLink = widget.querySelector("[data-poll-sticky-cta]");
+    if (ctaLink) {
+      ctaLink.addEventListener("click", function () { trackPollEvent("poll_click", { location: "sticky" }); });
+    }
+
+    sharedHomePollFetch(locale).then(function (data) {
+      if (!data || !data.poll || data.status === "closed") return;
+      pollOpen = true;
+      var question = widget.querySelector("[data-poll-sticky-question]");
+      if (question) question.textContent = data.poll.question;
+      updateVisibility();
+    });
+  }
+
+  /**
+   * MENÜDEKİ "YENİ" RÖZETİ — yalnızca ilk 7 gün.
+   *
+   * Rozet işaretlemede HER ZAMAN basılıdır (`data-nav-badge-until` ile);
+   * gizlenmesi istemcide tarih karşılaştırmasıyla olur. Böylece derleme
+   * gecikse/duraklasa bile (bu oturumda Vercel dağıtım kotası yüzünden oldu)
+   * rozet yayında geçerliliğini yitirmiş bir tarihte asılı KALMAZ.
+   */
+  function hideExpiredNavBadges() {
+    var badges = document.querySelectorAll("[data-nav-badge-until]");
+    Array.prototype.forEach.call(badges, function (badge) {
+      var until = Date.parse(badge.getAttribute("data-nav-badge-until") || "");
+      if (!until || Date.now() > until) badge.remove();
+    });
+  }
+
+  function setupHomePolls() {
+    var sections = document.querySelectorAll("[data-home-poll]");
+    Array.prototype.forEach.call(sections, setupPoll);
+    var archives = document.querySelectorAll("[data-poll-archive]");
+    Array.prototype.forEach.call(archives, setupPollArchive);
+    var motmArchives = document.querySelectorAll("[data-motm-archive]");
+    Array.prototype.forEach.call(motmArchives, setupMotmArchive);
+
+    hydratePollPromoCards(document);
+    setupPollSticky();
+    hideExpiredNavBadges();
+
+    // HABER AKIŞI GİBİ SONRADAN DOLAN ALANLAR: app.js'in canlı yeniden
+    // çizimi (`renderInto`) vitrin kartlarını içeriyor ama DOM'a bu bootstrap
+    // çalıştıktan SONRA ekliyor. Tek bir gözlemci yeni eklenen kartları
+    // yakalayıp aynı yoldan dolduruyor; kart zaten dolmuşsa (`-ready`
+    // işareti) yeniden dokunmuyor.
+    if (typeof window.MutationObserver === "function") {
+      var mutationObserver = new window.MutationObserver(function (mutations) {
+        for (var i = 0; i < mutations.length; i += 1) {
+          if (mutations[i].addedNodes && mutations[i].addedNodes.length) {
+            hydratePollPromoCards(document);
+            return;
+          }
+        }
+      });
+      mutationObserver.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupHomePolls);
+  } else {
+    setupHomePolls();
+  }
+})();
+
+/**
+ * MAÇ DOSYASI — RESMÎ İLK 11 VE CANLI DURUM.
+ *
+ * Sayfa BOŞ DOĞAR: derleme anında hiçbir kadro basılmıyor. Buradaki iş,
+ * `/api/match-lineup`ın gerçekten kadro döndürdüğü anda bölümü doldurmak.
+ *
+ * ── TAHMİNİ KADRO YOK ────────────────────────────────────────────────────
+ * Sağlayıcı kadroyu yayımlayana kadar ekranda "İlk 11'ler henüz açıklanmadı"
+ * yazar ve orada kalır. Kendi tahminimizi "muhtemel 11" diye göstermek
+ * teknik olarak kolay ama okuyucunun onu resmî sanma ihtimali yüksek;
+ * o risk tahminin değerinden büyük. Kadro geldiğinde başlık kendiliğinden
+ * "Resmî İlk 11" olur ve "İLK 11'LER AÇIKLANDI" rozeti açılır.
+ *
+ * ── ONAY TAKIM BAŞINA ────────────────────────────────────────────────────
+ * Sağlayıcı bazen bir takımın kadrosunu diğerinden önce yayımlıyor. Açıklanan
+ * taraf tam liste, açıklanmayan taraf kendi "henüz açıklanmadı" satırıyla
+ * çizilir — tek bayrakla modellemek, yayımlanmamış tarafı da açıklanmış
+ * göstermek olurdu.
+ *
+ * ── TEK İSTEK, KENDİNİ DURDURAN YOKLAMA ──────────────────────────────────
+ * Aynı yanıt hem kadroyu hem skoru taşıyor: sayfa başına tek istek. Yoklama
+ * maçın evresine göre hızlanır (maç öncesi 60 sn, oynanırken 45 sn), maç
+ * bitip iki kadro da onaylandığında TAMAMEN durur ve sekme arka plandayken
+ * hiç atılmaz. Günlerce açık kalan bir sekmenin sağlayıcı kotasını yemesi,
+ * özelliğin kendisinden daha pahalıya patlardı.
+ */
+(function () {
+  var ENDPOINT = "/api/match-lineup";
+  var PRE_MATCH_MS = 60000;
+  var IN_PLAY_MS = 45000;
+  var IDLE_MAX_MS = 1800000;
+  var MAX_FAILURES = 3;
+
+  function stringsFor(locale) {
+    return locale === "en"
+      ? {
+        pending: "Line-ups have not been announced yet",
+        partial: "One side's line-up has been announced",
+        confirmed: "Official XI",
+        badge: "LINE-UPS ANNOUNCED",
+        homeBadge: "OFFICIAL XI",
+        heading: "Official XI",
+        officialPromoTitleFor: function (team, opponent) {
+          return team + "'s Official XI vs " + opponent + " Announced";
+        },
+        officialPromoSpot: "The probable selection has been replaced with the official line-up published by the data provider. Open the match hub for shirt numbers, formation and substitutes.",
+        sidePending: "This side's line-up has not been announced yet",
+        starting: "Starting XI",
+        substitutes: "Substitutes",
+        formation: "Formation",
+        live: "Live",
+        finished: "Full time",
+        finishedBadge: "FULL TIME",
+        overPending: "Match finished — the result and official line-ups are in the match report",
+        statusScheduled: "Not started",
+        countdown: "Kicks off in",
+        day: "d", hour: "h", minute: "m",
+        confirmedNote: "Official line-ups as published by the data provider."
+      }
+      : {
+        pending: "İlk 11'ler henüz açıklanmadı",
+        partial: "Bir takımın ilk 11'i açıklandı",
+        confirmed: "Resmî İlk 11",
+        badge: "İLK 11'LER AÇIKLANDI",
+        homeBadge: "RESMÎ İLK 11",
+        heading: "Resmî İlk 11",
+        officialPromoTitleFor: function (team, opponent) {
+          return team + "'ın " + opponent + " Maçı Resmî İlk 11'i Açıklandı";
+        },
+        officialPromoSpot: "Muhtemel kadro kaldırıldı ve veri sağlayıcısının yayımladığı resmî kadroyla değiştirildi. Forma numaraları, diziliş ve yedekler maç merkezinde.",
+        sidePending: "Bu takımın kadrosu henüz açıklanmadı",
+        starting: "İlk 11",
+        substitutes: "Yedekler",
+        formation: "Diziliş",
+        live: "Canlı",
+        finished: "Tamamlandı",
+        finishedBadge: "MAÇ BİTTİ",
+        overPending: "Maç tamamlandı — sonuç ve resmî kadrolar maç raporunda",
+        statusScheduled: "Başlamadı",
+        countdown: "Maça kalan",
+        day: "g", hour: "sa", minute: "dk",
+        confirmedNote: "Kadrolar veri sağlayıcısının yayımladığı resmî listelerdir."
+      };
+  }
+
+  function setText(node, value) {
+    if (node) node.textContent = value;
+  }
+
+  function show(node, visible) {
+    if (node) node.hidden = !visible;
+  }
+
+  /** "2 gün 3 sa" / "58 dk" — sıfır birim yazılmaz. */
+  function countdownText(ms, strings) {
+    var total = Math.max(0, Math.floor(ms / 60000));
+    var days = Math.floor(total / 1440);
+    var hours = Math.floor((total % 1440) / 60);
+    var minutes = total % 60;
+    if (days > 0) return days + " " + strings.day + " " + hours + " " + strings.hour;
+    if (hours > 0) return hours + " " + strings.hour + " " + minutes + " " + strings.minute;
+    return minutes + " " + strings.minute;
+  }
+
+  function playerRow(player) {
+    var item = document.createElement("li");
+    item.className = "match-special__lineup-player";
+    if (player.number != null && player.number !== "") {
+      var number = document.createElement("span");
+      number.className = "match-special__lineup-number";
+      number.textContent = String(player.number);
+      item.appendChild(number);
+    }
+    var name = document.createElement("span");
+    name.className = "match-special__lineup-name";
+    name.textContent = player.name;
+    item.appendChild(name);
+    if (player.position) {
+      var position = document.createElement("span");
+      position.className = "match-special__lineup-position";
+      position.textContent = player.position;
+      item.appendChild(position);
+    }
+    return item;
+  }
+
+  function playerList(players, label, className) {
+    var wrap = document.createElement("div");
+    wrap.className = className;
+    var heading = document.createElement("h4");
+    heading.textContent = label;
+    wrap.appendChild(heading);
+    var list = document.createElement("ul");
+    players.forEach(function (player) {
+      list.appendChild(playerRow(player));
+    });
+    wrap.appendChild(list);
+    return wrap;
+  }
+
+  /** Bir takımın sütunu. Kadro açıklanmadıysa liste değil, açıklama yazar. */
+  function sideColumn(side, strings) {
+    var column = document.createElement("article");
+    column.className = "match-special__lineup-side";
+
+    var head = document.createElement("header");
+    if (side.logo) {
+      var logo = document.createElement("img");
+      logo.src = side.logo;
+      logo.alt = "";
+      logo.width = 28;
+      logo.height = 28;
+      logo.loading = "lazy";
+      logo.decoding = "async";
+      logo.referrerPolicy = "no-referrer";
+      logo.addEventListener("error", function () {
+        if (logo.parentNode) logo.parentNode.removeChild(logo);
+      });
+      head.appendChild(logo);
+    }
+    var name = document.createElement("h3");
+    name.textContent = side.team || "";
+    head.appendChild(name);
+    if (side.formation) {
+      var formation = document.createElement("span");
+      formation.className = "match-special__lineup-formation";
+      formation.textContent = strings.formation + " " + side.formation;
+      head.appendChild(formation);
+    }
+    column.appendChild(head);
+
+    var starters = side.startingXI || [];
+    if (!starters.length) {
+      var note = document.createElement("p");
+      note.className = "match-special__lineup-empty";
+      note.textContent = strings.sidePending;
+      column.appendChild(note);
+      return column;
+    }
+
+    column.appendChild(playerList(starters, strings.starting, "match-special__lineup-list"));
+    if ((side.substitutes || []).length) {
+      column.appendChild(playerList(side.substitutes, strings.substitutes, "match-special__lineup-subs"));
+    }
+    return column;
+  }
+
+  function renderLineups(data, strings) {
+    var grid = document.querySelector("[data-lineup-grid]");
+    if (!grid) return;
+    // Hiçbir taraf açıklanmadıysa ızgara açılmaz: boş iki sütun,
+    // "açıklandı" izlenimi verirdi.
+    if (data.status !== "confirmed" && data.status !== "partial") {
+      show(grid, false);
+      return;
+    }
+
+    grid.innerHTML = "";
+    grid.appendChild(sideColumn(data.home, strings));
+    grid.appendChild(sideColumn(data.away, strings));
+    show(grid, true);
+
+    var note = document.querySelector("[data-lineup-note]");
+    if (note && data.status === "confirmed") setText(note, strings.confirmedNote);
+  }
+
+  function renderScoreboard(data, strings) {
+    var scoreNode = document.querySelector("[data-match-special-score]");
+    var statusNode = document.querySelector("[data-match-special-status]");
+    var board = data.scoreboard || {};
+    var hasScore = board.home != null && board.away != null;
+
+    if (statusNode) {
+      if (board.live) {
+        setText(statusNode, board.minute ? strings.live + " · " + board.minute + "'" : strings.live);
+      } else if (board.finished) {
+        setText(statusNode, strings.finished);
+      } else if (board.unknown) {
+        // Sunucu "bu maç oynandı ama sonucu elimde yok" diyor. "Başlamadı"
+        // yazmak yanlış olurdu; skor uydurmak daha da yanlış. Alan boş
+        // kalır ve okuyucu maç raporuna yönlendirilir.
+        setText(statusNode, strings.finished);
+      } else {
+        setText(statusNode, strings.statusScheduled);
+      }
+    }
+
+    // Skor YALNIZCA sağlayıcı gerçek bir skor verdiğinde yazılır; maç
+    // başlamadan "0 - 0" göstermek, oynanmamış bir maçın sonucunu
+    // uydurmak olurdu.
+    if (scoreNode) {
+      if (hasScore && (board.live || board.finished)) {
+        setText(scoreNode, board.home + " - " + board.away);
+        show(scoreNode, true);
+      } else {
+        show(scoreNode, false);
+      }
+    }
+  }
+
+  /**
+   * İki kaynak aynı kulübü farklı yazabiliyor ("Gençlerbirliği" /
+   * "Gençlerbirliği S.K."). Sunucu tarafındaki `sameClub` ile aynı kural:
+   * normalleştirilmiş adlardan biri diğerini kelime sınırında içeriyorsa
+   * aynı kulüptür.
+   */
+  function normalizeTeamName(value) {
+    return String(value || "")
+      .toLocaleLowerCase("tr")
+      .replace(/[çğıöşü]/g, function (letter) {
+        return { "ç": "c", "ğ": "g", "ı": "i", "ö": "o", "ş": "s", "ü": "u" }[letter] || letter;
+      })
+      .replace(/[^a-z0-9]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function sameTeamName(candidate, names) {
+    var left = normalizeTeamName(candidate);
+    if (!left) return false;
+    for (var index = 0; index < names.length; index += 1) {
+      var right = normalizeTeamName(names[index]);
+      if (!right) continue;
+      if (left === right) return true;
+      var shorter = left.length <= right.length ? left : right;
+      var longer = left.length <= right.length ? right : left;
+      if (shorter.length < 4) continue;
+      if (new RegExp("(^| )" + shorter.replace(/[.*+?^${}()|[\]\\]/g, "\\$&") + "( |$)").test(longer)) return true;
+    }
+    return false;
+  }
+
+  /** Maç oynanıp bitti mi. Pencere kapandığında sağlayıcıya artık
+   *  gidilmiyor ve kadro alanları boş dönüyor; bu bayrak olmadan sayfa
+   *  BİTMİŞ bir maç için "ilk 11'ler henüz açıklanmadı" yazıyordu. */
+  function matchIsOver(data) {
+    if (!data) return false;
+    if (data.phase === "final") return true;
+    return Boolean(data.scoreboard && data.scoreboard.finished);
+  }
+
+  /**
+   * ANA SAYFA TANITIM KARTI.
+   *
+   * KART, KENDİ MAÇININ KARTIDIR. Eskiden `document.querySelector` tek kart
+   * döndürüyordu; ana sayfada iki tanıtım kartı olduğundan İKİNCİ KART HİÇ
+   * GÜNCELLENMİYORDU — kadro açıklansa da "muhtemel 11" yazmaya devam
+   * ediyor, maç bitse de öyle kalıyordu. Kart artık kendi yoklayıcısından
+   * besleniyor.
+   */
+  function renderPromoCard(promo, data, strings, state) {
+    if (!promo) return;
+    var board = data.scoreboard || {};
+    if (state.over) {
+      // Biten maçın kartı skoru söyler. "Muhtemel 11" rozetini oynanmış bir
+      // maçın üstünde bırakmak, kartı 24 saat boyunca yanlış kılıyordu.
+      //
+      // Skor elde yoksa rozet YİNE değişir, yalnızca sayısız: maçın oynandığı
+      // başlama saatinden biliniyor, bilinmeyen sadece sonuç. Skoru
+      // bekleyip rozeti "muhtemel 11"de bırakmak, bilmediğimiz bir şey için
+      // bildiğimiz bir şeyi yanlış göstermek olurdu.
+      var known = board.home != null && board.away != null;
+      promo.classList.add("is-final");
+      setText(promo.querySelector("[data-lineup-promo-badge]"),
+        known ? strings.finishedBadge + " · " + board.home + "-" + board.away : strings.finishedBadge);
+      return;
+    }
+    if (!state.homeOfficial) return;
+    // Başlık MAÇIN KENDİSİNDEN kurulur — sabit "Galatasaray/Çorum FK" metni
+    // burada bir zamanlar sabit yazılıydı ve HANGİ maç açıklansa aynı yanlış
+    // takım adını basıyordu. Konu, resmî kadrosu gelen taraf; rakip, diğer
+    // taraf.
+    var subjectTeam = (data.confirmed && data.confirmed.home ? data.home : data.away) || {};
+    var opponentTeam = (data.confirmed && data.confirmed.home ? data.away : data.home) || {};
+    promo.classList.add("is-official");
+    setText(promo.querySelector("[data-lineup-promo-badge]"), state.announced ? strings.badge : strings.homeBadge);
+    if (subjectTeam.team && opponentTeam.team) {
+      setText(promo.querySelector("[data-lineup-promo-title]"),
+        strings.officialPromoTitleFor(subjectTeam.team, opponentTeam.team));
+    }
+    setText(promo.querySelector("[data-lineup-promo-spot]"), strings.officialPromoSpot);
+  }
+
+  function renderBadges(data, strings, context) {
+    var scope = context || {};
+    var announced = data.status === "confirmed";
+    var homeOfficial = Boolean(data.confirmed && data.confirmed.home);
+    var over = matchIsOver(data);
+
+    // Yalnızca tanıtım kartını süren yoklayıcı (ana sayfa) sayfa genelindeki
+    // kadro öğelerine DOKUNMAZ: kartın maçı, sayfadaki maç dosyasının maçı
+    // olmayabilir ve rozetleri başka maçın verisiyle boyamak olurdu.
+    if (!scope.lineupSection) {
+      renderPromoCard(scope.promo, data, strings, { announced: announced, homeOfficial: homeOfficial, over: over });
+      return;
+    }
+
+    var badges = document.querySelectorAll("[data-lineup-badge]");
+    Array.prototype.forEach.call(badges, function (badge) {
+      setText(badge, strings.badge);
+      show(badge, announced);
+    });
+
+    var cards = document.querySelectorAll("[data-lineup-card]");
+    Array.prototype.forEach.call(cards, function (card) {
+      card.classList.toggle("is-announced", announced || homeOfficial);
+    });
+
+    // MUHTEMEL 11 PANELİ, O TAKIMIN RESMÎ KADROSU GELİNCE KALKAR.
+    //
+    // Sayfada iki panel olabiliyor (ev sahibi + deplasman). Eskiden hepsi
+    // ev sahibinin kadrosuna bakıp birlikte gizleniyordu; iki panelli
+    // sayfada bu, ev sahibi açıklandığı anda deplasmanın HÂLÂ GEÇERLİ
+    // muhtemel 11'ini de silmek demekti — okuyucu bilgi kazanmak yerine
+    // kaybediyordu. Panel artık kendi takımının adına bakıyor; ad
+    // eşleşmezse eski davranışa düşülür.
+    var confirmedTeams = [];
+    if (data.confirmed && data.confirmed.home && data.home && data.home.team) confirmedTeams.push(data.home.team);
+    if (data.confirmed && data.confirmed.away && data.away && data.away.team) confirmedTeams.push(data.away.team);
+
+    var probableSections = document.querySelectorAll("[data-probable-lineup]");
+    Array.prototype.forEach.call(probableSections, function (section) {
+      var team = section.getAttribute("data-lineup-team") || "";
+      var mine = team ? sameTeamName(team, confirmedTeams) : false;
+      show(section, team ? !mine : !homeOfficial);
+    });
+
+    if (announced || homeOfficial) {
+      var headings = document.querySelectorAll("[data-lineup-heading]");
+      Array.prototype.forEach.call(headings, function (heading) {
+        setText(heading, strings.heading);
+      });
+      // Sekme başlığı YALNIZCA ilk 11 modül sayfasında değişir; hub
+      // başlığı maçın tamamını anlatıyor ve "Resmî İlk 11" olmamalı.
+      if (document.querySelector("h1[data-lineup-heading]")) {
+        document.title = document.title.replace(/^[^|]+/, strings.heading + " ");
+      }
+    }
+
+    renderPromoCard(scope.promo, data, strings, { announced: announced, homeOfficial: homeOfficial, over: over });
+
+    var statusNode = document.querySelector("[data-lineup-status]");
+    if (statusNode) {
+      // Bitmiş maçta "henüz açıklanmadı" YAZILMAZ. Pencere kapandıktan
+      // sonra sağlayıcıya gidilmediği için kadro alanları boş dönüyor;
+      // eski metin bunu "kadro açıklanmadı" diye okuyup oynanmış bir maç
+      // hakkında yanlış bilgi veriyordu.
+      //
+      // Metin, ALTTAKİ PANELİN NE OLDUĞU HAKKINDA İDDİA KURMAZ. Bir ara
+      // sürümde "aşağıdaki 11'ler maç öncesi beklentimizdi" yazıyordu; oysa
+      // muhtemel 11 kaydı maç sırasında resmî kadroyla güncellenebiliyor
+      // (Fenerbahçe panelinde öyle oldu) ve cümle o durumda yanlış oluyordu.
+      // Okuyucu, doğrulanmış kadro ve skor için maç raporuna yönlendiriliyor.
+      var statusText = strings.pending;
+      if (announced) statusText = strings.confirmed;
+      else if (data.status === "partial") statusText = strings.partial;
+      else if (over) statusText = strings.overPending;
+      setText(statusNode, statusText);
+      statusNode.classList.toggle("is-announced", announced);
+      statusNode.classList.toggle("is-over", !announced && over);
+    }
+  }
+
+  /** Bir sonraki yoklamaya kadar geçecek süre; null ise yoklama biter. */
+  function nextDelay(data) {
+    var board = data.scoreboard || {};
+    if (board.finished && data.status === "confirmed") return null;
+    if (data.phase === "final") return null;
+    if (data.phase === "in-play") return IN_PLAY_MS;
+    if (data.phase === "pre-match") return PRE_MATCH_MS;
+    if (data.phase === "unknown") return null;
+
+    // Henüz erken: pencere açılana kadar bekle, ama açık duran sekme
+    // yarım saatte birden sık uyanmasın.
+    var kickoff = data.kickoff ? Date.parse(data.kickoff) : NaN;
+    if (!isFinite(kickoff)) return null;
+    var untilWindow = kickoff - Date.now() - (180 * 60000);
+    return Math.max(PRE_MATCH_MS, Math.min(untilWindow, IDLE_MAX_MS));
+  }
+
+  /**
+   * TEK MAÇIN YOKLAYICISI.
+   *
+   * `context` bu yoklamanın hangi öğeleri güncelleyeceğini söyler:
+   * maç dosyasında kadro bölümü ve künye, ana sayfada yalnızca o maçın
+   * tanıtım kartı. Ayrı yoklayıcı olmasının sebebi ana sayfada birden çok
+   * maç kartı bulunabilmesi — hepsi tek maçın verisini paylaşamaz.
+   */
+  function startMatchPoller(matchId, context) {
+    var lineupSection = context.lineupSection || null;
+    var promo = context.promo || null;
+    var board = context.board || null;
+
+    var declared = lineupSection ? lineupSection.getAttribute("data-lineup-locale") : null;
+    var locale = (declared || document.documentElement.lang) === "en" ? "en" : "tr";
+    var strings = stringsFor(locale);
+    var countdownNode = board ? board.querySelector("[data-match-special-countdown]") : null;
+    var kickoffAttr = board ? board.getAttribute("data-kickoff") : null;
+    var kickoffMs = kickoffAttr ? Date.parse(kickoffAttr) : NaN;
+    var failures = 0;
+    var timer = null;
+    var countdownTimer = null;
+    var stopped = false;
+
+    function tickCountdown() {
+      if (!countdownNode || !isFinite(kickoffMs)) return;
+      var remaining = kickoffMs - Date.now();
+      if (remaining <= 0) {
+        show(countdownNode, false);
+        if (countdownTimer) window.clearInterval(countdownTimer);
+        countdownTimer = null;
+        return;
+      }
+      setText(countdownNode, strings.countdown + ": " + countdownText(remaining, strings));
+      show(countdownNode, true);
+    }
+
+    function schedule(delay) {
+      if (stopped || delay == null) return;
+      if (timer) window.clearTimeout(timer);
+      timer = window.setTimeout(poll, delay);
+    }
+
+    function poll() {
+      // Arka plandaki sekme sağlayıcıya gitmez; öne geldiğinde tazelenir.
+      if (document.hidden) {
+        schedule(PRE_MATCH_MS);
+        return;
+      }
+
+      window.fetch(ENDPOINT + "?matchId=" + encodeURIComponent(matchId), {
+        headers: { Accept: "application/json" }
+      })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) {
+          var data = payload && payload.ok && payload.data ? payload.data : null;
+          if (!data) {
+            // Yanıt okunamadı: ekranda ne varsa kalır, uydurma yapılmaz.
+            failures += 1;
+            if (failures < MAX_FAILURES) schedule(PRE_MATCH_MS);
+            else stopped = true;
+            return;
+          }
+          failures = 0;
+          if (!isFinite(kickoffMs) && data.kickoff) kickoffMs = Date.parse(data.kickoff);
+          renderBadges(data, strings, { promo: promo, lineupSection: lineupSection });
+          if (lineupSection) renderLineups(data, strings);
+          if (board) renderScoreboard(data, strings);
+          tickCountdown();
+          var delay = nextDelay(data);
+          if (delay == null) stopped = true;
+          else schedule(delay);
+        })
+        .catch(function () {
+          failures += 1;
+          if (failures < MAX_FAILURES) schedule(PRE_MATCH_MS);
+          else stopped = true;
+        });
+    }
+
+    tickCountdown();
+    if (isFinite(kickoffMs) && kickoffMs > Date.now()) {
+      countdownTimer = window.setInterval(tickCountdown, 30000);
+    }
+
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden && !stopped) {
+        if (timer) window.clearTimeout(timer);
+        timer = window.setTimeout(poll, 1000);
+      }
+    });
+
+    poll();
+  }
+
+  function setupMatchSpecial() {
+    if (typeof window.fetch !== "function" || window.location.protocol === "file:") return;
+
+    var lineupSection = document.querySelector("[data-match-lineups]");
+    var board = document.querySelector("[data-match-special-board]");
+    var mainHost = lineupSection || board;
+    var mainId = mainHost ? mainHost.getAttribute("data-match-id") : null;
+    var promos = document.querySelectorAll("[data-lineup-promo]");
+    var mainPromo = null;
+
+    // Aynı maçın kartı sayfadaysa onu ana yoklayıcı sürer; ikinci bir
+    // yoklayıcı açmak aynı uç noktaya iki istek demek olurdu.
+    Array.prototype.forEach.call(promos, function (card) {
+      if (!mainPromo && mainId && card.getAttribute("data-match-id") === mainId) mainPromo = card;
+    });
+
+    if (mainId) {
+      startMatchPoller(mainId, { lineupSection: lineupSection, board: board, promo: mainPromo });
+    }
+
+    Array.prototype.forEach.call(promos, function (card) {
+      var id = card.getAttribute("data-match-id");
+      if (!id || id === mainId) return;
+      startMatchPoller(id, { promo: card });
+    });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupMatchSpecial);
+  } else {
+    setupMatchSpecial();
+  }
+
+  /**
+   * MAÇ SAYFASINDA GİZLİ İSTATİSTİK BÖLÜMÜ (mac/*.html, madde 9).
+   *
+   * Bölüm derleme anında kapalı bir kabuk olarak basılır: maç öncesinde
+   * istatistik diye bir şey YOKTUR, sahte "0-0" satırları çizilmez. Başlama
+   * vuruşundan sonra sayfayı açan okuyucu için /api/match-detail'den gerçek
+   * istatistikler çekilir (uç nokta önbellekli; sayfa başına tek istek).
+   *
+   * Maç henüz başlamadıysa hiçbir istek atılmaz — yalnızca başlamaya bir
+   * saatten az kaldıysa açılışı yakalamak için tek bir zamanlayıcı kurulur.
+   * Veri gelmezse kabuktaki dürüst not yerinde kalır; hata durumunda da
+   * uydurma yok, canlı skor sayfasına bağlantı gösterilir.
+   */
+  function setupMatchLiveStats() {
+    var section = document.querySelector("[data-match-live-stats]");
+    if (!section) return;
+
+    var fixtureId = section.getAttribute("data-provider-fixture");
+    var kickoffMs = Date.parse(section.getAttribute("data-kickoff") || "");
+    var body = section.querySelector("[data-match-live-stats-body]");
+    if (!fixtureId || !body || isNaN(kickoffMs)) return;
+
+    var loaded = false;
+
+    function renderStats(detail) {
+      var stats = detail && Array.isArray(detail.statistics) ? detail.statistics : [];
+      var score = detail && detail.score;
+      var scoreHtml = score && score.home != null && score.away != null
+        ? '<p class="match-live-stats-score">' + Number(score.home) + " - " + Number(score.away) +
+          (detail.minute != null && !["FT", "AET", "PEN"].includes(String(detail.providerStatus || "")) ? ' <small>' + Number(detail.minute) + "&#39;</small>" : "") + "</p>"
+        : "";
+
+      if (!stats.length) {
+        body.innerHTML = scoreHtml +
+          '<p class="muted-copy">Canlı istatistik akışı bu maç için henüz yayımlanmadı. <a href="../canli-skor.html">Canlı skor ekranından</a> takip edebilirsiniz.</p>';
+        return;
+      }
+
+      var rows = stats.map(function (stat) {
+        var label = stat.category || stat.type || "";
+        var home = stat.home == null ? "-" : stat.home;
+        var away = stat.away == null ? "-" : stat.away;
+        var unit = stat.unit === "%" ? "%" : "";
+        return '<div class="match-live-stat-row"><b>' + home + unit + "</b><span>" + label + "</span><b>" + away + unit + "</b></div>";
+      }).join("");
+      body.innerHTML = scoreHtml + rows;
+    }
+
+    function loadStats() {
+      if (loaded) return;
+      loaded = true;
+      fetch("/api/match-detail?fixtureId=" + encodeURIComponent(fixtureId))
+        .then(function (response) {
+          if (!response.ok) throw new Error("http " + response.status);
+          return response.json();
+        })
+        .then(function (payload) {
+          renderStats(payload && (payload.data || payload));
+        })
+        .catch(function () {
+          loaded = false;
+          body.innerHTML = '<p class="muted-copy">İstatistikler şu anda alınamadı. <a href="../canli-skor.html">Canlı skor ekranından</a> takip edebilirsiniz.</p>';
+        });
+    }
+
+    var now = Date.now();
+    if (now >= kickoffMs) {
+      loadStats();
+      return;
+    }
+
+    var untilKickoff = kickoffMs - now;
+    if (untilKickoff <= 60 * 60 * 1000) {
+      window.setTimeout(loadStats, untilKickoff + 60 * 1000);
+    }
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupMatchLiveStats);
+  } else {
+    setupMatchLiveStats();
+  }
+})();
+
+/**
+ * ANA SAYFA "SÜPER LİG LİDERLERİ" SEKMELERİ — yalnızca `aria-selected`
+ * senkronu. Sekme geçişinin kendisi zaten sade CSS ile çalışıyor
+ * (`#leaders-tab-*:checked ~ ...`); bu betik olmadan da JavaScript'siz
+ * bir tarayıcıda dört panel de erişilebilir kalır, yalnızca ekran
+ * okuyucunun "seçili sekme" bildirimi bu betiğe bağlı.
+ */
+(function () {
+  function setupLeadersTabs() {
+    var radios = document.querySelectorAll(".leaders-tabs__radio");
+    if (!radios.length) return;
+
+    function sync() {
+      Array.prototype.forEach.call(radios, function (radio) {
+        var label = document.getElementById(
+          "leaders-tablabel-" + radio.id.replace("leaders-tab-", "")
+        );
+        if (label) label.setAttribute("aria-selected", radio.checked ? "true" : "false");
+      });
+    }
+
+    Array.prototype.forEach.call(radios, function (radio) {
+      radio.addEventListener("change", sync);
+    });
+    sync();
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupLeadersTabs);
+  } else {
+    setupLeadersTabs();
+  }
+})();
+
+/**
+ * ANA SAYFA "PUAN DURUMLARI" SEKMELERİ — `leaders-tabs`teki aynı
+ * `aria-selected` senkronuna EK olarak, seçilen sekmeyi `localStorage`'a
+ * yazar. Sayfa yeniden yüklendiğinde ilk boyamadan ÖNCE çalışan satır içi
+ * betik (bkz. `scripts/lib/standingsHomeWidget.mjs`) bu değeri okuyup doğru
+ * radyoyu `checked` yapar — bu betik yalnızca sonraki değişiklikleri
+ * dinler ve `aria-selected`i günceller, ilk seçimi belirlemez.
+ */
+(function () {
+  var STORAGE_KEY = "futbolradar-standings-tab";
+
+  function setupStandingsTabs() {
+    var radios = document.querySelectorAll(".standings-tabs__radio");
+    if (!radios.length) return;
+
+    function sync() {
+      Array.prototype.forEach.call(radios, function (radio) {
+        var label = document.getElementById(
+          "standings-tablabel-" + radio.id.replace("standings-tab-", "")
+        );
+        if (label) label.setAttribute("aria-selected", radio.checked ? "true" : "false");
+      });
+    }
+
+    Array.prototype.forEach.call(radios, function (radio) {
+      radio.addEventListener("change", function () {
+        sync();
+        if (!radio.checked) return;
+        try {
+          window.localStorage.setItem(STORAGE_KEY, radio.id.replace("standings-tab-", ""));
+        } catch (error) {
+          /* localStorage kapalıysa yalnızca hatırlama devre dışı kalır. */
+        }
+      });
+    });
+    sync();
+  }
+
+  // live-scores-expiry:start
+  /**
+   * CANLI SKOR BANDI, OKUNDUĞU ANDA DA DOĞRU OLMALI.
+   *
+   * Bandın hangi maçı taşıyacağı DERLEME anında seçiliyor
+   * (services/liveScoresTicker.js → services/matchStatus.js#liveVerdict).
+   * Ama sayfa derlendiği an okunmuyor. Türkçe ana sayfada app.js bandı
+   * canlı uçtan tazeliyor; İngilizce sayfalara app.js BİLEREK yüklenmiyor
+   * (yüklenseydi bandın bütün etiketleri Türkçe basılırdı), dolayısıyla
+   * orada bant yalnızca son derleme kadar tazeydi. Gece yarısından hemen
+   * sonra bakıldığında 21:15'te başlayıp çoktan bitmiş bir maç hâlâ
+   * "Live 12'" diyordu — sunucu kapısı doğru çalışırken bile.
+   *
+   * Burada YENİ BİR İDDİA ÜRETİLMİYOR: her öğe sunucuda damgalanmış kendi
+   * son kullanma anını (`data-live-until` = başlama + canlı payı) taşıyor
+   * ve bu kod yalnızca o an geçmiş öğeyi DÜŞÜRÜYOR. Skor, dakika ya da
+   * durum uydurulmuyor; ağ isteği yok. Damgasız öğeye dokunulmuyor —
+   * başlama saati okunamayan kayıt sunucu kapısından da saate bakılmadan
+   * geçiyor, istemci ondan fazlasını iddia etmemeli.
+   *
+   * Son öğe de düştüğünde şerit, derlemede canlı maç yokken basılanın
+   * AYNISI oluyor (scripts/lib/liveScoresTicker.mjs → emptyTrack) ve
+   * sarmalayıcıya `data-empty` yazılıyor: page.css bandı orada gizliyor.
+   * Boşluğun derlemede mi tarayıcıda mı oluştuğu okuyucuya görünmemeli.
+   *
+   * app.js'in çizdiği öğelerde bu damga yok; o taraf kendi kapısını
+   * uyguluyor ve bu kod onun işine karışmıyor.
+   */
+  function pruneExpiredLiveScores() {
+    var now = Date.now();
+
+    Array.prototype.forEach.call(document.querySelectorAll(".live-scores-ticker"), function (band) {
+      var stamped = band.querySelectorAll(".live-scores-ticker__item[data-live-until]");
+      if (!stamped.length) return;
+
+      var removed = 0;
+      Array.prototype.forEach.call(stamped, function (item) {
+        var until = Date.parse(item.getAttribute("data-live-until"));
+        // Okunamayan damga bir kanıt değildir: öğeye dokunma.
+        if (!isFinite(until) || now <= until) return;
+        item.parentNode.removeChild(item);
+        removed += 1;
+      });
+
+      if (!removed) return;
+      if (band.querySelector(".live-scores-ticker__item")) return;
+
+      // Bant boşaldı: derlemedeki boş şeridin aynısını kur.
+      var viewport = band.querySelector(".live-scores-ticker__viewport");
+      if (!viewport) return;
+      var text = band.getAttribute("data-live-empty-text") || "";
+      var track = document.createElement("div");
+      track.className = "live-scores-ticker__track is-static";
+      track.setAttribute("data-live-scores-track", "");
+      track.setAttribute("data-live-scores-empty", "");
+      var group = document.createElement("div");
+      group.className = "live-scores-ticker__group";
+      var message = document.createElement("span");
+      message.className = "live-scores-ticker__empty";
+      message.textContent = text;
+      group.appendChild(message);
+      track.appendChild(group);
+      viewport.innerHTML = "";
+      viewport.appendChild(track);
+      band.setAttribute("data-empty", "");
+    });
+  }
+
+  function setupLiveScoresExpiry() {
+    pruneExpiredLiveScores();
+    // Sayfa açık kaldıkça pay dolmaya devam eder; dakikada bir yeterli —
+    // bandın taşıdığı en küçük birim zaten dakika.
+    window.setInterval(pruneExpiredLiveScores, 60000);
+    // Sekme arkaplandayken zamanlayıcı kısılıyor; geri dönüldüğünde bant
+    // beklemeden doğrulanmalı.
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) pruneExpiredLiveScores();
+    });
+  }
+  // live-scores-expiry:end
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupStandingsTabs);
+    document.addEventListener("DOMContentLoaded", setupLiveScoresExpiry);
+  } else {
+    setupStandingsTabs();
+    setupLiveScoresExpiry();
+  }
+})();
+
+// Refresh football tables from their shared data endpoints.
+//
+// İKİ DOSYA, SIRALI. `live-standings-core.js` canlı maçların tabloya
+// etkisini hesaplayan ortak aritmetiği taşıyor (kaynağı
+// services/liveStandings.js) ve `data-refresh.js` ondan önce çalışırsa
+// canlı katman sessizce devre dışı kalır. Dinamik olarak eklenen script
+// varsayılan olarak async çalışır; `async = false` ikisini belge sırasına
+// bağlar.
+(function () {
+  // TÜRKÇE VE İNGİLİZCE. Canlı puan durumu katmanı iki dilde de çalışıyor;
+  // `data-refresh.js` dile göre metinlerini ve adres çözümünü kendisi
+  // seçiyor (bkz. oradaki TEXT ve EN_LEAGUE_BY_SLUG).
+  var lang = document.documentElement.lang;
+  if ((lang !== "tr" && lang !== "en") || !document.querySelector(".standings-tabs__panel, .evergreen-table, [data-api-target=standings]")) return;
+  ["/live-standings-core.js?v=20260913", "/data-refresh.js?v=20261108"].forEach(function (src) {
+    var script = document.createElement("script");
+    script.src = src;
+    script.async = false;
+    document.head.appendChild(script);
+  });
+}());
+
+// Match-specific in-site notifications. Reuses shared data; never requests push permission.
+(function () {
+  if (window.FutbolRadarFollow || document.querySelector('script[data-live-follow-module]')) return;
+  function load() {
+    var script = document.createElement('script'); script.src = '/live-follow.js'; script.defer = true; script.setAttribute('data-live-follow-module', ''); document.head.appendChild(script);
+  }
+  // Yıldız düğmeleri favori deposuna bağlı: önce o yüklenir (başarısız olsa da bildirim motoru açılır).
+  if (window.__frFavoritesSettled) load(); else document.addEventListener('futbolradar:favorites-ready', load, { once: true });
+})();
+
+/**
+ * İÇ SAYFALARIN HABER BANDI — İSTEMCİDE DOLAR.
+ *
+ * Sunucu, iç sayfalara haberden bağımsız sabit bir iskelet basar
+ * (`data-ticker-render="client"`, içinde sabit "Güncel futbol haberleri"
+ * bağlantısı). Gerçek öğeler tek bir paylaşılan dosyadan gelir:
+ * `data/ticker-feed.json` (CDN'de s-maxage=300, vercel.json /data/ kuralı).
+ * Böylece haber değişince ~14.800 HTML yeniden yazılmaz.
+ *
+ * DAYANIKLILIK: JS yoksa, ağ ya da dosya bozuksa, öğe listesi boşsa iskelet
+ * olduğu gibi KALIR; hiçbir şey silinmez ve yükseklik değişmez. Öğeler
+ * `textContent` ile yazılır (HTML enjeksiyonu yok). Tek istek, sayfa başına.
+ */
+(function () {
+  var bands = document.querySelectorAll('.news-ticker[data-ticker-render="client"]');
+  if (!bands.length || typeof window.fetch !== "function") return;
+  var first = bands[0];
+  var src = first.getAttribute("data-ticker-src");
+  if (!src) return;
+
+  function make(tag, className, text) {
+    var node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  }
+
+  function anchorFor(item, base) {
+    var href = String(item.href || "");
+    // Yalnızca http(s) ya da site içi yol; başka şema (javascript: vb.) reddedilir.
+    if (!/^(https?:\/\/|\/|[A-Za-z0-9_.\-][^:]*$)/.test(href)) return null;
+    var a = make("a", "news-ticker-item");
+    a.setAttribute("href", item.external || /^https?:|^\//i.test(href) ? href : base + href);
+    if (item.external) {
+      a.setAttribute("target", "_blank");
+      a.setAttribute("rel", "nofollow noopener noreferrer");
+    }
+    var who = item.attribution || "";
+    var pageLang = document.documentElement.lang === "en" ? "en" : "tr";
+    if (item.textLang && String(item.textLang).toLowerCase() !== pageLang) {
+      a.appendChild(make("span", "news-ticker-lang", String(item.textLang).toUpperCase()));
+    }
+    if (item.label) a.appendChild(make("span", "news-ticker-tag", item.label));
+    if (item.confidenceBadge) {
+      a.appendChild(make("span", "news-ticker-confidence is-" + String(item.confidence || "rumour").replace(/[^a-z0-9_-]/gi, ""), item.confidenceBadge));
+    }
+    a.appendChild(make("span", "news-ticker-text", item.text));
+    if (who) a.appendChild(make("span", "news-ticker-source", who));
+    // Başlık sunucuda kelime sınırında kısaltılmış olabilir; tam metin okunur.
+    var fullText = typeof item.fullText === "string" && item.fullText ? item.fullText : item.text;
+    var spoken = item.confidenceBadge ? item.confidenceBadge + ": " + fullText : fullText;
+    if (who || item.confidenceBadge || fullText !== item.text) a.setAttribute("aria-label", spoken + (who ? " — " + (document.documentElement.lang === "en" ? "source" : "kaynak") + ": " + who : ""));
+    if (who) a.setAttribute("title", (document.documentElement.lang === "en" ? "Source: " : "Kaynak: ") + who);
+    return a;
+  }
+
+  function fill(band, data) {
+    var locale = band.getAttribute("data-ticker-locale") === "en" ? "en" : "tr";
+    var view = data && data[locale];
+    if (!view || !Array.isArray(view.items) || !view.items.length) return;
+    var base = band.getAttribute("data-ticker-base") || "";
+    var group = band.querySelector(".news-ticker-group");
+    if (!group) return;
+    var nodes = [];
+    view.items.slice(0, 3).forEach(function (item) {
+      if (!item || !item.text) return;
+      var a = anchorFor(item, base);
+      if (a) nodes.push(a);
+    });
+    if (!nodes.length) return;
+    while (group.firstChild) group.removeChild(group.firstChild);
+    nodes.forEach(function (a, index) {
+      if (index) group.appendChild(make("span", "news-ticker-sep")).setAttribute("aria-hidden", "true");
+      group.appendChild(a);
+    });
+    var badge = band.querySelector(".news-ticker-badge");
+    if (badge && view.badge) {
+      badge.textContent = "";
+      if (view.live) {
+        var pulse = make("i", "live-pulse");
+        pulse.setAttribute("aria-hidden", "true");
+        badge.appendChild(pulse);
+      }
+      badge.appendChild(document.createTextNode(view.badge));
+      badge.classList.toggle("is-live", Boolean(view.live));
+    }
+    band.setAttribute("data-ticker-state", "ready");
+  }
+
+  // Aynı sekmede sayfadan sayfaya geçerken her sayfada yeniden istek atılmasın:
+  // paylaşılan veri 5 dakika sessionStorage'da tutulur (CDN s-maxage=300 ile
+  // aynı tazelik). Depolama yoksa/bozuksa sessizce yalnızca ağa düşülür.
+  var CACHE_KEY = "fr-ticker-feed:v1";
+  var CACHE_MS = 300000;
+  function cached() {
+    try {
+      var raw = window.sessionStorage && window.sessionStorage.getItem(CACHE_KEY);
+      var hit = raw && JSON.parse(raw);
+      var age = hit && Date.now() - hit.t;
+      if (hit && hit.src === src && typeof age === "number" && age >= 0 && age < CACHE_MS && hit.data) return hit.data;
+    } catch (error) { /* yoksay */ }
+    return null;
+  }
+  function remember(data) {
+    try {
+      if (window.sessionStorage) window.sessionStorage.setItem(CACHE_KEY, JSON.stringify({ t: Date.now(), src: src, data: data }));
+    } catch (error) { /* yoksay */ }
+  }
+  function paint(data) {
+    Array.prototype.forEach.call(bands, function (band) { fill(band, data); });
+  }
+
+  var stored = cached();
+  if (stored) { paint(stored); return; }
+  window.fetch(src, { credentials: "same-origin", headers: { Accept: "application/json" } })
+    .then(function (response) { return response.ok ? response.json() : null; })
+    .then(function (data) {
+      if (!data || !data.tr) return;
+      remember(data);
+      paint(data);
+    })
+    .catch(function () { /* iskelet kalır */ });
+})();
+
+// The public weekly board loads only when its homepage section approaches the viewport.
+(function(){
+  var host=document.querySelector('[data-weekly-predictors]');if(!host)return;
+  var started=false;
+  function load(){if(started)return;started=true;var script=document.createElement('script');script.src='/home-predictors.js';script.async=true;document.head.appendChild(script);}
+  if('IntersectionObserver' in window){var observer=new IntersectionObserver(function(entries){if(entries.some(function(entry){return entry.isIntersecting;})){observer.disconnect();load();}},{rootMargin:'100px'});observer.observe(host);}
+  else if('requestIdleCallback' in window)requestIdleCallback(load);else setTimeout(load,1500);
+})();
+
+/**
+ * BEŞİKTAŞ - GALATASARAY DERBİSİ "DERBİYİ KİM KAZANIR" ANKETİ (TR + EN).
+ *
+ * Aynı uç nokta (`/api/match-winner-vote?poll=bjk-gs-derby`), aynı
+ * `.motm-poll__*` kabuğu. Fenerbahçe-Beşiktaş anketinden iki fark:
+ * (1) kapanışta bölüm GİZLENMEZ — oy kutusu kapanır, sonuçlar yüzde olarak
+ * görünmeye devam eder; (2) oy YALNIZCA sunucuda sayılır: uç nokta ulaşılamazsa
+ * cihaz-yerel sahte sonuç çizilmez, okuyucuya oyun kaydedilemediği söylenir.
+ *
+ * Tek oy kararı sunucudadır (çerez kimliği + tuzlu IP karması, veritabanında
+ * `(poll_id, voter_key)` benzersiz kısıtı). Buradaki kapanış saati yalnızca
+ * görünümü yönetir; sunucu kapanıştan sonra oyu 409 POLL_CLOSED ile reddeder.
+ */
+(function () {
+  var REFRESH_INTERVAL_MS = 60000;
+  var COPY = {
+    tr: {
+      mine: "Senin oyun",
+      thanks: "Oyun kaydedildi, teşekkürler.",
+      closed: "Oylama kapandı. Sonuçlar yüzde olarak gösteriliyor.",
+      community: "Sonuçlar tüm okuyucuların oylarını yansıtır.",
+      error: "Oyun şu an kaydedilemedi. Lütfen biraz sonra tekrar dene.",
+      pick: "Önce bir seçenek seç."
+    },
+    en: {
+      mine: "Your vote",
+      thanks: "Your vote is recorded, thank you.",
+      closed: "Voting has closed. Results are shown as percentages.",
+      community: "Results reflect the votes of all readers.",
+      error: "We could not save your vote right now. Please try again shortly.",
+      pick: "Pick an option first."
+    }
+  };
+
+  function setupDerbyPoll(poll) {
+    var form = poll.querySelector("[data-derby-form]");
+    var results = poll.querySelector("[data-derby-results]");
+    var thanks = poll.querySelector("[data-derby-thanks]");
+    var note = poll.querySelector("[data-derby-note]");
+    var errorNode = poll.querySelector("[data-derby-error]");
+    var submit = poll.querySelector("[data-derby-submit]");
+    if (!form || !results) return;
+
+    var locale = poll.getAttribute("data-derby-locale") === "en" ? "en" : "tr";
+    var copy = COPY[locale];
+    var pollKey = poll.getAttribute("data-derby-poll") || "bjk-gs-derby";
+    var closesStamp = Date.parse(poll.getAttribute("data-derby-closes") || "");
+    var timer = null;
+    var state = null;
+
+    function isClosed() {
+      return (isFinite(closesStamp) && Date.now() >= closesStamp) || Boolean(state && state.votingOpen === false);
+    }
+
+    function request(optionId) {
+      if (typeof window.fetch !== "function") return Promise.resolve({ status: 0, data: null });
+      var url = "/api/match-winner-vote?poll=" + encodeURIComponent(pollKey) + "&locale=" + locale;
+      var options = { headers: { Accept: "application/json" }, credentials: "same-origin" };
+      if (optionId) {
+        options.method = "POST";
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({ optionId: optionId });
+      }
+      return window.fetch(url, options)
+        .then(function (response) {
+          return response.json().then(function (payload) {
+            return { status: response.status, data: payload && payload.data ? payload.data : null };
+          }, function () { return { status: response.status, data: null }; });
+        })
+        .catch(function () { return { status: 0, data: null }; });
+    }
+
+    function renderResults(data) {
+      results.textContent = "";
+      (data.results || []).forEach(function (row) {
+        var percentValue = Math.max(0, Math.min(100, Number(row.percent) || 0));
+        var line = document.createElement("div");
+        line.className = "motm-poll__result" + (data.choice === row.optionId ? " is-yours" : "");
+
+        var head = document.createElement("div");
+        head.className = "motm-poll__result-head";
+
+        var name = document.createElement("span");
+        name.className = "motm-poll__result-name";
+        name.textContent = row.label;
+        head.appendChild(name);
+
+        if (data.choice === row.optionId) {
+          var mine = document.createElement("span");
+          mine.className = "motm-poll__result-mine";
+          mine.textContent = copy.mine;
+          head.appendChild(mine);
+        }
+
+        var percent = document.createElement("span");
+        percent.className = "motm-poll__result-percent";
+        percent.textContent = percentValue + "%";
+        head.appendChild(percent);
+
+        var bar = document.createElement("div");
+        bar.className = "motm-poll__bar";
+        var fill = document.createElement("span");
+        fill.className = "motm-poll__bar-fill";
+        fill.style.width = percentValue + "%";
+        bar.appendChild(fill);
+
+        line.appendChild(head);
+        line.appendChild(bar);
+        results.appendChild(line);
+      });
+      results.hidden = false;
+    }
+
+    function show(data) {
+      state = data;
+      var closed = isClosed();
+      var hasResults = Boolean(data && data.hasVotes);
+
+      if (errorNode) errorNode.hidden = true;
+
+      if (closed) {
+        form.hidden = true;
+        if (thanks) thanks.hidden = true;
+        // Kapandı: hiç oy yoksa boş yüzde çubukları değil, yalnızca kapanış notu.
+        if (hasResults) renderResults(data); else results.hidden = true;
+        if (note) { note.textContent = copy.closed; note.hidden = false; }
+        stopRefresh();
+        return;
+      }
+
+      if (data && data.alreadyVoted) {
+        form.hidden = true;
+        if (thanks) { thanks.textContent = copy.thanks; thanks.hidden = false; }
+        if (hasResults) renderResults(data);
+        if (note) { note.textContent = copy.community; note.hidden = !hasResults; }
+        startRefresh();
+        return;
+      }
+
+      form.hidden = false;
+      if (thanks) thanks.hidden = true;
+      results.hidden = true;
+      if (note) note.hidden = true;
+    }
+
+    function stopRefresh() {
+      if (timer) { window.clearInterval(timer); timer = null; }
+    }
+
+    function startRefresh() {
+      if (timer || typeof window.fetch !== "function") return;
+      timer = window.setInterval(function () {
+        if (document.hidden) return;
+        request(null).then(function (response) {
+          if (response.data && response.data.storage === "ready") show(response.data);
+          else if (isClosed() && state) show(state);
+        });
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var picked = form.querySelector("input[name='derby-winner']:checked");
+      if (!picked) {
+        if (errorNode) { errorNode.textContent = copy.pick; errorNode.hidden = false; }
+        return;
+      }
+      if (submit) submit.disabled = true;
+      request(picked.value).then(function (response) {
+        if (submit) submit.disabled = false;
+        var data = response.data;
+        if (data && data.storage === "ready") {
+          show(data);
+          return;
+        }
+        if (response.status === 409) {
+          // Kapanış: sunucu reddetti; güncel durumu çekip sonuçları göster.
+          closesStamp = 0;
+          request(null).then(function (fresh) {
+            if (fresh.data && fresh.data.storage === "ready") show(fresh.data);
+          });
+          return;
+        }
+        if (errorNode) { errorNode.textContent = copy.error; errorNode.hidden = false; }
+      });
+    });
+
+    poll.hidden = false;
+    request(null).then(function (response) {
+      var data = response.data;
+      if (data && data.storage === "ready") {
+        show(data);
+        return;
+      }
+      // Depo ulaşılamıyor: kapanmışsa gösterilecek sonuç yok, bölümü gizle;
+      // açıksa oy kutusu görünür kalır ve oy denemesi hata mesajı verir.
+      state = data;
+      if (isClosed()) { poll.hidden = true; return; }
+      form.hidden = false;
+    });
+  }
+
+  var FINISHED = { FINISHED: 1, FT: 1, AET: 1, PEN: 1, AWARDED: 1, AWD: 1, WO: 1 };
+
+  function setupDerbyHome() {
+    var banner = document.querySelector("[data-derby-home]");
+    if (!banner) return;
+    var hideAt = Date.parse(banner.getAttribute("data-hide-at") || "");
+    var kickoff = Date.parse(banner.getAttribute("data-kickoff") || "");
+    var value = banner.querySelector("[data-derby-countdown]");
+
+    function remove() {
+      if (banner.parentNode) banner.parentNode.removeChild(banner);
+    }
+
+    function pad(number) {
+      return number < 10 ? "0" + number : String(number);
+    }
+
+    function paint() {
+      if (!banner.parentNode) return false;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return false; }
+      if (!value || !isFinite(kickoff)) return true;
+      var left = kickoff - Date.now();
+      if (left <= 0) {
+        value.textContent = value.getAttribute("data-started") || "";
+        return true;
+      }
+      var total = Math.floor(left / 1000);
+      var hours = Math.floor(total / 3600);
+      var minutes = Math.floor((total % 3600) / 60);
+      var seconds = total % 60;
+      value.textContent = (hours > 0 ? hours + ":" : "") + pad(minutes) + ":" + pad(seconds);
+      return true;
+    }
+
+    if (!paint()) return;
+    window.setInterval(paint, 1000);
+
+    var query = banner.getAttribute("data-fixture-query");
+    if (!query || typeof window.fetch !== "function") return;
+
+    function checkStatus() {
+      if (!banner.parentNode) return;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return; }
+      window.fetch("/api/match-detail?" + query, { cache: "no-store", headers: { Accept: "application/json" } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) {
+          var rows = payload && Array.isArray(payload.data) ? payload.data : (payload && payload.data ? [payload.data] : []);
+          var detail = rows[0] || null;
+          var status = String((detail && (detail.providerStatus || detail.status)) || "").toUpperCase();
+          if (FINISHED[status]) remove();
+        })
+        .catch(function () {});
+    }
+
+    checkStatus();
+    window.setInterval(checkStatus, 30000);
+  }
+
+  function setupDerbyPolls() {
+    setupDerbyHome();
+    var polls = document.querySelectorAll("[data-derby-poll]");
+    Array.prototype.forEach.call(polls, setupDerbyPoll);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupDerbyPolls);
+  } else {
+    setupDerbyPolls();
+  }
+})();

@@ -1,1 +1,298 @@
-(function(){"use strict";var o=document.querySelector("[data-daily-fixtures-en]");if(!o)return;var S=new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}),N=new Intl.DateTimeFormat("en-GB",{timeZone:"Europe/Istanbul",hour:"2-digit",minute:"2-digit"}),y={"UEFA Uluslar Ligi":"UEFA Nations League","UEFA \u015Eampiyonlar Ligi":"UEFA Champions League","UEFA Avrupa Ligi":"UEFA Europa League","UEFA Konferans Ligi":"UEFA Conference League","Haz\u0131rl\u0131k Ma\xE7\u0131":"Friendly","T\xFCrkiye Kupas\u0131":"Turkish Cup"};function x(e){return S.format(new Date(e.kickoff))}var k=720*1e3,L=9e3*1e3;function D(e){return[e.status,e.providerStatus,e.matchStatus].map(function(t){return String(t||"").toUpperCase().replace(/[\s-]+/g,"_")}).filter(Boolean)}function p(e){var t=e.score||{};return t.home!=null&&t.away!=null&&t.home!==""&&t.away!==""}function F(e){var t=D(e),a=function(u){return t.some(function(i){return u.indexOf(i)!==-1})},r=Date.parse(e.kickoff),n=Date.now();if(a(["FT","AET","PEN","FINISHED","AWD","AWARDED","WO"]))return p(e)?{phase:"final",score:!0}:{phase:"pending",label:"Result pending"};if(a(["PST","POSTPONED"]))return{phase:"postponed",label:"Postponed"};if(a(["CANC","CANCELLED"]))return{phase:"cancelled",label:"Cancelled"};if(a(["ABD","ABANDONED"]))return{phase:"abandoned",label:"Abandoned"};var s=Date.parse(e.fetchedAt||e.updatedAt),l=Number.isFinite(s)&&n-s<=k&&Number.isFinite(r)&&n-r<=L&&!e.__staticFallback&&p(e);return a(["INT","SUSP","INTERRUPTED","SUSPENDED"])?l?{phase:"paused",label:"Match paused",score:!0}:{phase:"interrupted",label:"Suspended"}:a(["LIVE","IN_PLAY","HALFTIME","HT","PAUSED","1H","2H","ET","BT","P"])?p(e)?{phase:"live",score:!0,label:I(e)}:{phase:"pending",label:"Result pending"}:a(["TBD"])?{phase:"tbd",label:"Time TBC"}:Number.isFinite(r)&&r<=n?{phase:"pending",label:"Result pending"}:{phase:"upcoming",time:!0}}var P=9e3*1e3;function h(e){return["LIVE","HALFTIME","1H","HT","2H","ET","P","IN_PLAY","BT","PAUSED"].indexOf(e)!==-1}function A(e,t){var a=String(e&&(e.status||e.providerStatus)||"").toUpperCase();if(!h(a))return!1;var r=Date.parse(e&&e.kickoff);return Number.isFinite(r)?t-r<P:!0}function I(e){var t=e&&(e.minute!=null?e.minute:e.elapsed);if(t!=null&&String(t).trim()!==""&&isFinite(Number(t)))return String(t)+"'";var a=String(e&&(e.status||e.providerStatus)||"").toUpperCase();return a==="HT"||a==="HALFTIME"?"HT":a==="FT"||a==="FINISHED"||a==="AET"?"FT":a==="ET"||a==="BT"?"ET":a==="P"||a==="PEN"?"Pen":"Live"}function U(e){return e.length?e.every(function(t){return h(String(t.status||t.providerStatus||"").toUpperCase())}):!0}function v(e){return fetch(e,{cache:"no-cache",signal:AbortSignal.timeout(12e3)}).then(function(t){if(!t.ok)throw new Error("unavailable");return t.json()})}function H(e){return["LIVE","HALFTIME","1H","HT","2H","ET","P","INT","SUSP","INTERRUPTED","SUSPENDED"].indexOf(e)!==-1}function O(e){return["FINISHED","FT","AET","PEN","AWARDED","AWD","WO"].indexOf(e)!==-1}function M(e){return["SCHEDULED","TIMED","NS","TBD"].indexOf(e)!==-1}function q(e){return["POSTPONED","PST","CANCELLED","CANC","ABANDONED","ABD"].indexOf(e)!==-1}function B(e){var t=0,a=0,r=0,n=Date.now();return e.forEach(function(s){var l=D(s),u=function(i){return l.some(i)};if(u(O))r+=1;else{if(u(q))return;u(H)?t+=1:u(M)&&Date.parse(s.kickoff)>=n&&(a+=1)}}),{live:t,upcoming:a,finished:r,total:e.length}}function R(e){var t=document.querySelector(".quick-stats");if(t){var a=[{key:"live",label:"Live",href:"/en/live-football-scores.html",modifier:"is-live",valueClass:"live-number"},{key:"upcoming",label:"Upcoming",href:"/en/todays-matches.html",modifier:"",valueClass:""},{key:"finished",label:"Finished",href:"/en/todays-matches.html",modifier:"",valueClass:""},{key:"total",label:"Total",href:"/en/todays-matches.html",modifier:"",valueClass:""}],r=a.filter(function(n){return Math.floor(Number(e[n.key])||0)>0}).map(function(n){var s=Math.floor(Number(e[n.key])||0);return'<a class="quick-stat'+(n.modifier?" "+n.modifier:"")+'" href="'+n.href+'"><span>'+n.label+"</span><b"+(n.valueClass?' class="'+n.valueClass+'"':"")+">"+s+"</b></a>"}).join("");if(!r){t.remove();return}t.setAttribute("aria-label","Today's match summary"),t.innerHTML=r}}function _(){var e=window.__frLiveAll;if(e&&Date.now()-e.at<15e3&&e.promise)return e.promise;var t=v("/api/matches?live=all");return window.__frLiveAll={at:Date.now(),promise:t},t}function b(){return o.querySelector('[data-match-list="today-matches"]')||o.querySelector(".matches-grid")||o}function W(e){for(var t=b().querySelectorAll("[data-fixture-id], [data-match]"),a=0;a<t.length;a+=1)if(t[a].getAttribute("data-fixture-id")===e||t[a].getAttribute("data-match")===e)return t[a];return null}function V(e){var t=document.querySelector(".quick-stat.is-live b");t&&(e>0?t.textContent=String(e):t.parentNode&&t.parentNode.remove())}function T(e){var t=document.createElement("article"),a=F(e);t.className="fixture-card"+(a.phase==="live"?" is-live":""),t.setAttribute("data-fixture-id",e.id),t.setAttribute("data-match",e.id),a.phase==="live"&&t.setAttribute("data-live-card","");var r=document.createElement("a");r.href=e.matchPageEn&&/^\/?en\//.test(e.matchPageEn)?"/"+e.matchPageEn.replace(/^\//,""):"/en/match-detail.html?fixtureId="+encodeURIComponent(e.providerIds&&e.providerIds.apiFootball||e.id),r.className="fixture-card-action",r.textContent="Match details";var n=document.createElement("div");n.className="fixture-card-top";var s=a.score?e.score||{}:{},l=y[e.league]||e.league||"Football";n.textContent=a.time?l+" \xB7 "+N.format(new Date(e.kickoff))+" T\xFCrkiye time":l+" \xB7 "+(a.label||(a.phase==="live"?"Live":"Full time"))+(a.score&&s.home!=null&&s.away!=null?" \xB7 "+s.home+"\u2013"+s.away:"");var u=document.createElement("div");u.className="fixture-card-rows",[[e.homeTeam,s.home],[e.awayTeam,s.away]].forEach(function(f){var d=document.createElement("div");d.className="fixture-row";var m=document.createElement("span");m.className="fixture-row-fallback",m.textContent=String(f[0]||"").slice(0,2).toUpperCase();var E=document.createElement("span");E.className="fixture-row-name",E.textContent=f[0];var g=document.createElement("span");g.className="fixture-row-score",g.textContent=f[1]==null?"\u2013":f[1],d.append(m,E,g),u.appendChild(d)}),t.append(n,u,r);var i=typeof e.broadcast=="string"?e.broadcast:e.broadcast&&(e.broadcast.turkey||e.broadcast.tr);if(i){var c=document.createElement("p");c.className="fixture-card-meta",c.setAttribute("data-fixture-broadcast",""),c.textContent="TV: "+i,t.insertBefore(c,r)}return t}function j(e){var t=b(),a=e.filter(function(l){return A(l,Date.now())}),r=a.slice(0,12),n=Object.create(null);if(a.forEach(function(l){var u=String(l.id||"");u&&(n[u]=!0)}),r.forEach(function(l){var u=String(l.id||"");if(u){var i=T(l),c=W(u);c?c.replaceWith(i):t.prepend(i)}}),Array.prototype.forEach.call(t.querySelectorAll("[data-live-card], .fixture-card.is-live"),function(l){var u=l.getAttribute("data-fixture-id")||l.getAttribute("data-match")||"";u&&!n[u]&&l.remove()}),V(a.length),!t.querySelector("[data-fixture-id], [data-match], .fixture-card")){var s=document.createElement("p");s.textContent="View the match schedule for upcoming fixtures and completed results.",t.replaceChildren(s)}document.dispatchEvent(new CustomEvent("futbolradar:score-snapshot",{detail:{matches:a}}))}function C(){var e=new URLSearchParams(location.search).get("date")||S.format(new Date),t=o.hasAttribute("data-home-only"),a=t?_():v("/api/matches?locale=en&date="+encodeURIComponent(e));a.then(function(r){if(!r.ok||!Array.isArray(r.data))throw new Error("unavailable");return{rows:r.data,confirmed:r.meta&&r.meta.fixtureHealth&&r.meta.fixtureHealth.state==="empty-confirmed"}}).catch(function(){return t?{keepStatic:!0,rows:[]}:v("/data/fixture-calendar.json").then(function(r){return{rows:r.matches||[],confirmed:!1}})}).then(function(r){if(!r.keepStatic){if(t&&U(r.rows)){j(r.rows),o.dataset.fixtureDate=e;return}var n=r.rows.filter(function(i){return Number.isFinite(Date.parse(i.kickoff))&&x(i)===e});if(R(B(n)),t&&(n=n.filter(function(i){var c=String(i.status||i.providerStatus||"").toUpperCase(),f=["FINISHED","FT","AET","PEN","AWARDED","AWD","WO","CANCELLED","CANC","POSTPONED","PST","ABANDONED","ABD"];if([i.status,i.providerStatus,i.matchStatus].some(function(m){return f.includes(String(m||"").toUpperCase())}))return!1;var d=Date.parse(i.kickoff);return h(c)?A(i,Date.now()):["SCHEDULED","TIMED","NS","TBD"].includes(c)&&d>=Date.now()})),!(!t&&!n.length&&o.dataset.fixtureDate===e&&o.querySelector("[data-fixture-id]"))){var s=document.createDocumentFragment();if(!n.length){var l=document.createElement("p");l.textContent=t?"View the match schedule for upcoming fixtures and completed results.":r.confirmed?"No matches in the leagues we follow today.":"The match schedule is being updated. Please check again shortly.",s.appendChild(l)}n.sort(function(i,c){var f=function(d){return h(String(d.status||d.providerStatus||"").toUpperCase())};return(t?Number(f(c))-Number(f(i)):0)||(i.fixturePriority==null?19:i.fixturePriority)-(c.fixturePriority==null?19:c.fixturePriority)||Date.parse(i.kickoff)-Date.parse(c.kickoff)}),t&&(n=n.slice(0,12)),n.forEach(function(i){s.appendChild(T(i))}),o.dataset.fixtureDate=e,o.classList.add("league-match-grid");var u=o.querySelector('[data-match-list="today-matches"]')||o.querySelector(".matches-grid");u&&o.contains(u)?u.replaceChildren(s):o.replaceChildren(s),document.dispatchEvent(new CustomEvent("futbolradar:rendered",{detail:{target:o}})),document.dispatchEvent(new CustomEvent("futbolradar:score-snapshot",{detail:{matches:n}}))}}}).catch(function(){o.dataset.fixtureDate&&o.dataset.fixtureDate!==e&&(o.textContent="The match schedule is being updated. Please check again shortly.")}).finally(function(){var r=o.querySelector(".fixture-card.is-live, [data-live-card]");setTimeout(C,r?2e4:6e4)})}C()})();
+(function () {
+  'use strict';
+  var target = document.querySelector('[data-daily-fixtures-en]');
+  if (!target) return;
+  var dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
+  var timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
+  var leagueNames = { 'UEFA Uluslar Ligi': 'UEFA Nations League', 'UEFA Şampiyonlar Ligi': 'UEFA Champions League', 'UEFA Avrupa Ligi': 'UEFA Europa League', 'UEFA Konferans Ligi': 'UEFA Conference League', 'Hazırlık Maçı': 'Friendly', 'Türkiye Kupası': 'Turkish Cup' };
+  function day(row) { return dayFormat.format(new Date(row.kickoff)); }
+  // Durum, saat ve skor tek faz kararından gelir; kural sunucudaki
+  // services/matchStatus.js#cardPhase ile aynı. TBD / ertelenmiş / yarıda
+  // kalmış / saati geçmiş maç saat olarak "04:05" yazmaz, nihai değilse skor basılmaz.
+  var STALE_DATA_MS = 12 * 60 * 1000;
+  var GRACE_MS = 150 * 60 * 1000;
+  function statusTokens(row) {
+    return [row.status, row.providerStatus, row.matchStatus].map(function (value) { return String(value || '').toUpperCase().replace(/[\s-]+/g, '_'); }).filter(Boolean);
+  }
+  function hasScore(row) {
+    var score = row.score || {};
+    return score.home != null && score.away != null && score.home !== '' && score.away !== '';
+  }
+  function phaseOf(row) {
+    var tokens = statusTokens(row);
+    var has = function (list) { return tokens.some(function (token) { return list.indexOf(token) !== -1; }); };
+    var kickoff = Date.parse(row.kickoff);
+    var now = Date.now();
+    if (has(['FT', 'AET', 'PEN', 'FINISHED', 'AWD', 'AWARDED', 'WO'])) return hasScore(row) ? { phase: 'final', score: true } : { phase: 'pending', label: 'Result pending' };
+    if (has(['PST', 'POSTPONED'])) return { phase: 'postponed', label: 'Postponed' };
+    if (has(['CANC', 'CANCELLED'])) return { phase: 'cancelled', label: 'Cancelled' };
+    if (has(['ABD', 'ABANDONED'])) return { phase: 'abandoned', label: 'Abandoned' };
+    var fetched = Date.parse(row.fetchedAt || row.updatedAt);
+    var fresh = Number.isFinite(fetched) && now - fetched <= STALE_DATA_MS && Number.isFinite(kickoff) && now - kickoff <= GRACE_MS && !row.__staticFallback && hasScore(row);
+    if (has(['INT', 'SUSP', 'INTERRUPTED', 'SUSPENDED'])) return fresh ? { phase: 'paused', label: 'Match paused', score: true } : { phase: 'interrupted', label: 'Suspended' };
+    // Last known live score stays on screen when fetchedAt is older than
+    // the freshness window. The minute/status is whatever the feed last
+    // published; a missing score is not invented.
+    if (has(['LIVE', 'IN_PLAY', 'HALFTIME', 'HT', 'PAUSED', '1H', '2H', 'ET', 'BT', 'P'])) {
+      if (!hasScore(row)) return { phase: 'pending', label: 'Result pending' };
+      return { phase: 'live', score: true, label: liveMinuteLabel(row) };
+    }
+    if (has(['TBD'])) return { phase: 'tbd', label: 'Time TBC' };
+    if (Number.isFinite(kickoff) && kickoff <= now) return { phase: 'pending', label: 'Result pending' };
+    return { phase: 'upcoming', time: true };
+  }
+
+  // en-home-live:start
+  var HOME_LIVE_WINDOW_MS = 150 * 60 * 1000;
+  function homeLiveStatus(status) {
+    return ['LIVE', 'HALFTIME', '1H', 'HT', '2H', 'ET', 'P', 'IN_PLAY', 'BT', 'PAUSED'].indexOf(status) !== -1;
+  }
+  // fetchedAt older than 150s does not hide a live row. The kick-off window
+  // still drops a match whose clock has run out.
+  function homeKeepsLiveRow(row, now) {
+    var status = String((row && (row.status || row.providerStatus)) || '').toUpperCase();
+    if (!homeLiveStatus(status)) return false;
+    var kickoff = Date.parse(row && row.kickoff);
+    if (!Number.isFinite(kickoff)) return true;
+    return now - kickoff < HOME_LIVE_WINDOW_MS;
+  }
+  function liveMinuteLabel(row) {
+    var minute = row && (row.minute != null ? row.minute : row.elapsed);
+    if (minute != null && String(minute).trim() !== '' && isFinite(Number(minute))) return String(minute) + "'";
+    var status = String((row && (row.status || row.providerStatus)) || '').toUpperCase();
+    if (status === 'HT' || status === 'HALFTIME') return 'HT';
+    if (status === 'FT' || status === 'FINISHED' || status === 'AET') return 'FT';
+    if (status === 'ET' || status === 'BT') return 'ET';
+    if (status === 'P' || status === 'PEN') return 'Pen';
+    return 'Live';
+  }
+  function payloadIsLiveFeed(rows) {
+    if (!rows.length) return true;
+    return rows.every(function (row) { return homeLiveStatus(String((row.status || row.providerStatus) || '').toUpperCase()); });
+  }
+  // en-home-live:end
+
+  function json(url) {
+    return fetch(url, { cache: 'no-cache', signal: AbortSignal.timeout(12000) }).then(function (r) {
+      if (!r.ok) throw new Error('unavailable');
+      return r.json();
+    });
+  }
+  function isLiveStatus(status) {
+    return ['LIVE', 'HALFTIME', '1H', 'HT', '2H', 'ET', 'P', 'INT', 'SUSP', 'INTERRUPTED', 'SUSPENDED'].indexOf(status) !== -1;
+  }
+  function isFinishedStatus(status) {
+    return ['FINISHED', 'FT', 'AET', 'PEN', 'AWARDED', 'AWD', 'WO'].indexOf(status) !== -1;
+  }
+  function isUpcomingStatus(status) {
+    return ['SCHEDULED', 'TIMED', 'NS', 'TBD'].indexOf(status) !== -1;
+  }
+  function isUnplayedStatus(status) {
+    return ['POSTPONED', 'PST', 'CANCELLED', 'CANC', 'ABANDONED', 'ABD'].indexOf(status) !== -1;
+  }
+  // Counts use the full same-day payload from /api/matches — the same live
+  // source as the Turkish homepage — not the stale fixture-calendar.json
+  // snapshot baked at build time.
+  //
+  // A row can carry more than one status field: the curated record may still
+  // say SCHEDULED while the provider already reports FT or PST. The MOST
+  // ADVANCED state wins — the same rule as services/matchStatus.js#matchState
+  // and as phaseOf() above — so the counters agree with the cards. Reading
+  // only the first field counted a finished or postponed match as "Upcoming"
+  // while the list had already dropped it. Order below is that ranking:
+  // finished, then not-played (postponed / cancelled / abandoned, which only
+  // count towards the total), then live, then upcoming.
+  function countsOf(rows) {
+    var live = 0, upcoming = 0, finished = 0, now = Date.now();
+    rows.forEach(function (row) {
+      var tokens = statusTokens(row);
+      var any = function (test) { return tokens.some(test); };
+      if (any(isFinishedStatus)) finished += 1;
+      else if (any(isUnplayedStatus)) return;
+      else if (any(isLiveStatus)) live += 1;
+      else if (any(isUpcomingStatus) && Date.parse(row.kickoff) >= now) upcoming += 1;
+    });
+    return { live: live, upcoming: upcoming, finished: finished, total: rows.length };
+  }
+  function updateQuickStats(counts) {
+    var host = document.querySelector('.quick-stats');
+    if (!host) return;
+    var defs = [
+      { key: 'live', label: 'Live', href: '/en/live-football-scores.html', modifier: 'is-live', valueClass: 'live-number' },
+      { key: 'upcoming', label: 'Upcoming', href: '/en/todays-matches.html', modifier: '', valueClass: '' },
+      { key: 'finished', label: 'Finished', href: '/en/todays-matches.html', modifier: '', valueClass: '' },
+      { key: 'total', label: 'Total', href: '/en/todays-matches.html', modifier: '', valueClass: '' }
+    ];
+    var cells = defs.filter(function (def) { return Math.floor(Number(counts[def.key]) || 0) > 0; })
+      .map(function (def) {
+        var value = Math.floor(Number(counts[def.key]) || 0);
+        return '<a class="quick-stat' + (def.modifier ? ' ' + def.modifier : '') + '" href="' + def.href + '">' +
+          '<span>' + def.label + '</span><b' + (def.valueClass ? ' class="' + def.valueClass + '"' : '') + '>' + value + '</b></a>';
+      }).join('');
+    if (!cells) {
+      host.remove();
+      return;
+    }
+    host.setAttribute('aria-label', "Today's match summary");
+    host.innerHTML = cells;
+  }
+
+  function fetchLiveAll() {
+    var slot = window.__frLiveAll;
+    if (slot && Date.now() - slot.at < 15000 && slot.promise) return slot.promise;
+    var promise = json('/api/matches?live=all');
+    window.__frLiveAll = { at: Date.now(), promise: promise };
+    return promise;
+  }
+  function homeGrid() {
+    return target.querySelector('[data-match-list="today-matches"]') || target.querySelector('.matches-grid') || target;
+  }
+  function findHomeCard(id) {
+    var nodes = homeGrid().querySelectorAll('[data-fixture-id], [data-match]');
+    for (var i = 0; i < nodes.length; i += 1) {
+      if (nodes[i].getAttribute('data-fixture-id') === id || nodes[i].getAttribute('data-match') === id) return nodes[i];
+    }
+    return null;
+  }
+  function setLiveStat(count) {
+    var cell = document.querySelector('.quick-stat.is-live b');
+    if (!cell) return;
+    if (count > 0) cell.textContent = String(count);
+    else if (cell.parentNode) cell.parentNode.remove();
+  }
+  // Live-only feeds (the light ?live=all payload) must not wipe the upcoming
+  // cards already printed at build time. A mixed payload is the full day.
+  function buildFixtureCard(row) {
+    var card = document.createElement('article');
+    var phase = phaseOf(row);
+    card.className = 'fixture-card' + (phase.phase === 'live' ? ' is-live' : '');
+    card.setAttribute('data-fixture-id', row.id);
+    card.setAttribute('data-match', row.id);
+    if (phase.phase === 'live') card.setAttribute('data-live-card', '');
+    var link = document.createElement('a');
+    link.href = row.matchPageEn && /^\/?en\//.test(row.matchPageEn) ? '/' + row.matchPageEn.replace(/^\//, '') : '/en/match-detail.html?fixtureId=' + encodeURIComponent(row.providerIds && row.providerIds.apiFootball || row.id);
+    link.className = 'fixture-card-action';
+    link.textContent = 'Match details';
+    var info = document.createElement('div');
+    info.className = 'fixture-card-top';
+    var score = phase.score ? (row.score || {}) : {};
+    var league = leagueNames[row.league] || row.league || 'Football';
+    info.textContent = phase.time
+      ? league + ' · ' + timeFormat.format(new Date(row.kickoff)) + ' Türkiye time'
+      : league + ' · ' + (phase.label || (phase.phase === 'live' ? 'Live' : 'Full time'))
+        + (phase.score && score.home != null && score.away != null ? ' · ' + score.home + '–' + score.away : '');
+    var teams = document.createElement('div');
+    teams.className = 'fixture-card-rows';
+    [[row.homeTeam, score.home], [row.awayTeam, score.away]].forEach(function (team) {
+      var line = document.createElement('div'); line.className = 'fixture-row';
+      var badge = document.createElement('span'); badge.className = 'fixture-row-fallback'; badge.textContent = String(team[0] || '').slice(0, 2).toUpperCase();
+      var name = document.createElement('span'); name.className = 'fixture-row-name'; name.textContent = team[0];
+      var goals = document.createElement('span'); goals.className = 'fixture-row-score'; goals.textContent = team[1] == null ? '–' : team[1];
+      line.append(badge, name, goals); teams.appendChild(line);
+    });
+    card.append(info, teams, link);
+    var channel = typeof row.broadcast === 'string' ? row.broadcast : row.broadcast && (row.broadcast.turkey || row.broadcast.tr);
+    if (channel) {
+      var broadcast = document.createElement('p');
+      broadcast.className = 'fixture-card-meta';
+      broadcast.setAttribute('data-fixture-broadcast', '');
+      broadcast.textContent = 'TV: ' + channel;
+      card.insertBefore(broadcast, link);
+    }
+    return card;
+  }
+  function mergeHomeLive(rows) {
+    var grid = homeGrid();
+    var live = rows.filter(function (row) { return homeKeepsLiveRow(row, Date.now()); });
+    var shown = live.slice(0, 12);
+    var seen = Object.create(null);
+    live.forEach(function (row) {
+      var id = String(row.id || '');
+      if (id) seen[id] = true;
+    });
+    shown.forEach(function (row) {
+      var id = String(row.id || '');
+      if (!id) return;
+      var card = buildFixtureCard(row);
+      var existing = findHomeCard(id);
+      if (existing) existing.replaceWith(card);
+      else grid.prepend(card);
+    });
+    Array.prototype.forEach.call(grid.querySelectorAll('[data-live-card], .fixture-card.is-live'), function (card) {
+      var id = card.getAttribute('data-fixture-id') || card.getAttribute('data-match') || '';
+      if (id && !seen[id]) card.remove();
+    });
+    setLiveStat(live.length);
+    if (!grid.querySelector('[data-fixture-id], [data-match], .fixture-card')) {
+      var message = document.createElement('p');
+      message.textContent = 'View the match schedule for upcoming fixtures and completed results.';
+      grid.replaceChildren(message);
+    }
+    document.dispatchEvent(new CustomEvent('futbolradar:score-snapshot', { detail: { matches: live } }));
+  }
+  function refresh() {
+    var date = new URLSearchParams(location.search).get('date') || dayFormat.format(new Date());
+    var homeOnly = target.hasAttribute('data-home-only');
+    // Gün listesi çalışma anındaki /api/matches yanıtıdır. Statik "no
+    // verified matches" yedeği, bu yanıtın İstanbul gününde maç varken
+    // ekranda kalmaz. live=all yalnızca skoru yamar; boş canlı akış
+    // günün programını silmez.
+    var request = json('/api/matches?locale=en' + (homeOnly ? '' : '&date=' + encodeURIComponent(date)));
+    request.then(function (payload) {
+      if (!payload.ok || !Array.isArray(payload.data)) throw new Error('unavailable');
+      return { rows: payload.data, confirmed: payload.meta && payload.meta.fixtureHealth && payload.meta.fixtureHealth.state === 'empty-confirmed' };
+    }).catch(function () {
+      // Gün ucu yoksa derlemenin bastığı yedek kalır. Boş bir "maç yok"
+      // cümlesi, ucun hiç yanıt vermediği durumda uydurulmaz.
+      if (homeOnly) return { keepStatic: true, rows: [] };
+      return json('/data/fixture-calendar.json').then(function (calendar) { return { rows: calendar.matches || [], confirmed: false }; });
+    }).then(function (result) {
+      if (result.keepStatic) return result;
+      var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && day(row) === date; });
+      updateQuickStats(countsOf(rows));
+      if (homeOnly) rows = rows.filter(function (row) {
+        var status = String(row.status || row.providerStatus || '').toUpperCase();
+        var terminal = ['FINISHED','FT','AET','PEN','AWARDED','AWD','WO','CANCELLED','CANC','POSTPONED','PST','ABANDONED','ABD'];
+        if ([row.status,row.providerStatus,row.matchStatus].some(function (value) { return terminal.includes(String(value || '').toUpperCase()); })) return false;
+        var kickoff = Date.parse(row.kickoff);
+        if (homeLiveStatus(status)) return homeKeepsLiveRow(row, Date.now());
+        return ['SCHEDULED','TIMED','NS','TBD'].includes(status) && kickoff >= Date.now();
+      });
+      if (!homeOnly && !rows.length && target.dataset.fixtureDate === date && target.querySelector('[data-fixture-id]')) return;
+      var fragment = document.createDocumentFragment();
+      if (!rows.length) {
+        var message = document.createElement('p');
+        message.textContent = homeOnly ? 'View the match schedule for upcoming fixtures and completed results.' : result.confirmed ? 'No matches in the leagues we follow today.' : 'The match schedule is being updated. Please check again shortly.';
+        fragment.appendChild(message);
+      }
+      rows.sort(function (a, b) {
+        var live = function (row) { return homeLiveStatus(String(row.status || row.providerStatus || '').toUpperCase()); };
+        return (homeOnly ? Number(live(b)) - Number(live(a)) : 0) || (a.fixturePriority == null ? 19 : a.fixturePriority) - (b.fixturePriority == null ? 19 : b.fixturePriority) || Date.parse(a.kickoff) - Date.parse(b.kickoff);
+      });
+      if (homeOnly) rows = rows.slice(0, 12);
+      rows.forEach(function (row) { fragment.appendChild(buildFixtureCard(row)); });
+      target.dataset.fixtureDate = date;
+      target.classList.add('league-match-grid');
+      var grid = target.querySelector('[data-match-list="today-matches"]') || target.querySelector('.matches-grid');
+      if (grid && target.contains(grid)) {
+        grid.replaceChildren(fragment);
+      } else {
+        target.replaceChildren(fragment);
+      }
+      document.dispatchEvent(new CustomEvent('futbolradar:rendered', {detail:{target:target}}));
+      document.dispatchEvent(new CustomEvent('futbolradar:score-snapshot', {detail:{matches:rows}}));
+      return result;
+    }).then(function (result) {
+      if (!homeOnly || !result || result.keepStatic) return;
+      return fetchLiveAll().then(function (payload) {
+        if (payload && payload.ok && Array.isArray(payload.data) && payloadIsLiveFeed(payload.data)) mergeHomeLive(payload.data);
+      }).catch(function () {});
+    }).catch(function () {
+      if (target.dataset.fixtureDate && target.dataset.fixtureDate !== date) target.textContent = 'The match schedule is being updated. Please check again shortly.';
+    }).finally(function () {
+      var liveShown = target.querySelector('.fixture-card.is-live, [data-live-card]');
+      setTimeout(refresh, liveShown ? 20000 : 60000);
+    });
+  }
+  refresh();
+})();

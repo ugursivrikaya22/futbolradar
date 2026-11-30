@@ -5561,7 +5561,66 @@
     });
   }
 
+  var FINISHED = { FINISHED: 1, FT: 1, AET: 1, PEN: 1, AWARDED: 1, AWD: 1, WO: 1 };
+
+  function setupDerbyHome() {
+    var banner = document.querySelector("[data-derby-home]");
+    if (!banner) return;
+    var hideAt = Date.parse(banner.getAttribute("data-hide-at") || "");
+    var kickoff = Date.parse(banner.getAttribute("data-kickoff") || "");
+    var value = banner.querySelector("[data-derby-countdown]");
+
+    function remove() {
+      if (banner.parentNode) banner.parentNode.removeChild(banner);
+    }
+
+    function pad(number) {
+      return number < 10 ? "0" + number : String(number);
+    }
+
+    function paint() {
+      if (!banner.parentNode) return false;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return false; }
+      if (!value || !isFinite(kickoff)) return true;
+      var left = kickoff - Date.now();
+      if (left <= 0) {
+        value.textContent = value.getAttribute("data-started") || "";
+        return true;
+      }
+      var total = Math.floor(left / 1000);
+      var hours = Math.floor(total / 3600);
+      var minutes = Math.floor((total % 3600) / 60);
+      var seconds = total % 60;
+      value.textContent = (hours > 0 ? hours + ":" : "") + pad(minutes) + ":" + pad(seconds);
+      return true;
+    }
+
+    if (!paint()) return;
+    window.setInterval(paint, 1000);
+
+    var query = banner.getAttribute("data-fixture-query");
+    if (!query || typeof window.fetch !== "function") return;
+
+    function checkStatus() {
+      if (!banner.parentNode) return;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return; }
+      window.fetch("/api/match-detail?" + query, { cache: "no-store", headers: { Accept: "application/json" } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) {
+          var rows = payload && Array.isArray(payload.data) ? payload.data : (payload && payload.data ? [payload.data] : []);
+          var detail = rows[0] || null;
+          var status = String((detail && (detail.providerStatus || detail.status)) || "").toUpperCase();
+          if (FINISHED[status]) remove();
+        })
+        .catch(function () {});
+    }
+
+    checkStatus();
+    window.setInterval(checkStatus, 30000);
+  }
+
   function setupDerbyPolls() {
+    setupDerbyHome();
     var polls = document.querySelectorAll("[data-derby-poll]");
     Array.prototype.forEach.call(polls, setupDerbyPoll);
   }

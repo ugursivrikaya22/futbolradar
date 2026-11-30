@@ -196,6 +196,21 @@ function assertShareBlock(html, locale) {
   assert.ok(!html.includes("data-poll-share-link"), `${locale}: ana sayfa anketinin paylaşım kancası yok`);
 }
 
+const { derbyHomeBanner } = await import("./lib/derbyPoll.mjs");
+for (const [locale, matchPath, columnPath] of [
+  ["tr", "mac/besiktas-galatasaray-30-kasim-2026.html", "kose-yazilari/pazartesi-gecesi-dolmabahce-besiktas-galatasaray-28-kasim-2026.html"],
+  ["en", "match/besiktas-galatasaray-november-30-2026.html", "columns/monday-night-at-dolmabahce-besiktas-galatasaray-28-november-2026.html"]
+]) {
+  const banner = derbyHomeBanner(locale);
+  assert.match(banner, /data-derby-home/);
+  assert.match(banner, /data-kickoff="2026-11-30T21:00:00\+03:00"/);
+  assert.match(banner, /data-hide-at="2026-11-30T23:30:00\+03:00"/);
+  assert.ok(banner.includes(`href="${matchPath}"`), `${locale}: maç sayfası`);
+  assert.ok(banner.includes(`href="${columnPath}"`), `${locale}: köşe yazısı`);
+  assert.match(banner, /data-derby-countdown/);
+  assertShareBlock(banner, locale);
+}
+
 assert.equal(derbyPollShareLinks("tr").title, "Derbiyi kim kazanır?");
 assert.equal(derbyPollShareLinks("en").title, "Who wins the derby?");
 assertShareBlock(tr, "tr");
