@@ -24,8 +24,8 @@ export function stripProviderFromHtml(html) {
   const { phrase } = pageCredits(html);
   let out = String(html);
 
-  out = out.replace(/https?:\/\/media\.api-sports\.io\/football\/teams\/(\d+)\.png/gi, "/public/img/teams/$1.png");
-  out = out.replace(/https?:\/\/media\.api-sports\.io\/football\/players\/(\d+)\.png/gi, "/public/img/players/$1.png");
+  out = out.replace(/https?:\/\/media\.api-sports\.io\/football\/teams\/(\d+)\.png/gi, "/img/teams/$1.png");
+  out = out.replace(/https?:\/\/media\.api-sports\.io\/football\/players\/(\d+)\.png/gi, "/img/players/$1.png");
   out = out.replace(/^[ \t]*<link rel="(?:preconnect|dns-prefetch)" href="https:\/\/media\.api-sports\.io"[^>]*>\r?\n?/gm, "");
   out = out.replace(/[ \t]*<!-- preconnect:start -->\s*<!-- preconnect:end -->\r?\n?/g, "");
 

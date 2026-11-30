@@ -7,8 +7,8 @@ import path from "node:path";
 import https from "node:https";
 
 const root = process.cwd();
-const teamDir = path.join(root, "public/img/teams");
-const playerDir = path.join(root, "public/img/players");
+const teamDir = path.join(root, "img/teams");
+const playerDir = path.join(root, "img/players");
 const skip = new Set(["node_modules", ".git", ".vercel", "work", "outputs", "public"]);
 
 function walk(dir, acc, pred) {

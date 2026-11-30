@@ -44,7 +44,7 @@ assert.equal(hits.length, 0, `yayın dosyasında sağlayıcı adı: ${hits.join(
 const sample = stripProviderFromHtml('<html lang="tr"><p>Kaynak: API-Football maç reytingleri ve doğrulanmış sezon istatistikleri.</p><img src="https://media.api-sports.io/football/teams/645.png" alt="Galatasaray" width="28" height="28"></html>');
 assert.equal(containsProviderName(sample), false);
 assert.ok(sample.includes(CREDIT_TR));
-assert.ok(sample.includes('src="/public/img/teams/645.png"'));
+assert.ok(sample.includes('src="/img/teams/645.png"'));
 assert.ok(sample.includes('alt="Galatasaray"'));
 assert.ok(sample.includes('width="28"'));
 
@@ -52,12 +52,12 @@ const english = stripProviderFromHtml('<html lang="en"><p>Source: API-Football m
 assert.ok(english.includes(CREDIT_EN));
 assert.equal(containsProviderName(english), false);
 
-assert.equal(teamLogoUrl("645"), "/public/img/teams/645.png");
+assert.equal(teamLogoUrl("645"), "/img/teams/645.png");
 assert.equal(teamLogoUrl("mock-1"), "");
 assert.equal(teamLogoUrlOrPlaceholder("nope"), TEAM_LOGO_PLACEHOLDER);
-assert.equal(playerPhotoPublicUrl("https://media.api-sports.io/football/players/276.png"), "/public/img/players/276.png");
+assert.equal(playerPhotoPublicUrl("https://media.api-sports.io/football/players/276.png"), "/img/players/276.png");
 assert.equal(containsProviderName(teamLogoUrlOrPlaceholder("12")), false);
-assert.ok(fs.existsSync(path.join(root, "public/img/teams/placeholder.svg")));
-assert.ok(!FORBIDDEN.test(fs.readFileSync(path.join(root, "public/img/teams/placeholder.svg"), "utf8")));
+assert.ok(fs.existsSync(path.join(root, "img/teams/placeholder.svg")));
+assert.ok(!FORBIDDEN.test(fs.readFileSync(path.join(root, "img/teams/placeholder.svg"), "utf8")));
 
 console.log(`provider surface ok (${html.length} html, ${js.length} js)`);

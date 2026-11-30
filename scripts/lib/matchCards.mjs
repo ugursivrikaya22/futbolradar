@@ -475,7 +475,7 @@ export function superLigTeamLogoMap(teams) {
     const providerId = String(team.providerId || "").trim();
     list.push({
       name: String(team.name),
-      logo: /^\d+$/.test(providerId) ? `/public/img/teams/${providerId}.png` : ""
+      logo: /^\d+$/.test(providerId) ? `/img/teams/${providerId}.png` : ""
     });
   }
   return list;

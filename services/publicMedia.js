@@ -1,14 +1,14 @@
 /**
  * Yayınlanan sayfalarda kullanılan yerel arma ve oyuncu fotoğrafı adresleri.
  *
- * Dosyalar `public/img/` altındadır ve sitenin kendi kökünden sunulur.
+ * Dosyalar kökteki `img/` altındadır. `/public/*` kalıcı olarak köke yönlendiği için adres `/img/...` olur.
  * Sayısal olmayan bir takım kimliği arma üretmez; çağıran yer tutucuya
  * düşebilir. Bilinmeyen sayısal kimlik için de yer tutucu dosya vardır.
  */
 
-const TEAM_LOGO_BASE = "/public/img/teams";
-const PLAYER_PHOTO_BASE = "/public/img/players";
-const TEAM_LOGO_PLACEHOLDER = "/public/img/teams/placeholder.svg";
+const TEAM_LOGO_BASE = "/img/teams";
+const PLAYER_PHOTO_BASE = "/img/players";
+const TEAM_LOGO_PLACEHOLDER = "/img/teams/placeholder.svg";
 
 function teamLogoUrl(id) {
   const value = String(id == null ? "" : id).trim();

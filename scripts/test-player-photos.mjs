@@ -58,7 +58,7 @@ function testStoredPhotoMustPassAllowlist() {
 function testDerivesFromRealProviderIdOnly() {
   const real = photo.resolvePlayerPhoto({ name: "Test", providerId: "276" });
   assert.equal(real.source, "derived");
-  assert.equal(real.url, "/public/img/players/276.png");
+  assert.equal(real.url, "/img/players/276.png");
 
   // Bu depodaki mevcut kimlikler yer tutucu; bunlardan adres üretilmemeli.
   for (const id of ["mock-icardi-9", "mock-kerem-7", "abc", "9-mock", ""]) {
@@ -96,7 +96,7 @@ function testClientMirrorsTheSameRules() {
   const app = fs.readFileSync(new URL("../app.js", import.meta.url), "utf8");
 
   assert.ok(
-    app.includes('PLAYER_PHOTO_BASE = "/public/img/players"'),
+    app.includes('PLAYER_PHOTO_BASE = "/img/players"'),
     "app.js oyuncu fotoğrafını yerel dosyadan basmalı"
   );
   assert.ok(!/api-sports|api[-\s]football/i.test(app), "app.js sağlayıcı adını yayınlamamalı");
@@ -134,7 +134,7 @@ function testRealDataProducesPlaceholdersToday() {
     const result = photo.resolvePlayerPhoto(player);
     if (!result.isPlaceholder) {
       assert.ok(
-        /^\/public\/img\/players\/\d+\.png$/.test(result.url),
+        /^\/img\/players\/\d+\.png$/.test(result.url),
         `${player.name}: yayın adresi yerel dosya olmalı, alınan: ${result.url}`
       );
     }

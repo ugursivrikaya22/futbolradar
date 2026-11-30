@@ -233,7 +233,7 @@ for (const file of teamFiles) {
         (existingTeamFiles.get(String(t.providerId || t.id)) ===
           `takimlar/${file}` ||
           content.includes(
-            `/public/img/teams/${t.providerId || t.id}.png`,
+            `/img/teams/${t.providerId || t.id}.png`,
           )),
     ),
   );

@@ -697,7 +697,7 @@
         out.push({
           id: String(team.id),
           name: team.name,
-          logo: /^\d+$/.test(String(team.providerId || "")) ? "/public/img/teams/" + team.providerId + ".png" : "/public/img/teams/placeholder.svg"
+          logo: /^\d+$/.test(String(team.providerId || "")) ? "/img/teams/" + team.providerId + ".png" : "/img/teams/placeholder.svg"
         });
       }
       return out.sort(function (a, b) {

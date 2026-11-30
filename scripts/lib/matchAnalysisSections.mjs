@@ -299,7 +299,7 @@ function playerCardHtml(entry, players, base) {
     ? String(record.photo || "").match(/\/football\/players\/(\d+)\.png(?:$|[?#])/i)
     : null;
   const photo = photoId
-    ? `<img class="match-player-photo" src="/public/img/players/${photoId[1]}.png" alt="" loading="lazy" decoding="async" width="64" height="64" />`
+    ? `<img class="match-player-photo" src="/img/players/${photoId[1]}.png" alt="" loading="lazy" decoding="async" width="64" height="64" />`
     : `<span class="match-player-photo is-placeholder" aria-hidden="true">${escapeHtml(initialsOf(name))}</span>`;
 
   const facts = [];

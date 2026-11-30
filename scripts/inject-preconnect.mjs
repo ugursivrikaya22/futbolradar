@@ -1,7 +1,7 @@
 /**
  * ESKİ DIŞ ARMA BAĞLANTISINI SÖKER.
  *
- * Kulüp armaları artık sitenin kendi `/public/img/teams/` dosyalarından
+ * Kulüp armaları artık sitenin kendi `/img/teams/` dosyalarından
  * geliyor. Aynı kökene preconnect gerekmez; eski dış origin bloğu her
  * sayfadan kaldırılır ki yayınlanan HTML'de o adres kalmasın.
  */

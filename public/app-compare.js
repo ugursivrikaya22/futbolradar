@@ -1126,7 +1126,7 @@
   // OYUNCU FOTOĞRAFI — yayın adresi sitenin kendi dosyasıdır.
   // Kayıtlı bir adres yalnızca /football/players/<sayı>.png kalıbındaysa
   // yerel dosyaya çevrilir. Başka bir adres img src olmaz.
-  var PLAYER_PHOTO_BASE = "/public/img/players";
+  var PLAYER_PHOTO_BASE = "/img/players";
 
   function localPlayerPhotoUrl(value) {
     try {
@@ -1149,7 +1149,7 @@
     if (player && player.photo) {
       var fromStored = localPlayerPhotoUrl(player.photo);
       if (fromStored) return fromStored;
-      if (String(player.photo).indexOf("/public/img/players/") === 0) return String(player.photo);
+      if (String(player.photo).indexOf("/img/players/") === 0) return String(player.photo);
     }
     var id = playerPhotoProviderId(player);
     return id ? PLAYER_PHOTO_BASE + "/" + id + ".png" : "";
@@ -4975,7 +4975,7 @@
       var providerId = String(team.providerId || "").trim();
       list.push({
         name: String(team.name),
-        logo: /^\d+$/.test(providerId) ? "/public/img/teams/" + providerId + ".png" : "/public/img/teams/placeholder.svg"
+        logo: /^\d+$/.test(providerId) ? "/img/teams/" + providerId + ".png" : "/img/teams/placeholder.svg"
       });
     });
     return list;

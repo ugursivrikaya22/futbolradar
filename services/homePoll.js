@@ -78,7 +78,7 @@ const LOCALES = ["tr", "en"];
 const { teamLogoUrl } = require("./publicMedia");
 
 /** Kulüp armaları sitenin kendi statik dosyalarından gelir. */
-const TEAM_LOGO_BASE = "/public/img/teams";
+const TEAM_LOGO_BASE = "/img/teams";
 
 /**
  * EKRAN METİNLERİ — DİLE GÖRE TEK YERDE.
@@ -397,7 +397,7 @@ function explicitOptions(records, teamsPayload) {
         id: text(record.id) || foldKey(trLabel),
         label: typeof label === "string" ? { tr: label, en: label } : label,
         team: teamName,
-        logo: teamLogoUrl(providerId) || (text(record.logo).startsWith("/public/img/teams/") ? text(record.logo) : ""),
+        logo: teamLogoUrl(providerId) || (text(record.logo).startsWith("/img/teams/") ? text(record.logo) : ""),
         initials: trLabel.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toLocaleUpperCase("tr-TR")
       };
     })

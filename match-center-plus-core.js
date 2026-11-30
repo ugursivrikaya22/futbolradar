@@ -376,7 +376,7 @@
   function playerPhoto(providerPlayerId) {
     var id = String(providerPlayerId == null ? "" : providerPlayerId).trim();
     if (!/^\d+$/.test(id)) return null;
-    return "/public/img/players/" + id + ".png";
+    return "/img/players/" + id + ".png";
   }
 
   /**

@@ -168,7 +168,7 @@ check("oyuncu kartında sezon istatistiği yalnızca oynanmış maç varsa bası
   assert.ok(html.includes("Test Forvet"));
   assert.ok(html.includes("Gol <b>2</b>"), "3 maçı olan oyuncunun golü görünmeli");
   assert.ok(!html.includes("Maç <b>0</b>"), "0 maçlık oyuncuya istatistik satırı basılmamalı");
-  assert.ok(html.includes('src="/public/img/players/1590.png"'), "doğrulanmış foto basılmalı");
+  assert.ok(html.includes('src="/img/players/1590.png"'), "doğrulanmış foto basılmalı");
 });
 
 // --- probability ---
