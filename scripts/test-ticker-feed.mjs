@@ -286,13 +286,19 @@ function testFallbackDropsExpiredAnnouncements() {
             text: "Tarihi geçmiş duyuru",
             href: "https://example.com/gecmis",
             at: "2026-08-01T10:00:00+03:00",
-            expiresAt: "2026-08-05T23:59:59+03:00"
+            expiresAt: "2026-08-02T09:00:00+03:00"
           },
           {
             label: "Resmî açıklama",
             text: "Süresiz geçerli açıklama",
             href: "https://example.com/gecerli",
             at: "2026-08-01T10:00:00+03:00"
+          },
+          {
+            label: "Resmî açıklama",
+            text: "Üç günlük açıklama",
+            href: "https://example.com/eski",
+            at: "2026-07-30T10:00:00+03:00"
           }
         ],
         generatedAt: "2026-08-01T07:00:00.000Z",
@@ -300,14 +306,14 @@ function testFallbackDropsExpiredAnnouncements() {
         usedFallback: false
       }, null, 2), "utf8");
     },
-    () => buildTickerFeed({ now: new Date("2026-08-20T12:00:00+03:00") })
+    () => buildTickerFeed({ now: new Date("2026-08-02T12:00:00+03:00") })
   );
 
   assert.equal(result.usedFallback, true, "kaynak boşken yedek devreye girmeli");
   assert.deepEqual(
     result.items.map((item) => item.text),
     ["Süresiz geçerli açıklama"],
-    "yedekte tarihi geçmiş duyuru gösterilmemeli"
+    "yedekte tarihi geçmiş duyuru ve 48 saatten eski haber gösterilmemeli"
   );
 }
 

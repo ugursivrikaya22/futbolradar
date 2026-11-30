@@ -20,7 +20,8 @@ import { liveTickerBlock, LIVE_TICKER_PAGES } from "./lib/liveScoresTicker.mjs";
 import { renderHomeTicker } from "./lib/homeTicker.mjs";
 
 const requireHomeTicker = createRequire(import.meta.url);
-const { readTickerFile, selectHomeTickerItems } = requireHomeTicker("../services/homeTicker.js");
+const { homeTickerCandidates, selectHomeTickerItems } = requireHomeTicker("../services/homeTicker.js");
+const { readFixtures } = requireHomeTicker("../services/tickerFreshness.js");
 
 const { counterpartPath, localeOfPath } = createRequire(import.meta.url)("../services/i18n.js");
 const { selectLiveTickerRecords } = createRequire(import.meta.url)("../services/liveScoresTicker.js");
@@ -211,7 +212,7 @@ const files = [...collectHtmlFiles(root), ...collectHtmlFiles(path.join(root, "p
     return onlyArgs.some((wanted) => rel === wanted || rel === `public/${wanted}` || rel.endsWith(`/${wanted}`));
   });
 
-const homeTickerSelected = selectHomeTickerItems(readTickerFile(path.join(root, "data", "ticker.json")));
+const homeTickerSelected = selectHomeTickerItems(homeTickerCandidates({ root }), { matches: readFixtures(root) });
 const HOME_TICKER_PAGES = new Set(["en/index.html"]);
 
 let updated = 0;
@@ -271,8 +272,8 @@ for (const file of files) {
 
   // Transfer Radar on the English homepage sits in the same slot as the
   // Turkish band: immediately under Son Dakika / Headlines, above live scores.
-  // Chrome is English; sourced item text is left in the original language
-  // (lang="tr") rather than machine-translated.
+  // Only items carrying English text (`en.text`) are shown, linked to /en/
+  // pages; Turkish items are never shown here (renderHomeTicker filters).
   const wantsHomeTicker = HOME_TICKER_PAGES.has(sitePath);
   const homeTicker = wantsHomeTicker
     ? renderHomeTicker(homeTickerSelected.items, { base, locale: "en" })
