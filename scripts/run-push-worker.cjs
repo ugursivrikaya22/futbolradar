@@ -1,4 +1,6 @@
 #!/usr/bin/env node
+// OPSİYONEL VE VARSAYILAN OLARAK KULLANILMIYOR: bildirimler canlı skor hub'ından
+// gider (services/liveScoreStream.js). Bu işçi sağlayıcıya EK istek atar.
 // One supervised process, independent of page traffic. State belongs on a persistent volume.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -23,7 +25,7 @@ async function tick({ provider, previous, now = Date.now() }) {
   const rows = (await Promise.all([...dates].map(date => provider.getMatches({date})))).flat();
   const snapshots = [];
   for (const row of rows) {
-    const teamKeys = [notifier.slugForTeamName(row.homeTeam), notifier.slugForTeamName(row.awayTeam), 'match:' + (row.providerId || row.id)];
+    const teamKeys = [notifier.slugForTeamName(row.homeTeam, undefined, row.homeTeamId), notifier.slugForTeamName(row.awayTeam, undefined, row.awayTeamId), 'match:' + (row.providerId || row.id)];
     if (!teamKeys.some(key => keys.has(key))) continue;
     const kickoff = Date.parse(row.kickoff);
     if (!Number.isFinite(kickoff) || now < kickoff - 90 * 60000 || now > kickoff + 4 * 3600000) continue;

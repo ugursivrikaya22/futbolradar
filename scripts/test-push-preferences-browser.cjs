@@ -4,6 +4,7 @@ const root = path.resolve(__dirname, '..');
 const posts = [];
 const server = http.createServer(async (req,res) => {
   if (req.url === '/') {res.setHeader('Content-Type','text/html; charset=utf-8');return res.end('<html lang="tr"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="fr-vapid-public-key" content="BAAAAA"><script src="/favorites-core.js"></script><script src="/pwa.js" defer></script><body><button id="add" onclick="FutbolRadarFavorites.addTeam(\'fenerbahce\')">Favoriye ekle</button></body></html>');}
+  if (req.url === '/api/push-subscribe' && req.method === 'GET') {res.setHeader('Content-Type','application/json');return res.end(JSON.stringify({ok:true,data:{configured:true,publicKey:'BAAAAA'}}));}
   if (req.url === '/api/push-subscribe') {let raw='';for await(const chunk of req) raw+=chunk;posts.push(JSON.parse(raw)); res.setHeader('Content-Type','application/json'); return res.end('{}');}
   const file = path.join(root,req.url.split('?')[0]);
   res.setHeader('Content-Type',file.endsWith('.json')?'application/json':'text/javascript');
