@@ -31,6 +31,14 @@ const { formatTime, formatWeekday } = require("../../services/i18n.js");
 const { publishableNews, newsHref } = require('../../services/newsFeed.js');
 const { editorialStatusOf } = require('../../services/editorialStatus.js');
 const { normalizeTickerItems } = require('../../services/newsTicker.js');
+const { counterpartPath } = require('../../services/i18n.js');
+const { hostOf } = require('../../services/sourceLinks.js');
+const {
+  STRIP_MAX_AGE_MS,
+  applyStripRules,
+  isWithinStripWindow,
+  sourceNameForMatch
+} = require('../../services/tickerFreshness.js');
 const root = process.cwd();
 const MAX_ITEMS = 8;
 
@@ -54,6 +62,53 @@ const EN_CONFIDENCE_BADGE = Object.freeze({
 });
 
 /**
+ * İNGİLİZCE ŞERİTTEKİ HER BAĞLANTI İNGİLİZCE SAYFAYA GİDER.
+ *
+ * Kaynak künyesi (sourceName) metinde kalır; ama öğenin kendisi Türkçe bir
+ * sayfaya (Habertürk haberi, Türkçe köşe yazısı) bağlanmaz:
+ *   • site içi adres → İngilizce karşılığı (services/i18n.js#counterpartPath);
+ *   • İngilizce yayın yapan kaynak (BBC, Sky Sports, Premier League, UEFA…) →
+ *     olduğu gibi;
+ *   • başka her şey → kategorinin İngilizce merkez sayfası.
+ */
+const ENGLISH_SOURCE_HOSTS = [
+  "bbc.co.uk", "bbc.com", "skysports.com", "premierleague.com", "uefa.com",
+  "fifa.com", "inside.fifa.com", "transfermarkt.co.uk", "theguardian.com",
+  "espn.com", "espn.co.uk", "reuters.com", "apnews.com", "nytimes.com", "theathletic.com"
+];
+const EN_HUB_BY_CATEGORY = Object.freeze({
+  "post-match": "en/results.html",
+  fixture: "en/fixtures.html",
+  "transfer-rumour": "en/transfer-radari.html",
+  transfer: "en/transfer-radari.html"
+});
+const OWN_SITE = /^https?:\/\/(?:www\.)?futbolradar\.com\//i;
+
+export function isEnglishSourceUrl(url) {
+  const host = String(hostOf(url) || "").toLowerCase().replace(/^www\./, "");
+  return ENGLISH_SOURCE_HOSTS.some((allowed) => host === allowed || host.endsWith(`.${allowed}`));
+}
+
+export function englishHref(href, category) {
+  const value = String(href || "").trim();
+  const hub = EN_HUB_BY_CATEGORY[category] || "en/news.html";
+  if (!value) return hub;
+  const internal = OWN_SITE.test(value) || (!/^[a-z]+:/i.test(value) && !value.startsWith("//"));
+  if (internal) {
+    const local = value.replace(OWN_SITE, "").replace(/^\.?\/+/, "").replace(/^(\.\.\/)+/, "");
+    if (local === "en" || local.startsWith("en/")) return local;
+    const [pathPart, hash = ""] = local.split("#");
+    const candidates = [pathPart, /\.html$/.test(pathPart) ? pathPart : `${pathPart}.html`];
+    for (const candidate of candidates) {
+      const en = counterpartPath(candidate, "en");
+      if (en) return hash ? `${en}#${hash}` : en;
+    }
+    return hub;
+  }
+  return isEnglishSourceUrl(value) ? value : hub;
+}
+
+/**
  * Küratörlü dosyada editörün yazdığı İngilizce cümleler.
  * Sıra Türkçe bantla aynıdır (`normalizeTickerItems`); `en.text` yoksa kayıt
  * atlanır, Türkçe başlık burada çevrilmez.
@@ -74,9 +129,13 @@ function curatedEnglishItems() {
     const text = englishById.get(item.id);
     if (!text) continue;
     out.push({
+      id: item.id,
+      at: item.at,
+      category: item.category,
+      team: item.team,
       label: EN_LABEL[item.category] || "News",
       text,
-      href: item.href || null,
+      href: englishHref(item.href, item.category),
       sourceName: item.sourceName || "",
       publisher: item.sourceName || "",
       confidence: item.confidence || "",
@@ -95,9 +154,13 @@ function worldEnglishItems() {
   const { items } = normalizeTickerItems({ items: raw }, { now: new Date(), limit: 8 });
   return items.map((item) => ({
     world: true,
+    id: item.id,
+    at: item.at,
+    category: item.category,
+    team: item.team,
     label: EN_LABEL[item.category] || "News",
     text: byId.get(item.id) || "",
-    href: item.href || null,
+    href: englishHref(item.href, item.category),
     sourceName: item.sourceName || "",
     publisher: item.sourceName || "",
     confidence: item.confidence || "",
@@ -147,8 +210,8 @@ function todayIstanbul() {
 export function buildEnTickerItems() {
   const items = curatedEnglishItems();
   items.push(...publishableNews(readJson('news.json', []), { locale: 'en' })
-    .filter(row => row.includeInTicker !== false && row.ticker && Date.now() - Date.parse(row.publishedAt) < 72 * 3600000 && Date.parse(row.publishedAt) <= Date.now())
-    .slice(0, 3).map(row => ({ label: editorialStatusOf(row).isBreaking ? 'Breaking' : 'News', text: row.ticker.text || row.title, href: newsHref(row, '', 'en') })));
+    .filter(row => row.includeInTicker !== false && row.ticker && Date.now() - Date.parse(row.publishedAt) < STRIP_MAX_AGE_MS && Date.parse(row.publishedAt) <= Date.now())
+    .slice(0, 3).map(row => ({ id: row.id, at: row.publishedAt, label: editorialStatusOf(row).isBreaking ? 'Breaking' : 'News', text: englishNewsText(row), href: newsHref(row, '', 'en'), sourceName: row.sourceName || '' })).filter(row => row.text));
   const today = todayIstanbul();
 
   // 1) Kesinleşen transferler — yalnızca status=confirmed ve alanları tam olanlar.
@@ -156,15 +219,19 @@ export function buildEnTickerItems() {
   const transfers = Array.isArray(transfersDoc) ? transfersDoc : (transfersDoc.transfers || []);
   const confirmed = transfers
     .filter((row) => String(row.status || "").toLowerCase() === "confirmed")
+    .filter((row) => isWithinStripWindow(row.date))
     .filter((row) => row.playerName && row.toTeam)
     .sort((left, right) => String(right.date || "").localeCompare(String(left.date || "")))
     .slice(0, 4);
   for (const row of confirmed) {
     const type = transferTypeEn(row.type);
     items.push({
+      id: `transfer-${row.playerName}`,
+      at: row.date,
       label: "Transfer",
       text: `${row.playerName} joins ${transferTeamEn(row.toTeam)}${type ? ` (${type})` : ""}`,
-      href: row.sourceUrl || null
+      href: "en/transfer-radari.html",
+      sourceName: row.sourceName || hostOf(row.sourceUrl) || ""
     });
   }
 
@@ -174,15 +241,19 @@ export function buildEnTickerItems() {
   const calendar = readJson("fixture-calendar.json", { matches: [] });
   const finished = (calendar.matches || [])
     .filter((match) => canonicalStatus(match.status) === "FINISHED")
+    .filter((match) => isWithinStripWindow(match.kickoff))
     .filter((match) => match.score && match.score.home !== null && match.score.away !== null)
     .filter((match) => turkish.has(String(match.homeTeam || "").toLowerCase()) || turkish.has(String(match.awayTeam || "").toLowerCase()))
     .sort((left, right) => String(right.kickoff || "").localeCompare(String(left.kickoff || "")))
     .slice(0, 3);
   for (const match of finished) {
     items.push({
+      id: `score-${match.id}`,
+      at: match.kickoff,
       label: "Full Time",
       text: `${match.homeTeam} ${match.score.home}–${match.score.away} ${match.awayTeam}`,
-      href: "en/analysis.html"
+      href: "en/results.html",
+      sourceName: sourceNameForMatch(match)
     });
   }
 
@@ -190,22 +261,73 @@ export function buildEnTickerItems() {
   const upcoming = (calendar.matches || [])
     .filter((match) => canonicalStatus(match.status) === "SCHEDULED")
     .filter((match) => istanbulDay(match.kickoff) >= today)
+    .filter((match) => Date.parse(match.kickoff) > Date.now())
     .filter((match) => turkish.has(String(match.homeTeam || "").toLowerCase()) || turkish.has(String(match.awayTeam || "").toLowerCase()))
     .sort((left, right) => String(left.kickoff || "").localeCompare(String(right.kickoff || "")))
     .slice(0, 3);
   for (const match of upcoming) {
     const day = istanbulDay(match.kickoff) === today ? "today" : formatWeekday(match.kickoff, "en");
     items.push({
+      id: `kickoff-${match.id}`,
+      at: new Date().toISOString(),
+      category: "fixture",
+      sourceName: sourceNameForMatch(match),
       label: "Kick-off",
       text: `${match.homeTeam} vs ${match.awayTeam} — ${day} ${formatTime(match.kickoff, "en")}`,
       href: "en/todays-matches.html"
     });
   }
 
-  const world = worldEnglishItems();
+  // ŞERİT KURALI (services/tickerFreshness.js): son 48 saat, oynanmış maçın
+  // ön izlemesi düşer ve skoru biliniyorsa yerine "Full Time" satırı girer.
+  const fixtures = [...asList(readJson("matches.json", []), "matches"), ...(calendar.matches || [])];
+  const stripOptions = { matches: fixtures, atOf: (item) => item.at };
+  const world = applyStripRules(worldEnglishItems(), stripOptions);
   const scores = apiFootballScoreItems(calendar.matches || [], { nowMs: Date.now(), locale: "en" });
-  const combined = world.length || scores.length
-    ? [...items.slice(0, 4), ...scores.slice(0, 2), ...world.slice(0, 2), ...items.slice(4)]
-    : items;
-  return combined.slice(0, MAX_ITEMS);
+  const main = applyStripRules(items, stripOptions);
+  const replacements = [...main.results, ...world.results].map((result) => ({
+    id: result.id,
+    at: result.kickoff,
+    label: "Full Time",
+    text: `${result.home} ${result.homeScore}–${result.awayScore} ${result.away}`,
+    href: "en/results.html",
+    sourceName: result.sourceName || ""
+  }));
+  const kept = main.items;
+  const combined = world.items.length || scores.length
+    ? [...replacements, ...kept.slice(0, 4), ...scores.slice(0, 2), ...world.items.slice(0, 2), ...kept.slice(4)]
+    : [...replacements, ...kept];
+  const seen = new Set();
+  return combined
+    .filter((item) => item && item.text && isEnglishHref(item.href))
+    .filter((item) => {
+      const key = item.id || item.text;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, MAX_ITEMS);
+}
+
+function asList(payload, key) {
+  if (Array.isArray(payload)) return payload;
+  return payload && Array.isArray(payload[key]) ? payload[key] : [];
+}
+
+/** İngilizce şeritte bağlantı ya site içi İngilizce sayfa ya da İngilizce kaynak olmalı. */
+export function isEnglishHref(href) {
+  const value = String(href || "").replace(/^(\.\.\/|\.\/)+/, "");
+  if (!value) return false;
+  if (/^https?:/i.test(value)) return isEnglishSourceUrl(value);
+  return value === "en" || value.startsWith("en/");
+}
+
+/**
+ * news.json kaydının İngilizce şerit cümlesi. `publishableNews(..., {locale:"en"})`
+ * kaydı İngilizce alanlarla birleştirip döndürür; ama `ticker.text` yalnızca
+ * `en.ticker` varsa İngilizcedir (yoksa Türkçe kalır). Bu yüzden şeritte
+ * İngilizce başlık (`title`) kullanılır; Türkçe bant cümlesi geçmez.
+ */
+function englishNewsText(row) {
+  return String((row && row.title) || "").trim();
 }

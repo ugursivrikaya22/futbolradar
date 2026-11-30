@@ -107,6 +107,12 @@ Kaynak zorunlu: `source.name` ve `http(s)` şemalı `source.url`.
 
 ## 3. Kategoriler ve raf ömürleri
 
+> **Kasım 2026:** Aşağıdaki tüm süreler 48 saatlik şerit penceresiyle
+> sınırlıdır ([ticker-freshness.md](ticker-freshness.md)): tarihli maç
+> programı (14 gün) ve `important` (5 gün) istisnaları artık 48 saati
+> aşamaz; oynanmış maçın ön izlemesi maç bitince düşer ve skor varsa yerine
+> sonuç satırı girer.
+
 `services/newsTicker.js` → `CATEGORIES`. Her kategori **72 saat (3 gün)**
 varsayılanını paylaşır (`DEFAULT_MAX_AGE_HOURS`) — eskiden kategoriye göre
 21 güne varan ayrı pencereler vardı, ama bu banttaki 20 öğenin altısının üç
