@@ -14,6 +14,31 @@ function defaultRequest() {
 
 const ISTANBUL = "Europe/Istanbul";
 
+/** Çalışan kilit bu süreden eskiyse düşer. Başarısız kilit süreye bakmadan düşer. */
+const LOCK_TTL_MS = 3 * 60 * 60 * 1000;
+
+function lockTimestamp(row) {
+  return Date.parse((row && (row.heartbeat_at || row.finished_at || row.started_at)) || "");
+}
+
+/**
+ * Başka bir yazıcı bu satır yüzünden beklemeli mi?
+ *   failed / skipped → hayır (kilit tutulmaz)
+ *   kalp atışı TTL'den eski → hayır (süre dolmuş)
+ *   running ve taze → evet
+ *   complete, changed ve taze → evet (aynı pencerede ikinci çekim yok)
+ *   complete ama dosya değişmemiş → hayır
+ */
+function lockIsHeld(row, now = Date.now(), ttlMs = LOCK_TTL_MS) {
+  if (!row) return false;
+  if (row.status === "failed" || row.status === "skipped") return false;
+  const beat = lockTimestamp(row);
+  if (!Number.isFinite(beat) || now - beat >= ttlMs) return false;
+  if (row.status === "running") return true;
+  if (row.status === "complete" && row.changed === true) return true;
+  return false;
+}
+
 function istanbulParts(date = new Date()) {
   const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
     timeZone: ISTANBUL, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", hourCycle: "h23"
@@ -164,8 +189,10 @@ function nextLineage(artifact) {
 }
 
 module.exports = {
+  LOCK_TTL_MS,
   acquireRun,
   artifactDecision,
+  lockIsHeld,
   assertDataPath,
   decodeContent,
   encodeContent,
