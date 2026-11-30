@@ -45,10 +45,17 @@ jobs:
             /api/
             /app.js
             /package.json
+            /.github/workflows/official-data.yml
             /data/super-lig-fixtures.json
             /data/matches.json
             /data/fixture-calendar.json
             /public/data/super-lig-fixtures.json
+            /data/teams.json
+            /public/data/teams.json
+            /data/league-standings.json
+            /public/data/league-standings.json
+            /data/momentum.json
+            /public/data/momentum.json
             /data/league-leaders.json
             /public/data/league-leaders.json
             /data/players.json
@@ -60,9 +67,23 @@ jobs:
           node-version: "22"
 
       - name: Süper Lig fikstürü ve maç sonuçları (TFF)
+        # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
+        # betikler eksik/çelişkili veriyle dosya yazmaz.
+        continue-on-error: true
         run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=6
 
+      - name: Süper Lig puan durumu (TFF)
+        # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
+        # betikler eksik/çelişkili veriyle dosya yazmaz.
+        continue-on-error: true
+        # Betik canlı maç varken ya da cetvel haftalık maç sonuçlarıyla
+        # tutmuyorken yazmaz; form/momentum da aynı sonuçlardan yenilenir.
+        run: node scripts/sync-superlig-standings-tff.mjs --apply
+
       - name: Süper Lig gol krallığı (TFF)
+        # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
+        # betikler eksik/çelişkili veriyle dosya yazmaz.
+        continue-on-error: true
         # Fikstür adımından SONRA: golcü toplamları taze maç sonuçlarıyla denetlenir.
         run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=6
 
@@ -71,7 +92,8 @@ jobs:
         run: |
           node scripts/test-super-lig-fixtures-tff.mjs
           node scripts/test-super-lig-leaders-tff.mjs
+          node scripts/test-superlig-standings-guard.mjs
 
       - name: Değişiklikleri işle
         run: |
-          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç ve gol krallığı TFF'den"
+          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu ve gol krallığı TFF'den"
