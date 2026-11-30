@@ -60,7 +60,8 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
   }
 })());
 
-const { cardBroadcastLabel, istanbulDayOffset, selectBroadcastMatches } = require("../services/broadcastSchedule.js");
+const { cardBroadcastLabel, istanbulDayOffset, selectBroadcastMatches, applyVerifiedBroadcast } = require("../services/broadcastSchedule.js");
+const { dailyPagePriority } = require("../services/dailyFixturePriority.js");
 // Haber akışı kuralı da tek yerde: services/newsFeed.js. Veri okumadan önce
 // alınıyor, çünkü `news` sabiti hemen aşağıda bu süzgeci kullanıyor.
 const { publishableNews, newsHref, isExternalHref } = require("../services/newsFeed.js");
@@ -78,7 +79,6 @@ const { isTurkishMatch } = require("../services/turkishTeams.js");
 const { filterScoredMatches } = require("../services/liveScoreFilter.js");
 // "Bugünün Maçları" yüzeyinin kuralı — sıra, lig blokları, bağlantı, SSS.
 const {
-  groupMatchesByLeague,
   matchDetailPath,
   matchProgramFaq,
   orderMatchProgram
@@ -415,7 +415,7 @@ function programFixtureCard(match, today, options = {}) {
   const headlineValue = status === "FINISHED" && finalScore ? finalScore : (match.time || "");
   const quickLinksHtml = options.quickLinks ? quickLinkButtonsHtml(match) : "";
 
-  return staticFixtureCard(match, { headlineValue, isToday, status, finalScore, quickLinksHtml });
+  return staticFixtureCard(match, { headlineValue, isToday, status, finalScore, quickLinksHtml, dailyPage: options.dailyPage });
 }
 
 function isSuperLigProgramMatch(match) {
@@ -509,19 +509,30 @@ function matchProgramPageCards() {
   // sayılsaydı sayfa "günün son maçı 19:15" derdi; o saat pencerenin sonu,
   // günün değil.
   const dayMatches = day
-    ? orderMatchProgram(withRelevance(pool.filter((match) => istanbulDay(match.kickoff) === day)))
+    ? orderMatchProgram(withRelevance(pool.filter((match) => istanbulDay(match.kickoff) === day &&
+      match.needsReview !== true && !/^(unverified|mock|mock_needs_verification)$/i.test(match.dataStatus || ""))))
+      .map((match) => ({ ...match, dailyPagePriority: dailyPagePriority(match) }))
+      .sort((a, b) => a.dailyPagePriority - b.dailyPagePriority)
     : [];
-  const ordered = dayMatches.slice(0, MATCH_LIST_INITIAL);
+  const ordered = dayMatches.slice(0, Math.max(MATCH_LIST_INITIAL,
+    dayMatches.filter((match) => match.dailyPagePriority < 10).length));
 
   if (!ordered.length) {
     return { html: "", matches: [], dayMatches: [], day: "" };
   }
 
-  const html = groupMatchesByLeague(ordered)
+  const groups = [];
+  for (const match of ordered) {
+    const league = match.dailyPagePriority === 1 ? "Avrupa’da Türk takımları" : match.league;
+    let group = groups.find((candidate) => candidate.league === league);
+    if (!group) groups.push(group = { league, matches: [] });
+    group.matches.push(match);
+  }
+  const html = groups
     .map((group) => sharedLeagueMatchGroup({
       league: group.league || "Diğer karşılaşmalar",
       countLabel: `${group.matches.length} maç`,
-      cardsHtml: group.matches.map((match) => programFixtureCard(match, today)).join("")
+      cardsHtml: group.matches.map((match) => programFixtureCard(match, today, { dailyPage: true })).join("")
     }))
     .join("");
 
@@ -615,7 +626,7 @@ function staticFormPercent(name) {
 const staticFixtureRow = sharedFixtureRow;
 
 function staticFixtureCard(match, meta) {
-  const { headlineValue, status, finalScore, quickLinksHtml } = meta;
+  const { headlineValue, status, finalScore, quickLinksHtml, dailyPage } = meta;
   // Ham durum yerine ortak kapı: derlemede dondurulmuş "LIVE" kaydı
   // statik karta "Canlı" rozetiyle basılmaz.
   const isLive = status === "LIVE" && isDisplayableLive(match);
@@ -628,8 +639,11 @@ function staticFixtureCard(match, meta) {
   const homeScore = finalScore ? Number(String(finalScore).split("-")[0]) : null;
   const awayScore = finalScore ? Number(String(finalScore).split("-")[1]) : null;
 
-  const homeForm = staticFormPercent(match.homeTeam);
-  const awayForm = staticFormPercent(match.awayTeam);
+  const homeForm = dailyPage ? null : staticFormPercent(match.homeTeam);
+  const awayForm = dailyPage ? null : staticFormPercent(match.awayTeam);
+  const checkedMatch = dailyPage ? applyVerifiedBroadcast(match) : match;
+  const checkedChannel = /^https:\/\//i.test(checkedMatch.broadcastSourceUrl || "") && Number.isFinite(Date.parse(checkedMatch.broadcastVerifiedAt))
+    ? checkedMatch.broadcast?.turkey : null;
   const formHtml = homeForm === null && awayForm === null
     ? ""
     : `<div class="fixture-metric"><span>Form (son 5)</span><b>${homeForm === null ? "–" : `%${homeForm}`} · ${awayForm === null ? "–" : `%${awayForm}`}</b></div>`;
@@ -653,7 +667,7 @@ function staticFixtureCard(match, meta) {
     actionHref: matchDetailPath(match),
     // Yayın satırı: doğrulandıysa kanal, doğrulanmadıysa "bekleniyor".
     // Oynanmış maçta hiç çizilmez (services/broadcastSchedule.js).
-    broadcast: cardBroadcastLabel(match, "tr"),
+    broadcast: dailyPage ? (checkedChannel || "Kanal açıklanmadı") : cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
     quickLinksHtml: quickLinksHtml || ""
   });
