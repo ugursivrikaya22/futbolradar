@@ -1365,6 +1365,15 @@ function applyStandingsDocumentMeta(html) {
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${description}$2`);
 }
 
+function superLigStandingsStamp(lang) {
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, "data", "league-standings.json"), "utf8"));
+    return require("../services/standingsStamp.js").standingsStampHtml(doc["super-lig"] && doc["super-lig"].updatedAt, lang, doc["super-lig"] && doc["super-lig"].source);
+  } catch {
+    return "";
+  }
+}
+
 function staticStandingRows() {
   const rows = standingsSeasonRows();
   if (!rows.length) {
@@ -2418,7 +2427,9 @@ writePage("canli-skor.html", {
 
 writePage("puan-durumu.html", {
   standings: staticStandingRows()
-}, teamFreshness);
+}, teamFreshness, {
+  "standings-stamp": superLigStandingsStamp("tr")
+});
 
 writePage("momentum.html", {
   momentum: staticMomentumRows(),
