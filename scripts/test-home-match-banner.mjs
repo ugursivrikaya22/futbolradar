@@ -116,6 +116,7 @@ const derbyHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(d
 assert.match(derbyHtml, /Bugün Beşiktaş – Galatasaray/);
 assert.match(derbyHtml, /21\.00 TSİ · Hakem: Oğuzhan Çakır/);
 assert.match(derbyHtml, /data-lsw data-lsw-fixture="1584476"/);
+assert.doesNotMatch(derbyHtml, /Veri: API-Football/);
 assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(afterDerby)), { now: at(afterDerby) }), "");
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");

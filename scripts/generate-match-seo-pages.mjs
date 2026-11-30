@@ -1414,7 +1414,10 @@ function pageHtml(entry, locale, options) {
       // Editoryal özet yoksa TR sayfada veriden otomatik özet (skor, golcüler,
       // kartlar, istatistik cümlesi). Yalnızca API-Football kaydı olan maçta.
       autoSummary
-        ? postMatchSummarySectionHtml(autoSummary, { title: text.summary, reportHref, reportLabel: text.report })
+        ? postMatchSummarySectionHtml(autoSummary, {
+          title: text.summary, reportHref, reportLabel: text.report,
+          ...(entry.slug === "besiktas-galatasaray-30-kasim-2026" ? { credit: null } : {}),
+        })
         : summarySectionHtml(locale === "en" ? (detail.summaryEn || "") : detail.summary, reportHref, ctx),
       statsSectionHtml(detail.statistics, ctx),
       // Paylaşım bölümü istatistiklerin ARDINDAN: kartın taşıdığı sayılar
