@@ -68,10 +68,15 @@ await test("vercel.json: Pro cron takvimi, ayrı küçük cron işlevi, data/ pa
     for (const p of parts) assert.match(p, field, cron.schedule);
   }
   const bySchedule = Object.fromEntries(config.crons.map((c) => [c.path, c.schedule]));
-  assert.equal(bySchedule["/api/cron/scheduled-update"], "7 * * * *");
+  // API-Football istekleri durduruldu (30 Kasım 2026, site sahibinin kararı):
+  // veri güncelleme cron'ları (saatlik/günlük, resume dahil) kasıtlı olarak
+  // takvimde YOK. Yeniden açmak sahibin açık kararını gerektirir; bkz.
+  // DEPLOYMENT.md "API-Football veri güncellemeleri durduruldu".
+  for (const paused of ["/api/cron/scheduled-update", "/api/cron/scheduled-update?phase=resume", "/api/cron/full-update", "/api/cron/full-update?phase=resume"]) {
+    assert.equal(bySchedule[paused], undefined, `${paused} durduruldu; takvime eklenmemeli`);
+  }
   assert.equal(bySchedule["/api/cron/health"], "47 * * * *");
   assert.equal(bySchedule["/api/cron/search-demand"], "15 6 * * 1-5");
-  assert.equal(bySchedule["/api/cron/full-update"], "0 2 * * *");
   assert.ok(bySchedule["/api/cron/deploy"], "deploy cron'u var");
   assert.equal(bySchedule["/api/cron-on-this-day"], "0 0 * * *");
   assert.equal(new Set(config.crons.map((c) => c.path)).size, config.crons.length, "yinelenen path yok");

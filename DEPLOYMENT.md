@@ -82,6 +82,19 @@ its original author. Land a new commit authored by the owner instead. When
 merging a pull request, use a merge commit or rebase rather than squash —
 squashing preserves the original (wrong) author on the resulting commit.
 
+## API-Football veri güncellemeleri durduruldu (30 Kasım 2026)
+
+Site sahibinin kararıyla ücretli API-Football istekleri durduruldu:
+
+- GitHub Actions: "FutbolRadar Scheduled Updates" (`.github/workflows/match-analysis.yml`) **devre dışı** (disabled_manually).
+- Vercel: `vercel.json` takviminden şu cron'lar çıkarıldı — `/api/cron/scheduled-update`, `/api/cron/scheduled-update?phase=resume`, `/api/cron/full-update`, `/api/cron/full-update?phase=resume`. Rota (`server/cronRoute.js`) yerinde; yalnızca zamanlanmış tetikleme yok.
+- Diğer cron'lar (haber, X/Telegram, bülten, sağlık, search-demand, deploy, tarihte bugün) çalışmaya devam eder.
+- Süper Lig puan durumu `npm run build` başında `scripts/sync-superlig-standings-from-teams.mjs` ile depodaki `data/teams.json`'dan kurulur (ağ isteği yok).
+
+Ziyaretçi isteğiyle API-Football'a gidebilen uç noktalar (kadro/maç merkezi vb.) `APIFOOTBALL_API_KEY` tanımlıysa yine istek atabilir; isteklerin tamamen durması için anahtar Vercel ortam değişkenlerinden ve GitHub secret'larından kaldırılmalıdır.
+
+Yeniden açmak sahibin açık kararını gerektirir: cron'ları `vercel.json`'a geri ekleyin, `scripts/test-vercel-cron.mjs` ve `scripts/test-data-staleness.mjs` içindeki "durduruldu" denetimlerini güncelleyin ve iş akışını GitHub'da yeniden etkinleştirin.
+
 ## Environment variables
 
 Set these only in the Vercel dashboard. Do not commit real API keys.

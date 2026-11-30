@@ -1802,6 +1802,26 @@
   }
 
   /**
+   * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
+   * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
+   */
+  function momentumText(value) {
+    return value === undefined || value === null || value === "" || !isFinite(Number(value)) ? "Veri bekleniyor" : value;
+  }
+
+  function momentumSigned(value) {
+    var text = momentumText(value);
+    return typeof text === "string" ? text : (Number(text) > 0 ? "+" + text : String(text));
+  }
+
+  /** "Son 5" sütunu: son maçlardan alınan puan / alınabilecek puan. */
+  function momentumFormPoints(item) {
+    var form = Array.isArray(item && item.form) ? item.form : [];
+    if (!form.length || item.formPoints === undefined || item.formPoints === null) return "Veri bekleniyor";
+    return item.formPoints + "/" + form.length * 3;
+  }
+
+  /**
    * TEK YETKİLİ "GÖSTER Mİ" KAPISI.
    *
    * Eksik/geçersiz değer (null, undefined, "", NaN) için null döner — çağıran
@@ -7287,7 +7307,7 @@
     return (
       '<article class="team-card" id="team-' + escapeHtml(team.id) + '-card" data-card="team-radar" data-team="' + escapeHtml(team.id) + '">' +
       '<header><div><h3>' + escapeHtml(team.name) + "</h3><span>Son 5 maç formu</span></div>" +
-      '<strong class="momentum-number">' + escapeHtml(team.momentum) + "</strong></header>" +
+      '<strong class="momentum-number">' + escapeHtml(momentumText(team.momentum)) + "</strong></header>" +
       formDotsHtml(team.form) +
        barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7339,7 +7359,7 @@
 
     return (
       '<article class="card" id="' + escapeHtml(team.id) + '" data-card="team" data-team="' + escapeHtml(team.id) + '">' +
-      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(team.momentum) + "</strong></div>" +
+      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(momentumText(team.momentum)) + "</strong></div>" +
       formDotsHtml(team.form) +
       barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7358,7 +7378,7 @@
 
     return (
       '<div class="table-row' + featured + '" data-card="standing-row" data-team="' + escapeHtml(team.id) + '">' +
-      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(displayValue(team.momentum)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(momentumText(team.momentum)) + "</span>" +
       "</div>"
     );
   }
@@ -8267,7 +8287,7 @@
   function renderMomentumRow(item) {
     return (
       '<div class="table-row" data-card="momentum" data-team="' + escapeHtml(item.team) + '">' +
-      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(displayValue(item.attackScore || item.formScore)) + "</span><span>" + escapeHtml(displayValue(item.defenseScore || item.goalSignal)) + "</span><span>" + escapeHtml(displayValue(item.trend || item.risk)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(momentumText(item.formScore)) + "</span><span>" + escapeHtml(momentumSigned(item.goalDifference)) + "</span><span>" + escapeHtml(momentumFormPoints(item)) + "</span>" +
       "</div>"
     );
   }
@@ -10255,7 +10275,7 @@
     // ilan eden ifadeler üretiyordu; kadrosu henüz yayımlanmamış takımlarda
     // sayfa kendi eksiğini duyurmamalı.
     var parts = [];
-    var teamMomentum = tdNumber(team.momentum || team.rating);
+    var teamMomentum = tdNumber(team.momentum);
     if (teamMomentum !== null) {
       parts.push("momentum " + teamMomentum);
     }
@@ -10293,7 +10313,7 @@
     }
 
     if (meta) {
-      meta.textContent = displayValue(team.league) + " - Momentum " + displayValue(team.momentum || team.rating);
+      meta.textContent = displayValue(team.league) + " - Momentum " + momentumText(team.momentum);
     }
   }
 
@@ -13320,7 +13340,7 @@
 
   function statisticLeaderList(entries, type, suffix, decimals) {
     if (!entries.length) {
-      return '<div class="stats-empty"><strong>İstatistik bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
+      return '<div class="stats-empty"><strong>Veri bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
     }
 
     return '<ol class="stats-leader-list">' + entries.map(function (entry, index) {

@@ -1272,7 +1272,7 @@ function signalCards() {
 }
 
 function staticTeamCard(team) {
-  return `<article class="team-card" data-card="team-radar" data-team="${escapeHtml(team.id)}"><header><div><h3>${escapeHtml(team.name)}</h3><span>Sezon öncesi referans</span></div><strong class="momentum-number">${escapeHtml(team.momentum)}</strong></header>${formDots(team.form)}<div class="metric-grid compact"><span>Hücum <b>${escapeHtml(team.attack)}</b></span><span>Savunma <b>${escapeHtml(team.defense)}</b></span></div><a class="detail-link" href="./takim-detay.html?team=${encodeURIComponent(team.id)}">Takım radarını aç</a></article>`;
+  return `<article class="team-card" data-card="team-radar" data-team="${escapeHtml(team.id)}"><header><div><h3>${escapeHtml(team.name)}</h3><span>Son 5 maç formu</span></div><strong class="momentum-number">${escapeHtml(team.momentum ?? "Veri bekleniyor")}</strong></header>${formDots(team.form)}<div class="metric-grid compact"><span>Hücum <b>${escapeHtml(team.attack)}</b></span><span>Savunma <b>${escapeHtml(team.defense)}</b></span></div><a class="detail-link" href="./takim-detay.html?team=${encodeURIComponent(team.id)}">Takım radarını aç</a></article>`;
 }
 
 /**
@@ -1448,8 +1448,20 @@ function staticStandingsTabsSection() {
   return renderStandingsTabsInner("tr", "./");
 }
 
+// Momentum tablosu sütunları: Mom | Form | Averaj | Son 5. Değerler yalnızca
+// oynanmış maç sonuçlarından (sync-momentum-data.mjs); yoksa sayı uydurulmaz.
+const WAITING = "Veri bekleniyor";
+function signedOrWaiting(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return WAITING;
+  return Number(value) > 0 ? `+${value}` : String(value);
+}
+function formPointsOrWaiting(row) {
+  const form = Array.isArray(row.form) ? row.form : [];
+  if (!form.length || row.formPoints === null || row.formPoints === undefined) return WAITING;
+  return `${row.formPoints}/${form.length * 3}`;
+}
 function staticMomentumRows() {
-  return momentum.slice().sort((left, right) => Number(left.rank) - Number(right.rank)).map((row) => `<div class="table-row" data-card="momentum" data-team="${escapeHtml(row.team)}"><span>${escapeHtml(row.rank)}</span><b>${escapeHtml(row.team)}</b><span>${escapeHtml(row.momentum)}</span><span>${escapeHtml(row.formScore)}</span><span>${escapeHtml(row.goalSignal)}</span><span>${escapeHtml(row.risk)}</span></div>`).join("");
+  return momentum.slice().sort((left, right) => Number(left.rank) - Number(right.rank)).map((row) => `<div class="table-row" data-card="momentum" data-team="${escapeHtml(row.team)}"><span>${escapeHtml(row.rank)}</span><b>${escapeHtml(row.team)}</b><span>${escapeHtml(row.momentum ?? WAITING)}</span><span>${escapeHtml(row.formScore ?? WAITING)}</span><span>${escapeHtml(signedOrWaiting(row.goalDifference))}</span><span>${escapeHtml(formPointsOrWaiting(row))}</span></div>`).join("");
 }
 
 /**

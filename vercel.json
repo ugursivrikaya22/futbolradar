@@ -15,10 +15,6 @@
       "schedule": "0 0 * * *"
     },
     {
-      "path": "/api/cron/scheduled-update",
-      "schedule": "7 * * * *"
-    },
-    {
       "path": "/api/cron/x-autopost",
       "schedule": "*/15 * * * *"
     },
@@ -29,10 +25,6 @@
     {
       "path": "/api/cron/telegram-notify",
       "schedule": "35 * * * *"
-    },
-    {
-      "path": "/api/cron/scheduled-update?phase=resume",
-      "schedule": "27 * * * *"
     },
     {
       "path": "/api/cron/deploy",
@@ -49,14 +41,6 @@
     {
       "path": "/api/cron/search-demand",
       "schedule": "15 6 * * 1-5"
-    },
-    {
-      "path": "/api/cron/full-update",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/full-update?phase=resume",
-      "schedule": "20,40 2 * * *"
     }
   ],
   "git": {
