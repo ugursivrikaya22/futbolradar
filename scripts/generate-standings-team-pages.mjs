@@ -242,11 +242,11 @@ function matchBlock(record, matchesByTeam, locale) {
   const items = [...picked.recent, ...picked.upcoming];
   if (!items.length) {
     const text = locale === "en"
-      ? "No stored API-Football fixture for this club."
-      : "Bu kulüp için kayıtlı API-Football maçı yok.";
+      ? "No stored verified match data for this club."
+      : "Bu kulüp için doğrulanmış maç verisi yok.";
     return `<section class="evergreen-section"><h2>${heading}</h2><p class="standings-empty" data-empty-state="unavailable">${text}</p></section>`;
   }
-  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items.map((match) => matchItem(match, locale)).join("")}</ul><p class="evergreen-freshness">${locale === "en" ? "API-Football fixtures already stored for this club." : "Bu kulüp için kayıtlı API-Football fikstürü."}</p></section>`;
+  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items.map((match) => matchItem(match, locale)).join("")}</ul><p class="evergreen-freshness">${locale === "en" ? "verified match data" : "doğrulanmış maç verisi"}</p></section>`;
 }
 
 function pageHtml(record, locale, extras) {

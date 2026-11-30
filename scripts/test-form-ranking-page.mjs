@@ -53,7 +53,7 @@ check("5 maçı eksik takım sıralanmaz, hazırlık/oynanmamış maç sayılmaz
   assert.equal(table.pending[0].rank, null);
 });
 
-const model = { ...table, newest: "2026-10-15T16:00:00.000Z", indexable: true, credit: "Veri: API-Football", generatedAt: "2026-10-16T00:00:00.000Z" };
+const model = { ...table, newest: "2026-10-15T16:00:00.000Z", indexable: true, credit: "doğrulanmış maç verisi", generatedAt: "2026-10-16T00:00:00.000Z" };
 const html = renderFormPage(model);
 const meta = (attr, name) => (html.match(new RegExp(`<meta ${attr}="${name}" content="([^"]*)"`)) || [])[1];
 
@@ -71,7 +71,7 @@ check("kanonik, robots, Türkçe og/twitter etiketleri", () => {
   assert.equal(meta("name", "twitter:title"), SHARE_TITLE);
   assert.match(meta("name", "robots"), /^index/);
   assert.match(renderFormPage({ ...model, indexable: false }), /<meta name="robots" content="noindex,follow"/);
-  assert.ok(html.includes("Veri: API-Football"));
+  assert.ok(html.includes("doğrulanmış maç verisi"));
   assert.ok(html.includes("Güncelleniyor"));
   const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
   assert.ok(!/anket|oylama|bahis|iddaa/i.test(main.replace(/Anket ya da tahmin kullanılmaz/, "")));

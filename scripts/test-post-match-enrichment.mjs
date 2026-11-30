@@ -498,14 +498,14 @@ const renderedPartial = view.enrichmentSection(band83);
 assert.match(renderedFull, /Doğrulanmış maç sonu verisi/, "başlık basılmalı");
 assert.match(renderedFull, /data-enrichment-status="complete"/);
 assert.match(renderedFull, /6\/6 bölüm \(%100\)/, "kapsam sayısı basılmalı");
-assert.match(renderedFull, /API-Football fikstür kimliği: 111/);
+assert.match(renderedFull, /doğrulanmış maç verisi: 111/);
 
 // DOLU BÖLÜM KÖKENİNİ TAŞIR.
 for (const key of SECTION_KEYS) {
   assert.match(renderedFull, new RegExp(`data-section="${key}" data-status="ready"`), `${key} dolu olarak işaretlenmeli`);
 }
 assert.match(renderedFull, /enrichment-provenance/, "dolu bölüm köken satırı taşımalı");
-assert.match(renderedFull, /API-Football/, "sağlayıcı adı yazılmalı");
+assert.match(renderedFull, /doğrulanmış maç verisi/, "kaynak notu yazılmalı");
 
 // EKSİK BÖLÜM SAYI TAŞIMAZ — %83 kaydında oyuncu istatistikleri eksik.
 assert.match(renderedPartial, /data-section="playerStats" data-status="awaiting"/);

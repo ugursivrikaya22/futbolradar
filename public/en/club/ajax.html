@@ -9,10 +9,40 @@
     <link rel="canonical" href="https://www.futbolradar.com/en/club/ajax" />
     <link rel="alternate" hreflang="tr-TR" href="https://www.futbolradar.com/takimlar/ajax" />
     <link rel="alternate" hreflang="en" href="https://www.futbolradar.com/en/club/ajax" />
-    <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
-    <link rel="stylesheet" href="../../page.css" />
+    <link rel="stylesheet" href="../../page.css?v=85243c32" />
     <style>.tp-squad{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:6px;list-style:none;margin:0;padding:0}.tp-squad li,.tp-page li{overflow-wrap:anywhere}.tp-page a{display:inline-flex;align-items:center;min-height:32px}.tp-page .evergreen-table-wrap{overflow-x:auto}</style>
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"WebPage","url":"https://www.futbolradar.com/en/club/ajax","name":"Ajax","inLanguage":"en","description":"Ajax recorded standings in Eredivisie. Missing squad, fixture or leader lists stay empty."},{"@type":"SportsTeam","name":"Ajax","sport":"Football","url":"https://www.futbolradar.com/en/club/ajax","memberOf":{"@type":"SportsOrganization","name":"Eredivisie"}}]}</script>
+  <!-- favicon:start -->
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<!-- favicon:end -->
+  <!-- pwa:start -->
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="FutbolRadar" />
+<meta name="fr-vapid-public-key" content="" />
+<script defer src="/pwa.js?v=207a1952"></script>
+<!-- pwa:end -->
+    <script data-futbolradar-theme>
+    (function () {
+      try {
+        var stored = window.localStorage.getItem("futbolradar-theme");
+        if (stored === "dark" || stored === "light") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (error) {
+        /* localStorage kapalıysa sistem tercihi geçerli kalır. */
+      }
+    })();
+  </script>
+    <meta data-futbolradar-verification name="google-site-verification" content="1lqNuyji33r6_AcAJ26wxgpZGmq7BLsHwH43xKLZl8I">
   </head>
   <body>
     <div class="site-shell tp-page" data-team-id="194">
@@ -23,7 +53,7 @@
             <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12 17 8"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span>
             <span class="brand-text"><b>Futbol</b>Radar</span>
           </a>
-          <button class="nav-search-toggle nav-search-toggle-mobile" type="button" aria-label="Search teams and players" aria-controls="primary-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></button><a class="lang-switch" href="../../takimlar/ajax" lang="tr" hreflang="tr-TR" data-lang-switch="tr" aria-label="Switch to Turkish" title="Switch to Turkish">TR</a>
+          <button class="nav-search-toggle nav-search-toggle-mobile" type="button" aria-label="Search teams and players" aria-controls="primary-menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/></svg></button><a class="lang-switch" href="../../index.html" lang="tr" hreflang="tr-TR" data-lang-switch="tr" aria-label="Switch to Turkish" title="Switch to Turkish">TR</a>
           <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="primary-menu"><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span></button>
           <div class="nav-menu" id="primary-menu">
             <div class="nav-links"><a href="../../en/todays-matches.html">Today&#039;s Matches</a><a href="../../en/live-football-scores.html">Live Scores</a><a href="../../en/results.html">Results</a><a href="../../en/fixtures.html">Süper Lig</a><a href="../../en/analysis.html">Analysis</a><a href="../../en/teams.html">Teams</a><a href="../../en/columns.html">Columns</a><a href="../../en/standings.html">Standings</a><a href="../../en/stats-hub.html">Stats</a><a href="../../en/transfer-radari.html">Transfer Radar</a><a href="../../en/archive.html" data-nav-drawer-only>Archive</a></div>
@@ -45,18 +75,30 @@
         </nav>
       </div>
     </header>
+      <!-- shared-layout:ticker:start --><div class="news-ticker news-ticker-compact" data-shared-layout="ticker" data-ticker-source="ticker-feed" data-ticker-mode="compact" data-ticker-render="client" data-ticker-src="../../data/ticker-feed.json" data-ticker-base="../../" data-ticker-locale="en" aria-label="Breaking football headlines">
+      <div class="container-wide news-ticker-inner">
+        <span class="news-ticker-badge">Headlines</span>
+        <div class="news-ticker-viewport">
+          <div class="news-ticker-track">
+            <div class="news-ticker-group"><a class="news-ticker-item" href="../../en/news.html"><span>Latest football news</span></a></div>
+          </div>
+        </div>
+        <a class="news-ticker-all" href="../../en/news.html">View all</a>
+      </div>
+    </div><!-- shared-layout:ticker:end -->
       <main class="evergreen-page">
         <div class="container">
           <header class="evergreen-hero">
             <span class="section-kicker">Eredivisie</span>
-            <h1><img src="https://media.api-sports.io/football/teams/194.png" alt="" width="36" height="36" /> Ajax</h1>
+            <h1><img src="/public/img/teams/194.png" alt="" width="36" height="36" /> Ajax</h1>
             <p>Only stored provider rows are shown. Missing sections are not estimated.</p>
             <p>Recorded place 2 · points 24.</p>
             
+            
           </header>
-          <section class="evergreen-section"><h2>Eredivisie</h2><div class="evergreen-table-wrap"><table class="evergreen-table"><caption>Eredivisie</caption><tbody><tr><th scope="row">Rank</th><td>2</td></tr><tr><th scope="row">P</th><td>11</td></tr><tr><th scope="row">W</th><td>7</td></tr><tr><th scope="row">D</th><td>3</td></tr><tr><th scope="row">L</th><td>1</td></tr><tr><th scope="row">GF</th><td>30</td></tr><tr><th scope="row">GA</th><td>13</td></tr><tr><th scope="row">GD</th><td>+17</td></tr><tr><th scope="row">Pts</th><td>24</td></tr></tbody></table></div><p>Recorded form: W W W D D</p><p class="evergreen-freshness">API-Football standings, season 2026, recorded 2026-11-06.</p></section><section class="evergreen-section"><h2><a href="../conference-league-standings">Conference League</a></h2><div class="evergreen-table-wrap"><table class="evergreen-table"><caption>Conference League</caption><tbody><tr><th scope="row">Rank</th><td>11</td></tr><tr><th scope="row">P</th><td>3</td></tr><tr><th scope="row">W</th><td>2</td></tr><tr><th scope="row">D</th><td>0</td></tr><tr><th scope="row">L</th><td>1</td></tr><tr><th scope="row">GF</th><td>9</td></tr><tr><th scope="row">GA</th><td>3</td></tr><tr><th scope="row">GD</th><td>+6</td></tr><tr><th scope="row">Pts</th><td>6</td></tr></tbody></table></div><p>Recorded form: W W L</p><p class="evergreen-freshness">API-Football standings, season 2026, recorded 2026-11-06.</p></section>
-          <section class="evergreen-section"><h2>Goal and assist leaders</h2><ul><li><strong>D. Klaassen</strong> — 5 goals, 0 assists, 7 apps</li><li><strong>T. Arokodare</strong> — 4 goals, 2 assists, 5 apps</li><li><strong>O. Gloukh</strong> — 4 goals, 0 assists, 7 apps</li><li><strong>A. Ouazane</strong> — 1 goals, 3 assists, 7 apps</li><li><strong>S. Berghuis</strong> — 1 goals, 3 assists, 5 apps</li><li><strong>T. Arokodare</strong> — 4 goals, 2 assists, 5 apps</li><li><strong>T. Arokodare</strong> — 6 goals, 1 assists, 10 apps</li><li><strong>J. Brandt</strong> — 6 goals, 2 assists, 11 apps</li></ul><p class="evergreen-freshness">API-Football player lists for the same league and season.</p></section>
-          <section class="evergreen-section"><h2>Fixtures</h2><ul><li><span>2026-11-05</span> <strong>FC Midtjylland 1-6 Ajax</strong></li></ul><p class="evergreen-freshness">API-Football fixtures already stored for this club.</p></section>
+          <section class="evergreen-section"><h2>Eredivisie</h2><div class="evergreen-table-wrap"><table class="evergreen-table"><caption>Eredivisie</caption><tbody><tr><th scope="row">Rank</th><td>2</td></tr><tr><th scope="row">P</th><td>11</td></tr><tr><th scope="row">W</th><td>7</td></tr><tr><th scope="row">D</th><td>3</td></tr><tr><th scope="row">L</th><td>1</td></tr><tr><th scope="row">GF</th><td>30</td></tr><tr><th scope="row">GA</th><td>13</td></tr><tr><th scope="row">GD</th><td>+17</td></tr><tr><th scope="row">Pts</th><td>24</td></tr></tbody></table></div><p>Recorded form: W W W D D</p><p class="evergreen-freshness">verified match data standings, season 2026, recorded 2026-11-06.</p></section><section class="evergreen-section"><h2><a href="../conference-league-standings">Conference League</a></h2><div class="evergreen-table-wrap"><table class="evergreen-table"><caption>Conference League</caption><tbody><tr><th scope="row">Rank</th><td>11</td></tr><tr><th scope="row">P</th><td>3</td></tr><tr><th scope="row">W</th><td>2</td></tr><tr><th scope="row">D</th><td>0</td></tr><tr><th scope="row">L</th><td>1</td></tr><tr><th scope="row">GF</th><td>9</td></tr><tr><th scope="row">GA</th><td>3</td></tr><tr><th scope="row">GD</th><td>+6</td></tr><tr><th scope="row">Pts</th><td>6</td></tr></tbody></table></div><p>Recorded form: W W L</p><p class="evergreen-freshness">verified match data standings, season 2026, recorded 2026-11-06.</p></section>
+          <section class="evergreen-section"><h2>Goal and assist leaders</h2><ul><li><strong>D. Klaassen</strong> — 5 goals, 0 assists, 7 apps</li><li><strong>T. Arokodare</strong> — 4 goals, 2 assists, 5 apps</li><li><strong>O. Gloukh</strong> — 4 goals, 0 assists, 7 apps</li><li><strong>A. Ouazane</strong> — 1 goals, 3 assists, 7 apps</li><li><strong>S. Berghuis</strong> — 1 goals, 3 assists, 5 apps</li><li><strong>T. Arokodare</strong> — 4 goals, 2 assists, 5 apps</li><li><strong>T. Arokodare</strong> — 6 goals, 1 assists, 10 apps</li><li><strong>J. Brandt</strong> — 6 goals, 2 assists, 11 apps</li></ul><p class="evergreen-freshness">verified match data player lists for the same league and season.</p></section>
+          <section class="evergreen-section"><h2>Fixtures</h2><ul><li><span>2026-11-05</span> <strong>FC Midtjylland 1-6 Ajax</strong></li></ul><p class="evergreen-freshness">verified match data</p></section>
           <section class="evergreen-section"><h2>Squad</h2><p class="standings-empty" data-empty-state="unavailable">No synced squad is stored for this club.</p></section>
           <section class="evergreen-section" aria-label="Clubs"><h3>Clubs</h3><nav class="evergreen-link-grid" data-team-list="importance" aria-label="Clubs"><a href="./ajax">Ajax</a><a href="./psv-eindhoven">PSV Eindhoven</a><a href="./feyenoord">Feyenoord</a><a href="./twente">Twente</a><a href="./az-alkmaar">AZ Alkmaar</a><a href="./fortuna-sittard">Fortuna Sittard</a><a href="./heerenveen">Heerenveen</a><a href="./groningen">Groningen</a><a href="./cambuur">Cambuur</a><a href="./go-ahead-eagles">GO Ahead Eagles</a><a href="./sparta-rotterdam">Sparta Rotterdam</a><a href="./utrecht">Utrecht</a><a href="./nec-nijmegen">NEC Nijmegen</a><a href="./pec-zwolle">PEC Zwolle</a><a href="./excelsior">Excelsior</a><a href="./telstar">Telstar</a><a href="./ado-den-haag">ADO Den Haag</a><a href="./willem-ii">Willem II</a></nav></section>
         </div>
@@ -80,7 +122,10 @@
           <h2>Data</h2>
           <div class="footer-col-links"><a href="../../en/matches.html">Match Calendar</a><a href="../../en/player-radar.html">Player Radar</a><a href="../../en/momentum.html">Momentum</a><a href="../../en/top-scorers.html">Top Scorers</a><a href="../../en/news.html">News</a><a href="../../en/polls.html">Polls</a><a href="../../en/turkey-national-team.html">Türkiye National Team</a></div>
         </div>
-        
+        <div class="footer-col">
+          <h2>Company</h2>
+          <div class="footer-col-links"><a href="../../en/about.html">About</a><a href="../../en/contact.html">Contact</a><a href="../../en/data-note.html">Data Policy</a><a href="../../en/privacy.html">Privacy</a><a href="../../en/terms.html">Terms of Use</a></div>
+        </div>
       </div>
       <div class="container-wide footer-bottom">
         <span>© 2026 FutbolRadar · Live scores and football statistics</span>
@@ -107,6 +152,7 @@
       </nav>
     </footer>
     </div>
-    <script src="../../site.js" defer></script>
+    <script src="../../site.js?v=f6c34494" defer></script>
+    <script src="../../app-lite.js?v=0b4f03ab" defer></script>
   </body>
 </html>

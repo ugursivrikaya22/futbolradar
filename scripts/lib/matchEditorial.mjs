@@ -43,6 +43,6 @@ export function matchEditorialHtml(data, options = {}) {
 ${data.facts.map(f => `<h3>${esc(f.heading)}</h3><p>${esc(f.text)} <small>Kaynak: ${cite(f.source)}</small></p>`).join("\n")}
 <h3>Galatasaray’ın son 5 resmî maçı</h3><p>Lig ve Avrupa kupaları birlikte: ${totals.wins} galibiyet, ${totals.gf} gol atıp ${totals.ga} gol yeme. Skorlar Galatasaray açısından verilmiştir. <small>Kaynak: ${cite(data.recentHome.source)}</small></p>
 <ul>${matches.map(m => `<li>${esc(m.opponent)}: ${esc(m.score)} — ${cite(data.recentHome.source)}</li>`).join("")}</ul>
-<p>Puan durumu aşağıdaki mevcut lig tablosundan alınır. <a href="https://www.api-football.com/" rel="nofollow noopener noreferrer" target="_blank">Veri: API-Football</a>. Galatasaray ve Amedspor’un sırası ve puanı bu tablodadır.</p>
+<p>Puan durumu aşağıdaki mevcut lig tablosundan alınır. doğrulanmış maç verisi. Galatasaray ve Amedspor’un sırası ve puanı bu tablodadır.</p>
 </section>`;
 }

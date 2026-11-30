@@ -130,15 +130,15 @@
    * İngilizce ana sayfanın kayan haber bandına ("Headlines") oynanan maçlar
    * aynı `news-ticker-item` biçiminde eklenir. Kurallar:
    *  - Veri yalnızca mevcut `?live=all` yanıtından gelir (ek istek yok; aynı
-   *    `__frLiveAll` önbelleği). Yanıt API-Football'dan gelmediyse satır
-   *    basılmaz — "Data: API-Football" atfı hiçbir zaman yanlış olmasın.
+   *    `__frLiveAll` önbelleği). Yanıt beklenen maç kaydı değilse satır
+   *    basılmaz — atıf hiçbir zaman yanlış olmasın.
    *  - Skoru iki tarafta da sayı olmayan maç basılmaz (uydurma skor yok).
    *  - Canlı maç yoksa bant yalnızca haber satırlarıyla devam eder.
    *  - Haber satırları silinmez/sayılmaz: 44 haber sınırı aynen kalır,
    *    canlı satırların kendi sınırı vardır (NEWS_LIVE_LIMIT).
    */
   var NEWS_LIVE_LIMIT = 8;
-  var NEWS_LIVE_CREDIT = { en: "Data: API-Football", tr: "Veri: API-Football" };
+  var NEWS_LIVE_CREDIT = { en: "verified match data", tr: "doğrulanmış maç verisi" };
   var NEWS_LIVE_TAG = { en: "LIVE", tr: "CANLI" };
 
   function fromApiFootball(payload) {

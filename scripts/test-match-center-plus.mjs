@@ -318,7 +318,7 @@ const ok = (message) => { checks += 1; console.log(`  ok  ${message}`); };
 
 /* ── 12. OYUNCU GÖRSELİ: kimliksiz adres üretilmez ─────────────────── */
 {
-  assert.equal(plus.playerPhoto("276"), "https://media.api-sports.io/football/players/276.png");
+  assert.equal(plus.playerPhoto("276"), "/public/img/players/276.png");
   for (const bad of [null, undefined, "", "abc", "12a"]) {
     assert.equal(plus.playerPhoto(bad), null, `"${bad}" için adres üretilmemeli`);
   }

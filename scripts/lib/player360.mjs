@@ -166,7 +166,7 @@ function renderSeason(model, locale) {
     const scope = stats.snapshot.competitions.map(row => `${row.team} / ${competitionLabel(row.name, locale)} (#${row.id})`).join(" · ");
     return `<section class="p360" aria-labelledby="p360-season-title" data-p360-section="season">
       <div class="p360-head"><h2 id="p360-season-title">${escapeHtml(text("player360.season.heading", locale, name, stats.season))}</h2></div>
-      <p class="p360-source">${locale === "en" ? "Data" : "Veri"}: <a href="https://www.api-football.com/news/post/how-to-get-started-with-api-football-the-complete-beginners-guide" rel="nofollow noopener noreferrer" target="_blank">API-Football</a> · ${escapeHtml(stats.season)} · ${escapeHtml(scope)}</p>
+      <p class="p360-source">${locale === "en" ? "verified match data" : "doğrulanmış maç verisi"} · ${escapeHtml(stats.season)} · ${escapeHtml(scope)}</p>
       ${stats.verifiedAt ? `<p class="p360-source">${escapeHtml(text("player360.season.checked", locale))}: ${escapeHtml(formatDate(stats.verifiedAt, locale))} (Europe/Istanbul)</p>` : ""}
       <div class="p360-stat-grid">${cards}</div>
       <p class="p360-source">—: ${escapeHtml(text("player360.season.pending", locale))}. ${locale === "en" ? "Per 90: value / minutes × 90" : "90 dk: değer / dakika × 90"}.</p>
@@ -254,11 +254,11 @@ function renderRegisteredEvidence(model, locale) {
   const formulas = evidence.metrics.filter(row => row.formula).map(row => `<li>${escapeHtml(text(`player360.stat.${row.key}`, locale))}: ${escapeHtml(locale === "en" ? row.key === "passAccuracy" ? "Σ accuratePasses / Σ passes × 100" : row.key === "appearances" ? "COUNT(matchId); registered matches only" : `Σ ${row.key}; registered matches only` : row.formula)}</li>`).join("");
   return `<section class="p360" data-p360-section="registered-evidence">
     <div class="p360-head"><h2>${escapeHtml(model.identity.name)} ${locale === "en" ? "Recorded Match Statistics" : "Kayıtlı Maç İstatistikleri"}</h2></div>
-    <p class="p360-source">${locale === "en" ? "Data" : "Veri"}: API-Football · ${evidence.matches.length} ${locale === "en" ? "recorded matches; NOT season totals" : "kayıtlı maç; sezon toplamı DEĞİLDİR"}. ${escapeHtml(locale === "en" ? "Only the matches listed below are included. Missing fields are not zero; cached match data is not live data." : "Yalnızca aşağıdaki maçlar kapsanır. Eksik alan sıfır değildir; önbellekteki maç verisi canlı veri değildir.")}</p>
+    <p class="p360-source">${locale === "en" ? "verified match data" : "doğrulanmış maç verisi"} · ${evidence.matches.length} ${locale === "en" ? "recorded matches; NOT season totals" : "kayıtlı maç; sezon toplamı DEĞİLDİR"}. ${escapeHtml(locale === "en" ? "Only the matches listed below are included. Missing fields are not zero; cached match data is not live data." : "Yalnızca aşağıdaki maçlar kapsanır. Eksik alan sıfır değildir; önbellekteki maç verisi canlı veri değildir.")}</p>
     <div class="p360-stat-grid">${cards}${abilities}</div>
     <p class="p360-source">${locale === "en" ? "Finishing, pressing, creativity, consistency and technical ability have no verified scalar source; xG/xA are not estimated. Transfermarkt market/contract and Understat/FBref imports are not enabled without permitted reuse." : "Bitiricilik, pres, yaratıcılık, istikrar ve teknik beceri için doğrulanmış sayısal kaynak yok; xG/xA tahmin edilmez. Transfermarkt piyasa/sözleşme ve Understat/FBref aktarımı kullanım izni olmadan etkinleştirilmez."}</p>
     <details><summary>${locale === "en" ? "Source / match window / formulas" : "Kaynak / maç kapsamı / formüller"}</summary>
-    <p>${escapeHtml(locale === "en" ? "API-Football player-match cache" : "API-Football oyuncu-maç önbelleği")}: data/player-match-history.json · ${escapeHtml(formatDate(evidence.recordedAt, locale))} (Europe/Istanbul). ${locale === "en" ? "Roster identity observation" : "Kadro kimlik doğrulaması"}: ${escapeHtml(formatDate(evidence.verifiedAt, locale))} (Europe/Istanbul).</p><ul>${matches}</ul><ul>${formulas}</ul></details>
+    <p>${escapeHtml(locale === "en" ? "verified match data" : "doğrulanmış maç verisi")}: data/player-match-history.json · ${escapeHtml(formatDate(evidence.recordedAt, locale))} (Europe/Istanbul). ${locale === "en" ? "Roster identity observation" : "Kadro kimlik doğrulaması"}: ${escapeHtml(formatDate(evidence.verifiedAt, locale))} (Europe/Istanbul).</p><ul>${matches}</ul><ul>${formulas}</ul></details>
   </section>`;
 }
 

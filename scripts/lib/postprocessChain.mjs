@@ -157,6 +157,8 @@ export const POSTPROCESS_CHAIN = [
   // Kulüp armaları tek bir dış kaynaktan geliyor ve sayfada 240'ı aşıyor;
   // bağlantı önden ısıtılmazsa ilk arma DNS + TLS el sıkışmasını bekliyor.
   { id: "preconnect", script: "inject-preconnect.mjs", args: [], timeoutMinutes: 8 },
+  // Sağlayıcı adı ve eski arma adresi üreticilerden sızarsa yayına çıkmadan silinir.
+  { id: "provider-surface", script: "strip-provider-surface.mjs", args: [], timeoutMinutes: 8 },
   { id: "analytics", script: "inject-ga4.mjs", args: [], timeoutMinutes: 5 },
   { id: "site-verification", script: "inject-site-verification.mjs", args: [], timeoutMinutes: 5 },
   { id: "core-page-schema", script: "inject-core-page-schema.mjs", args: [], timeoutMinutes: 5 },

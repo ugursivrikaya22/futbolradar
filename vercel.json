@@ -73,66 +73,6 @@
   "trailingSlash": false,
   "redirects": [
     {
-      "source": "/yazarlar/ugur",
-      "destination": "/yazarlar/futbolradar",
-      "permanent": true
-    },
-    {
-      "source": "/yazarlar/ugur.html",
-      "destination": "/yazarlar/futbolradar",
-      "permanent": true
-    },
-    {
-      "source": "/yazarlar/us",
-      "destination": "/yazarlar/futbolradar",
-      "permanent": true
-    },
-    {
-      "source": "/yazarlar/us.html",
-      "destination": "/yazarlar/futbolradar",
-      "permanent": true
-    },
-    {
-      "source": "/premier-lig-istatistikleri.html",
-      "destination": "/premier-lig-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/la-liga-istatistikleri.html",
-      "destination": "/la-liga-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/serie-a-istatistikleri.html",
-      "destination": "/serie-a-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/bundesliga-istatistikleri.html",
-      "destination": "/bundesliga-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/ligue-1-istatistikleri.html",
-      "destination": "/ligue-1-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/sampiyonlar-ligi-istatistikleri.html",
-      "destination": "/sampiyonlar-ligi-istatistikleri",
-      "permanent": true
-    },
-    {
-      "source": "/istatistik/:league/:season.html",
-      "destination": "/istatistik/:league/:season",
-      "permanent": true
-    },
-    {
-      "source": "/bulten",
-      "destination": "/bulten.html",
-      "permanent": true
-    },
-    {
       "source": "/futbolcu/:slug.html",
       "destination": "/futbolcu/:slug",
       "permanent": true
@@ -1923,6 +1863,11 @@
       "permanent": true
     },
     {
+      "source": "/oyuncular/k-akturkoglu-fenerbahce.html",
+      "destination": "/futbolcu/kerem-akturkoglu",
+      "permanent": true
+    },
+    {
       "source": "/oyuncular/k-ayhan-galatasaray.html",
       "destination": "/futbolcu/kaan-ayhan",
       "permanent": true
@@ -3513,6 +3458,66 @@
       "permanent": true
     },
     {
+      "source": "/yazarlar/ugur",
+      "destination": "/yazarlar/futbolradar",
+      "permanent": true
+    },
+    {
+      "source": "/yazarlar/ugur.html",
+      "destination": "/yazarlar/futbolradar",
+      "permanent": true
+    },
+    {
+      "source": "/yazarlar/us",
+      "destination": "/yazarlar/futbolradar",
+      "permanent": true
+    },
+    {
+      "source": "/yazarlar/us.html",
+      "destination": "/yazarlar/futbolradar",
+      "permanent": true
+    },
+    {
+      "source": "/premier-lig-istatistikleri.html",
+      "destination": "/premier-lig-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/la-liga-istatistikleri.html",
+      "destination": "/la-liga-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/serie-a-istatistikleri.html",
+      "destination": "/serie-a-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/bundesliga-istatistikleri.html",
+      "destination": "/bundesliga-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/ligue-1-istatistikleri.html",
+      "destination": "/ligue-1-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/sampiyonlar-ligi-istatistikleri.html",
+      "destination": "/sampiyonlar-ligi-istatistikleri",
+      "permanent": true
+    },
+    {
+      "source": "/istatistik/:league/:season.html",
+      "destination": "/istatistik/:league/:season",
+      "permanent": true
+    },
+    {
+      "source": "/bulten",
+      "destination": "/bulten.html",
+      "permanent": true
+    },
+    {
       "source": "/kose/kasimpasa-besiktas-formdaki-ev-sahibi",
       "destination": "/kose-yazilari/kasimpasa-besiktas-formdaki-ev-sahibi",
       "permanent": true
@@ -4998,6 +5003,10 @@
   ],
   "rewrites": [
     {
+      "source": "/futbolcu/:slug",
+      "destination": "/futbolcu/:slug.html"
+    },
+    {
       "source": "/premier-lig-istatistikleri",
       "destination": "/premier-lig-istatistikleri.html"
     },
@@ -5026,10 +5035,6 @@
       "destination": "/istatistik/:league/:season.html"
     },
     {
-      "source": "/futbolcu/:slug",
-      "destination": "/futbolcu/:slug.html"
-    },
-    {
       "source": "/tarih/:slug",
       "destination": "/tarih/:slug.html"
     },
@@ -5041,10 +5046,22 @@
       "source": "/en/on-this-day",
       "destination": "/en/on-this-day.html"
     },
-    { "source": "/en/on-this-day/:slug", "destination": "/en/on-this-day/:slug.html" },
-    { "source": "/en/match-report/:slug", "destination": "/en/match-report/:slug.html" },
-    { "source": "/en/compare/:slug", "destination": "/en/compare/:slug.html" },
-    { "source": "/en/player-comparisons", "destination": "/en/player-comparisons.html" },
+    {
+      "source": "/en/on-this-day/:slug",
+      "destination": "/en/on-this-day/:slug.html"
+    },
+    {
+      "source": "/en/match-report/:slug",
+      "destination": "/en/match-report/:slug.html"
+    },
+    {
+      "source": "/en/compare/:slug",
+      "destination": "/en/compare/:slug.html"
+    },
+    {
+      "source": "/en/player-comparisons",
+      "destination": "/en/player-comparisons.html"
+    },
     {
       "source": "/tahmin-ligi",
       "destination": "/tahmin-ligi.html"

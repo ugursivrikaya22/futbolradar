@@ -94,8 +94,8 @@ test("valid model text passes and keeps the attribution constant", () => {
   assert.equal(gate.facts.playerRatings[0].rating, 8.4);
   const verdict = validateAiSummary({ tr: VALID_TR, en: VALID_EN }, gate.facts);
   assert.deepEqual(verdict.errors, []);
-  assert.equal(ATTRIBUTION_TR, "FutbolRadar özeti, veriler API-Football");
-  assert.equal(ATTRIBUTION_EN, "FutbolRadar summary, data from API-Football");
+  assert.equal(ATTRIBUTION_TR, "FutbolRadar özeti, doğrulanmış maç verisi");
+  assert.equal(ATTRIBUTION_EN, "FutbolRadar summary, verified match data");
 });
 
 test("wrong score and invented scorer are rejected", () => {

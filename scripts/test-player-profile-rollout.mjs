@@ -20,7 +20,7 @@ for (const registration of registrations) {
   assert.ok(html.includes('data-p360-section="registered-evidence"'));
   assert.ok(html.includes("sezon toplamı DEĞİLDİR"));
   assert.ok(html.includes("Güncel<wbr>leniyor"));
-  assert.ok(html.includes("API-Football"));
+  assert.ok(html.includes("doğrulanmış maç verisi"));
   const english = renderPlayer360(model, { locale: "en" });
   assert.ok(!english.includes("player360.stat."));
   console.log(JSON.stringify({ id: player.id, recordedMatches: evidence.matches.length,

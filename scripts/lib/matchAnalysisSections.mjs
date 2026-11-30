@@ -295,8 +295,11 @@ function playerCardHtml(entry, players, base) {
   const name = entry.name || (record && record.name) || "";
   if (!name) return "";
 
-  const photo = record && record.photo && record.photoStatus === "verified"
-    ? `<img class="match-player-photo" src="${escapeHtml(record.photo)}" alt="" loading="lazy" decoding="async" width="64" height="64" />`
+  const photoId = record && record.photoStatus === "verified"
+    ? String(record.photo || "").match(/\/football\/players\/(\d+)\.png(?:$|[?#])/i)
+    : null;
+  const photo = photoId
+    ? `<img class="match-player-photo" src="/public/img/players/${photoId[1]}.png" alt="" loading="lazy" decoding="async" width="64" height="64" />`
     : `<span class="match-player-photo is-placeholder" aria-hidden="true">${escapeHtml(initialsOf(name))}</span>`;
 
   const facts = [];

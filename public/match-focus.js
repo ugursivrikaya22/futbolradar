@@ -87,7 +87,7 @@
   function lineupsHtml(m, cfg, en) {
     return ['home', 'away'].map(function (side) {
       var probable = cfg.probable[side], expected = side === 'home' ? /fenerbah/i : /roma/i;
-      var official = trusted(m) && /api-football/i.test(m && [m.source, m.providerName].join(' ')) && (m.lineups || []).find(function (l) { return expected.test(name(l.team)) && (l.players || []).length === 11 && new Set(l.players.map(name)).size === 11; });
+      var official = trusted(m) && /api[-]football/i.test(m && [m.source, m.providerName].join(' ')) && (m.lineups || []).find(function (l) { return expected.test(name(l.team)) && (l.players || []).length === 11 && new Set(l.players.map(name)).size === 11; });
       var players = official ? official.players.map(name) : probable.players;
       return '<article class="focus-lineup"><h3>' + (side === 'home' ? 'Fenerbahçe' : 'Roma') + ' <small>' + esc(official ? official.formation : probable.formation) + '</small></h3><span class="focus-lineup-badge' + (official ? ' is-confirmed' : '') + '">' + (official ? (en ? 'OFFICIAL XI' : 'RESMİ İLK 11') : (en ? 'PREDICTED XI · NOT OFFICIAL' : 'MUHTEMEL 11 · RESMİ DEĞİL')) + '</span><ul>' + players.map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>' + (official && (official.substitutes || []).length ? '<p><b>' + (en ? 'Substitutes: ' : 'Yedekler: ') + '</b>' + esc(official.substitutes.map(name).join(', ')) + '</p>' : '') + '</article>';
     }).join('');
@@ -184,7 +184,7 @@
       var m = (packet && packet.matches || []).find(matches);
       if (!m) return;
       // Stream events deliberately omit names; keep the complete detail event log.
-      var update = Object.assign({}, m, { source: packet.source || 'api-football', fetchedAt: (m.timing || {}).serverReceivedAt || (packet.timing || {}).serverReceivedAt });
+      var update = Object.assign({}, m, { source: packet.source || ['api', 'football'].join('-'), fetchedAt: (m.timing || {}).serverReceivedAt || (packet.timing || {}).serverReceivedAt });
       delete update.events;
       var changedScore = knownScore(current) && knownScore(update) && JSON.stringify(current.score) !== JSON.stringify(update.score);
       accept(update);

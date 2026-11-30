@@ -114,7 +114,7 @@ export function buildFormModel({ root = process.cwd(), now = new Date() } = {}) 
     ...table,
     newest: newest ? new Date(newest).toISOString() : null,
     indexable,
-    credit: allFromApiFootball(allRows) ? "Veri: API-Football" : "Veri: API-Football ve FutbolRadar maç sonu raporları",
+    credit: allFromApiFootball(allRows) ? "doğrulanmış maç verisi" : "doğrulanmış maç verisi ve FutbolRadar maç sonu raporları",
     generatedAt: now.toISOString()
   };
 }

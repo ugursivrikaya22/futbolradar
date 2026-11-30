@@ -223,10 +223,6 @@ function pageHtml(store, sports, rows) {
 <meta name="fr-vapid-public-key" content="" />
 <script defer src="/pwa.js?v=${pwa}"></script>
 <!-- pwa:end -->
-  <!-- preconnect:start -->
-<link rel="preconnect" href="https://media.api-sports.io" crossorigin />
-<link rel="dns-prefetch" href="https://media.api-sports.io" />
-<!-- preconnect:end -->
 <!-- hreflang:start -->
 <link rel="alternate" hreflang="tr-TR" href="${PAGE_URL}" />
 <link rel="alternate" hreflang="x-default" href="${PAGE_URL}" />

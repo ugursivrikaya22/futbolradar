@@ -25,10 +25,39 @@
     <meta name="twitter:title" content="Turkish Football Statistics Hub | FutbolRadar" />
     <meta name="twitter:description" content="Every statistics screen in one place: player leaders, team trends, momentum and head-to-head comparisons." />
     <meta name="twitter:image" content="https://www.futbolradar.com/assets/og-image.png" />
-    <link rel="icon" href="../favicon.svg" type="image/svg+xml" />
-    <link rel="manifest" href="../site.webmanifest" />
-    <link rel="stylesheet" href="../page.css" />
+    <link rel="stylesheet" href="../page.css?v=85243c32" />
     <script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","@id":"https://www.futbolradar.com/en/stats-hub.html","url":"https://www.futbolradar.com/en/stats-hub.html","name":"Turkish Football Statistics Hub | FutbolRadar","description":"Every statistics screen in one place: player leaders, team trends, momentum and head-to-head comparisons.","inLanguage":"en","isPartOf":{"@type":"WebSite","name":"FutbolRadar","url":"https://www.futbolradar.com/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"Home","item":"https://www.futbolradar.com/en"},{"@type":"ListItem","position":2,"name":"Turkish Football Statistics Hub","item":"https://www.futbolradar.com/en/stats-hub.html"}]}]}</script>
+  <!-- favicon:start -->
+<link rel="icon" href="/favicon.ico" sizes="any" />
+<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+<link rel="icon" type="image/png" sizes="48x48" href="/favicon-48x48.png" />
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96x96.png" />
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192x192.png" />
+<link rel="icon" type="image/png" sizes="512x512" href="/favicon-512x512.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+<link rel="manifest" href="/site.webmanifest" />
+<!-- favicon:end -->
+  <!-- pwa:start -->
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="FutbolRadar" />
+<meta name="fr-vapid-public-key" content="" />
+<script defer src="/pwa.js?v=207a1952"></script>
+<!-- pwa:end -->
+    <script data-futbolradar-theme>
+    (function () {
+      try {
+        var stored = window.localStorage.getItem("futbolradar-theme");
+        if (stored === "dark" || stored === "light") {
+          document.documentElement.setAttribute("data-theme", stored);
+        }
+      } catch (error) {
+        /* localStorage kapalıysa sistem tercihi geçerli kalır. */
+      }
+    })();
+  </script>
+    <meta data-futbolradar-verification name="google-site-verification" content="1lqNuyji33r6_AcAJ26wxgpZGmq7BLsHwH43xKLZl8I">
   </head>
   <body class="subpage">
     <header class="topbar topbar-premium" data-shared-layout="header">
@@ -60,6 +89,17 @@
         </nav>
       </div>
     </header>
+      <!-- shared-layout:ticker:start --><div class="news-ticker news-ticker-compact" data-shared-layout="ticker" data-ticker-source="ticker-feed" data-ticker-mode="compact" data-ticker-render="client" data-ticker-src="../data/ticker-feed.json" data-ticker-base="../" data-ticker-locale="en" aria-label="Breaking football headlines">
+      <div class="container-wide news-ticker-inner">
+        <span class="news-ticker-badge">Headlines</span>
+        <div class="news-ticker-viewport">
+          <div class="news-ticker-track">
+            <div class="news-ticker-group"><a class="news-ticker-item" href="../en/news.html"><span>Latest football news</span></a></div>
+          </div>
+        </div>
+        <a class="news-ticker-all" href="../en/news.html">View all</a>
+      </div>
+    </div><!-- shared-layout:ticker:end -->
     <main class="container">
       <section class="hero">
         <div class="hero-row">
@@ -134,7 +174,7 @@
             <a class="column-share-button column-share-whatsapp" href="https://wa.me/?text=Turkish%20Football%20Statistics%20Hub%20https%3A%2F%2Fwww.futbolradar.com%2Fen%2Fstats-hub.html" target="_blank" rel="noopener noreferrer" data-share-popup data-share-platform="whatsapp" aria-label="Share on WhatsApp"><span class="column-share-symbol" aria-hidden="true"><svg class="column-share-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false"><path fill="currentColor" d="M12 3a8.5 8.5 0 0 0-7.3 12.8L3.5 20.5l4.8-1.2A8.5 8.5 0 1 0 12 3Zm4.7 12.1c-.2.6-1.1 1-1.6 1.1-.4 0-.9.2-1.5 0-.3-.1-.8-.2-1.4-.5-2.4-1-3.9-3.5-4-3.7-.1-.2-.9-1.2-.9-2.3s.6-1.6.8-1.8c.2-.2.4-.3.6-.3h.4c.2 0 .3 0 .5.4.2.4.6 1.5.6 1.6.1.1.1.3 0 .4-.1.2-.2.3-.3.4l-.2.2c-.1.1-.2.2-.1.4.2.3.7 1.1 1.5 1.8.8.7 1.5.9 1.7 1 .2.1.3.1.4 0 .2-.2.6-.6.7-.8.2-.2.3-.2.5-.1l1.3.6c.2.1.3.2.4.3.1.2 0 .6-.2.9Z"/></svg></span><span>Share on WhatsApp</span></a>
           </div>
         </section>
-    </main>
+    <!-- en-league-pages:start --><section class="data-panel" aria-labelledby="en-stats-competitions-title"><h2 class="panel-title" id="en-stats-competitions-title">Competitions</h2><p class="muted-copy">Fixtures, verified results and the table for each competition we follow.</p><div class="trend-link-grid"><a href="./league/super-lig.html"><span>Turkey</span><strong>Süper Lig</strong></a><a href="./league/turkish-first-league.html"><span>Turkey</span><strong>Turkish First League</strong></a><a href="./league/turkish-second-league.html"><span>Turkey</span><strong>Turkish Second League</strong></a><a href="./league/turkish-third-league.html"><span>Turkey</span><strong>Turkish Third League</strong></a><a href="./league/turkish-cup.html"><span>Turkey</span><strong>Turkish Cup</strong></a><a href="./league/champions-league.html"><span>UEFA</span><strong>Champions League</strong></a><a href="./league/europa-league.html"><span>UEFA</span><strong>Europa League</strong></a><a href="./league/conference-league.html"><span>UEFA</span><strong>Conference League</strong></a><a href="./league/nations-league.html"><span>UEFA</span><strong>UEFA Nations League</strong></a><a href="./league/premier-league.html"><span>England</span><strong>Premier League</strong></a><a href="./league/la-liga.html"><span>Spain</span><strong>La Liga</strong></a><a href="./league/serie-a.html"><span>Italy</span><strong>Serie A</strong></a><a href="./league/bundesliga.html"><span>Germany</span><strong>Bundesliga</strong></a><a href="./league/ligue-1.html"><span>France</span><strong>Ligue 1</strong></a><a href="./league/championship.html"><span>England</span><strong>Championship</strong></a><a href="./league/eredivisie.html"><span>Netherlands</span><strong>Eredivisie</strong></a><a href="./league/primeira-liga.html"><span>Portugal</span><strong>Primeira Liga</strong></a><a href="./league/belgian-pro-league.html"><span>Belgium</span><strong>Belgian Pro League</strong></a><a href="./league/scottish-premiership.html"><span>Scotland</span><strong>Scottish Premiership</strong></a><a href="./league/saudi-pro-league.html"><span>Saudi Arabia</span><strong>Saudi Pro League</strong></a><a href="./league/mls.html"><span>United States</span><strong>MLS</strong></a><a href="./league/brasileirao.html"><span>Brazil</span><strong>Brazil Série A</strong></a><a href="./league/argentina-primera-division.html"><span>Argentina</span><strong>Argentina Primera División</strong></a></div></section><!-- en-league-pages:end --><!-- en-league-statistics:start --><section class="data-panel" aria-labelledby="en-stats-leagues-title"><h2 class="panel-title" id="en-stats-leagues-title">League statistics</h2><p class="muted-copy">Top scorers, assist leaders, player season profiles and team records for the big European leagues.</p><div class="trend-link-grid"><a href="./premier-league-statistics.html"><span>Statistics</span><strong>Premier League</strong></a><a href="./la-liga-statistics.html"><span>Statistics</span><strong>La Liga</strong></a><a href="./serie-a-statistics.html"><span>Statistics</span><strong>Serie A</strong></a><a href="./bundesliga-statistics.html"><span>Statistics</span><strong>Bundesliga</strong></a><a href="./ligue-1-statistics.html"><span>Statistics</span><strong>Ligue 1</strong></a><a href="./champions-league-statistics.html"><span>Statistics</span><strong>Champions League</strong></a></div></section><!-- en-league-statistics:end --><!-- en-hub-pages:start --><section class="data-panel" aria-labelledby="en-stats-guides-title"><h2 class="panel-title" id="en-stats-guides-title">Form and guides</h2><div class="trend-link-grid"><a href="./super-lig-form-table.html"><span>Süper Lig · 2026/27</span><strong>Süper Lig Form Table</strong></a><a href="./uefa-country-ranking.html"><span>UEFA · 2026/27</span><strong>UEFA Country Ranking</strong></a><a href="./super-lig-form.html"><span>Süper Lig</span><strong>Süper Lig Form Guide</strong></a><a href="./super-lig-momentum-ranking.html"><span>Süper Lig</span><strong>Süper Lig Momentum Ranking</strong></a><a href="./super-lig-player-radar.html"><span>Süper Lig</span><strong>Süper Lig Player Radar</strong></a><a href="./todays-match-predictions.html"><span>Match day</span><strong>Today&#39;s Matches: Reading Them Before Kick-off</strong></a><a href="./matches-of-the-week.html"><span>Fixtures</span><strong>Matches of the Week</strong></a><a href="./derby-radar.html"><span>Derbies</span><strong>Derby Radar</strong></a></div></section><!-- en-hub-pages:end --></main>
     <footer class="footer footer-premium" data-shared-layout="footer">
       <div class="container-wide footer-grid">
         <div class="footer-brand">
@@ -184,7 +224,8 @@
       </nav>
     </footer>
     
-    <script src="../site.js" defer></script>
-    <script src="/en-live-scores.js" defer></script>
+    <script src="../site.js?v=f6c34494" defer></script>
+    <script src="../app-lite.js?v=0b4f03ab" defer></script>
+    <script src="/en-live-scores.js?v=275e91c2" defer></script>
   </body>
 </html>

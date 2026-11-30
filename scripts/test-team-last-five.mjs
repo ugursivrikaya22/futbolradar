@@ -86,14 +86,14 @@ check("takım maçları üreticisi #son-5-mac bölümünü ve boş hâli basar",
   assert.match(src, /<h2 id="son-5-mac-title">\$\{escapeHtml\(heading\)\}<\/h2>/);
   assert.match(src, /const heading = `\$\{team\.name\} son 5 maç`;/);
   assert.match(src, /<strong>Güncelleniyor<\/strong>/);
-  assert.match(src, /Veri: API-Football/);
+  assert.match(src, /doğrulanmış maç verisi/);
 });
 
 check("puan durumu üreticisi #kacinci-sirada soru H2'sini basar", () => {
   const src = fs.readFileSync(path.join(root, "scripts", "generate-team-standings-pages.mjs"), "utf8");
   assert.match(src, /id="kacinci-sirada"/);
   assert.match(src, /\$\{escapeHtml\(team\.name\)\} kaçıncı sırada\?<\/h2>/);
-  assert.match(src, /Veri: API-Football/);
+  assert.match(src, /doğrulanmış maç verisi/);
   assert.match(src, /"Güncelleniyor"/);
 });
 

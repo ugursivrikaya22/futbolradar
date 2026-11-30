@@ -205,7 +205,7 @@ for (const pair of playerSample) {
     trHtml.includes(`hreflang="en" href="${absoluteUrl(pair.en)}"`) &&
     enHtml.includes(`hreflang="tr-TR" href="${absoluteUrl(pair.tr)}"`));
   check(`${name}: kırık görsel yok (placeholder ya da doğrulanmış URL)`,
-    /player-avatar is-placeholder/.test(enHtml) || /media\.api-sports\.io/.test(enHtml));
+    /player-avatar is-placeholder/.test(enHtml) || /\/public\/img\/players\/\d+\.png/.test(enHtml));
 }
 
 // --- 7. Site haritası: dinamik URL'ler var, kopya yok -----------------------

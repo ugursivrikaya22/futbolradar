@@ -31,6 +31,7 @@
 
 const { buildMotmPoll, foldName, kickoffStamp } = require("./motmPoll");
 const { resolvePlayerPhoto } = require("./playerPhotoService");
+const { teamLogoUrl } = require("./publicMedia");
 
 /** Haftalık pencere. "Bu hafta" iddiası 7 günden fazlasını taşıyamaz. */
 const WEEK_WINDOW_MS = 7 * 24 * 60 * 60 * 1000;
@@ -147,9 +148,7 @@ function logoFor(teamsPayload, teamName) {
 
   const hit = list.find((team) => teamsMatch(team && team.name, teamName));
   const providerId = text(hit && hit.providerId);
-  return /^\d+$/.test(providerId)
-    ? `https://media.api-sports.io/football/teams/${providerId}.png`
-    : "";
+  return teamLogoUrl(providerId);
 }
 
 /** Maç raporu kayıtları. Bağlantı ancak kayıt varsa kurulur. */
