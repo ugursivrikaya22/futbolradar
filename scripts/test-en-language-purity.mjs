@@ -131,6 +131,49 @@ const columnPages = pages.filter((file) => file.includes(`${path.sep}columns${pa
     !/href="[^"]*kose-yazilari\//.test(list));
 }
 
+// Explicit SEO guard: check each field separately, so a missing share title
+// or a Turkish title alone cannot be masked by otherwise English copy.
+function tagAttributes(tag) {
+  return Object.fromEntries([...tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)]
+    .map(([, name, double, single]) => [name.toLowerCase(), double ?? single]));
+}
+
+function englishHeadingFields(html) {
+  const head = html.match(/<head\b[^>]*>([\s\S]*?)<\/head>/i)?.[1] || "";
+  const tags = [...head.matchAll(/<meta\b[^>]*>/gi)].map(([tag]) => tagAttributes(tag));
+  return {
+    title: [...head.matchAll(/<title\b[^>]*>([\s\S]*?)<\/title>/gi)].map(([, value]) => value),
+    "og:title": tags.filter((tag) => tag.property === "og:title").map((tag) => tag.content),
+    "twitter:title": tags.filter((tag) => tag.name === "twitter:title").map((tag) => tag.content),
+    h1: [...html.matchAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi)].map(([, value]) => value)
+  };
+}
+
+{
+  const problems = [];
+  for (const file of pages) {
+    const html = fs.readFileSync(file, "utf8");
+    const fields = englishHeadingFields(html);
+    for (const [name, values] of Object.entries(fields)) {
+      if (!values.length && name === "twitter:title") continue; // Open Graph is required on every page.
+      const value = visibleText(values[0]).trim();
+      if (values.length !== 1 || !value || findTurkish(value, { limit: 1 }).length) {
+        problems.push(`${path.relative(root, file)}: ${name} → ${value || "(missing)"}`);
+      }
+    }
+  }
+  check(`${pages.length} English pages have English title, Open Graph title and H1`,
+    problems.length === 0, problems.slice(0, 12).join("\n           "));
+  const today = readIfExists(path.join(EN_DIR, "todays-matches.html")) || "";
+  const fields = englishHeadingFields(today);
+  for (const [name, values] of Object.entries(fields)) {
+    check(`English Today: ${name}`, values.length === 1 && visibleText(values[0]).trim()
+      === (name === "h1" ? "Football Matches Today" : "Football Matches Today | FutbolRadar"));
+  }
+  check("English Today self-canonical", today.includes(
+    'rel="canonical" href="https://www.futbolradar.com/en/todays-matches.html"'));
+}
+
 // --- 3. TAM TARAMA: her İngilizce sayfanın görünen metni ------------------
 {
   // Sourced ticker sentences may be shown on the English homepage in their

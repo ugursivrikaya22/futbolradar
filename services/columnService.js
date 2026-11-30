@@ -293,7 +293,8 @@ function presentColumn(entry, locale) {
   const wanted = normalizeLocale(locale);
   // İngilizce alanlar varsa onlar kullanılır; yoksa Türkçe kayıt olduğu
   // gibi döner (çağıran taraf `hasEnglish` ile zaten eleme yapıyor).
-  const source = wanted === "en" && hasEnglish(entry) ? { ...entry, ...entry.en } : entry;
+  const translation = wanted === "en" && hasEnglish(entry) ? entry.en : entry;
+  const source = { ...entry, ...translation };
 
   return {
     id: text(entry.id),
@@ -307,7 +308,7 @@ function presentColumn(entry, locale) {
     categoryLabel: categoryLabelFor(category, wanted),
     // JSON-LD articleSection. Yazı kendi bölüm adını verdiyse o basılır
     // (ör. "Derbi"); vermediyse kategori etiketi kalır.
-    articleSection: text(source.articleSection) || categoryLabelFor(category, wanted),
+    articleSection: text(translation.articleSection) || categoryLabelFor(category, wanted),
     tags: localizeTags(entry, wanted),
     status,
     statusLabel: STATUSES[status] ? STATUSES[status].label : status,
@@ -320,7 +321,7 @@ function presentColumn(entry, locale) {
     // gelir — sessizce dil değiştirmektense boş bırakmak doğrudur.
     contentType: wanted === "en" ? text((entry.en || {}).contentType) : text(entry.contentType),
     excerpt: text(source.excerpt),
-    spot: text(source.spot),
+    spot: text(translation.spot),
     seoTitle: text(source.seoTitle),
     metaDescription: text(source.metaDescription),
     // Görsel dosyası dilden bağımsız; ALT METNİ DEĞİL. `alt` ekran
@@ -338,10 +339,10 @@ function presentColumn(entry, locale) {
     generated: entry.generated && typeof entry.generated === "object" ? entry.generated : null,
     // İsteğe bağlı vitrin alanları. Boşsa sayfa eskisi gibi basılır; doluysa
     // üretici pull-quote, istatistik kutusu ve maç kartını ekler.
-    pullQuote: presentPullQuote(source.pullQuote),
-    stats: presentStats(source.stats),
-    matchCard: presentMatchCard(source.matchCard),
-    keywords: presentKeywords(source.keywords),
+    pullQuote: presentPullQuote(translation.pullQuote),
+    stats: presentStats(translation.stats),
+    matchCard: presentMatchCard(translation.matchCard),
+    keywords: presentKeywords(translation.keywords),
     body: Array.isArray(source.body) ? source.body.map(text).filter(Boolean) : [],
     // GÜNCELLEME NOTLARI — süren bir gündemi izleyen yazılar için.
     //

@@ -76,6 +76,6 @@ const enTransfer = NAV_KEYS.en.primary.find((item) => item.key === "nav.transfer
 assert.equal(resolveNavHref(trTransfer, () => false), "super-lig-transferleri-2026-2027.html", "TR: SEO sayfası yoksa transfer merkezine düşmeli");
 assert.equal(resolveNavHref(trTransfer, () => true), "transfer-radari.html", "TR: SEO sayfası varsa ona bağlanmalı");
 assert.equal(resolveNavHref(enTransfer, () => false), null, "EN: sayfa yoksa öğe çizilmemeli");
-assert.equal(resolveNavHref(enTransfer, () => true), "en/transfer-radari.html");
+assert.equal(resolveNavHref(enTransfer, () => true), "en/Transfer-Radar");
 assert.ok(fs.existsSync(path.join(root, trTransfer.href)), "TR yedek hedef yayında olmalı");
 console.log("nav transfer-radar OK");

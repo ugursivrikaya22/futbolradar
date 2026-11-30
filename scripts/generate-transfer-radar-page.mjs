@@ -8,7 +8,7 @@
  * satırlar sayfada "İddia" ve data-confidence="claim" taşır. Doğrulanmış
  * kayıt yoksa lig bölümü bunu söyler; boşluk uydurma transferle doldurulmaz.
  *
- * İngilizce eş: en/transfer-radari.html. Ortak yerleşimden önce koşar.
+ * İngilizce eş: en/Transfer-Radar.html. Ortak yerleşimden önce koşar.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -23,7 +23,8 @@ const { absoluteUrl, hreflangOf, routeMeta } = require("../services/i18n.js");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const TR_FILE = "transfer-radari.html";
-const EN_FILE = "en/transfer-radari.html";
+const EN_FILE = "en/Transfer-Radar.html";
+const OLD_EN_PATH = "/en/transfer-radari.html";
 const DATA_FILE = path.join(root, "data", "transfer-radar.json");
 const socialImage = "https://www.futbolradar.com/assets/og-image.png";
 
@@ -217,11 +218,18 @@ function urlBlock(loc, lastmod) {
 function upsertSitemap(file, locs, lastmod) {
   if (!fs.existsSync(file)) return;
   let xml = fs.readFileSync(file, "utf8");
+  const old = `<loc>https://www.futbolradar.com${OLD_EN_PATH}</loc>`;
+  xml = xml.replace(URL_ENTRY_RE, (entry) => entry.includes(old) ? "" : entry);
   for (const loc of locs) {
     const block = urlBlock(loc, lastmod);
-    const existing = (xml.match(URL_ENTRY_RE) || []).find((entry) => entry.includes(`<loc>${loc}</loc>`));
-    if (existing) xml = xml.replace(existing, block);
-    else xml = xml.replace("</urlset>", `${block}\n</urlset>`);
+    let found = false;
+    xml = xml.replace(URL_ENTRY_RE, (entry) => {
+      if (!entry.includes(`<loc>${loc}</loc>`)) return entry;
+      if (found) return "";
+      found = true;
+      return block;
+    });
+    if (!found) xml = xml.replace("</urlset>", `${block}\n</urlset>`);
   }
   if (xml !== fs.readFileSync(file, "utf8")) fs.writeFileSync(file, xml, "utf8");
 }
