@@ -29,6 +29,7 @@ import { faqItems, faqSchemaNode, faqSectionHtml, loadTeamSources, sportsTeamNod
 
 const require = createRequire(import.meta.url);
 const { superLigTeamPages, standingsPageIndexable } = require("../services/superLigTeamPages.js");
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../services/standingsFreshness.js");
 
 const root = process.cwd();
 const DOMAIN = "https://www.futbolradar.com";
@@ -122,7 +123,7 @@ function standingsNarrative(team, sorted, total) {
  * Sorgu ("kaçıncı sırada", "hangi sırada") zaten bu sayfanın niyeti; ayrı
  * bir adres açılmaz, cevap ilk ekranda soru biçimli H2 ile verilir. Sayılar
  * yalnızca tablonun kendi kaydından (data/teams.json, sağlayıcı
- * API-Football); eksik alan "Güncelleniyor" olarak yazılır.
+ * TFF puan cetveli); eksik alan "Güncelleniyor" olarak yazılır.
  */
 function rankAnswerSection(team, sorted) {
   const rank = Number(team.rank);
@@ -138,7 +139,7 @@ function rankAnswerSection(team, sorted) {
   return `<section class="trend-section team-rank-answer" id="kacinci-sirada" aria-labelledby="kacinci-sirada-title">
         <div class="section-head"><div class="section-title"><span class="section-kicker">Kısa cevap</span><h2 id="kacinci-sirada-title">${escapeHtml(team.name)} kaçıncı sırada?</h2></div></div>
         <p><strong>${escapeHtml(rank)}. sırada.</strong> ${escapeHtml(team.name)} Süper Lig'de ${escapeHtml(value("played"))} maçta ${escapeHtml(value("points"))} puan topladı: ${escapeHtml(value("won"))} galibiyet, ${escapeHtml(value("drawn"))} beraberlik, ${escapeHtml(value("lost"))} mağlubiyet, averaj ${escapeHtml(value("average"))}. ${escapeHtml(gap)}</p>
-        <p class="muted">Veri: API-Football${syncedLabel ? ` · Son tablo senkronu: <time datetime="${escapeHtml(synced)}">${escapeHtml(syncedLabel)} TSİ</time>` : ""}</p>
+        <p class="muted">Veri: TFF puan cetveli${syncedLabel ? ` · Son güncelleme: <time datetime="${escapeHtml(synced)}">${escapeHtml(syncedLabel)} TSİ</time>` : ""}</p>
       </section>`;
 }
 
@@ -223,7 +224,11 @@ function buildPage(team, sorted, total) {
     { q: `${fullTeam.name} puan durumunda kaçıncı sırada?`, a: `${fullTeam.name}, Süper Lig puan durumunda ${played} maçta ${points} puanla ${rank}. sırada (averaj ${displayValue(fullTeam.average)}).` },
     { q: "Süper Lig puan durumunda lider kim?", a: leader ? `${leader.name}, ${displayValue(leader.played)} maçta ${leader.points} puanla lider.` : null }
   ]);
-  const rowsHtml = sorted.map((t) => fullStandingRowHtml(t, team.id)).join("");
+  // Tek damga: tablonun son resmî okuması (scripts/sync-official-standings.mjs).
+  // 48 saatten eskiyse satırlar yerine "güncelleniyor" yazılır.
+  const standingsUpdatedAt = sorted.map((t) => t.lastStandingsSyncedAt).filter(Boolean).sort().at(-1) || null;
+  const standingsStale = isStandingsStale(standingsUpdatedAt);
+  const rowsHtml = standingsStale ? standingsStaleHtml("tr") : sorted.map((t) => fullStandingRowHtml(t, team.id)).join("");
 
   const html = `<!doctype html>
 <html lang="tr">
@@ -263,14 +268,15 @@ function buildPage(team, sorted, total) {
         </div>
       </section>
       ${rankAnswerSection(fullTeam, sorted)}
-      <section class="data-panel team-standings-panel" id="team-standings-page" data-api-section="standings">
+      <section class="data-panel team-standings-panel" id="team-standings-page" data-api-section="standings"${standingsUpdatedAt ? ` data-standings-updated-at="${escapeHtml(standingsUpdatedAt)}"` : ""}>
         <div class="panel-title"><h2>Süper Lig Tablosu</h2><span>${escapeHtml(team.name)} vurgulu</span></div>
-        <div class="table-row header"><span>#</span><span>Takım</span><span>O</span><span>P</span><span>Av</span><span>Mom</span></div>
-        <div class="table-body" data-api-target="standings" data-highlight-team="${escapeHtml(team.id)}" data-standings-league="super-lig" data-static-fallback="true">
+        ${standingsStale ? "" : `<div class="table-row header" data-standings-head><span>#</span><span>Takım</span><span>O</span><span>P</span><span>Av</span><span>Mom</span></div>`}
+        <div class="table-body" data-api-target="standings" data-highlight-team="${escapeHtml(team.id)}" data-standings-league="super-lig" data-standings-body data-static-fallback="true">
           <!-- prerender:standings:start -->
 ${rowsHtml}
 <!-- prerender:standings:end -->
         </div>
+        ${standingsStampHtml(standingsUpdatedAt, "tr")}
       </section>
       ${faqSectionHtml(faq, { heading: `${team.name} puan durumu: sık sorulan sorular` })}
       ${section("İlgili ekranlar", `${team.name} için maç programı, canlı skor ve ligin diğer büyük takımlarının puan durumu.`, relatedStandingsLinks(team), "İç bağlantılar")}

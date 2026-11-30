@@ -5194,6 +5194,55 @@
   }
 })();
 
+// PUAN DURUMU 48 SAAT KURALI — TARAYICI TARAFI.
+//
+// Sunucu tarafı aynı kuralı services/standingsFreshness.js ile derlemede
+// uygular; ama statik sayfa derlendikten sonra da yaşlanır. Tablo kapsayıcısı
+// `data-standings-updated-at` taşır; tarih 48 saatten eskiyse (ya da yoksa)
+// satırlar (`data-standings-body`, `data-standings-head`) kaldırılır ve
+// yerine "Puan durumu güncelleniyor." yazılır. "Son güncelleme" damgası
+// yerinde kalır. app.js ve canlı tablo yenileyicisi aynı yardımcıyı kullanır.
+(function () {
+  var MAX_AGE_MS = 48 * 60 * 60 * 1000;
+  var english = document.documentElement.lang === "en";
+  var STALE_TEXT = english ? "Standings are being updated." : "Puan durumu güncelleniyor.";
+
+  function isStale(value) {
+    var time = Date.parse(value || "");
+    return !Number.isFinite(time) || Date.now() - time > MAX_AGE_MS;
+  }
+  function staleHtml() {
+    return '<p class="muted-copy" data-standings-stale>' + STALE_TEXT + "</p>";
+  }
+  /** Satır listesinin en yeni okuma zamanı (API satırı ya da teams.json). */
+  function rowsStale(rows) {
+    var latest = (Array.isArray(rows) ? rows : []).reduce(function (best, row) {
+      var value = row && (row.fetchedAt || row.lastStandingsSyncedAt || row.updatedAt);
+      var time = Date.parse(value || "");
+      return Number.isFinite(time) && time > best ? time : best;
+    }, 0);
+    return !latest || Date.now() - latest > MAX_AGE_MS;
+  }
+  function guard(root) {
+    var scope = root || document;
+    Array.prototype.forEach.call(scope.querySelectorAll("[data-standings-updated-at]"), function (container) {
+      if (!isStale(container.getAttribute("data-standings-updated-at"))) return;
+      Array.prototype.forEach.call(container.querySelectorAll("[data-standings-head]"), function (node) { node.remove(); });
+      container.setAttribute("data-standings-state", "stale");
+      if (container.querySelector("[data-standings-stale]")) return;
+      // Kapsayıcının kendisi korunur (app.js ve canlı tablo yenileyicisi ona yazar);
+      // yalnızca içindeki satırlar notla değişir.
+      Array.prototype.forEach.call(container.querySelectorAll("[data-standings-body]"), function (node, index) {
+        if (index === 0) node.innerHTML = staleHtml();
+        else node.innerHTML = "";
+      });
+    });
+  }
+  window.FutbolRadarStandingsFreshness = { isStale: isStale, rowsStale: rowsStale, staleHtml: staleHtml, guard: guard, maxAgeMs: MAX_AGE_MS };
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function () { guard(); });
+  else guard();
+}());
+
 // Refresh football tables from their shared data endpoints.
 //
 // İKİ DOSYA, SIRALI. `live-standings-core.js` canlı maçların tabloya
@@ -5208,7 +5257,7 @@
   // seçiyor (bkz. oradaki TEXT ve EN_LEAGUE_BY_SLUG).
   var lang = document.documentElement.lang;
   if ((lang !== "tr" && lang !== "en") || !document.querySelector(".standings-tabs__panel, .evergreen-table, [data-api-target=standings]")) return;
-  ["/live-standings-core.js?v=20260913", "/data-refresh.js?v=20261108"].forEach(function (src) {
+  ["/live-standings-core.js?v=20260913", "/data-refresh.js?v=20261130"].forEach(function (src) {
     var script = document.createElement("script");
     script.src = src;
     script.async = false;
@@ -5263,7 +5312,8 @@
       a.setAttribute("target", "_blank");
       a.setAttribute("rel", "nofollow noopener noreferrer");
     }
-    var who = item.attribution || "";
+    // Sağlayıcı adı okuyucuya gösterilmez (yalnızca site markası).
+    var who = String(item.attribution || "").replace(/API[- ]Football/g, "FutbolRadar");
     var pageLang = document.documentElement.lang === "en" ? "en" : "tr";
     if (item.textLang && String(item.textLang).toLowerCase() !== pageLang) {
       a.appendChild(make("span", "news-ticker-lang", String(item.textLang).toUpperCase()));

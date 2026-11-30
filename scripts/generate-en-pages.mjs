@@ -40,6 +40,7 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { DIRECTORY_LIKE_PAGES, rootAbsoluteLinks } from "./lib/servedLinks.mjs";
 
 const require = createRequire(import.meta.url);
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../services/standingsFreshness.js");
 const { filterScoredMatches } = require("../services/liveScoreFilter.js");
 const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const {
@@ -1689,9 +1690,12 @@ ${sectionLinks()}`;
 
 function standingsPage() {
   const season = standings.find((team) => team.standingsSeason)?.standingsSeason || "";
-  const body = `      <section class="data-panel" aria-labelledby="en-table-title">
+  // 48-hour rule (services/standingsFreshness.js): stale rows are not shown.
+  const updatedAt = standings.map((team) => team.lastStandingsSyncedAt).filter(Boolean).sort().at(-1) || null;
+  const body = `      <section class="data-panel" aria-labelledby="en-table-title"${updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : ""}>
         <h2 class="panel-title" id="en-table-title">Trendyol Süper Lig${season ? ` ${escapeHtml(season)}` : ""}</h2>
-        ${standingsTable(standings)}
+        ${isStandingsStale(updatedAt) ? standingsStaleHtml("en") : standingsTable(standings).replace('<div class="standings-table-wrap">', '<div class="standings-table-wrap" data-standings-body>')}
+        ${standingsStampHtml(updatedAt, "en")}
       </section>
 ${sectionLinks()}`;
 

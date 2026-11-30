@@ -21,6 +21,7 @@ const { canonicalStatus, finishType, istanbulDay } = require("../../services/mat
 const { sameClub } = require("../../services/superLigTeams.js");
 const { publicPlayerView } = require("../../services/cardCredibility.js");
 const { slug: playerSlug } = require("../../services/playerService.js");
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../../services/standingsFreshness.js");
 /**
  * Akışın kuralları (sınıflandırma, koşan skor, önem, satır işaretlemesi)
  * `services/matchTimeline.js` içinde tek kaynak olarak duruyor; tarayıcı
@@ -1129,7 +1130,7 @@ export function standingsSectionHtml(resolved, ctx, options = {}) {
   // doğrulanmış gibi göstermek olurdu.
   const competitionName = standings.competitionId ? (standings.league || standings.competitionName || "") : "";
   const heading = `${escapeHtml(title)}${competitionName ? ` · ${escapeHtml(competitionLabel(competitionName, locale))}` : ""}`;
-  const attrs = `data-standings-league="${escapeHtml(standings.competitionId || "")}" data-standings-season="${escapeHtml(standings.season || "")}"`;
+  const attrs = `data-standings-league="${escapeHtml(standings.competitionId || "")}" data-standings-season="${escapeHtml(standings.season || "")}"${standings.updatedAt ? ` data-standings-updated-at="${escapeHtml(standings.updatedAt)}"` : ""}`;
   const unavailable = (reason) => `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="unavailable" data-standings-reason="${escapeHtml(reason || "")}"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2><p class="muted-copy">${escapeHtml(text.standingsUnavailable)}</p></section>`;
 
   if (standings.status !== "ok" || !table.length) return unavailable(standings.reason || "no-data");
@@ -1139,17 +1140,25 @@ export function standingsSectionHtml(resolved, ctx, options = {}) {
   // İki takımdan hiçbiri tabloda yoksa gösterilecek doğru bir kesit yok.
   // Eskiden bölüm sessizce kayboluyordu; artık nedeni yazılı kalıyor.
   if (!indexes.length) return unavailable("teams-not-in-table");
+  const more = options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : "";
+  const stamp = standingsStampHtml(standings.updatedAt, locale);
+  // 48 SAAT KURALI (services/standingsFreshness.js): eski tablo doğru tablo
+  // gibi okunur, bu yüzden satırlar basılmaz. Derlemeden sonra yaşlanan
+  // sayfayı site.js aynı kuralla tarayıcıda yakalar.
+  if (isStandingsStale(standings.updatedAt, options.now)) {
+    return `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="stale"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2>${standingsStaleHtml(locale)}${more}${stamp}</section>`;
+  }
   // Kompakt görünüm: iki takımın etrafı + lider. Tam tablo bağlantıyla.
   const keep = new Set();
   for (const index of indexes) for (let offset = -2; offset <= 2; offset += 1) if (table[index + offset]) keep.add(index + offset);
   keep.add(0);
   const rows = [...keep].sort((left, right) => left - right).map((index) => table[index]);
   const head = locale === "en" ? ["#", "Team", "P", "W", "D", "L", "GD", "Pts"] : ["#", "Takım", "O", "G", "B", "M", "Av", "P"];
-  return `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="ok"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2><div class="table-scroll"><table class="standings-table msp-standings"><thead><tr>${head.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map((row, position) => {
+  return `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="ok"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2><div class="table-scroll" data-standings-body><table class="standings-table msp-standings"><thead><tr>${head.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map((row, position) => {
     const prev = rows[position - 1];
     const gap = prev && Number(row.rank) - Number(prev.rank) > 1 ? `<tr class="msp-standings-gap" aria-hidden="true"><td colspan="8">…</td></tr>` : "";
     return `${gap}<tr${isSide(row) ? ' class="is-highlight"' : ""}><td>${escapeHtml(row.rank ?? "")}</td><td>${escapeHtml(row.team || row.name)}</td><td>${escapeHtml(row.played ?? "")}</td><td>${escapeHtml(row.won ?? "")}</td><td>${escapeHtml(row.drawn ?? "")}</td><td>${escapeHtml(row.lost ?? "")}</td><td>${escapeHtml(row.goalDifference ?? "")}</td><td><strong>${escapeHtml(row.points ?? "")}</strong></td></tr>`;
-  }).join("")}</tbody></table></div>${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}${standings.updatedAt ? `<p class="muted-copy">${escapeHtml(text.lastUpdated)}: ${escapeHtml(shortDate(standings.updatedAt, locale))}</p>` : ""}</section>`;
+  }).join("")}</tbody></table></div>${more}${stamp}</section>`;
 }
 
 export function scorersSectionHtml(players, ctx) {

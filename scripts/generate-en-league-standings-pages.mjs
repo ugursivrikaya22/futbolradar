@@ -16,6 +16,9 @@ import { siteFooter, siteHeader } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { EN_PAGE_ORDER, STANDINGS_LEAGUES } from "./lib/standingsCatalog.mjs";
 import { getStandings } from "./lib/standingsData.mjs";
+import { createRequire } from "node:module";
+
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = createRequire(import.meta.url)("../services/standingsFreshness.js");
 import { escapeHtml as escapeTeam, importanceNavHtml, standingsTeamHref } from "./lib/standingsTeamLinks.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
 
@@ -128,7 +131,7 @@ function tableHtml(rows, copy) {
       : escapeHtml(row.name);
     return `<tr><td>${cell(row.rank)}</td><th scope="row">${name}</th><td>${cell(row.played)}</td><td>${cell(row.won)}</td><td>${cell(row.drawn)}</td><td>${cell(row.lost)}</td><td>${cell(row.goalsFor)}</td><td>${cell(row.goalsAgainst)}</td><td>${goalDifferenceCell(row.goalDifference)}</td><td><strong>${cell(row.points)}</strong></td></tr>`;
   }).join("");
-  return `<div class="evergreen-table-wrap"><table class="evergreen-table"><caption>${escapeHtml(copy)}</caption><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Pts</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="evergreen-table-wrap" data-standings-body><table class="evergreen-table"><caption>${escapeHtml(copy)}</caption><thead><tr><th scope="col">Rank</th><th scope="col">Team</th><th scope="col">P</th><th scope="col">W</th><th scope="col">D</th><th scope="col">L</th><th scope="col">GF</th><th scope="col">GA</th><th scope="col">GD</th><th scope="col">Pts</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function emptyStateHtml(nameEn) {
@@ -161,7 +164,7 @@ function competitionPage(entry) {
     { name: `${entry.nameEn} Standings`, href: `./${entry.slugEn}`, url: `${siteUrl}${canonicalPath}` }
   ];
   const content = hasData
-    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Current standings</h2>${tableHtml(rows, `${entry.nameEn} standings`)}${importanceNavHtml(entry.id, { locale: "en", from: "en" })}</section>${relatedLinksHtml(entry)}`
+    ? `<section class="evergreen-section" aria-labelledby="standings-heading"${updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : ""}><h2 id="standings-heading">Current standings</h2>${isStandingsStale(updatedAt) ? standingsStaleHtml("en") : tableHtml(rows, `${entry.nameEn} standings`)}${standingsStampHtml(updatedAt, "en")}${importanceNavHtml(entry.id, { locale: "en", from: "en" })}</section>${relatedLinksHtml(entry)}`
     : `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Current standings</h2>${emptyStateHtml(entry.nameEn)}</section>${relatedLinksHtml(entry)}`;
 
   return pageDocument({

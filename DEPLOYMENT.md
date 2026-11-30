@@ -89,7 +89,10 @@ Site sahibinin kararıyla ücretli API-Football istekleri durduruldu:
 - GitHub Actions: "FutbolRadar Scheduled Updates" (`.github/workflows/match-analysis.yml`) **devre dışı** (disabled_manually).
 - Vercel: `vercel.json` takviminden şu cron'lar çıkarıldı — `/api/cron/scheduled-update`, `/api/cron/scheduled-update?phase=resume`, `/api/cron/full-update`, `/api/cron/full-update?phase=resume`. Rota (`server/cronRoute.js`) yerinde; yalnızca zamanlanmış tetikleme yok.
 - Diğer cron'lar (haber, X/Telegram, bülten, sağlık, search-demand, deploy, tarihte bugün) çalışmaya devam eder.
-- Süper Lig puan durumu `npm run build` başında `scripts/sync-superlig-standings-from-teams.mjs` ile depodaki `data/teams.json`'dan kurulur (ağ isteği yok).
+- Puan durumu (Süper Lig, Trendyol 1. Lig, TFF 2. Lig) TFF'nin herkese açık, ücretsiz puan cetvelinden okunur: `scripts/sync-official-standings.mjs` hem `npm run build` başında hem de `.github/workflows/official-standings.yml` (günde 8 kez) ile çalışır. Tek kayıt `data/league-standings.json`; `data/teams.json`'daki puan alanları aynı okumadan, aynı damgayla yazılır. Kulüp eşlemesi `data/official-standings-sources.json`'da.
+- Her tablonun altında "Son güncelleme: tarih saat" yazar; son okuma 48 saatten eskiyse tablo gösterilmez, "Puan durumu güncelleniyor." yazar (`services/standingsFreshness.js`, tarayıcıda `site.js`). `/api/standings` aynı kaydı servis eder ve dış servise gitmez.
+- Resmî ücretsiz kaynağı bağlanmamış ligler (Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1, UEFA kupaları vb.) 6 Kasım kaydında kaldığı için 48 saat kuralıyla "güncelleniyor" gösterir.
+- Derleme sonunda `scripts/scrub-provider-name.mjs` sunulan HTML'den eski sağlayıcının adını kaldırır (yalnızca Vercel'de).
 
 Ziyaretçi isteğiyle API-Football'a gidebilen uç noktalar (kadro/maç merkezi vb.) `APIFOOTBALL_API_KEY` tanımlıysa yine istek atabilir; isteklerin tamamen durması için anahtar Vercel ortam değişkenlerinden ve GitHub secret'larından kaldırılmalıdır.
 

@@ -267,7 +267,8 @@ check("mini tablo iki takımı vurgular, lider satırını ekler", () => {
     { rank: 5, team: "Ev Takımı", played: 2, goalDifference: 1, points: 4 },
     { rank: 12, team: "Deplasman Takımı", played: 2, goalDifference: -2, points: 1 }
   ];
-  const html = h2hStandingsSection([], table, "Ev Takımı", "Deplasman Takımı", "2026-08-17T12:00:00Z");
+  // Damga taze olmalı: 48 saatten eski tablo satır basmaz (services/standingsFreshness.js).
+  const html = h2hStandingsSection([], table, "Ev Takımı", "Deplasman Takımı", new Date().toISOString());
   assert.equal((html.match(/is-focus/g) || []).length, 2, "yalnızca iki takım vurgulanmalı");
   assert.ok(html.includes("Lider"));
   assert.ok(html.includes("+4"));
