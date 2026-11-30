@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
-import { parseTffStandings, validateTffRows, applyTffToTeams } from "./sync-superlig-standings-tff.mjs";
+import { parseTffStandings, validateTffRows, applyTffToTeams, parseWeekResults, tableFromResults, crossCheckWithResults, liveMatches } from "./sync-superlig-standings-tff.mjs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { standingsStampHtml } = require("../services/standingsStamp.js");
@@ -38,4 +38,36 @@ assert.equal(tffSuperLigStandings("super-lig", { "super-lig": { ...doc["super-li
 const stamp = standingsStampHtml("2026-11-30T20:30:08.290Z", "tr", "tff");
 assert.match(stamp, /Son güncelleme: <time datetime="2026-11-30T20:30:08.290Z">30\.11\.2026 23:30 TSİ<\/time> · Kaynak: TFF/);
 assert.match(standingsStampHtml("2026-11-30T20:30:08.290Z", "en"), /Last updated: .*23:30 TRT<\/time><\/p>/);
+// Yedek form yolu: yeni sonuç BAŞA eklenir (depodaki form en yeni maç başta).
+{
+  const team = { id: "galatasaray", league: "Süper Lig", played: 12, won: 10, drawn: 1, lost: 1,
+    form: ["win", "win", "win", "win", "loss"].map((r) => ({ win: { label: "G", result: "win" }, loss: { label: "M", result: "loss" } })[r]) };
+  const row = { ...rows[0], teamId: "galatasaray", played: 13, won: 10, drawn: 2, lost: 1 };
+  const [updated] = applyTffToTeams([team], [row], "2026-11-30T21:00:00Z").teams;
+  assert.deepEqual(updated.form.map((f) => f.label), ["B", "G", "G", "G", "G"]);
+}
+
+// Haftalık sonuçlar → tablo → cetvelle çapraz doğrulama; form maç sonuçlarından.
+const week = (n, body) => `<div>2026-2027 Sezonu Fikstürü</div><span>${n}.Hafta</span>${body}<div>2026-2027 Sezonu Puan Cetveli</div>`;
+const match = (d, t, h, hg, ag, a) => `<td>${d}</td><td>${t}</td><td>${h}</td><td>${hg}</td><td>-</td><td>${ag}</td><td>${a}</td><td>Detaylar</td>`;
+const w1 = parseWeekResults(week(1, match("01.11.2026", "19:00", "GALATASARAY A.Ş.", 2, 0, "SAMSUNSPOR A.Ş.")));
+const w2 = parseWeekResults(week(2, match("08.11.2026", "19:00", "SAMSUNSPOR A.Ş.", 1, 1, "GALATASARAY A.Ş.") +
+  "<td>15.11.2026</td><td>21:00</td><td>BEŞİKTAŞ A.Ş.</td><td>-</td><td>GALATASARAY A.Ş.</td><td>Detaylar</td>"));
+assert.equal(w1.week, 1);
+assert.equal(w2.pending.length, 1, "skorsuz maç ayrı tutulur");
+const computed = tableFromResults([...w1.results, ...w2.results]);
+assert.deepEqual(computed.get("GALATASARAY A.Ş.").form, ["D", "W"], "form en yeni maç başta");
+const gsRow = { tffName: "GALATASARAY A.Ş.", played: 2, won: 1, drawn: 1, lost: 0, goalsFor: 3, goalsAgainst: 1, points: 4 };
+assert.deepEqual(crossCheckWithResults([gsRow], computed), []);
+assert.ok(crossCheckWithResults([{ ...gsRow, points: 7 }], computed).some((p) => p.includes("points")), "cetvel/sonuç farkı yakalanmalı");
+const withForm = applyTffToTeams([{ id: "galatasaray", league: "Süper Lig" }], [{ ...rows[0], teamId: "galatasaray" }], "2026-11-30T21:00:00Z", new Map([["GALATASARAY A.Ş.", ["D", "W"]]])).teams[0];
+assert.deepEqual(withForm.form.map((f) => f.label), ["B", "G"], "doğrulanmış form sonuçlardan yazılır");
+
+// Canlı maç koruması: başlama saatinden 150 dk içinde (skorlu ya da skorsuz) yazma yok.
+const kickoff = Date.parse("2026-11-30T21:00:00+03:00");
+const derby = [{ date: "2026-11-30T21:00:00+03:00", home: "BEŞİKTAŞ A.Ş.", away: "GALATASARAY A.Ş." }];
+assert.equal(liveMatches(derby, kickoff + 60 * 60 * 1000).length, 1, "maç sürerken engellenir");
+assert.equal(liveMatches(derby, kickoff + 151 * 60 * 1000).length, 0, "maç bitince serbest");
+assert.equal(liveMatches(derby, kickoff - 60 * 1000).length, 0, "başlamamış maç engel değil");
+
 console.log("superlig-standings-tff OK");

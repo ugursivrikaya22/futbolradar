@@ -90,6 +90,7 @@ Site sahibinin kararıyla ücretli API-Football istekleri durduruldu:
 - Vercel: `vercel.json` takviminden şu cron'lar çıkarıldı — `/api/cron/scheduled-update`, `/api/cron/scheduled-update?phase=resume`, `/api/cron/full-update`, `/api/cron/full-update?phase=resume`. Rota (`server/cronRoute.js`) yerinde; yalnızca zamanlanmış tetikleme yok.
 - Diğer cron'lar (haber, X/Telegram, bülten, sağlık, search-demand, deploy, tarihte bugün) çalışmaya devam eder.
 - Süper Lig puan durumu `npm run build` başında `scripts/sync-superlig-standings-from-teams.mjs` ile depodaki `data/teams.json`'dan kurulur (ağ isteği yok).
+- `data/teams.json` puan durumu ücretsiz resmî kaynaktan (TFF) güncellenir: `node scripts/sync-superlig-standings-tff.mjs --apply`. Betik TFF cetvelini 1..güncel hafta maç sonuçlarından yeniden hesaplayıp birebir karşılaştırır; fark varsa ya da son 150 dakikada başlamış (sürüyor olabilecek) bir maç varsa hiçbir şey yazmaz. Vekil sunucu arkasında `NODE_USE_ENV_PROXY=1` ile çalıştırın.
 
 Ziyaretçi isteğiyle API-Football'a gidebilen uç noktalar (kadro/maç merkezi vb.) `APIFOOTBALL_API_KEY` tanımlıysa yine istek atabilir; isteklerin tamamen durması için anahtar Vercel ortam değişkenlerinden ve GitHub secret'larından kaldırılmalıdır.
 
