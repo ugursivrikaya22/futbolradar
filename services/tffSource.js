@@ -55,6 +55,13 @@ function superLigPageUrl(week) {
   return week ? `${base}&hafta=${Number(week)}` : base;
 }
 
+/** Süper Lig gol krallığı sayfası. */
+const SUPER_LIG_TOP_SCORERS_PAGE_ID = 821;
+
+function superLigTopScorersUrl() {
+  return `${TFF_ORIGIN}/default.aspx?pageID=${SUPER_LIG_TOP_SCORERS_PAGE_ID}`;
+}
+
 function matchDetailUrl(matchId) {
   return `${TFF_ORIGIN}/Default.aspx?pageId=29&macId=${encodeURIComponent(String(matchId))}`;
 }
@@ -194,6 +201,21 @@ function parseStandings(html) {
 }
 
 /**
+ * Gol krallığı listesi: oyuncunun TFF kişi kimliği, TFF'deki tam adı, kulübü
+ * ve gol sayısı. TFF yalnızca GOL yayımlar; asist, maç ve dakika bu sayfada
+ * yoktur (ve uydurulmaz).
+ */
+function parseTopScorers(html) {
+  const rows = [];
+  const pattern = /rptGolKralligi_ctl(\d+)_lblOyuncu"\s+href="[^"]*kisiID=(\d+)"[^>]*>([^<]*)<\/a>[\s\S]*?rptGolKralligi_ctl\1_lblKulup"\s+href="[^"]*kulupID=(\d+)"[^>]*>([^<]*)<\/a>[\s\S]*?rptGolKralligi_ctl\1_lblGolSayisi"[^>]*>\s*(\d+)\s*</gi;
+  let match;
+  while ((match = pattern.exec(String(html || "")))) {
+    rows.push({ tffPlayerId: match[2], name: cleanText(match[3]), clubId: match[4], clubName: cleanText(match[5]), goals: Number(match[6]) });
+  }
+  return rows;
+}
+
+/**
  * Tek sayfa indirir. TFF sayfaları windows-1254 kodludur. Hata durumunda
  * FIRLATIR; çağıran taraf yakalar ve mevcut veriyi olduğu gibi bırakır.
  */
@@ -227,6 +249,8 @@ module.exports = {
   parseScoreText,
   parseSeasonFixtureList,
   parseStandings,
+  parseTopScorers,
   parseWeekFixtures,
-  superLigPageUrl
+  superLigPageUrl,
+  superLigTopScorersUrl
 };
