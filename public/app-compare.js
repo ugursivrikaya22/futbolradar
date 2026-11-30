@@ -1512,11 +1512,8 @@
   }
 
   /**
-   * TEK YETKİLİ "GÖSTER Mİ" KAPISI.
-   *
-   * Eksik/geçersiz değer (null, undefined, "", NaN) için null döner — çağıran
-   * o satırı/kutuyu hiç çizmez. Sağlayıcı gerçekten 0 gönderdiyse "0" döner;
-   * ölçülmemiş bir alan asla uydurma sıfır olarak basılmaz.
+   * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
+   * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
    */
   function presentStat(value) {
     if (value === null || value === undefined || value === "") return null;
