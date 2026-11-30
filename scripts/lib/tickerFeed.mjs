@@ -216,7 +216,9 @@ function matchItems(now) {
       items.push({
         label: "Canlı",
         text: `${nationLabelTr(match.homeTeam)} ${match.score.home}-${match.score.away} ${nationLabelTr(match.awayTeam)}`,
-        href: `canli-skor.html#${match.id}`,
+        // Parça (#maç) YOK: canlı maçlar canli-skor.html'de istemcide çizilir,
+        // statik sayfada o çapa bulunmaz ve bağlantı denetimi kırılırdı.
+        href: "canli-skor.html",
         at: stamp,
         source: "match",
         sourceName: sourceNameForMatch(match),
