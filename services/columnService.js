@@ -357,6 +357,15 @@ function presentColumn(entry, locale) {
     sources: (Array.isArray(source.sources) ? source.sources : [])
       .map((row) => ({ label: text(row && row.label), url: text(row && row.url) }))
       .filter((row) => row.label && /^https:\/\//.test(row.url)),
+    // İLGİLİ SAYFALAR kutusu — yazının sonunda, site içi bağlantılar.
+    // Hedef yalnızca site içi göreli bir .html yoludur (gövdedeki iç
+    // bağlantı notasyonuyla aynı kural). İngilizce yüzey yalnızca
+    // `en.relatedLinks` okur: Türkçe adresler İngilizce sayfaya sızmasın.
+    relatedLinks: (Array.isArray(wanted === "en" ? (entry.en || {}).relatedLinks : entry.relatedLinks)
+      ? (wanted === "en" ? entry.en.relatedLinks : entry.relatedLinks)
+      : [])
+      .map((row) => ({ label: text(row && row.label), href: text(row && row.href) }))
+      .filter((row) => row.label && /^[a-zA-Z0-9][a-zA-Z0-9_\-./]*\.html(?:#[a-zA-Z0-9_-]+)?$/.test(row.href)),
     path: columnPath(entry, wanted),
     // Karşı dilin adresi: hreflang ve dil değiştirme bağlantısı bunu okur.
     counterpartPath: hasEnglish(entry)
