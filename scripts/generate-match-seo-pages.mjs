@@ -63,6 +63,7 @@ import {
   istanbulIso,
   leadersSectionHtml,
   lineupsSectionHtml,
+  predictedMatchNotesSectionHtml,
   broadcastSectionHtml,
   matchCenterPlusPayloadHtml,
   matchCenterPlusSectionsHtml,
@@ -1462,6 +1463,7 @@ function pageHtml(entry, locale, options) {
       statsSectionHtml(detail.statistics, ctx),
       matchCenterPlusSectionsHtml(ctx),
       lineupsSectionHtml(detail, editorial ? null : analysis, ctx),
+      predictedMatchNotesSectionHtml(ctx),
       // Maça sonradan katılan okuyucu "kim yok" diye de soruyor; blok
       // kendi verisi yoksa zaten hiç basılmıyor.
       editorial ? "" : absencesSectionHtml(scopedSquadStatusFor(entry), ctx),
@@ -1479,6 +1481,7 @@ function pageHtml(entry, locale, options) {
       broadcastSectionHtml(entry, ctx),
       whenSectionHtml(entry, ctx),
       lineupsSectionHtml(detail, editorial ? null : analysis, ctx),
+      predictedMatchNotesSectionHtml(ctx),
       squadsSectionHtml(squads, ctx),
       editorial ? "" : absencesSectionHtml(scopedSquadStatusFor(entry), ctx),
       editorial ? "" : formSectionHtml(forms, ctx),
@@ -1869,7 +1872,13 @@ for (const plan of plans) {
   if (ONLY_SLUG && entry.slug !== ONLY_SLUG) continue;
   stateCounts[state] = (stateCounts[state] || 0) + 1;
   const detail = detailFor(entry);
-  const analysis = analysisFor(entry);
+  // Bu maç için basından derlenmiş editoryal Muhtemel 11 varsa, site içi
+  // modelin muhtemel 11 tahmini sayfada (Maç ve AI sekmeleri) KULLANILMAZ:
+  // aynı sayfada iki farklı muhtemel 11 çelişirdi. Resmî 11 her zaman önde.
+  const rawAnalysis = analysisFor(entry);
+  const analysis = rawAnalysis && predictedLineupFor(detail.naturalId)
+    ? { ...rawAnalysis, probableLineups: null }
+    : rawAnalysis;
   const report = reportFor(entry);
   const disambiguate = titleCounts.get(plan.tr) > 1 || titleCounts.get(plan.en) > 1;
   // Tahmin fikstür başına BİR KEZ çözülür; iki dil aynı kaydı paylaşır.

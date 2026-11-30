@@ -340,7 +340,10 @@ export function apiFootballScoreItems(matches, options = {}) {
       text: locale === "en"
         ? `${home} ${Number(score.home)}-${Number(score.away)} ${away}`
         : `${nationLabelTr(home)} ${Number(score.home)}-${Number(score.away)} ${nationLabelTr(away)}`,
-      href: locale === "en" ? `en/live-football-scores.html#${id}` : `canli-skor.html#${id}`,
+      // Canlı maçın çapası statik canlı skor sayfasında yok (istemcide çizilir).
+      href: live
+        ? (locale === "en" ? "en/live-football-scores.html" : "canli-skor.html")
+        : (locale === "en" ? `en/live-football-scores.html#${id}` : `canli-skor.html#${id}`),
       at: new Date(kickoff).toISOString(),
       source: "match",
       sourceName: "API-Football",

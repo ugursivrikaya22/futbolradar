@@ -20,7 +20,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { CATEGORIES } = require("../../services/homeTicker.js");
+const { CATEGORIES, englishHomeTickerItems } = require("../../services/homeTicker.js");
 
 const escapeHtml = (value) => String(value ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -77,10 +77,9 @@ function itemHtml(item, { base, hidden, locale }) {
   const href = internalHref(item.url, base);
   const breaking = item.breaking === true;
   const label = categoryLabel(item, locale);
-  // Item body stays in the source language. English pages use English chrome
-  // (title, tags, pause) and mark the sourced sentence with data-source-lang
-  // rather than lang="tr" (that attribute is reserved for the language switch).
-  const langAttr = locale === "en" ? ' data-original-language="tr"' : "";
+  // İngilizce sayfaya yalnızca İngilizce metinli öğe gelir (renderHomeTicker
+  // süzer); Türkçe cümle İngilizce şeride basılmaz.
+  const langAttr = "";
   const text = href
     ? `<a class="home-ticker__link" href="${escapeHtml(href)}"${tab}${langAttr}>${escapeHtml(item.text)}</a>`
     : `<span class="home-ticker__text"${langAttr}>${escapeHtml(item.text)}</span>`;
@@ -100,10 +99,11 @@ export function tickerDurationSeconds(items) {
 }
 
 export function renderHomeTicker(items, options = {}) {
-  const list = Array.isArray(items) ? items : [];
+  const locale = options.locale === "en" ? "en" : "tr";
+  // EN: yalnızca `en.text` taşıyan öğeler, İngilizce metin ve /en/ bağlantısıyla.
+  const list = locale === "en" ? englishHomeTickerItems(items) : (Array.isArray(items) ? items : []);
   if (!list.length) return "";
   const base = options.base || "./";
-  const locale = options.locale === "en" ? "en" : "tr";
   const words = copyFor(locale);
   const group = (hidden) => `<ul class="home-ticker__group"${hidden ? ' aria-hidden="true"' : ""}>${list.map((item) => itemHtml(item, { base, hidden, locale })).join("")}</ul>`;
   const localeAttr = locale === "en" ? ' data-home-ticker-locale="en"' : "";

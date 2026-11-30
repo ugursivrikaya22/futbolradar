@@ -83,6 +83,7 @@ const { TRUST_TIER, trustTierOf } = require("./sourceTrust");
  * öğeye göre verilir, eski bir resmî açıklama tek başına o rozeti üretemez.
  */
 const DEFAULT_MAX_AGE_HOURS = 72;
+const { STRIP_MAX_AGE_HOURS } = require("./tickerFreshness.js");
 
 /** `expiresAt` taşıyan maç programı duyurusunun tanınan üst sınırı. */
 const DATED_FIXTURE_MAX_AGE_HOURS = 24 * 14;
@@ -571,9 +572,13 @@ function shelfLifeVerdict(entry, now, overrideMaxAgeHours = null) {
     ? Math.max(categoryMaxAge, IMPORTANT_ARTICLE_MAX_AGE_HOURS)
     : categoryMaxAge;
 
-  const shelfLife = Number.isFinite(overrideMaxAgeHours) && overrideMaxAgeHours !== null
+  // ŞERİT PENCERESİ SERT TAVANDIR (services/tickerFreshness.js): kategori,
+  // "önemli" işareti ya da uzun expiresAt hiçbir öğeyi 48 saatten uzun
+  // şeritte tutamaz. Haber sayfası ve arşiv bundan etkilenmez.
+  const requested = Number.isFinite(overrideMaxAgeHours) && overrideMaxAgeHours !== null
     ? overrideMaxAgeHours
     : effectiveMaxAge;
+  const shelfLife = Math.min(requested, STRIP_MAX_AGE_HOURS);
 
   if (ageHours > shelfLife) {
     return {
@@ -819,6 +824,7 @@ module.exports = {
   DATED_FIXTURE_MAX_AGE_HOURS,
   DEFAULT_MAX_AGE_HOURS,
   IMPORTANT_ARTICLE_MAX_AGE_HOURS,
+  STRIP_MAX_AGE_HOURS,
   CONFIDENCE,
   CONFIRMATION_VERBS,
   DUPLICATE_CONTAINMENT,

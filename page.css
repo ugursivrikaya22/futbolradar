@@ -25158,6 +25158,14 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   .derby-home__cta { flex: 1 1 0; }
 }
 
+/* Editoryal muhtemel 11: eksikler ve maç bilgileri */
+.msp-team-news { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; }
+.msp-match-info { margin: 8px 0 0; display: grid; gap: 6px; }
+.msp-match-info div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); padding-bottom: 6px; }
+.msp-match-info dt { color: var(--muted); }
+.msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
+.predicted-lineup-estimate { margin: 0 0 12px; }
+
 /* ==========================================================================
    DERBİ ANKETİ — PAYLAŞIM SATIRI (yalnızca yüzey)
    Anket kutusunun hemen altında. Kabuk `.poll-share` bileşeninin kendisi

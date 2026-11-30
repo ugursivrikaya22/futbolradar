@@ -158,6 +158,10 @@ export const STR = {
     predictedLineupNote: "Bu kadrolar spor basınından derlenmiştir; resmî ilk 11 açıklandığında bu bölümün yerini otomatik olarak resmî kadro alır.",
     predictedFlags: "Şüpheli / izlenmesi gereken",
     predictedSources: "Kaynaklar",
+    predictedFormation: "Tahmini dizilim",
+    predictedEstimateNote: "Dizilimler ve oyuncu yerleşimi tahminidir; isimler basın kaynaklarına dayanır, kulüplerin açıkladığı resmî kadro değildir.",
+    predictedStatusTitle: "Eksikler ve son durum",
+    predictedInfoTitle: "Maç bilgileri",
     bench: "Yedekler",
     benchPending: "Yedek listesi yayımlanmadı.",
     pitchLabel: "dizilişi",
@@ -342,6 +346,10 @@ export const STR = {
     predictedLineupNote: "These line-ups are compiled from sports media reports; this section is replaced automatically once the official starting XI is announced.",
     predictedFlags: "Doubtful / to watch",
     predictedSources: "Sources",
+    predictedFormation: "Predicted formation",
+    predictedEstimateNote: "Formations and player positions are estimates; names are based on press reports, not on line-ups announced by the clubs.",
+    predictedStatusTitle: "Team news",
+    predictedInfoTitle: "Match information",
     bench: "Substitutes",
     benchPending: "The bench has not been published.",
     pitchLabel: "formation",
@@ -663,9 +671,56 @@ function predictedFlagsHtml(side, text) {
   return `<div class="predicted-lineup-flags"><span class="card-kicker">${escapeHtml(text.predictedFlags)}</span><ul class="lineup-missing-list">${flags.map((name) => `<li><span>${escapeHtml(name)}</span></li>`).join("")}</ul></div>`;
 }
 
-function predictedSideHtml(teamName, side, badge, text) {
+/** Yerelleştirilmiş editoryal alan: İngilizce sayfada `<alan>En` varsa o basılır. */
+function predictedText(record, key, locale) {
+  if (!record) return "";
+  return String((locale === "en" && record[`${key}En`]) || record[key] || "");
+}
+
+/**
+ * Yeni biçim kayıt (başlık/giriş/maç bilgisi taşıyan): takım notları kartta
+ * değil, ayrı "Eksikler ve son durum" bölümünde basılır; resmî 11 gelip
+ * kadro bölümü değiştiğinde bu bilgi sayfada kalır.
+ */
+function predictedHasNotesSection(predicted) {
+  return Boolean(predicted && (predicted.intro || Array.isArray(predicted.matchInfo)));
+}
+
+function predictedSideHtml(teamName, side, badge, text, options = {}) {
   if (!side || !Array.isArray(side.rows) || !side.rows.length) return "";
-  return `<article class="card predicted-lineup-side"><header class="msp-lineup-head"><h3>${escapeHtml(teamName)}${side.formation ? ` · ${escapeHtml(side.formation)}` : ""}</h3>${badge}</header>${predictedPitchHtml(side)}${side.note ? `<p class="predicted-lineup-note">${escapeHtml(side.note)}</p>` : ""}${predictedFlagsHtml(side, text)}</article>`;
+  const note = options.hideNote ? "" : predictedText(side, "note", options.locale);
+  const heading = options.formationLine
+    ? `<h3>${escapeHtml(teamName)}</h3>`
+    : `<h3>${escapeHtml(teamName)}${side.formation ? ` · ${escapeHtml(side.formation)}` : ""}</h3>`;
+  const formationLine = options.formationLine && side.formation
+    ? `<p class="msp-lineup-meta"><span>${escapeHtml(text.predictedFormation)}:</span> <b>${escapeHtml(side.formation)}</b></p>`
+    : "";
+  return `<article class="card predicted-lineup-side" data-live-lineup-team="${escapeHtml(teamName)}"><header class="msp-lineup-head">${heading}${badge}</header>${formationLine}${predictedPitchHtml(side)}${note ? `<p class="predicted-lineup-note">${escapeHtml(note)}</p>` : ""}${predictedFlagsHtml(side, text)}</article>`;
+}
+
+/**
+ * EKSİKLER VE MAÇ BİLGİLERİ — editoryal Muhtemel 11 kaydının takım notları
+ * ve maç künyesi. Kadro bölümünden AYRI basılır: resmî 11 açıklandığında
+ * (sunucuda ya da canlı istemcide) kadro bölümü değişir, bu bölüm kalır.
+ * Yalnızca maç başlamadan ya da canlıyken; kayıt yoksa hiç basılmaz.
+ */
+export function predictedMatchNotesSectionHtml(ctx) {
+  const predicted = ctx && ctx.predictedLineup;
+  if (!predictedHasNotesSection(predicted)) return "";
+  if (ctx.state && ctx.state !== "pre" && ctx.state !== "live") return "";
+  const text = STR[ctx.locale];
+  const items = [["home", ctx.homeTeam], ["away", ctx.awayTeam]]
+    .map(([side, team]) => [team, predictedText(predicted[side], "note", ctx.locale)])
+    .filter(([, note]) => note)
+    .map(([team, note]) => `<li><strong>${escapeHtml(team)}:</strong> ${escapeHtml(note)}</li>`)
+    .join("");
+  const info = (Array.isArray(predicted.matchInfo) ? predicted.matchInfo : [])
+    .map((row) => [predictedText(row, "label", ctx.locale), predictedText(row, "value", ctx.locale)])
+    .filter(([label, value]) => label && value)
+    .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`)
+    .join("");
+  if (!items && !info) return "";
+  return `<section class="msp-section" id="eksikler-ve-son-durum" aria-labelledby="msp-team-news-title"><h2 id="msp-team-news-title" class="msp-section-title">${escapeHtml(text.predictedStatusTitle)}</h2>${items ? `<ul class="msp-team-news">${items}</ul>` : ""}${info ? `<h3>${escapeHtml(text.predictedInfoTitle)}</h3><dl class="msp-match-info">${info}</dl>` : ""}</section>`;
 }
 
 /**
@@ -680,8 +735,10 @@ function predictedLineupSectionHtml(ctx, text) {
   if (!predicted) return null;
 
   const badge = `<span class="msp-tag is-probable">${escapeHtml(text.predictedBadge)}</span>`;
-  const homeHtml = predictedSideHtml(ctx.homeTeam, predicted.home, badge, text);
-  const awayHtml = predictedSideHtml(ctx.awayTeam, predicted.away, badge, text);
+  const rich = predictedHasNotesSection(predicted);
+  const sideOptions = { locale: ctx.locale, hideNote: rich, formationLine: rich };
+  const homeHtml = predictedSideHtml(ctx.homeTeam, predicted.home, badge, text, sideOptions);
+  const awayHtml = predictedSideHtml(ctx.awayTeam, predicted.away, badge, text, sideOptions);
   if (!homeHtml && !awayHtml) return null;
 
   const sourceKeys = [...new Set([
@@ -694,12 +751,17 @@ function predictedLineupSectionHtml(ctx, text) {
     const url = sourcesMap[key];
     return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener noreferrer">${escapeHtml(sourceWord)} ${index + 1}</a>` : "";
   }).filter(Boolean).join(" ");
-  const asOf = ctx.predictedLineupAsOf ? `${shortDate(ctx.predictedLineupAsOf, ctx.locale)} ${clock(ctx.predictedLineupAsOf)}` : "";
+  const asOfValue = predicted.asOf || ctx.predictedLineupAsOf;
+  const asOf = asOfValue ? `${shortDate(asOfValue, ctx.locale)} ${clock(asOfValue)}` : "";
   const footer = links
     ? `<p class="predicted-lineup-sources"><span>${escapeHtml(text.predictedSources)}:</span> ${links}${asOf ? ` · ${escapeHtml(text.lastUpdated)}: ${escapeHtml(asOf)}` : ""}</p>`
     : "";
 
-  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(fixtureHeading(text.lineups, ctx))}</h2><div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div><p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>${footer}</section>`;
+  const title = predictedText(predicted, "title", ctx.locale) || fixtureHeading(text.lineups, ctx);
+  const intro = predictedText(predicted, "intro", ctx.locale);
+  const estimate = rich ? `<p class="muted-copy predicted-lineup-estimate"><strong>${escapeHtml(text.predictedBadge)}.</strong> ${escapeHtml(text.predictedEstimateNote)}</p>` : "";
+  const stamp = rich && !links && asOf ? `<p class="predicted-lineup-sources">${escapeHtml(text.lastUpdated)}: ${escapeHtml(asOf)}</p>` : "";
+  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(title)}</h2>${intro ? `<p class="msp-lead">${escapeHtml(intro)}</p>` : ""}${estimate}<div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div><p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>${footer}${stamp}</section>`;
 }
 
 /* ------------------------------------------------------------------ */
