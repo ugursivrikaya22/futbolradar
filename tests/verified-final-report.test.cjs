@@ -55,7 +55,7 @@ test("unattended deadline logs only verified overdue fixtures and handles Istanb
   const logs = [], dates = [];
   const pending = {...fixture, providerStatus: "2H"};
   const result = await runPostMatchWatchdog({
-    now: Date.parse("2026-11-30T21:00:00Z"),
+    now: Date.parse("2026-11-30T21:00:00Z"), scheduleFetcher: null,
     fetcher: async (url) => {
       dates.push(url.searchParams.get("date"));
       return {ok: true, json: async () => ({ok: true, data: [
@@ -72,7 +72,7 @@ test("unattended deadline logs only verified overdue fixtures and handles Istanb
   assert.deepEqual(logs,[["[post-match] FINAL_RESULT_OVERDUE",{fixtureId:"1584476",kickoff}]]);
   const crossed = [];
   await runPostMatchWatchdog({
-    now: Date.parse("2026-12-01T00:00:00Z"),
+    now: Date.parse("2026-12-01T00:00:00Z"), scheduleFetcher: null,
     fetcher: async (url) => {crossed.push(url.searchParams.get("date")); return {ok: true,json:async()=>({ok:true,data:[]})};},
   });
   assert.deepEqual(crossed, ["2026-11-30","2026-12-01"]);
@@ -81,7 +81,7 @@ test("unattended deadline logs only verified overdue fixtures and handles Istanb
 test("unavailable feed is logged separately from a fixture's missing final", async () => {
   const logs = [];
   const result = await runPostMatchWatchdog({
-    now: Date.parse("2026-11-30T21:00:00Z"), fetcher: async () => ({ok: false, status: 503}),
+    now: Date.parse("2026-11-30T21:00:00Z"), scheduleFetcher: null, fetcher: async () => ({ok: false, status: 503}),
     log: (...args) => logs.push(args),
   });
   assert.equal(result.status, "partial");
@@ -170,4 +170,56 @@ test("watchdog is scheduled every 15 minutes and requires existing cron auth", a
   await handleCron({url, headers:{authorization:"Bearer fake-local-value"}}, res, {env,runners});
   assert.equal(ran,true);
   assert.equal(result[2],200);
+});
+
+test("fresh static page schedule avoids an upstream miss between match slots; stale source fails open", async () => {
+  const now = Date.parse("2026-11-30T21:00:00Z");
+  const opts = {now, log() {}};
+  const reportFixture = {...fixture, providerIds:{apiFootball:"1584476"}};
+  const calls = [];
+  const publicFetch = async (url) => {
+    calls.push(url.pathname);
+    return {ok:true,json:async()=>({ok:true,data:[fixture]})};
+  };
+  function scheduleFetch(pages, hoursAgo = 5) {
+    return async (url) => {
+      assert.equal(url.pathname,"/data/match-seo-pages.json");
+      return {ok:true,json:async()=>({updatedAt:new Date(now - hoursAgo*3600000).toISOString(),pages})};
+    };
+  }
+  await runPostMatchWatchdog({...opts,fetcher:publicFetch,scheduleFetcher:scheduleFetch([
+    {...reportFixture,kickoff:"2026-11-30T19:00:00+03:00"},
+  ])});
+  assert.equal(calls.length,0);
+  await runPostMatchWatchdog({...opts,fetcher:publicFetch,scheduleFetcher:scheduleFetch([reportFixture])});
+  assert.equal(calls.length,1);
+  await runPostMatchWatchdog({...opts,fetcher:publicFetch,scheduleFetcher:scheduleFetch([
+    {...reportFixture,kickoff:"2026-11-30T19:00:00+03:00"},
+  ],25)});
+  assert.equal(calls.length,2);
+  await runPostMatchWatchdog({...opts,fetcher:publicFetch,scheduleFetcher:async()=>({ok:false,status:404})});
+  assert.equal(calls.length,3);
+});
+
+test("a fresh direct page load after full time does not need a preceding live poll", async () => {
+  const now = Date.parse("2026-11-30T20:00:00Z");
+  const attrs = {
+    "data-msp-query":"fixtureId=1584476&date=2026-11-30","data-msp-home":fixture.homeTeam,
+    "data-msp-away":fixture.awayTeam,"data-msp-state":"post","data-msp-kickoff":kickoff,
+  };
+  const panel = {hidden:true,removeAttribute() {this.hidden=false;}};
+  const root = {getAttribute:(k)=>attrs[k], setAttribute(){}, querySelectorAll:()=>[],
+    querySelector:(k)=> k === "[data-msp-final-report]" ? panel:null, addEventListener(){}};
+  const timers = [];
+  vm.runInNewContext(fs.readFileSync(require.resolve("../match-center.js"),"utf8"),{
+    window:{fetch:true}, document:{querySelector:()=>root, addEventListener(){}},
+    Date:class extends Date {static now(){return now;}},
+    setTimeout:(fn,delay)=>{timers.push([fn,delay]);return timers.length;},
+    fetch:async()=>({ok:true,json:async()=>({data:[{...fixture,finalReport:buildFinalReport(fixture,{verified:true})}]})}),
+  });
+  assert.equal(timers[0][1],250);
+  timers[0][0]();
+  await new Promise(setImmediate);
+  assert.equal(panel.hidden,false);
+  assert.match(panel.innerHTML,/Maç sonucu: Beşiktaş 1–0 Galatasaray/);
 });

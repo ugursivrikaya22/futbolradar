@@ -3,6 +3,8 @@
 const { finalScore } = require("../verifiedFinalReport");
 const THREE_HOURS = 3 * 60 * 60 * 1000;
 const SLOT = 15 * 60 * 1000;
+const SCHEDULE_MAX_AGE = 24 * 60 * 60 * 1000;
+const RESCHEDULE_BUFFER = 30 * 60 * 1000;
 const kickoffDay = new Intl.DateTimeFormat("en-CA", {
   timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit",
 });
@@ -29,16 +31,45 @@ function unresolvedResults(rows, now) {
   }).map((row) => ({ fixtureId: String(row.providerId || row.id), kickoff: row.kickoff }));
 }
 
+async function relevantDates(dates, { origin, fetcher, until, now }) {
+  try {
+    const response = await fetcher(new URL("/data/match-seo-pages.json", origin), { signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return dates;
+    const registry = await response.json();
+    const age = now - Date.parse(registry.updatedAt);
+    if (!(age >= 0 && age <= SCHEDULE_MAX_AGE) || !Array.isArray(registry.pages) || !registry.pages.length) return dates;
+    let hasCandidate = false;
+    for (const fixture of registry.pages) {
+      const kickoff = Date.parse(fixture?.kickoff);
+      // This static index is only a cost gate. Include a generous window for
+      // small kickoff shifts; the live fixture below makes the actual decision.
+      if (kickoff > until - SLOT - RESCHEDULE_BUFFER && kickoff <= until + RESCHEDULE_BUFFER &&
+          /^\d+$/.test(String(fixture.providerIds?.apiFootball || ""))) {
+        hasCandidate = true;
+        break;
+      }
+    }
+    return hasCandidate ? dates : [];
+  } catch {
+    // Do not silently lose coverage during a static publication problem.
+    return dates;
+  }
+}
+
 async function runPostMatchWatchdog({
   now = Date.now(),
   origin = "https://www.futbolradar.com",
   fetcher = fetch,
+  scheduleFetcher = fetcher,
   log = console.error,
 } = {}) {
   // One fixed schedule window; account for dates crossing Istanbul midnight.
   const slot = Math.floor(now / SLOT) * SLOT;
   const until = slot - THREE_HOURS;
-  const dates = [...new Set([dayOf(until - SLOT + 1), dayOf(until)])];
+  const candidateDates = [...new Set([dayOf(until - SLOT + 1), dayOf(until)])];
+  const dates = scheduleFetcher
+    ? await relevantDates(candidateDates, { origin, fetcher: scheduleFetcher, until, now })
+    : candidateDates;
   const errors = [];
   let pending = [];
   await Promise.all(dates.map(async (date) => {
