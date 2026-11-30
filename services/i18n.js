@@ -234,6 +234,16 @@ const ROUTES = Object.freeze([
     en: "en/turkey-national-team.html",
     changefreq: "daily",
     priority: "0.8"
+  },
+  // Kalıcı transfer radarı. Dosya adı ASCII: `transfer-radari.html`.
+  // İngilizce eş aynı slug: `en/transfer-radari.html`. Menü preferredHref
+  // dosya diskteyse bu çifte bağlanır.
+  {
+    key: "transferRadar",
+    tr: "transfer-radari.html",
+    en: "en/transfer-radari.html",
+    changefreq: "daily",
+    priority: "0.8"
   }
 ]);
 
@@ -419,6 +429,16 @@ const ROUTE_META = Object.freeze({
       description: "Verified Turkish football news, each story published with the source it was confirmed against."
     }
   },
+  transferRadar: {
+    tr: {
+      title: "Günün transfer radarı | FutbolRadar",
+      description: "24 Kasım 2026 transfer radarı: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve Ligue 1 için kaynaklı haber ve iddialar."
+    },
+    en: {
+      title: "Transfer radar | six leagues | FutbolRadar",
+      description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
+    }
+  },
   nationalTeam: {
     tr: {
       title: "Türkiye A Millî Takım: Maç Programı, Canlı Skor ve Kadro | FutbolRadar",
@@ -460,15 +480,18 @@ const NAV_KEYS = Object.freeze({
       { route: null, href: "kose-yazilari.html", key: "nav.columns" },
       { route: null, href: "puan-durumu.html", key: "nav.standings" },
       { route: null, href: "istatistik-merkezi.html", key: "nav.stats" },
-      // TRANSFER RADAR: altı ligi kapsayan ayrı sayfa `transfer-radari.html`
-      // (scripts/generate-transfer-radar-page.mjs). Eski Süper Lig transfer
-      // sayfası (super-lig-transferleri-2026-2027.html) adresinde kalır ve
-      // bu sayfayla karşılıklı bağlantılıdır; menü yalnızca yeni sayfaya gider.
-      { route: null, href: "transfer-radari.html", key: "nav.transferRadar" },
+      // TRANSFER RADAR: kalıcı sayfa `transfer-radari.html` (ASCII). Derleme
+      // anında dosya varsa menü ona bağlanır (`preferredHref`); yoksa yayında
+      // olan Süper Lig transfer merkezine düşer.
+      { route: null, href: "super-lig-transferleri-2026-2027.html", preferredHref: "transfer-radari.html", key: "nav.transferRadar" },
       { route: null, href: "arsiv.html", key: "nav.archive" }
     ],
     secondary: [
       { href: "mac-takvimi.html", key: "nav.matchCalendar" },
+      // HANGİ KANALDA: kalıcı yayın rehberi (scripts/generate-broadcast-schedule-page.mjs).
+      // İngilizce karşılığı yok → yalnızca TR menüsünde (tarihte-bugun gibi);
+      // sessizce Türkçe sayfaya yönlendiren bir EN öğesi eklenmez.
+      { href: "bugun-hangi-mac-hangi-kanalda.html", key: "nav.broadcastToday" },
       { href: "oyuncu-radari.html", key: "nav.playerRadar" },
       { href: "momentum.html", key: "nav.momentum" },
       { href: "gol-kralligi.html", key: "nav.topScorers" },
@@ -501,8 +524,8 @@ const NAV_KEYS = Object.freeze({
       { href: "en/stats-hub.html", key: "nav.stats" },
       // İngilizce transfer sayfası henüz yok ve Türkçe transfer sayfasına
       // sessizce göndermek dil kuralını bozar: `href: null` → öğe yalnızca
-      // `en/transfer-radar.html` derleme anında varsa çizilir.
-      { href: null, preferredHref: "en/transfer-radar.html", key: "nav.transferRadar" },
+      // `en/transfer-radari.html` derleme anında varsa çizilir.
+      { href: null, preferredHref: "en/transfer-radari.html", key: "nav.transferRadar" },
       { href: "en/archive.html", key: "nav.archive" }
     ],
     secondary: [
