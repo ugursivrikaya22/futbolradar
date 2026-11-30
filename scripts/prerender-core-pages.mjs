@@ -1792,6 +1792,36 @@ function displayScore(score) {
   return `${score.home} - ${score.away}`;
 }
 
+/**
+ * FİKSTÜR KAYNAK NOTU — kaynak, son güncelleme ve "güncelleniyor" durumu.
+ *
+ * Eşleşmeler, tarih/saatler ve sonuçlar TFF'nin resmî listesinden gelir
+ * (scripts/sync-super-lig-fixtures-tff.mjs). TFF'nin kullanım şartı bilgiyi
+ * "kaynak gösterilmek suretiyle" yayımlamaya izin veriyor; kaynak bu notta
+ * adıyla ve bağlantısıyla gösterilir. Kayıt `validUntil` süresini aşmışsa
+ * (kaynaktan yeni veri alınamadı) eski veri taze gibi sunulmaz: başlık
+ * "güncelleniyor" olur ve son doğrulanmış zaman yazılır. Aynı metni istemci
+ * de üretir (app.js → fixtureSourceNoteHtml); ikisi birlikte değişmeli.
+ */
+function fixtureSourceNoteHtml() {
+  const stale = Boolean(fixtureFreshness.isExpired || fixtureFreshness.status === "stale");
+  const raw = fixtureFreshness.verifiedAt || fixtureFreshness.fetchedAt;
+  const parsed = raw ? new Date(raw) : null;
+  const stamp = parsed && !Number.isNaN(parsed.getTime())
+    ? `<time datetime="${escapeHtml(parsed.toISOString())}">${escapeHtml(formatFreshnessDate(raw))}</time>`
+    : "bilinmiyor";
+  const official = fixtureFreshness.provider === "TFF";
+  const sourceUrl = fixtures.freshness && fixtures.freshness.sourceUrl;
+  const source = official
+    ? ` Kaynak: ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="${SOURCE_LINK_REL}">Türkiye Futbol Federasyonu (TFF)</a>` : "Türkiye Futbol Federasyonu (TFF)"}.`
+    : "";
+  const heading = stale ? "Fikstür ve sonuçlar güncelleniyor" : "Fikstür ve maç sonuçları";
+  const body = stale
+    ? `Kaynaktan yeni veri alınamadı; aşağıdaki kayıt son doğrulanmış hâlidir ve güncel olmayabilir. Son güncelleme: ${stamp}.`
+    : `Maç sonuçları ile tarih ve saat atamaları resmî kayıttan alınır. Son güncelleme: ${stamp}.`;
+  return `<section class="fixture-note card" data-fixture-source-note data-stale="${stale ? "true" : "false"}"><span class="card-kicker">${escapeHtml(fixtures.league)} · ${escapeHtml(fixtures.season)}</span><h2>${heading}</h2><p>${body}${source}</p></section>`;
+}
+
 function fixtureRounds() {
   const weeks = getFixtureWeeks(fixtures);
   return weeks.map((round) => `<section class="fixture-round-card" data-card="fixture-round"><div class="fixture-round-head"><div><span>${escapeHtml(round.dateRange || "Tarih ve saat bekleniyor")}</span><h2>${escapeHtml(round.label)}</h2></div><b>Onaylı eşleşmeler</b></div><div class="fixture-match-list">${(round.matches || []).map((match) => fixtureMatchRowHtml(match, round)).join("")}</div></section>`).join("");
@@ -2449,7 +2479,7 @@ writePage("mac-detay.html", {
 }, fixtureFreshness);
 
 writePage("super-lig-fikstur.html", {
-  "super-lig-fixtures": `<section class="fixture-overview">${(fixtures.watchList || []).map((item) => `<article class="metric-tile"><strong>${escapeHtml(item.value)}</strong><span>${escapeHtml(item.label)}</span></article>`).join("")}</section><section class="fixture-note card"><span class="card-kicker">${escapeHtml(fixtures.league)} · ${escapeHtml(fixtures.season)}</span><h2>İlk iki haftanın eşleşmeleri açıklandı</h2><p>Tarih ve saat bilgileri açıklandıkça ilgili maç sayfaları güncellenecek.</p></section><section class="fixture-rounds">${fixtureRounds()}</section>`
+  "super-lig-fixtures": `<section class="fixture-overview">${(fixtures.watchList || []).map((item) => `<article class="metric-tile"><strong>${escapeHtml(item.value)}</strong><span>${escapeHtml(item.label)}</span></article>`).join("")}</section>${fixtureSourceNoteHtml()}<section class="fixture-rounds">${fixtureRounds()}</section>`
 }, fixtureFreshness);
 
 for (const file of noindexShellPages) {

@@ -1,0 +1,66 @@
+name: Official data refresh (TFF)
+
+# ÜCRETSİZ RESMÎ KAYNAK EŞİTLEMESİ. Bu iş ücretli sağlayıcıya HİÇBİR istek
+# atmaz ve hiçbir API anahtarı kullanmaz: yalnızca tff.org'un herkese açık
+# sayfalarını okur (kullanım şartı: kaynak gösterilerek, ticari olmayan
+# kullanım — bkz. services/tffSource.js).
+#
+# Site statik; kalıcı veri bu depoda. Veri değişince commit atılır ve Vercel
+# yeni veriden sayfaları üretir. İçerik değişmediyse commit atılmaz; yalnızca
+# son doğrulama 6 saatten eskiyse "son güncelleme" damgası yenilenir.
+on:
+  schedule:
+    # 09:23–01:23 TSİ arası saatte bir (UTC 06–22). Maçlar bu aralıkta biter.
+    - cron: "23 6-22 * * *"
+    # Gece tek koşu (04:23 TSİ).
+    - cron: "23 1 * * *"
+  workflow_dispatch:
+
+# Kendi kuyruğu: ortak `site-yuku` grubunda bekleyen tek koşu hakkı ~50 dakikalık
+# tam derleme denetimleriyle paylaşılıyor ve bekleyen koşular birbirini iptal
+# ediyor. Bu iş yalnızca kendi veri dosyalarını yazar; araya giren commit'i
+# scripts/ci-commit-push.mjs rebase ile çözer.
+concurrency:
+  group: official-data
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 1 değil 20: itme reddedilirse commit uzak dalın üzerine taşınır.
+          fetch-depth: 20
+          # Tam depo on binlerce üretilmiş sayfa içeriyor; bu iş yalnızca
+          # betikleri ve kendi veri dosyalarını ister.
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /api/
+            /app.js
+            /package.json
+            /data/super-lig-fixtures.json
+            /data/matches.json
+            /data/fixture-calendar.json
+            /public/data/super-lig-fixtures.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Süper Lig fikstürü ve maç sonuçları (TFF)
+        run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=6
+
+      - name: Sözleşme denetimi
+        # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
+        run: node scripts/test-super-lig-fixtures-tff.mjs
+
+      - name: Değişiklikleri işle
+        run: |
+          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür ve sonuçları TFF'den"

@@ -7172,6 +7172,32 @@
     }).join("") + "</nav>";
   }
 
+  /**
+   * Fikstür kaynak notu: kaynak (TFF), son güncelleme ve kaydın süresi
+   * dolduysa "güncelleniyor". Derlemedeki karşılığı
+   * scripts/prerender-core-pages.mjs → fixtureSourceNoteHtml; metin aynı.
+   */
+  function fixtureSourceNoteHtml(payload) {
+    var freshness = (payload && payload.freshness) || {};
+    var raw = freshness.verifiedAt || freshness.fetchedAt || "";
+    var validUntil = Date.parse(freshness.validUntil || "");
+    var stale = freshness.status === "stale" || (Number.isFinite(validUntil) && validUntil < Date.now());
+    var label = formatUpdatedAt(raw);
+    var stamp = label ? '<time datetime="' + escapeHtml(new Date(raw).toISOString()) + '">' + escapeHtml(label) + "</time>" : "bilinmiyor";
+    var source = "";
+    if (freshness.provider === "TFF") {
+      source = " Kaynak: " + (freshness.sourceUrl
+        ? '<a href="' + escapeHtml(freshness.sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Türkiye Futbol Federasyonu (TFF)</a>'
+        : "Türkiye Futbol Federasyonu (TFF)") + ".";
+    }
+    var heading = stale ? "Fikstür ve sonuçlar güncelleniyor" : "Fikstür ve maç sonuçları";
+    var body = stale
+      ? "Kaynaktan yeni veri alınamadı; aşağıdaki kayıt son doğrulanmış hâlidir ve güncel olmayabilir. Son güncelleme: " + stamp + "."
+      : "Maç sonuçları ile tarih ve saat atamaları resmî kayıttan alınır. Son güncelleme: " + stamp + ".";
+    return '<section class="fixture-note card" data-fixture-source-note data-stale="' + (stale ? "true" : "false") + '"><span class="card-kicker">' +
+      escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>" + heading + "</h2><p>" + body + source + "</p></section>";
+  }
+
   function renderSuperLigFixturesOverview(payload) {
     var teams = Array.isArray(payload.teams) ? payload.teams : [];
     var watchList = Array.isArray(payload.watchList) ? payload.watchList : [];
@@ -7179,9 +7205,6 @@
     var teamSummary = confirmedCount >= teams.length
       ? confirmedCount + " takımlı sezon havuzu açıklandı; onaylı eşleşmeler maç sayfalarına bağlandı."
       : confirmedCount + " takım sezon havuzunda yer alıyor; kalan bilgiler resmî listeyle tamamlanacak.";
-    var fixtureMessage = payload.fixtureStatus === "partially-confirmed"
-      ? "İlk iki haftanın eşleşmeleri açıklandı. Kesin tarih, saat ve kadro bilgileri geldikçe aynı maç sayfaları güncellenir."
-      : "Fikstür bilgileri resmî eşleşme kayıtlarıyla güncellenir.";
 
     return (
       '<section class="fixture-overview">' +
@@ -7189,7 +7212,7 @@
         return '<article class="metric-tile"><strong>' + escapeHtml(displayValue(item.value)) + "</strong><span>" + escapeHtml(displayValue(item.label)) + "</span></article>";
       }).join("") +
       "</section>" +
-      '<section class="fixture-note card"><span class="card-kicker">' + escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>Fikstür takibi</h2><p>" + escapeHtml(fixtureMessage) + "</p></section>" +
+      fixtureSourceNoteHtml(payload) +
       '<section class="section"><div class="section-heading"><div><span class="eyebrow">Takım havuzu</span><h2>Doğrulanan ve izlenen takımlar</h2></div><p>' + escapeHtml(teamSummary) + "</p></div>" +
       '<div class="fixture-team-grid">' + teams.map(renderFixtureTeam).join("") + "</div></section>"
     );
