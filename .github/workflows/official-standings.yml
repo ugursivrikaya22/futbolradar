@@ -1,0 +1,54 @@
+# PUAN DURUMU — RESMÎ VE ÜCRETSİZ KAYNAKTAN (TFF PUAN CETVELİ).
+#
+# NEDEN. Puan tablolarını yazan eski senkron ücretli bir veri servisine
+# bağlıydı; o koşu durduğunda tablolar 6 Kasım'da kaldı ve maç sayfaları
+# eski tabloyu göstermeye devam etti. Bu iş akışı Süper Lig, Trendyol 1. Lig
+# ve TFF 2. Lig tablolarını TFF'nin herkese açık puan cetvelinden okur
+# (scripts/sync-official-standings.mjs). Hiçbir ücretli servise istek atmaz,
+# hiçbir gizli anahtar kullanmaz.
+#
+# NE ZAMAN COMMIT ATAR. Tablo değiştiyse ya da son okuma 12 saatten eskiyse
+# (--skip-unchanged-hours=12). Böylece maç olmayan günlerde de "Son
+# güncelleme" 48 saat sınırının (services/standingsFreshness.js) çok altında
+# kalır ama gereksiz dağıtım tetiklenmez. main'e düşen commit Vercel
+# üretim derlemesini başlatır; derleme de başında aynı betiği çalıştırır.
+#
+# NEDEN DÜŞMESİ SORUN DEĞİL. TFF yanıt vermezse betik mevcut tabloya
+# dokunmaz; sayfalar 48 saat kuralıyla eski tabloyu zaten göstermez,
+# "Puan durumu güncelleniyor." yazar.
+name: official-standings
+
+on:
+  workflow_dispatch: {}
+  schedule:
+    # UTC; maçlar çoğunlukla 16:00-22:00 UTC arasında biter.
+    - cron: "23 0,4,8,12,16,18,20,22 * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  # main'e yazan diğer işlerle aynı kuyruk (bkz. broadcast-schedule.yml).
+  group: site-yuku
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: TFF puan cetvelini oku
+        run: node scripts/sync-official-standings.mjs --apply --skip-unchanged-hours=12
+
+      - name: Denetim
+        run: node scripts/test-official-standings.mjs
+
+      - name: Değişikliği gönder
+        run: |
+          node scripts/ci-commit-push.mjs "ci(standings): TFF puan cetveli tazelemesi"

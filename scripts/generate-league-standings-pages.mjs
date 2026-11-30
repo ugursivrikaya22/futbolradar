@@ -27,10 +27,11 @@ function richTeamHref(row) {
 }
 
 import { getStandings } from "./lib/standingsData.mjs";
+import { createRequire } from "node:module";
+
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = createRequire(import.meta.url)("../services/standingsFreshness.js");
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
 import { hubsForCompetition, loadMatchHubs, matchHubLinksSection } from "./lib/matchHubLinks.mjs";
-import standingsStampModule from "../services/standingsStamp.js";
-const { standingsStampHtml } = standingsStampModule;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MATCH_HUBS = loadMatchHubs(root);
@@ -148,7 +149,7 @@ function tableHtml(rows) {
       : escapeHtml(row.name);
     return `<tr><td>${cell(row.rank)}</td><th scope="row">${nameCell}</th><td>${cell(row.played)}</td><td>${cell(row.won)}</td><td>${cell(row.drawn)}</td><td>${cell(row.lost)}</td><td>${cell(row.goalsFor)}</td><td>${cell(row.goalsAgainst)}</td><td>${goalDifferenceCell(row.goalDifference)}</td><td><strong>${cell(row.points)}</strong></td></tr>`;
   }).join("");
-  return `<div class="evergreen-table-wrap"><table class="evergreen-table"><caption>Güncel puan durumu</caption><thead><tr><th scope="col">Sıra</th><th scope="col">Takım</th><th scope="col">O</th><th scope="col">G</th><th scope="col">B</th><th scope="col">M</th><th scope="col">A</th><th scope="col">Y</th><th scope="col">Av.</th><th scope="col">P</th></tr></thead><tbody>${body}</tbody></table></div>`;
+  return `<div class="evergreen-table-wrap" data-standings-body><table class="evergreen-table"><caption>Güncel puan durumu</caption><thead><tr><th scope="col">Sıra</th><th scope="col">Takım</th><th scope="col">O</th><th scope="col">G</th><th scope="col">B</th><th scope="col">M</th><th scope="col">A</th><th scope="col">Y</th><th scope="col">Av.</th><th scope="col">P</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function emptyStateHtml(nameTr) {
@@ -203,8 +204,11 @@ function competitionPage(entry) {
     { name: "Ana Sayfa", href: "./", url: `${siteUrl}/` },
     { name: `${entry.nameTr} Puan Durumu`, href: `./${entry.slugTr}`, url: `${siteUrl}${canonicalPath}` }
   ];
+  // 48 saat kuralı (services/standingsFreshness.js): eski satırlar basılmaz,
+  // "Son güncelleme" damgası tablonun altında kalır.
+  const updatedAttr = updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : "";
   const content = hasData
-    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel puan durumu</h2>${tableHtml(rows)}${standingsStampHtml(updatedAt, "tr", entry.id === "super-lig" ? "tff" : "")}${importanceNavHtml(entry.id, { locale: "tr", from: "" })}</section>${relatedLinksHtml(entry)}`
+    ? `<section class="evergreen-section" aria-labelledby="standings-heading"${updatedAttr}><h2 id="standings-heading">Güncel puan durumu</h2>${isStandingsStale(updatedAt) ? standingsStaleHtml("tr") : tableHtml(rows)}${standingsStampHtml(updatedAt, "tr")}${importanceNavHtml(entry.id, { locale: "tr", from: "" })}</section>${relatedLinksHtml(entry)}`
     : `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel puan durumu</h2>${emptyStateHtml(entry.nameTr)}</section>${relatedLinksHtml(entry)}`;
 
   return pageDocument({

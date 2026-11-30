@@ -26,6 +26,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const probabilityService = require("../../services/fixtureProbabilityService.js");
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../../services/standingsFreshness.js");
 // Oyuncu bağlantısı tek çözücüden: taşınmış oyuncunun eski `oyuncular/<id>.html`
 // adresi 301 verir, kanonik `futbolcu/<slug>` doğrudan açılır.
 const { playerLink } = require("../../services/playerLinks.js");
@@ -653,15 +654,22 @@ export function h2hStandingsSection(h2hEntries, standings, homeName, awayName, s
   let standingsHtml = "";
   const wanted = [homeName, awayName].map(normalizeName);
   const teamRows = table.filter((row) => wanted.includes(normalizeName(row.team || row.name)));
-  if (teamRows.length) {
+  const updatedAttr = updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : "";
+  if (teamRows.length && isStandingsStale(updatedAt)) {
+    // 48 saat kuralı (services/standingsFreshness.js): eski satırlar basılmaz.
+    standingsHtml = `<article class="card" data-standings-league="${escapeHtml(resolved.competitionId || "")}" data-standings-season="${escapeHtml(resolved.season || "")}" data-standings-state="stale"${updatedAttr}><span class="card-kicker">Puan durumu${leagueName ? ` · ${escapeHtml(leagueName)}` : ""}</span>${standingsStaleHtml("tr")}${standingsStampHtml(updatedAt, "tr")}
+        <a class="detail-link" href="${escapeHtml(fullHref)}">Tam puan durumunu aç</a>
+      </article>`;
+  } else if (teamRows.length) {
     const leader = table.find((row) => Number(row.rank) === 1);
     const shown = [...new Set([leader, ...teamRows].filter(Boolean))].sort((left, right) => Number(left.rank) - Number(right.rank));
     const rows = shown.map((row) => {
       const highlight = wanted.includes(normalizeName(row.team || row.name)) ? ' class="is-focus"' : "";
       return `<tr${highlight}><td>${escapeHtml(row.rank)}</td><td>${escapeHtml(row.team || row.name)}</td><td>${escapeHtml(row.played)}</td><td>${escapeHtml(row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference)}</td><td><b>${escapeHtml(row.points)}</b></td></tr>`;
     }).join("");
-    standingsHtml = `<article class="card" data-standings-league="${escapeHtml(resolved.competitionId || "")}" data-standings-season="${escapeHtml(resolved.season || "")}" data-standings-state="ok"><span class="card-kicker">Puan durumu${leagueName ? ` · ${escapeHtml(leagueName)}` : ""}${updatedAt ? ` · ${escapeHtml(shortDay(updatedAt))}` : ""}</span>
-        <table class="match-mini-standings"><thead><tr><th>#</th><th>Takım</th><th>O</th><th>AV</th><th>P</th></tr></thead><tbody>${rows}</tbody></table>
+    standingsHtml = `<article class="card" data-standings-league="${escapeHtml(resolved.competitionId || "")}" data-standings-season="${escapeHtml(resolved.season || "")}" data-standings-state="ok"${updatedAttr}><span class="card-kicker">Puan durumu${leagueName ? ` · ${escapeHtml(leagueName)}` : ""}</span>
+        <div data-standings-body><table class="match-mini-standings"><thead><tr><th>#</th><th>Takım</th><th>O</th><th>AV</th><th>P</th></tr></thead><tbody>${rows}</tbody></table></div>
+        ${standingsStampHtml(updatedAt, "tr")}
         <a class="detail-link" href="${escapeHtml(fullHref)}">Tam puan durumunu aç</a>
       </article>`;
   } else {

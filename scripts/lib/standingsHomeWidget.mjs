@@ -16,6 +16,10 @@ import { standingsTeamHref } from "./standingsTeamLinks.mjs";
  */
 import { orderedLeagues } from "./standingsCatalog.mjs";
 import { getTopStandings } from "./standingsData.mjs";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../../services/standingsFreshness.js");
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -105,24 +109,27 @@ const COPY = {
   }
 };
 
-function panelBody(entry, locale, copy, base) {
-  const { rows, hasData, notStarted } = getTopStandings(entry, 5);
+function panelBody(entry, locale, copy, base, now) {
+  const { rows, hasData, notStarted, updatedAt } = getTopStandings(entry, 5);
   if (!hasData) {
     return `<div class="standings-empty compact" data-card="standings-preseason"><strong>${escapeHtml(copy.emptyTitle)}</strong><p>${escapeHtml(copy.emptyBody)}</p></div>`;
   }
   if (notStarted) {
     return `<div class="standings-empty compact" data-card="standings-not-started"><strong>${escapeHtml(copy.notStartedTitle)}</strong><p>${escapeHtml(copy.notStartedBody)}</p></div>`;
   }
-  const head = `<div class="home-standing-row is-head"><span class="home-standing-rank">${escapeHtml(copy.headRank)}</span><span class="home-standing-team">${escapeHtml(copy.headTeam)}</span><span>${escapeHtml(copy.headPlayed)}</span><span>${escapeHtml(copy.headWon)}</span><span>${escapeHtml(copy.headDrawn)}</span><span>${escapeHtml(copy.headLost)}</span><span>${escapeHtml(copy.headGd)}</span><span class="home-standing-points">${escapeHtml(copy.headPoints)}</span></div>`;
+  const slug = locale === "en" ? entry.slugEn : entry.slugTr;
+  const cta = `<a class="button primary standings-tabs__cta" href="${escapeHtml(base)}${escapeHtml(slug)}">${escapeHtml(copy.cta)}</a>`;
+  const stamp = standingsStampHtml(updatedAt, locale, "data-stamp");
+  // 48 saat kuralı (services/standingsFreshness.js): eski satırlar basılmaz.
+  if (isStandingsStale(updatedAt, now)) return `${standingsStaleHtml(locale)}${stamp}${cta}`;
+  const head = `<div class="home-standing-row is-head" data-standings-head><span class="home-standing-rank">${escapeHtml(copy.headRank)}</span><span class="home-standing-team">${escapeHtml(copy.headTeam)}</span><span>${escapeHtml(copy.headPlayed)}</span><span>${escapeHtml(copy.headWon)}</span><span>${escapeHtml(copy.headDrawn)}</span><span>${escapeHtml(copy.headLost)}</span><span>${escapeHtml(copy.headGd)}</span><span class="home-standing-points">${escapeHtml(copy.headPoints)}</span></div>`;
   const body = rows.map((row) => rowHtml(row, entry, locale)).join("");
   // `base` çağıranın kendi dizin bağlamına göredir (TR ana sayfada köke
   // göre "./", EN ana sayfasında da "./" — çünkü en/index.html zaten
   // en/ klasöründe yaşıyor ve hedef sayfalar onunla aynı klasörde). Slug
   // burada AYRICA "en/" ile ÖNEKLENMEZ; önek çağıranın `base` seçimiyle
   // zaten doğru dizine göre kurulmuş olur.
-  const slug = locale === "en" ? entry.slugEn : entry.slugTr;
-  return `${head}<div class="standings-tabs__body home-standings-body" aria-label="${escapeHtml(locale === "en" ? entry.nameEn : entry.nameTr)}">${body}</div>` +
-    `<a class="button primary standings-tabs__cta" href="${escapeHtml(base)}${escapeHtml(slug)}">${escapeHtml(copy.cta)}</a>`;
+  return `${head}<div class="standings-tabs__body home-standings-body" data-standings-body aria-label="${escapeHtml(locale === "en" ? entry.nameEn : entry.nameTr)}">${body}</div>${stamp}${cta}`;
 }
 
 /**
@@ -154,7 +161,9 @@ export function renderStandingsTabsInner(locale = "tr", base = "./", options = {
 
   const panels = leagues.map((entry) => {
     const label = locale === "en" ? entry.nameEn : entry.nameTr;
-    return `<section class="standings-tabs__panel" id="standings-panel-${entry.id}" role="tabpanel" aria-labelledby="standings-tablabel-${entry.id}" aria-label="${escapeHtml(label)}">${panelBody(entry, locale, copy, base)}</section>`;
+    const { updatedAt } = getTopStandings(entry, 1);
+    const updatedAttr = updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : "";
+    return `<section class="standings-tabs__panel" id="standings-panel-${entry.id}" role="tabpanel" aria-labelledby="standings-tablabel-${entry.id}" aria-label="${escapeHtml(label)}"${updatedAttr}>${panelBody(entry, locale, copy, base, options.now)}</section>`;
   }).join("");
 
   // Sekme hatırlama: seçim `localStorage`'a kimlikle (konum değil) yazılır,

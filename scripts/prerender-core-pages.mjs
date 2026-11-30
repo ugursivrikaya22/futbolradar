@@ -24,6 +24,7 @@ import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robot
 const root = process.cwd();
 const require = createRequire(import.meta.url);
 const { internalHref } = require("../services/siteLinks.js");
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../services/standingsFreshness.js");
 const { installContentShareFromDocument } = require("../services/columnShare.js");
 const { teamProfileHref } = require("../services/teamHubLinks.js");
 const { teamPageSlug } = require("../services/superLigTeamPages.js");
@@ -1365,13 +1366,13 @@ function applyStandingsDocumentMeta(html) {
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${description}$2`);
 }
 
-function superLigStandingsStamp(lang) {
-  try {
-    const doc = JSON.parse(fs.readFileSync(path.join(root, "data", "league-standings.json"), "utf8"));
-    return require("../services/standingsStamp.js").standingsStampHtml(doc["super-lig"] && doc["super-lig"].updatedAt, lang, doc["super-lig"] && doc["super-lig"].source);
-  } catch {
-    return "";
-  }
+/**
+ * Süper Lig tablosunun son resmî okuması. data/teams.json'daki puan alanları
+ * scripts/sync-official-standings.mjs tarafından league-standings.json ile
+ * AYNI okumadan yazılır; damga da aynıdır.
+ */
+function standingsUpdatedAt() {
+  return teams.map((team) => team.lastStandingsSyncedAt).filter(Boolean).sort().at(-1) || null;
 }
 
 function staticStandingRows() {
@@ -1379,6 +1380,8 @@ function staticStandingRows() {
   if (!rows.length) {
     return standingsPreseason(false);
   }
+  // 48 saat kuralı (services/standingsFreshness.js): eski satırlar basılmaz.
+  if (isStandingsStale(standingsUpdatedAt())) return standingsStaleHtml("tr");
   const sorted = rows.slice().sort((left, right) => Number(left.rank || 0) - Number(right.rank || 0));
   const total = sorted.length;
   return sorted.map((team) => homeStandingRowHtml(team, total)).join("");
@@ -2125,7 +2128,10 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   html = html.replace(/(<[^>]+data-api-target="(?:featured-match|today-matches|today-superlig-matches|matches-page|live-score|daily-headlines|matchday-summary)"[^>]*?)(?: data-matches-day="[^"]*")?>/g,
     (tag) => tag.replace(/ data-matches-day="[^"]*"/g, "").replace(/>$/, ` data-matches-day="${istanbulDay(new Date().toISOString())}">`));
   html = updateRobotsDirective(html, file);
-  if (file === "puan-durumu.html") html = applyStandingsDocumentMeta(html);
+  if (file === "puan-durumu.html") {
+    html = applyStandingsDocumentMeta(html);
+    html = html.replace(/(id="standings-page"[^>]*?) data-standings-updated-at="[^"]*"/, `$1 data-standings-updated-at="${escapeHtml(standingsUpdatedAt() || "")}"`);
+  }
   if (["gol-kralligi.html", "asist-kralligi.html", "istatistik-merkezi.html"].includes(file)) html = installContentShareFromDocument(html);
   writeGeneratedFile(sourcePath, html);
   writeGeneratedFile(path.join(root, "public", file), html);
@@ -2426,10 +2432,9 @@ writePage("canli-skor.html", {
 });
 
 writePage("puan-durumu.html", {
-  standings: staticStandingRows()
-}, teamFreshness, {
-  "standings-stamp": superLigStandingsStamp("tr")
-});
+  standings: staticStandingRows(),
+  "standings-stamp": standingsStampHtml(standingsUpdatedAt(), "tr")
+}, teamFreshness);
 
 writePage("momentum.html", {
   momentum: staticMomentumRows(),

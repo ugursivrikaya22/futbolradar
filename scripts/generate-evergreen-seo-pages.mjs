@@ -10,11 +10,11 @@ import { faqItems, faqSchemaNode, faqSectionHtml, genitive, lastFinishedMatch, l
 
 const require = createRequire(import.meta.url);
 const { playerLink } = require("../services/playerLinks.js");
-const { standingsStampHtml } = require("../services/standingsStamp.js");
 const { collapseDuplicates } = require("../services/duplicatePlayerService.js");
 const { superLigTeamPages, teamHubIndexable, standingsPageIndexable } = require("../services/superLigTeamPages.js");
 const { sameClub } = require("../services/superLigTeams.js");
 const { pageShareHtml } = require("../services/columnShare.js");
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../services/standingsFreshness.js");
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteUrl = "https://www.futbolradar.com";
@@ -42,12 +42,14 @@ const hubBySlug = new Map(hubTeams.map((hub) => [hub.slug, hub]));
 const comparisonPairs = featuredTeams.flatMap((team, index) =>
   featuredTeams.slice(index + 1).map((opponent) => [team, opponent])
 );
-const superLigUpdatedAt = (() => { try { return JSON.parse(fs.readFileSync(path.join(root, "data", "league-standings.json"), "utf8"))["super-lig"].updatedAt; } catch { return null; } })();
-const dataDate = teams
+// Puan alanları data/teams.json'a scripts/sync-official-standings.mjs
+// tarafından league-standings.json["super-lig"] ile AYNI okumadan yazılır.
+const standingsUpdatedAt = teams
   .map((team) => team.lastStandingsSyncedAt)
   .filter(Boolean)
   .sort()
-  .at(-1)?.slice(0, 10) || new Date().toISOString().slice(0, 10);
+  .at(-1) || null;
+const dataDate = standingsUpdatedAt?.slice(0, 10) || new Date().toISOString().slice(0, 10);
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -205,7 +207,7 @@ function standingsPage() {
     intro: "Süper Lig takımlarının kayıtlı son puan durumu. Tablo, sağlayıcıdan doğrulanan lig verileriyle derleme sırasında oluşturulur.",
     breadcrumbs,
     schema: { "@type": "CollectionPage", "@id": `${siteUrl}/super-lig-puan-durumu#page`, url: `${siteUrl}/super-lig-puan-durumu`, name: "Süper Lig Puan Durumu", description: "Süper Lig 2026/27 puan durumu ve takım istatistikleri.", inLanguage: "tr-TR", dateModified: dataDate },
-    content: `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel lig tablosu</h2>${table(["Sıra", "Takım", "O", "G", "B", "M", "A", "Y", "Av.", "P"], rows, "Süper Lig 2026/27 puan durumu")}${standingsStampHtml(superLigUpdatedAt, "tr", "tff")}<p><a class="detail-link" href="./puan-durumu-simulator">Puan durumu simülatörü</a> · <a class="detail-link" href="./super-lig-fikstur.html">Süper Lig fikstürü</a> · <a class="detail-link" href="./gol-kralligi.html">Gol krallığı</a> · <a class="detail-link" href="./super-lig-oyuncu-radari.html">Süper Lig oyuncu radarı</a></p></section><section class="evergreen-section" aria-labelledby="standings-sources"><h2 id="standings-sources">Kaynaklar</h2><ul><li>Puan tablosu: TFF resmî puan cetveli, son senkron ${escapeHtml(dataDate)}.</li><li><a href="https://www.tff.org/default.aspx?pageID=198" rel="nofollow noopener noreferrer" target="_blank">TFF — Süper Lig Fikstürü ve Puan Cetveli</a> (resmî karşılaştırma için).</li></ul></section>${relatedLinks("Puan durumundan devam edin")}`
+    content: `<section class="evergreen-section" aria-labelledby="standings-heading"${standingsUpdatedAt ? ` data-standings-updated-at="${escapeHtml(standingsUpdatedAt)}"` : ""}><h2 id="standings-heading">Güncel lig tablosu</h2>${isStandingsStale(standingsUpdatedAt) ? standingsStaleHtml("tr") : table(["Sıra", "Takım", "O", "G", "B", "M", "A", "Y", "Av.", "P"], rows, "Süper Lig 2026/27 puan durumu").replace('<div class="evergreen-table-wrap">', '<div class="evergreen-table-wrap" data-standings-body>')}${standingsStampHtml(standingsUpdatedAt, "tr")}<p><a class="detail-link" href="./puan-durumu-simulator">Puan durumu simülatörü</a> · <a class="detail-link" href="./super-lig-fikstur.html">Süper Lig fikstürü</a> · <a class="detail-link" href="./gol-kralligi.html">Gol krallığı</a> · <a class="detail-link" href="./super-lig-oyuncu-radari.html">Süper Lig oyuncu radarı</a></p></section><section class="evergreen-section" aria-labelledby="standings-sources"><h2 id="standings-sources">Kaynaklar</h2><ul><li>Puan tablosu: <a href="https://www.tff.org/default.aspx?pageID=198" rel="nofollow noopener noreferrer" target="_blank">TFF — Süper Lig Fikstürü ve Puan Cetveli</a> (resmî kaynak), son okuma ${escapeHtml(dataDate)}.</li></ul></section>${relatedLinks("Puan durumundan devam edin")}`
   });
 }
 

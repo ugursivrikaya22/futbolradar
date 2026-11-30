@@ -18,6 +18,7 @@
     liveNote: "Live matches are included provisionally.",
     badge: "LIVE",
     badgeTitle: "Includes a match in progress",
+    stale: "Standings are being updated.",
     dateLocale: "en-GB",
     timeZone: "Europe/Istanbul",
     timeSuffix: " TRT"
@@ -27,9 +28,10 @@
     liveNote: "Canlı maçlar geçici olarak dahil edildi.",
     badge: "CANLI",
     badgeTitle: "Devam eden maç dahil",
+    stale: "Puan durumu güncelleniyor.",
     dateLocale: "tr-TR",
     timeZone: "Europe/Istanbul",
-    timeSuffix: " TSİ"
+    timeSuffix: ""
   };
 
   /**
@@ -116,6 +118,22 @@
     });
   }
   function number(value) { return value == null ? "—" : html(value); }
+  /**
+   * 48 SAAT KURALI — services/standingsFreshness.js ile aynı eşik. Resmî
+   * tablo 48 saatten eskiyse (ya da tarihi yoksa) satırlar çizilmez; sayfadaki
+   * "güncelleniyor" notu (site.js) olduğu gibi kalır.
+   */
+  var STANDINGS_MAX_AGE_MS = 48 * 60 * 60 * 1000;
+  function standingsStale(value) {
+    var time = Date.parse(value || "");
+    return !Number.isFinite(time) || Date.now() - time > STANDINGS_MAX_AGE_MS;
+  }
+  /** "30 Kasım 2026 22:05" — sunucudaki damgayla aynı biçim. */
+  function formatStamp(date) {
+    var parts = new Intl.DateTimeFormat(TEXT.dateLocale, { timeZone: TEXT.timeZone, day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit", hour12: false }).formatToParts(date);
+    function get(type) { var hit = parts.filter(function (part) { return part.type === type; })[0]; return hit ? hit.value : ""; }
+    return get("day") + " " + get("month") + " " + get("year") + " " + get("hour") + ":" + get("minute") + TEXT.timeSuffix;
+  }
   function stamp(target, value, live) {
     var element = target.querySelector("[data-resource-updated]");
     if (!element) {
@@ -126,7 +144,7 @@
     }
     var date = new Date(value || "");
     var text = Number.isFinite(date.getTime())
-      ? TEXT.updated + '<time datetime="' + html(date.toISOString()) + '">' + html(date.toLocaleString(TEXT.dateLocale, { timeZone: TEXT.timeZone })) + TEXT.timeSuffix + "</time>"
+      ? '<time datetime="' + html(date.toISOString()) + '">' + html(TEXT.updated + formatStamp(date)) + "</time>"
       : TEXT.waiting;
     // CANLI MAÇ VARKEN TABLO RESMÎ DEĞİLDİR VE BUNU SÖYLER. Aksi hâlde
     // okuyucu, sürmekte olan maçın etkisini resmî sonuç sanar.
@@ -335,6 +353,7 @@
   function refreshStanding(id, force) {
     return json("/api/standings?league=" + encodeURIComponent(id), force).then(function (payload) {
       var rows = payload.data;
+      if (standingsStale(payload.updatedAt)) throw new Error("stale-standings");
       if (!validStandings(rows)) throw new Error("invalid-standings");
       rows.sort(function (a, b) { return a.rank - b.rank; });
       var state = stateFor(id);

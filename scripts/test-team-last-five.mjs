@@ -93,7 +93,7 @@ check("puan durumu üreticisi #kacinci-sirada soru H2'sini basar", () => {
   const src = fs.readFileSync(path.join(root, "scripts", "generate-team-standings-pages.mjs"), "utf8");
   assert.match(src, /id="kacinci-sirada"/);
   assert.match(src, /\$\{escapeHtml\(team\.name\)\} kaçıncı sırada\?<\/h2>/);
-  assert.match(src, /Veri: API-Football/);
+  assert.match(src, /Veri: TFF puan cetveli/);
   assert.match(src, /"Güncelleniyor"/);
 });
 

@@ -30,10 +30,10 @@ import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
+const { isStandingsStale, standingsStaleHtml, standingsStampHtml } = require("../services/standingsFreshness.js");
 const retryBuffer = new Int32Array(new SharedArrayBuffer(4));
 
 const { competitions } = require("../services/competitionCatalog.js");
-const { standingsStampHtml } = require("../services/standingsStamp.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { matchDetailPath } = require("../services/matchProgram.js");
 const { istanbulDay } = require("../services/matchStatus.js");
@@ -157,15 +157,18 @@ function standingsSectionHtml(standingsEntry, competition) {
     ? `<p class="league-page-standings-link"><a href="../${catalogEntry.slugTr}">${escapeHtml(catalogEntry.nameTr)} puan durumunun tüm ayrıntılarını gör</a></p>`
     : "";
 
-  return `<section class="league-page-section">
-      <h2>Puan durumu</h2>
-      <div class="table-scroll">
+  // 48 saat kuralı (services/standingsFreshness.js): eski satırlar basılmaz.
+  const updatedAt = standingsEntry.updatedAt || null;
+  const tableHtml = isStandingsStale(updatedAt) ? standingsStaleHtml("tr") : `<div class="table-scroll" data-standings-body>
         <table class="standings-table">
           <thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Av</th><th>P</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
-      </div>
-      ${standingsStampHtml(standingsEntry.updatedAt, "tr", standingsEntry.source)}
+      </div>`;
+  return `<section class="league-page-section"${updatedAt ? ` data-standings-updated-at="${escapeHtml(updatedAt)}"` : ""}>
+      <h2>Puan durumu</h2>
+      ${tableHtml}
+      ${standingsStampHtml(updatedAt, "tr")}
       ${dedicatedLink}
       ${importanceNavHtml(competition.id, { locale: "tr", from: "lig" })}
     </section>`;
