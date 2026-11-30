@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 const require=createRequire(import.meta.url);
+// İSTEKLER KAPALIYSA ÇALIŞMAZ: bu betik sağlayıcıya doğrudan istek atıyor.
+if(!require('../services/externalSources.js').externalSourceEnabled('paidProvider')){console.log('[verify-supabase-provider] veri kaynağı istekleri kapalı; hiçbir istek atılmadı.');process.exit(0);}
 const client=require('../services/supabase/client.js');
 const normalize=require('../services/supabase/normalize.js');
 const calendar=JSON.parse(fs.readFileSync('data/fixture-calendar.json','utf8'));

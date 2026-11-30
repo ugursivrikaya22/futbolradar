@@ -92,9 +92,10 @@ Site sahibinin kararıyla ücretli API-Football istekleri durduruldu:
 - Süper Lig puan durumu `npm run build` başında `scripts/sync-superlig-standings-from-teams.mjs` ile depodaki `data/teams.json`'dan kurulur (ağ isteği yok).
 - `data/teams.json` puan durumu ücretsiz resmî kaynaktan (TFF) güncellenir: `node scripts/sync-superlig-standings-tff.mjs --apply`. Betik TFF cetvelini 1..güncel hafta maç sonuçlarından yeniden hesaplayıp birebir karşılaştırır; fark varsa ya da son 150 dakikada başlamış (sürüyor olabilecek) bir maç varsa hiçbir şey yazmaz. Vekil sunucu arkasında `NODE_USE_ENV_PROXY=1` ile çalıştırın.
 
-Ziyaretçi isteğiyle API-Football'a gidebilen uç noktalar (kadro/maç merkezi vb.) `APIFOOTBALL_API_KEY` tanımlıysa yine istek atabilir; isteklerin tamamen durması için anahtar Vercel ortam değişkenlerinden ve GitHub secret'larından kaldırılmalıdır.
+- **Ziyaretçi isteğiyle çalışan uçlar da kapalı.** Zamanlanmış koşular durduktan sonra da `/api/matches`, canlı skor akışı, maç detayı, kadro ve puan durumu uçları anahtar tanımlı olduğu sürece ücretli istek atıyordu. `data/operations-policy.json` → `externalSources` bunu tek yerden kapatır (`services/externalSources.js`): `paidProvider`, `footballData` ve `theSportsDb` "disabled". API anahtarı ve kod yerinde durur; yalnızca istek atılmaz. Uçlar depodaki son doğrulanmış kaydı sunar.
+- Ücretsiz resmî kaynak eşitlemesi (TFF): `.github/workflows/official-data.yml` — Süper Lig fikstürü ve sonuçları, puan durumu, gol krallığı. Anahtar kullanmaz.
 
-Yeniden açmak sahibin açık kararını gerektirir: cron'ları `vercel.json`'a geri ekleyin, `scripts/test-vercel-cron.mjs` ve `scripts/test-data-staleness.mjs` içindeki "durduruldu" denetimlerini güncelleyin ve iş akışını GitHub'da yeniden etkinleştirin.
+Yeniden açmak sahibin açık kararını gerektirir: cron'ları `vercel.json`'a geri ekleyin, `data/operations-policy.json` içinde ilgili `externalSources` değerini "enabled" yapın (ya da `FUTBOLRADAR_PAID_PROVIDER_REQUESTS=enabled` ortam değişkenini tanımlayın), `scripts/test-vercel-cron.mjs` ve `scripts/test-data-staleness.mjs` içindeki "durduruldu" denetimlerini güncelleyin ve iş akışını GitHub'da yeniden etkinleştirin.
 
 ## Environment variables
 
