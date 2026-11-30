@@ -213,6 +213,25 @@ const siteJsShare = fs.readFileSync(path.join(root, "site.js"), "utf8");
 assert.match(siteJsShare, /data-derby-share-net/);
 assert.match(siteJsShare, /\(hover: none\) and \(pointer: coarse\)/, "yerel paylaş yalnızca dokunmatik telefonda");
 
+const { derbyHomeBanner } = await import("./lib/derbyPoll.mjs");
+for (const [locale, matchPath, columnPath] of [
+  ["tr", "mac/besiktas-galatasaray-30-kasim-2026.html", "kose-yazilari/pazartesi-gecesi-dolmabahce-besiktas-galatasaray-28-kasim-2026.html"],
+  ["en", "match/besiktas-galatasaray-november-30-2026.html", "columns/monday-night-at-dolmabahce-besiktas-galatasaray-28-november-2026.html"]
+]) {
+  const banner = derbyHomeBanner(locale);
+  assert.match(banner, /data-derby-home/);
+  assert.match(banner, /data-kickoff="2026-11-30T21:00:00\+03:00"/);
+  assert.match(banner, /data-hide-at="2026-11-30T23:30:00\+03:00"/);
+  assert.ok(banner.includes(`href="${matchPath}"`), `${locale}: maç sayfası`);
+  assert.ok(banner.includes(`href="${columnPath}"`), `${locale}: köşe yazısı`);
+  assert.match(banner, /data-derby-countdown/);
+  // Ana sayfa alanı anketi paylaşım satırıyla birlikte taşır: tek satır, yüzey "home".
+  assert.equal((banner.match(/data-derby-share /g) || []).length, 1, `${locale}: tek paylaşım satırı`);
+  assert.match(banner, /data-derby-share-surface="home"/);
+  assert.ok(banner.includes(`data-derby-share-url="${derbyShareUrl(locale)}"`), `${locale}: hedef adres`);
+}
+
+
 const surfaces = [
   ["index.html", "tr"],
   ["en/index.html", "en"],
