@@ -654,8 +654,7 @@ function predictedPitchHtml(side) {
   const displayRows = rows.slice().reverse();
 
   const rowsHtml = displayRows.map((row) => {
-    // rowOrder "screen": editör hattı ekranda soldan sağa görüneceği sırayla verdi.
-    const screenOrder = side && side.rowOrder === "screen" ? (row || []).slice() : (row || []).slice().reverse();
+    const screenOrder = (row || []).slice().reverse();
     const players = screenOrder.map((name) => {
       const flagged = flags.includes(name);
       return `<span class="match-special__pitch-player predicted-lineup-player${flagged ? " is-flagged" : ""}">${escapeHtml(name)}${flagged ? '<i class="predicted-lineup-flag-mark" aria-hidden="true">!</i>' : ""}</span>`;
