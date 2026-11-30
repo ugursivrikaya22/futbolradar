@@ -32,6 +32,8 @@ assert.deepEqual(ids(sched), [
   "fransa-turkiye-2026-11-15-bu-aksam",
   "galatasaray-samsunspor-2026-11-21-yarin",
   "galatasaray-samsunspor-2026-11-21-bugun",
+  "fenerbahce-erzurumspor-2026-11-29-bugun",
+  "besiktas-galatasaray-2026-11-30-bugun",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -92,6 +94,28 @@ for (const h of [gsLiveHtml, frHtml]) {
 }
 assert.doesNotMatch(frHtml, /data-lsw-fixture="/, "fikstür kimliği olmayan öğe canlı yuva basmaz");
 
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gsAfter)), { now: at(gsAfter) }), "");
+const gsAfterHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gsAfter)), { now: at(gsAfter) });
+assert.match(gsAfterHtml, /hidden/);
+assert.match(gsAfterHtml, /Bugün Fenerbahçe – Erzurumspor FK/);
+assert.doesNotMatch(gsAfterHtml, /data-lsw-fixture="/);
+
+// 29 Kasım 09:00 TSİ: bant Fenerbahçe–Erzurumspor'u gösterir. 30 Kasım'da derbiye geçer.
+const fenerMorning = "2026-11-29T09:00:00+03:00";
+const derbyDay = "2026-11-30T12:00:00+03:00";
+const afterDerby = "2026-12-01T00:00:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(fenerMorning))), ["fenerbahce-erzurumspor-2026-11-29-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(derbyDay))), ["besiktas-galatasaray-2026-11-30-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(afterDerby))), []);
+const fenerHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(fenerMorning)), { base: "./", now: at(fenerMorning) });
+assert.match(fenerHtml, /Bugün Fenerbahçe – Erzurumspor FK/);
+assert.match(fenerHtml, /href="\.\/mac\/fenerbahce-erzurumspor-fk-29-kasim-2026"/);
+assert.match(fenerHtml, /19\.00 TSİ · Hakem: Batuhan Kolak/);
+assert.match(fenerHtml, /data-lsw data-lsw-fixture="1584479"/);
+assert.match(fenerHtml, /href="https:\/\/www\.aa\.com\.tr\/tr\/spor\/super-ligde-13-hafta-maclarini-yonetecek-hakemler-aciklandi\/4138439"[^>]*rel="nofollow noopener noreferrer"/);
+const derbyHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(derbyDay)), { base: "./", now: at(derbyDay) });
+assert.match(derbyHtml, /Bugün Beşiktaş – Galatasaray/);
+assert.match(derbyHtml, /21\.00 TSİ · Hakem: Oğuzhan Çakır/);
+assert.match(derbyHtml, /data-lsw data-lsw-fixture="1584476"/);
+assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(afterDerby)), { now: at(afterDerby) }), "");
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");

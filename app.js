@@ -13827,8 +13827,19 @@
             }
             if (todayMatchesTarget) {
               var remainingHtml = renderTodayMatchesPreview(matches, latestSuperLigTeams);
+              var todayKey = todayInIstanbul();
+              var todayRows = matches.filter(function (match) { return matchDateValue(match) === todayKey; });
               applyEmptyHide(todayMatchesTarget, Boolean(remainingHtml));
-              if (remainingHtml) setContent(todayMatchesTarget, remainingHtml);
+              if (remainingHtml) {
+                setContent(todayMatchesTarget, remainingHtml);
+              } else if (html || todayRows.length) {
+                // Günün maçları şeritte ya da yanıtta varken "doğrulanmış
+                // maç yok" yedeği kalmasın. Başka güne ait kart da basılmaz.
+                var staleEmpty = todayMatchesTarget.querySelector('[data-card="empty-state"]');
+                if (staleEmpty) staleEmpty.remove();
+                todayMatchesTarget.dataset.matchesDay = todayKey;
+                todayMatchesTarget.dataset.state = "ready";
+              }
             }
           })
           .catch(function () {
