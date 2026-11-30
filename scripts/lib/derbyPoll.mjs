@@ -99,6 +99,62 @@ function shareBlockHtml(locale) {
             </div>`;
 }
 
+const HOME = {
+  tr: {
+    label: "Beşiktaş – Galatasaray derbisi",
+    eyebrow: "Süper Lig · Pazartesi 21.00",
+    title: "Beşiktaş – Galatasaray",
+    countdown: "Başlamaya kalan süre",
+    started: "Maç başladı",
+    match: "Maç sayfası",
+    column: "Maç öncesi köşe yazısı"
+  },
+  en: {
+    label: "Beşiktaş v Galatasaray derby",
+    eyebrow: "Süper Lig · Monday 21:00 TRT",
+    title: "Beşiktaş v Galatasaray",
+    countdown: "Time to kick-off",
+    started: "The match has kicked off",
+    match: "Match page",
+    column: "Pre-match column"
+  }
+};
+
+const HOME_LINKS = {
+  tr: {
+    match: "mac/besiktas-galatasaray-30-kasim-2026.html",
+    column: "kose-yazilari/pazartesi-gecesi-dolmabahce-besiktas-galatasaray-28-kasim-2026.html"
+  },
+  en: {
+    match: "match/besiktas-galatasaray-november-30-2026.html",
+    column: "columns/monday-night-at-dolmabahce-besiktas-galatasaray-28-november-2026.html"
+  }
+};
+
+/**
+ * Ana sayfanın en üstündeki derbi alanı. Anket bloğunu olduğu gibi taşır.
+ * Kapanış: canlı durum "finished" ya da başlama + 2,5 saat (`data-hide-at`).
+ */
+export function derbyHomeBanner(locale = "tr") {
+  const en = locale === "en";
+  const copy = en ? HOME.en : HOME.tr;
+  const links = en ? HOME_LINKS.en : HOME_LINKS.tr;
+  const poll = derbyPollBlock(locale).trim();
+  return `
+<section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="2026-11-30T23:30:00+03:00" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
+  <div class="derby-home__card">
+    <p class="derby-home__eyebrow">${escapeHtml(copy.eyebrow)}</p>
+    <p class="derby-home__title">${escapeHtml(copy.title)}</p>
+    <p class="derby-home__countdown"><span data-derby-countdown data-started="${escapeHtml(copy.started)}">--:--:--</span><span class="derby-home__countdown-label">${escapeHtml(copy.countdown)}</span></p>
+    <div class="derby-home__links">
+      <a class="derby-home__cta" href="${links.match}">${escapeHtml(copy.match)}</a>
+      <a class="derby-home__cta derby-home__cta--ghost" href="${links.column}">${escapeHtml(copy.column)}</a>
+    </div>
+    ${poll}
+  </div>
+</section>`;
+}
+
 export function derbyPollBlock(locale = "tr") {
   const en = locale === "en";
   const frame = en ? FRAME.en : FRAME.tr;
