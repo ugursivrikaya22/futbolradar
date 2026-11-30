@@ -363,7 +363,7 @@ function lastFiveSection(team, rows) {
   const summary = lastFiveSummary(rows, team.name);
   const resultClass = { G: "win", B: "draw", M: "loss" };
   const resultLabel = { G: "Galibiyet", B: "Beraberlik", M: "Mağlubiyet" };
-  const credit = allFromApiFootball(rows) ? "Veri: API-Football" : "Veri: API-Football ve FutbolRadar maç sonu raporları";
+  const credit = allFromApiFootball(rows) ? "doğrulanmış maç verisi" : "doğrulanmış maç verisi ve FutbolRadar maç sonu raporları";
   const body = rows.length
     ? `<p class="team-last-five-summary" data-card="last-five-summary">${escapeHtml(summary.sentence)}</p>
     <div class="form-dots" aria-label="${escapeHtml(heading)}: en yeni maç solda">${rows.map((row) => `<span class="${resultClass[row.result]}" title="${resultLabel[row.result]}">${row.result}</span>`).join("")}</div>
@@ -443,7 +443,7 @@ function squadSection(team, squad, manager) {
     const name = href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name);
     return `<li>${name}${player.age ? `<span>${escapeHtml(player.age)} yaş</span>` : ""}</li>`;
   }).join("")}</ul></div>`).join("");
-  return `${managerHtml}<div class="team-squad-grid" data-card="current-squad" data-source="api-football-squad">${playersHtml}</div>`;
+  return `${managerHtml}<div class="team-squad-grid" data-card="current-squad" data-source="verified-squad">${playersHtml}</div>`;
 }
 
 function leaderCards(team) {
@@ -452,7 +452,7 @@ function leaderCards(team) {
     const name = href ? `<a href="${escapeHtml(href)}">${escapeHtml(row.name)}</a>` : escapeHtml(row.name);
     return `<li><span>${escapeHtml(row.rank)}.</span><strong>${name}</strong><b>${escapeHtml(row[stat])}</b></li>`;
   }).join("")}</ol>` : `<p class="muted">Sağlayıcının ilk 20 listesinde bu takım için doğrulanmış oyuncu yok.</p>`;
-  return `<div class="team-leaders-grid" data-source="api-football-leaders">
+  return `<div class="team-leaders-grid" data-source="verified-leaders">
     <article class="glass-card"><span class="card-kicker">Takımın en golcüleri</span><h3>${escapeHtml(team.name)} gol liderleri</h3>${render(leadersFor(team, "topScorers"), "goals")}<a class="detail-link" href="./gol-kralligi.html">Süper Lig gol krallığı</a></article>
     <article class="glass-card"><span class="card-kicker">Takımın asist liderleri</span><h3>${escapeHtml(team.name)} asist liderleri</h3>${render(leadersFor(team, "topAssists"), "assists")}<a class="detail-link" href="./asist-kralligi.html">Süper Lig asist krallığı</a></article>
   </div>`;

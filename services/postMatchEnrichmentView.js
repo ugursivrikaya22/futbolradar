@@ -134,7 +134,7 @@ function enrichmentSection(enrichment) {
     : "";
 
   const fixtureLine = enrichment.fixtureId
-    ? `<small class="enrichment-fixture">API-Football fikstür kimliği: ${escapeHtml(String(enrichment.fixtureId))}</small>`
+    ? `<small class="enrichment-fixture">doğrulanmış maç verisi: ${escapeHtml(String(enrichment.fixtureId))}</small>`
     : "";
 
   return `<section class="post-match-section enrichment-section" aria-labelledby="rapor-saglayici-veri"

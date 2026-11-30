@@ -22,9 +22,11 @@
  */
 
 /** Fotoğraf çekilebilecek tek host. Liste bilerek dar. */
+const { playerPhotoPublicUrl } = require("./publicMedia");
+
 const ALLOWED_PHOTO_HOSTS = new Set(["media.api-sports.io"]);
 
-/** API-Football medya adresi kalıbı. */
+/** Sağlayıcı medya adresi kalıbı. Yayın adresi yerel dosyadır. */
 const PROVIDER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
 /** Gerçek sağlayıcı kimliği yalnızca rakamdır; "mock-..." kabul edilmez. */
@@ -67,13 +69,13 @@ function resolvePlayerPhoto(player) {
   // 1. Sağlayıcının döndürdüğü adres — beyaz listeden geçmek zorunda.
   const stored = player && player.photo;
   if (stored && isAllowedPhotoUrl(stored)) {
-    return { url: String(stored), source: "provider", isPlaceholder: false, initials };
+    return { url: playerPhotoPublicUrl(stored), source: "provider", isPlaceholder: false, initials };
   }
 
-  // 2. Gerçek sağlayıcı kimliğinden türet.
+  // 2. Gerçek sağlayıcı kimliğinden türet. Adres sitede yerel dosyayı gösterir.
   const id = providerPhotoId(player);
   if (id) {
-    return { url: `${PROVIDER_PHOTO_BASE}/${id}.png`, source: "derived", isPlaceholder: false, initials };
+    return { url: playerPhotoPublicUrl(id), source: "derived", isPlaceholder: false, initials };
   }
 
   // 3. Yer tutucu: uydurma görsel yok.

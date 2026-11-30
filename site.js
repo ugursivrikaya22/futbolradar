@@ -697,7 +697,7 @@
         out.push({
           id: String(team.id),
           name: team.name,
-          logo: team.providerId ? "https://media.api-sports.io/football/teams/" + team.providerId + ".png" : ""
+          logo: /^\d+$/.test(String(team.providerId || "")) ? "/img/teams/" + team.providerId + ".png" : "/img/teams/placeholder.svg"
         });
       }
       return out.sort(function (a, b) {

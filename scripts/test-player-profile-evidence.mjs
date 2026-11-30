@@ -33,7 +33,7 @@ assert.equal(evidence.verifiedAt, squads.find(row => row.players.some(p => Strin
 const html = renderPlayer360({ ...buildPlayer360({ player: ataberk }), profileEvidence: evidence });
 assert.ok(html.includes("sezon toplamı DEĞİLDİR"));
 assert.ok(html.includes("Güncel<wbr>leniyor"));
-assert.ok(html.includes("API-Football"));
+assert.ok(html.includes("doğrulanmış maç verisi"));
 assert.ok(!html.includes("Pres</span><b>0"));
 const english = renderPlayer360({ ...buildPlayer360({ player: ataberk }), profileEvidence: evidence }, { locale: "en" });
 assert.ok(!english.includes("player360.stat."));

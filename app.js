@@ -15,7 +15,7 @@
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
   var MATCH_DETAIL_POLL_MS = 30000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  // The live feed refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -99,7 +99,7 @@
     var page = String(window.location.pathname || "/").replace(/\/$/, "").split("/").pop().replace(/\.html$/, "");
     var currentMatchPage = ["", "index", "bugunun-maclari", "canli-skor"].includes(page);
     return (currentMatchPage || !isInformationalLanding()) && match.__staticFallback !== true &&
-      dataStatus === "provider" && String(match.providerName || match.source || "").toLowerCase() === "api-football" &&
+      dataStatus === "provider" && /^api[-]football$/.test(String(match.providerName || match.source || "").toLowerCase()) &&
       Boolean(match.providerId) && Number.isFinite(Date.parse(match.fetchedAt || "")) &&
       ["FT", "AET", "PEN"].includes(String(match.providerStatus || "").toUpperCase());
   }
@@ -1353,23 +1353,18 @@
     }).join("").toUpperCase() || "FR";
   }
 
-  // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
-  //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
-  // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
-  // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
-  // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
-  // çıkardı.
-  var PLAYER_PHOTO_HOSTS = ["media.api-sports.io"];
-  var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
+  // OYUNCU FOTOĞRAFI — yayın adresi sitenin kendi dosyasıdır.
+  // Kayıtlı bir adres yalnızca /football/players/<sayı>.png kalıbındaysa
+  // yerel dosyaya çevrilir. Başka bir adres img src olmaz.
+  var PLAYER_PHOTO_BASE = "/img/players";
 
-  function isAllowedPlayerPhotoUrl(value) {
+  function localPlayerPhotoUrl(value) {
     try {
-      var url = new URL(String(value));
-      return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
-    } catch (error) {
-      return false;
-    }
+      var url = new URL(String(value), "https://local.invalid");
+      var match = String(url.pathname || "").match(/^\/football\/players\/(\d+)\.png$/);
+      if (match && url.protocol === "https:") return PLAYER_PHOTO_BASE + "/" + match[1] + ".png";
+    } catch (error) {}
+    return "";
   }
 
   // Yalnızca gerçek sağlayıcı kimliği. Bu depodaki kayıtların bir kısmı
@@ -1381,8 +1376,10 @@
   }
 
   function resolvePlayerPhotoUrl(player) {
-    if (player && player.photo && isAllowedPlayerPhotoUrl(player.photo)) {
-      return String(player.photo);
+    if (player && player.photo) {
+      var fromStored = localPlayerPhotoUrl(player.photo);
+      if (fromStored) return fromStored;
+      if (String(player.photo).indexOf("/img/players/") === 0) return String(player.photo);
     }
     var id = playerPhotoProviderId(player);
     return id ? PLAYER_PHOTO_BASE + "/" + id + ".png" : "";
@@ -2779,7 +2776,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -3297,7 +3294,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -5637,7 +5634,7 @@
       var providerId = String(team.providerId || "").trim();
       list.push({
         name: String(team.name),
-        logo: /^\d+$/.test(providerId) ? "https://media.api-sports.io/football/teams/" + providerId + ".png" : ""
+        logo: /^\d+$/.test(providerId) ? "/img/teams/" + providerId + ".png" : "/img/teams/placeholder.svg"
       });
     });
     return list;
@@ -6392,7 +6389,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.

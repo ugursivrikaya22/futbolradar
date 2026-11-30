@@ -419,6 +419,9 @@
     if (inFlight || finished) return;
     if (document.hidden) { schedule(LIVE_POLL_MS); return; }
     var now = Date.now();
+    // Bu derbide gol, kart ve değişiklikler mevcut maç detayı yoklamasıyla
+    // gelir. Başlamadan 3 saat önce yoklama açılır; canlıyken aralık
+    // sayfadaki canlı süredir. Fikstür kaydı güncellenmezse olay da gelmez.
     var slug = root.getAttribute("data-msp-slug") || "";
     var derby = slug === "besiktas-galatasaray-30-kasim-2026" || slug === "besiktas-galatasaray-november-30-2026";
     var leadMs = derby ? 3 * 60 * 60 * 1000 : 90 * 60 * 1000;

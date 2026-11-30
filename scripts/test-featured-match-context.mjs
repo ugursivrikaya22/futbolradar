@@ -64,7 +64,7 @@ assert.equal(comparisonSectionHtml({ home: built.summary.home, away: null }, pag
 assert.equal(comparisonSectionHtml(null, pageCtx), "");
 assert.ok(comparisonSectionHtml(built.summary, { ...pageCtx, locale: "en" }).includes("1.50"));
 const formHtml = formSectionHtml({ home: [{ result: "W", label: "a", match: { homeTeam: "Galatasaray", awayTeam: "Kasımpaşa", kickoff: "2026-10-09T20:00:00+03:00", league: "Süper Lig", score: { home: 3, away: 1 } } }], away: [], source: "provider-last10" }, pageCtx);
-assert.ok(formHtml.includes("son 10 maç") && formHtml.includes("API-Football"), "sağlayıcı formu 'son 10 maç' başlığı ve kaynak notu taşır");
+assert.ok(formHtml.includes("son 10 maç") && formHtml.includes("doğrulanmış maç verisi"), "form 'son 10 maç' başlığı ve kaynak notu taşır");
 
 // Senkron betiği: kimlikleri tutan takvim + sahte sağlayıcı; istek sayısı ve anahtarsız koşu.
 const temp = fs.mkdtempSync(path.join(os.tmpdir(), "fmc-"));

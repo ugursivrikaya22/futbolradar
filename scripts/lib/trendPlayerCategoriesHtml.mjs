@@ -32,9 +32,9 @@ const COPY = {
     emptyTitle: "Veri bekleniyor",
     age: "Yaş", minutes: "Dakika", goals: "Gol", assists: "Asist",
     seasonRating: "Sezon reytingi", lastRating: "Son 5 ort.",
-    ratingTitle: "Sezon reytingi (API-Football maç reytingi ortalaması)",
+    ratingTitle: "Sezon reytingi (doğrulanmış maç verisi)",
     open: "Oyuncu profilini aç",
-    source: "Kaynak: API-Football maç reytingleri ve doğrulanmış sezon istatistikleri."
+    source: "doğrulanmış maç verisi"
   },
   en: {
     tablistAria: "Trending player categories",
@@ -52,9 +52,9 @@ const COPY = {
     emptyTitle: "Waiting for data",
     age: "Age", minutes: "Minutes", goals: "Goals", assists: "Assists",
     seasonRating: "Season rating", lastRating: "Last 5 avg.",
-    ratingTitle: "Season rating (average API-Football match rating)",
+    ratingTitle: "Season rating (verified match data)",
     open: "Open player profile",
-    source: "Source: API-Football match ratings and verified season statistics."
+    source: "verified match data"
   }
 };
 

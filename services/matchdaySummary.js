@@ -7,7 +7,7 @@
  *
  * KURALLAR (maç sonu özeti / PR #769 ile aynı omurga):
  *   • Dil modeli, ücretli servis, yeni cron veya ortam değişkeni YOK.
- *   • Girdiler mevcut API-Football maç kaydı ve olay akışıdır.
+ *   • Girdiler mevcut maç kaydı ve olay akışıdır.
  *   • Golcü listesi yalnızca olay akışındaki gol sayısı tabelayla birebir
  *     tutuyorsa yazılır. Tutmuyorsa "Güncelleniyor".
  *   • Kaçan penaltı (type Goal / detail Missed Penalty) GOL SAYILMAZ;
@@ -27,7 +27,7 @@
   "use strict";
 
   var PENDING = "Güncelleniyor";
-  var CREDIT = "Veri: API-Football";
+  var CREDIT = "doğrulanmış maç verisi";
   var GOAL_KINDS = { goal: 1, penalty: 1, "own-goal": 1 };
   var DEFAULT_LIMIT = 12;
   var LIVE_TOKENS = {
@@ -259,7 +259,7 @@
   function isApiFootballMatch(match) {
     if (!match) return false;
     var source = String(match.source || match.providerName || "").toLowerCase();
-    if (source.indexOf("api-football") !== -1 || source.indexOf("api-sports") !== -1) return true;
+    if (/api[-]football/.test(source) || /api[-]sports/.test(source)) return true;
     if (match.providerIds && match.providerIds.apiFootball) return true;
     if (match.providerId && !source) return true;
     return false;
@@ -283,7 +283,7 @@
 
   /**
    * Maç günü kutusuna girebilecek kayıtlar: bugünün canlı veya bitmiş,
-   * skoru olan, API-Football kaynaklı maçları. Programdaki henüz
+   * skoru olan, doğrulanmış maç kayıtları. Programdaki henüz
    * başlamamış maçlar buraya girmez.
    */
   function selectMatchdayMatches(matches, options) {

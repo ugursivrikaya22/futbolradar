@@ -167,9 +167,9 @@ console.log("motm-week");
   const index = buildPhotoIndex(players);
 
   assert.equal(photoFor(index, "Doğan Alemdar", "Beşiktaş").url,
-    "https://media.api-sports.io/football/players/1.png", "kısaltılmış ad takımla eşleşmeli");
+    "/img/players/1.png", "kısaltılmış ad takımla eşleşmeli");
   assert.equal(photoFor(index, "Victor Osimhen", "Galatasaray").url,
-    "https://media.api-sports.io/football/players/2.png", "tam ad doğrudan eşleşmeli");
+    "/img/players/2.png", "tam ad doğrudan eşleşmeli");
 
   // Takıma ayrışmayan çakışma eşleşme DEĞİLDİR: yanlış yüz basılmaz.
   const ambiguous = photoFor(index, "Deniz Çakır", "");
@@ -186,7 +186,7 @@ console.log("motm-week");
     { name: "Beşiktaş", providerId: "549" },
     { name: "Kimliksiz Kulüp", providerId: "mock-1" }
   ];
-  assert.equal(logoFor(teams, "Beşiktaş"), "https://media.api-sports.io/football/teams/549.png");
+  assert.equal(logoFor(teams, "Beşiktaş"), "/img/teams/549.png");
   assert.equal(logoFor(teams, "Kimliksiz Kulüp"), "", "yer tutucu kimlikten logo türetilmemeli");
   assert.equal(logoFor(teams, "Hradec Králové"), "", "bilinmeyen kulübe logo uydurulmamalı");
 }

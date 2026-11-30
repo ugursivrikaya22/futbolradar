@@ -57,7 +57,7 @@ function recordedAt(value) {
 }
 
 function attribution(timestamp, endpoint) {
-  return `<p class="evergreen-freshness">Data: <a href="https://www.api-football.com/documentation-v3" rel="nofollow noopener noreferrer">API-Football</a> · ${h(endpoint)} · Recorded: ${h(recordedAt(timestamp))}. Not live.</p>`;
+  return `<p class="evergreen-freshness">verified match data · ${h(endpoint)} · Recorded: ${h(recordedAt(timestamp))}. Not live.</p>`;
 }
 
 const css = ".league-stats{padding-bottom:2rem}.league-stats *{box-sizing:border-box}.league-stats h1{font-size:clamp(1.5rem,5vw,2.5rem)}.league-stats h1,.league-stats h2,.league-stats a,.league-stats p{overflow-wrap:anywhere}.league-stats .container{min-width:0;max-width:1100px}.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px}.stats-box{min-width:0;border:1px solid var(--border,#384456);border-radius:12px;padding:12px;margin:12px 0}.stats-scroll{max-width:100%;overflow-x:auto}.stats-table{width:100%;border-collapse:collapse;font-size:.83rem}.stats-table th,.stats-table td{padding:7px 4px;text-align:left;border-bottom:1px solid var(--border,#384456);white-space:normal;overflow-wrap:anywhere}.stats-table th:first-child{width:30px}.stats-table a{color:inherit}.stats-links{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}.stats-links a{padding:8px;border:1px solid var(--border,#384456);border-radius:8px}.stats-profile summary{cursor:pointer;min-height:44px}.stats-profile dl{display:grid;grid-template-columns:1fr 1fr;gap:6px}.stats-profile dd{margin:0;text-align:right}";
@@ -90,7 +90,7 @@ function pageHtml(league, en, season, data, allPages) {
   const file = `en/${en.slug}.html`;
   const canonical = `${DOMAIN}/${file}`;
   const title = `${en.name} Statistics ${label} | Top Scorers and Assists`;
-  const description = `${en.name} ${label} top scorers and assist leaders, player season profiles and team records. Season statistics sourced from API-Football.`;
+  const description = `${en.name} ${label} top scorers and assist leaders, player season profiles and team records. Season statistics from verified match data.`;
   const graphs = [
     { "@type": "CollectionPage", url: canonical, name: title, inLanguage: "en" },
     {
@@ -155,7 +155,7 @@ function pageHtml(league, en, season, data, allPages) {
         <div class="stats-grid">${tables}</div>
         <section class="stats-box" id="xg">
           <h2>xG data</h2>
-          <p>Updating. The stored API-Football player record has no verified xG field for this league and season. No player xG ranking is published until coverage is confirmed, and player xG is never estimated from goals, shots or match xG.</p>
+          <p>Updating. The stored verified match data has no xG field for this league and season. No player xG ranking is published until coverage is confirmed, and player xG is never estimated from goals, shots or match xG.</p>
         </section>
         ${teamTable(data)}
         <section id="player-profiles">

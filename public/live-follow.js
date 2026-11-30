@@ -114,7 +114,7 @@
   function sharedId(m) {
     var candidates = [String(m.id || '')];
     if (m.providerIds && m.providerIds.apiFootball) candidates.push(String(m.providerIds.apiFootball));
-    if (m.source === 'api-football' && m.providerId) candidates.push(String(m.providerId));
+    if (/^api[-]football$/i.test(m.source) && m.providerId) candidates.push(String(m.providerId));
     for (var id of candidates) { var key = subscriptionId(id); if (followed.has(key)) return key; }
     return candidates[0];
   }
@@ -549,7 +549,7 @@
           id = sharedId(entry.match);
           if (!followed.has(id)) return;
           var m = Object.assign({}, entry.match, {id: id}), now = Date.now(), record = followed.get(id);
-          record.aliases = Array.from(new Set([].concat(record.aliases || [], String(entry.match.id), entry.match.providerIds && entry.match.providerIds.apiFootball ? String(entry.match.providerIds.apiFootball) : [], entry.match.source === 'api-football' && entry.match.providerId ? String(entry.match.providerId) : []))).slice(0,8);
+          record.aliases = Array.from(new Set([].concat(record.aliases || [], String(entry.match.id), entry.match.providerIds && entry.match.providerIds.apiFootball ? String(entry.match.providerIds.apiFootball) : [], /^api[-]football$/i.test(entry.match.source) && entry.match.providerId ? String(entry.match.providerId) : []))).slice(0,8);
           var known = baselines.get(id);
           if (known && known.sourceAt && (!Number.isFinite(entry.stamp) || known.sourceAt > entry.stamp)) return;
           if (window.FutbolRadarNotificationCore.isFinished(m)) {

@@ -697,7 +697,7 @@
         out.push({
           id: String(team.id),
           name: team.name,
-          logo: team.providerId ? "https://media.api-sports.io/football/teams/" + team.providerId + ".png" : ""
+          logo: /^\d+$/.test(String(team.providerId || "")) ? "/img/teams/" + team.providerId + ".png" : "/img/teams/placeholder.svg"
         });
       }
       return out.sort(function (a, b) {
@@ -5272,10 +5272,12 @@
     if (item.confidenceBadge) {
       a.appendChild(make("span", "news-ticker-confidence is-" + String(item.confidence || "rumour").replace(/[^a-z0-9_-]/gi, ""), item.confidenceBadge));
     }
-    a.appendChild(make("span", "", item.text));
+    a.appendChild(make("span", "news-ticker-text", item.text));
     if (who) a.appendChild(make("span", "news-ticker-source", who));
-    var spoken = item.confidenceBadge ? item.confidenceBadge + ": " + item.text : item.text;
-    if (who || item.confidenceBadge) a.setAttribute("aria-label", spoken + (who ? " — " + (document.documentElement.lang === "en" ? "source" : "kaynak") + ": " + who : ""));
+    // Başlık sunucuda kelime sınırında kısaltılmış olabilir; tam metin okunur.
+    var fullText = typeof item.fullText === "string" && item.fullText ? item.fullText : item.text;
+    var spoken = item.confidenceBadge ? item.confidenceBadge + ": " + fullText : fullText;
+    if (who || item.confidenceBadge || fullText !== item.text) a.setAttribute("aria-label", spoken + (who ? " — " + (document.documentElement.lang === "en" ? "source" : "kaynak") + ": " + who : ""));
     if (who) a.setAttribute("title", (document.documentElement.lang === "en" ? "Source: " : "Kaynak: ") + who);
     return a;
   }
@@ -5355,4 +5357,277 @@
   function load(){if(started)return;started=true;var script=document.createElement('script');script.src='/home-predictors.js';script.async=true;document.head.appendChild(script);}
   if('IntersectionObserver' in window){var observer=new IntersectionObserver(function(entries){if(entries.some(function(entry){return entry.isIntersecting;})){observer.disconnect();load();}},{rootMargin:'100px'});observer.observe(host);}
   else if('requestIdleCallback' in window)requestIdleCallback(load);else setTimeout(load,1500);
+})();
+
+/**
+ * BEŞİKTAŞ - GALATASARAY DERBİSİ "DERBİYİ KİM KAZANIR" ANKETİ (TR + EN).
+ *
+ * Aynı uç nokta (`/api/match-winner-vote?poll=bjk-gs-derby`), aynı
+ * `.motm-poll__*` kabuğu. Fenerbahçe-Beşiktaş anketinden iki fark:
+ * (1) kapanışta bölüm GİZLENMEZ — oy kutusu kapanır, sonuçlar yüzde olarak
+ * görünmeye devam eder; (2) oy YALNIZCA sunucuda sayılır: uç nokta ulaşılamazsa
+ * cihaz-yerel sahte sonuç çizilmez, okuyucuya oyun kaydedilemediği söylenir.
+ *
+ * Tek oy kararı sunucudadır (çerez kimliği + tuzlu IP karması, veritabanında
+ * `(poll_id, voter_key)` benzersiz kısıtı). Buradaki kapanış saati yalnızca
+ * görünümü yönetir; sunucu kapanıştan sonra oyu 409 POLL_CLOSED ile reddeder.
+ */
+(function () {
+  var REFRESH_INTERVAL_MS = 60000;
+  var COPY = {
+    tr: {
+      mine: "Senin oyun",
+      thanks: "Oyun kaydedildi, teşekkürler.",
+      closed: "Oylama kapandı. Sonuçlar yüzde olarak gösteriliyor.",
+      community: "Sonuçlar tüm okuyucuların oylarını yansıtır.",
+      error: "Oyun şu an kaydedilemedi. Lütfen biraz sonra tekrar dene.",
+      pick: "Önce bir seçenek seç."
+    },
+    en: {
+      mine: "Your vote",
+      thanks: "Your vote is recorded, thank you.",
+      closed: "Voting has closed. Results are shown as percentages.",
+      community: "Results reflect the votes of all readers.",
+      error: "We could not save your vote right now. Please try again shortly.",
+      pick: "Pick an option first."
+    }
+  };
+
+  function setupDerbyPoll(poll) {
+    var form = poll.querySelector("[data-derby-form]");
+    var results = poll.querySelector("[data-derby-results]");
+    var thanks = poll.querySelector("[data-derby-thanks]");
+    var note = poll.querySelector("[data-derby-note]");
+    var errorNode = poll.querySelector("[data-derby-error]");
+    var submit = poll.querySelector("[data-derby-submit]");
+    if (!form || !results) return;
+
+    var locale = poll.getAttribute("data-derby-locale") === "en" ? "en" : "tr";
+    var copy = COPY[locale];
+    var pollKey = poll.getAttribute("data-derby-poll") || "bjk-gs-derby";
+    var closesStamp = Date.parse(poll.getAttribute("data-derby-closes") || "");
+    var timer = null;
+    var state = null;
+
+    function isClosed() {
+      return (isFinite(closesStamp) && Date.now() >= closesStamp) || Boolean(state && state.votingOpen === false);
+    }
+
+    function request(optionId) {
+      if (typeof window.fetch !== "function") return Promise.resolve({ status: 0, data: null });
+      var url = "/api/match-winner-vote?poll=" + encodeURIComponent(pollKey) + "&locale=" + locale;
+      var options = { headers: { Accept: "application/json" }, credentials: "same-origin" };
+      if (optionId) {
+        options.method = "POST";
+        options.headers["Content-Type"] = "application/json";
+        options.body = JSON.stringify({ optionId: optionId });
+      }
+      return window.fetch(url, options)
+        .then(function (response) {
+          return response.json().then(function (payload) {
+            return { status: response.status, data: payload && payload.data ? payload.data : null };
+          }, function () { return { status: response.status, data: null }; });
+        })
+        .catch(function () { return { status: 0, data: null }; });
+    }
+
+    function renderResults(data) {
+      results.textContent = "";
+      (data.results || []).forEach(function (row) {
+        var percentValue = Math.max(0, Math.min(100, Number(row.percent) || 0));
+        var line = document.createElement("div");
+        line.className = "motm-poll__result" + (data.choice === row.optionId ? " is-yours" : "");
+
+        var head = document.createElement("div");
+        head.className = "motm-poll__result-head";
+
+        var name = document.createElement("span");
+        name.className = "motm-poll__result-name";
+        name.textContent = row.label;
+        head.appendChild(name);
+
+        if (data.choice === row.optionId) {
+          var mine = document.createElement("span");
+          mine.className = "motm-poll__result-mine";
+          mine.textContent = copy.mine;
+          head.appendChild(mine);
+        }
+
+        var percent = document.createElement("span");
+        percent.className = "motm-poll__result-percent";
+        percent.textContent = percentValue + "%";
+        head.appendChild(percent);
+
+        var bar = document.createElement("div");
+        bar.className = "motm-poll__bar";
+        var fill = document.createElement("span");
+        fill.className = "motm-poll__bar-fill";
+        fill.style.width = percentValue + "%";
+        bar.appendChild(fill);
+
+        line.appendChild(head);
+        line.appendChild(bar);
+        results.appendChild(line);
+      });
+      results.hidden = false;
+    }
+
+    function show(data) {
+      state = data;
+      var closed = isClosed();
+      var hasResults = Boolean(data && data.hasVotes);
+
+      if (errorNode) errorNode.hidden = true;
+
+      if (closed) {
+        form.hidden = true;
+        if (thanks) thanks.hidden = true;
+        // Kapandı: hiç oy yoksa boş yüzde çubukları değil, yalnızca kapanış notu.
+        if (hasResults) renderResults(data); else results.hidden = true;
+        if (note) { note.textContent = copy.closed; note.hidden = false; }
+        stopRefresh();
+        return;
+      }
+
+      if (data && data.alreadyVoted) {
+        form.hidden = true;
+        if (thanks) { thanks.textContent = copy.thanks; thanks.hidden = false; }
+        if (hasResults) renderResults(data);
+        if (note) { note.textContent = copy.community; note.hidden = !hasResults; }
+        startRefresh();
+        return;
+      }
+
+      form.hidden = false;
+      if (thanks) thanks.hidden = true;
+      results.hidden = true;
+      if (note) note.hidden = true;
+    }
+
+    function stopRefresh() {
+      if (timer) { window.clearInterval(timer); timer = null; }
+    }
+
+    function startRefresh() {
+      if (timer || typeof window.fetch !== "function") return;
+      timer = window.setInterval(function () {
+        if (document.hidden) return;
+        request(null).then(function (response) {
+          if (response.data && response.data.storage === "ready") show(response.data);
+          else if (isClosed() && state) show(state);
+        });
+      }, REFRESH_INTERVAL_MS);
+    }
+
+    form.addEventListener("submit", function (event) {
+      event.preventDefault();
+      var picked = form.querySelector("input[name='derby-winner']:checked");
+      if (!picked) {
+        if (errorNode) { errorNode.textContent = copy.pick; errorNode.hidden = false; }
+        return;
+      }
+      if (submit) submit.disabled = true;
+      request(picked.value).then(function (response) {
+        if (submit) submit.disabled = false;
+        var data = response.data;
+        if (data && data.storage === "ready") {
+          show(data);
+          return;
+        }
+        if (response.status === 409) {
+          // Kapanış: sunucu reddetti; güncel durumu çekip sonuçları göster.
+          closesStamp = 0;
+          request(null).then(function (fresh) {
+            if (fresh.data && fresh.data.storage === "ready") show(fresh.data);
+          });
+          return;
+        }
+        if (errorNode) { errorNode.textContent = copy.error; errorNode.hidden = false; }
+      });
+    });
+
+    poll.hidden = false;
+    request(null).then(function (response) {
+      var data = response.data;
+      if (data && data.storage === "ready") {
+        show(data);
+        return;
+      }
+      // Depo ulaşılamıyor: kapanmışsa gösterilecek sonuç yok, bölümü gizle;
+      // açıksa oy kutusu görünür kalır ve oy denemesi hata mesajı verir.
+      state = data;
+      if (isClosed()) { poll.hidden = true; return; }
+      form.hidden = false;
+    });
+  }
+
+  var FINISHED = { FINISHED: 1, FT: 1, AET: 1, PEN: 1, AWARDED: 1, AWD: 1, WO: 1 };
+
+  function setupDerbyHome() {
+    var banner = document.querySelector("[data-derby-home]");
+    if (!banner) return;
+    var hideAt = Date.parse(banner.getAttribute("data-hide-at") || "");
+    var kickoff = Date.parse(banner.getAttribute("data-kickoff") || "");
+    var value = banner.querySelector("[data-derby-countdown]");
+
+    function remove() {
+      if (banner.parentNode) banner.parentNode.removeChild(banner);
+    }
+
+    function pad(number) {
+      return number < 10 ? "0" + number : String(number);
+    }
+
+    function paint() {
+      if (!banner.parentNode) return false;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return false; }
+      if (!value || !isFinite(kickoff)) return true;
+      var left = kickoff - Date.now();
+      if (left <= 0) {
+        value.textContent = value.getAttribute("data-started") || "";
+        return true;
+      }
+      var total = Math.floor(left / 1000);
+      var hours = Math.floor(total / 3600);
+      var minutes = Math.floor((total % 3600) / 60);
+      var seconds = total % 60;
+      value.textContent = (hours > 0 ? hours + ":" : "") + pad(minutes) + ":" + pad(seconds);
+      return true;
+    }
+
+    if (!paint()) return;
+    window.setInterval(paint, 1000);
+
+    var query = banner.getAttribute("data-fixture-query");
+    if (!query || typeof window.fetch !== "function") return;
+
+    function checkStatus() {
+      if (!banner.parentNode) return;
+      if (isFinite(hideAt) && Date.now() >= hideAt) { remove(); return; }
+      window.fetch("/api/match-detail?" + query, { cache: "no-store", headers: { Accept: "application/json" } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (payload) {
+          var rows = payload && Array.isArray(payload.data) ? payload.data : (payload && payload.data ? [payload.data] : []);
+          var detail = rows[0] || null;
+          var status = String((detail && (detail.providerStatus || detail.status)) || "").toUpperCase();
+          if (FINISHED[status]) remove();
+        })
+        .catch(function () {});
+    }
+
+    checkStatus();
+    window.setInterval(checkStatus, 30000);
+  }
+
+  function setupDerbyPolls() {
+    setupDerbyHome();
+    var polls = document.querySelectorAll("[data-derby-poll]");
+    Array.prototype.forEach.call(polls, setupDerbyPoll);
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setupDerbyPolls);
+  } else {
+    setupDerbyPolls();
+  }
 })();

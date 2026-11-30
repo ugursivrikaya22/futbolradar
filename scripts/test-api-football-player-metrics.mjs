@@ -82,7 +82,7 @@ assert.equal(season.metrics.filter(row => row.available).length, 20);
 assert.ok(season.core.some(row => row.key === "goals"));
 const model = buildPlayer360({ player: merged, credibility: view, matches: [], archive: [], players: [] });
 const html = renderPlayer360(model);
-assert.match(html, /Veri: <a[^>]+>API-Football/);
+assert.match(html, /doğrulanmış maç verisi/);
 assert.match(html, /games.appearences/);
 assert.match(html, /değer \/ dakika × 90/);
 assert.match(html, /Güncelleniyor/);
@@ -92,13 +92,13 @@ const missingGoalMeta = player360Description({ ...model, seasonStats: { ...model
 assert.ok(!missingGoalMeta.includes("0 gol"), "metadata never invents a missing goal total");
 assert.ok(!html.includes("900"));
 const en = renderPlayer360(model, { locale: "en" });
-assert.match(en, /Data: <a[^>]+>API-Football/);
+assert.match(en, /verified match data/);
 assert.ok(!en.includes("player360.stat."), "all new stat keys translated");
 assert.ok(!buildSeasonStats(merged, { verified: false, fields: {} }).metrics, "identity gate remains in force");
 const hidden = buildPlayerProfile({ player: { ...merged, providerId: "mock-fixture", dataStatus: "mock_needs_verification" }, credibility: { verified: false, fields: {}, reasons: [] } });
 assert.equal(hidden.season.metrics.filter(row => row.available).length, 0);
 const uiHtml = ui.renderProfileHtml({ ...buildPlayerProfile({ player: merged, credibility: view }), credibility: { verified: true, reasons: [] } });
-assert.ok(uiHtml.includes("Veri: API-Football"));
+assert.ok(uiHtml.includes("Veri: doğrulanmış maç verisi"));
 assert.equal(Object.keys(FIELD_PATHS).length, 22);
 assert.deepEqual(applySeasonSnapshot(local, {}), local, "no data means no change");
 // A typo/unknown selection must not spend quota or enrich every player.

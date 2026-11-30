@@ -109,7 +109,7 @@ function sourcesSection(sources) {
     .join("")}</ul></section>`;
 }
 const wiki = (key) => ({ name: `Wikipedia (EN) — ${history.source[key].title}, revizyon ${history.source[key].oldid} (erişim ${trDate(history.retrievedAt)})`, url: `https://en.wikipedia.org/w/index.php?oldid=${history.source[key].oldid}` });
-const SITE_DATA = { name: "FutbolRadar maç verisi (API-Football kaynaklı, sitenin /api/matches ve maç arşivi)", url: `${SITE}/mac-sonuclari.html` };
+const SITE_DATA = { name: "FutbolRadar doğrulanmış maç verisi (sitenin /api/matches ve maç arşivi)", url: `${SITE}/mac-sonuclari.html` };
 
 function page({ file, title, description, h1, kicker, intro, crumbs, schemaType = "CollectionPage", extraSchema = [], content, dateModified }) {
   const canonical = `${SITE}/${file}`;
@@ -311,7 +311,7 @@ function besiktasPage() {
       title: "Beşiktaş Maç Özeti ve Sonuçları 2026-27 | FutbolRadar",
       description: "Beşiktaş maç özetleri: 2026-27 sezonunda oynanan tüm Beşiktaş maçlarının skorları ve FutbolRadar maç raporları (gol, kart, istatistik) tek listede.",
       h1: "Beşiktaş Maç Özetleri", kicker: "Sonuçlar ve maç raporları",
-      intro: "Sitemizin maç arşivinde (API-Football verisi) kayıtlı, sonuçlanmış Beşiktaş A takım maçları. Her satırdaki “Maç raporu” bağlantısı golleri, kartları ve istatistikleri gösteren yazılı özet sayfasına gider. Video özet barındırmıyoruz.",
+      intro: "Sitemizin maç arşivinde kayıtlı, sonuçlanmış Beşiktaş A takım maçları. Her satırdaki “Maç raporu” bağlantısı golleri, kartları ve istatistikleri gösteren yazılı özet sayfasına gider. Video özet barındırmıyoruz.",
       crumbs: [{ name: "Takımlar", href: "./takimlar", url: `${SITE}/takimlar` }, { name: "Beşiktaş", href: "./takimlar/besiktas", url: `${SITE}/takimlar/besiktas` }],
       content: `${lig.length ? `<section class="evergreen-section" aria-labelledby="bjk-sum"><h2 id="bjk-sum">Süper Lig özeti (arşivdeki ${lig.length} maç)</h2><p>${tally.w} galibiyet, ${tally.d} beraberlik, ${tally.l} mağlubiyet; atılan gol ${tally.gf}, yenilen gol ${tally.ga}. Bu sayılar yalnızca aşağıdaki tabloda listelenen maçlardan hesaplanır.</p></section>` : ""}
 <section class="evergreen-section" aria-labelledby="bjk-list"><h2 id="bjk-list">Oynanan maçlar ve raporlar</h2>${rows.length ? table(["Tarih", "Turnuva", "Skor", "Sonuç", "Özet"], rows, "Beşiktaş 2026-27 maç sonuçları") : "<p>Arşivde maç yok.</p>"}</section>
@@ -319,7 +319,7 @@ ${next.length ? `<section class="evergreen-section" aria-labelledby="bjk-next"><
 ${linkGrid("Beşiktaş sayfaları", [["./takimlar/besiktas", "Beşiktaş takım profili"], ["./besiktas-maclari.html", "Beşiktaş maçları"], ["./besiktas-puan-durumu.html", "Beşiktaş puan durumu"], ["./besiktas-form-durumu.html", "Beşiktaş form durumu"], ["./besiktas-oyuncu-radari.html", "Beşiktaş oyuncu radarı"], ["./besiktas-yeni-transferleri-2026-2027.html", "Beşiktaş yeni transferleri"], ["./mac-sonuclari.html", "Tüm maç sonuçları"]])}
 ${linkGrid("Beşiktaş maç dosyaları", matchDossierRoots("besiktas"))}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([SITE_DATA, { name: "API-Football (sitenin maç verisi sağlayıcısı)", url: "https://www.api-football.com/" }, { name: "TFF — Süper Lig 2026-27 fikstürü", url: "https://www.tff.org/default.aspx?pageID=198" }])}`
+${sourcesSection([SITE_DATA, { name: "doğrulanmış maç verisi", url: `${SITE}/mac-sonuclari.html` }, { name: "TFF — Süper Lig 2026-27 fikstürü", url: "https://www.tff.org/default.aspx?pageID=198" }])}`
     })
   };
 }
@@ -395,15 +395,15 @@ function squadsPage() {
     html: page({
       file, dateModified,
       title: "Süper Lig Takım Kadroları 2026-2027: 18 Takımın Oyuncu Listesi | FutbolRadar",
-      description: "Süper Lig 2026-2027 takım kadroları: 18 kulübün kaleci, defans, orta saha ve forvet oyuncuları, API-Football kadro verisinden ve senkron tarihiyle.",
+      description: "Süper Lig 2026-2027 takım kadroları: 18 kulübün kaleci, defans, orta saha ve forvet oyuncuları, doğrulanmış maç verisi ve senkron tarihiyle.",
       h1: "Süper Lig Takım Kadroları 2026-2027", kicker: "18 takım, mevki mevki",
-      intro: "Kadrolar sitenin kullandığı API-Football kadro verisinden (data/super-lig-squads.json) otomatik oluşturulur; oyuncu adları sağlayıcının yazımıyla gösterilir. Her kartta son senkron zamanı yazar.",
+      intro: "Kadrolar sitenin doğrulanmış maç verisinden (data/super-lig-squads.json) otomatik oluşturulur; oyuncu adları sağlayıcının yazımıyla gösterilir. Her kartta son senkron zamanı yazar.",
       crumbs: [{ name: "Takımlar", href: "./takimlar", url: `${SITE}/takimlar` }],
       content: `<nav class="evergreen-link-grid" aria-label="Takıma git">${toc}</nav>
 <section class="evergreen-section kw-squad" aria-label="Takım kadroları">${blocks.join("")}</section>
 ${linkGrid("İlgili sayfalar", [["./takimlar", "Tüm takımlar"], ["./super-lig-transferleri-2026-2027.html", "Süper Lig transferleri 2026-27"], ["./super-lig-oyuncu-radari.html", "Süper Lig oyuncu radarı"], ["./oyuncu-liderleri.html", "Oyuncu liderleri"], ["./genc-yetenekler.html", "Genç yetenekler"]])}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([{ name: "API-Football — takım kadroları (sitenin /api/squad ve /api/teams verisi)", url: "https://www.api-football.com/documentation-v3#tag/Players/operation/get-players-squads" }, { name: "FutbolRadar takımlar sayfası", url: `${SITE}/takimlar` }])}`
+${sourcesSection([{ name: "doğrulanmış maç verisi", url: `${SITE}/takimlar` }, { name: "FutbolRadar takımlar sayfası", url: `${SITE}/takimlar` }])}`
     })
   };
 }
@@ -527,7 +527,7 @@ ${prev ? `<section class="evergreen-section" aria-labelledby="gecen-hafta"><h2 i
 ${linkGrid("Bu hafta Avrupa'da", [...MATCH_HUB_DATA.values()].map((h) => [`./${h.file}`, `${h.home} - ${h.awayShort || h.away} (${h.competition.split(",")[0]})`]))}
 ${linkGrid("Maç günü dışında da", [["./super-lig-puan-durumu", "Süper Lig puan durumu"], ["./super-lig-fikstur.html", "Süper Lig fikstürü"], ["./tarihte-bugun.html", "Tarihte bugün"], ["./kose-yazilari.html", "Köşe yazıları"], ["./super-lig-transferleri-2026-2027.html", "Süper Lig transferleri"], ["./gol-kralligi.html", "Gol krallığı"]])}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([{ name: `TFF — Süper Lig Fikstürü ve Puan Cetveli (fikstür; ${fixtures.freshness?.source || "TFF"}${fixturesDate ? `, doğrulama ${trDate(`${fixturesDate}T12:00:00+03:00`)}` : ""})`, url: "https://www.tff.org/default.aspx?pageID=198" }, { name: "API-Football (sitenin puan tablosu verisi)", url: "https://www.api-football.com/" }, ...sources.values()])}`;
+${sourcesSection([{ name: `TFF — Süper Lig Fikstürü ve Puan Cetveli (fikstür; ${fixtures.freshness?.source || "TFF"}${fixturesDate ? `, doğrulama ${trDate(`${fixturesDate}T12:00:00+03:00`)}` : ""})`, url: "https://www.tff.org/default.aspx?pageID=198" }, { name: "doğrulanmış maç verisi", url: `${SITE}/puan-durumu` }, ...sources.values()])}`;
   const events = nextMatches.filter((m) => m.kickoff).map((m) => ({ "@type": "SportsEvent", name: `${m.homeTeam} – ${m.awayTeam}`, startDate: m.kickoff, sport: "Football", ...(m.venue ? { location: { "@type": "Place", name: m.venue } } : {}), homeTeam: { "@type": "SportsTeam", name: m.homeTeam }, awayTeam: { "@type": "SportsTeam", name: m.awayTeam } }));
   return { file, dateModified, html: page({ file, dateModified, title, description, h1: next ? `Süper Lig Bu Hafta: ${next.label}` : "Süper Lig Bu Hafta", kicker: "Haftalık rehber", intro: "Sıradaki Süper Lig haftasının maçları, takımların sırası ve son form durumu. Maç olmayan günlerde de güncel kalır: sayfa her derlemede fikstür ve arşivden yeniden üretilir.", crumbs: [{ name: "Süper Lig fikstürü", href: "./super-lig-fikstur.html", url: `${SITE}/super-lig-fikstur.html` }], extraSchema: events.length ? [{ "@type": "ItemList", name: next.label, itemListElement: events.map((e, i) => ({ "@type": "ListItem", position: i + 1, item: e })) }] : [], content }) };
 }

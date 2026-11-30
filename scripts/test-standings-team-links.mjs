@@ -62,7 +62,7 @@ assert.ok(arsenal.includes('data-empty-state="unavailable"') || arsenal.includes
 assert.equal(arsenal.includes("TheSportsDB"), false);
 assert.equal(/Veri\s+yok/i.test(arsenal), false);
 assert.equal(/>\s*No data\s*</i.test(arsenalEn), false);
-assert.ok(arsenalEn.includes("API-Football"));
+assert.ok(arsenalEn.includes("verified match data"));
 assert.ok(read("en/premier-league-standings.html").includes("./club/arsenal"));
 
 const lyon = index.byId.get("80");

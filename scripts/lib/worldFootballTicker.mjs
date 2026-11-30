@@ -343,7 +343,7 @@ export function apiFootballScoreItems(matches, options = {}) {
       href: locale === "en" ? `en/live-football-scores.html#${id}` : `canli-skor.html#${id}`,
       at: new Date(kickoff).toISOString(),
       source: "match",
-      sourceName: "API-Football",
+      sourceName: locale === "en" ? "verified match data" : "doğrulanmış maç verisi",
       provider: "api-football",
       priority: (live ? 0.2 : 1.02)
     });

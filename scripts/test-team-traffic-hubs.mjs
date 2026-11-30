@@ -32,7 +32,7 @@ for (const [slug, name] of teams) {
   assert.ok(html.includes('data-card="last-match"'));
   assert.ok(html.includes('data-card="current-squad"'));
   assert.ok(html.includes('data-card="manager"'));
-  assert.ok(html.includes('data-source="api-football-leaders"'));
+  assert.ok(html.includes('data-source="verified-leaders"'));
   assert.ok(html.includes('data-source-updated-at='));
   for (const href of ["bugunun-maclari.html", "canli-skor.html", "puan-durumu.html", "gol-kralligi.html", "asist-kralligi.html", "haberler.html", "analizler.html"]) {
     assert.ok(html.includes(`href="./${href}"`), `${file}: ${href} bağlantısı eksik`);
