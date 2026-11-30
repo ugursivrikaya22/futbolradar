@@ -1590,6 +1590,10 @@ function normalizeFixtureEvents(items) {
     return {
       time: minute,
       team: { name: teamName(item.team) },
+      // Gol bildirimi golü atanı ve takımını bu iki alandan okur
+      // (services/pushNotifier.js). Ek alanlar; mevcut okuyucular etkilenmez.
+      teamId: teamId(item.team),
+      player: player || null,
       type: item.type || "Mac olayi",
       detail: item.detail || "",
       value: details.join(" · "),

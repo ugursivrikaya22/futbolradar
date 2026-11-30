@@ -11,12 +11,12 @@
  * `applicationServerKey`nin bir yerden gelmesi lazım. Genel anahtar SIR
  * DEĞİL (push servisine "bu bildirim bizden" demeye yarar, VAPID özel
  * anahtarı olmadan hiçbir işe yaramaz) — `<meta>` etiketiyle her sayfaya
- * gömülmesi standart Web Push pratiğidir. Anahtar tanımsızsa boş içerikle
- * yazılır; `pwa.js` bunu görüp push düğmesini "şu anda kapalı" der,
- * sayfanın geri kalanını bozmaz.
+ * gömülmesi standart Web Push pratiğidir. Anahtar `services/pushConfig.js`te
+ * depoda durur (ortam değişkeni `VAPID_PUBLIC_KEY` onu ezebilir).
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const root = process.cwd();
 const CHECK_ONLY = process.argv.includes("--check");
@@ -25,7 +25,10 @@ const MARKER_START = "<!-- pwa:start -->";
 const MARKER_END = "<!-- pwa:end -->";
 const BLOCK_RE = /[\t ]*<!-- pwa:start -->[\s\S]*?<!-- pwa:end -->\n?/g;
 
-const vapidPublicKey = String(process.env.VAPID_PUBLIC_KEY || "").trim();
+// Genel anahtar `services/pushConfig.js`te sabit; ortam değişkeni varsa o
+// kazanır. Özel anahtar bu betiğe hiç girmez.
+const { vapidConfig } = createRequire(import.meta.url)("../services/pushConfig.js");
+const vapidPublicKey = vapidConfig().publicKey;
 
 function escapeAttribute(value) {
   return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");

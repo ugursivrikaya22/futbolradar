@@ -5,7 +5,8 @@ const {
   removeSubscription,
   saveSubscription
 } = require("../services/pushSubscriptionStore");
-const { vapidConfig } = require("../services/pushNotifier");
+const pushNotifier = require("../services/pushNotifier");
+const { vapidConfig } = pushNotifier;
 
 /**
  * FAVORİ TAKIM PUSH ABONELİĞİ UÇ NOKTASI.
@@ -122,7 +123,7 @@ async function handlePushSubscription(req, res) {
 
   if (method === "GET") {
     const vapid = vapidConfig();
-    if (!vapid.publicKey || !isConfigured()) {
+    if (!pushNotifier.isConfigured() || !isConfigured()) {
       return sendSuccess(res, { configured: false, publicKey: null }, SOURCE, null, {
         note: "Push bildirimi yapilandirilmamis.",
         configuration: configurationHint() || "VAPID anahtarlari tanimli degil"
@@ -131,8 +132,8 @@ async function handlePushSubscription(req, res) {
     return sendSuccess(res, { configured: true, publicKey: vapid.publicKey }, SOURCE);
   }
 
-  if (!isConfigured()) {
-    return sendError(res, 503, "Push abonelik deposu yapilandirilmamis.", "PUSH_STORE_UNAVAILABLE", SOURCE);
+  if (!isConfigured() || !pushNotifier.isConfigured()) {
+    return sendError(res, 503, "Push bildirimi yapilandirilmamis.", "PUSH_STORE_UNAVAILABLE", SOURCE);
   }
 
   const body = await readJsonBody(req);
@@ -188,9 +189,42 @@ async function handlePushSubscription(req, res) {
       notificationTypes: body.notificationTypes,
       userAgent: req.headers && req.headers["user-agent"]
     });
-    return sendSuccess(res, { saved: true, favoriteTeam }, SOURCE);
   } catch (error) {
     return sendError(res, 502, "Abonelik kaydedilemedi.", "PUSH_STORE_ERROR", SOURCE);
+  }
+
+  // ONAY BİLDİRİMİ: kullanıcı bildirimleri panelden açtığında (`welcome:true`)
+  // aynı aboneliğe tek bir "bildirimler açık" mesajı gider. Hem okuyucuya
+  // zincirin uçtan uca çalıştığını gösterir hem de geçersiz aboneliği hemen
+  // ortaya çıkarır (404/410 → abonelik silinir). Yalnızca isteği yapan
+  // aboneliğe gönderilir; başka hiçbir aboneye dokunmaz.
+  let welcome = null;
+  if (body.welcome === true) {
+    const names = loadTeamNames();
+    const teamNames = [...new Set(favoriteTeams)].map((key) => names.get(key)).filter(Boolean);
+    const delivered = await pushNotifier.sendToSubscriber(
+      { endpoint, p256dh, auth },
+      {
+        title: "🔔 Bildirimler açık",
+        body: teamNames.length
+          ? `${teamNames.join(", ")} maçlarında gol, ilk yarı ve maç sonu bildirimi alacaksın.`
+          : "Takip ettiğin maçlarda gol, ilk yarı ve maç sonu bildirimi alacaksın.",
+        tag: "fr-push-welcome",
+        url: "/canli-skor.html"
+      },
+      vapidConfig()
+    );
+    welcome = delivered ? "sent" : "failed";
+  }
+  return sendSuccess(res, { saved: true, favoriteTeam, welcome }, SOURCE);
+}
+
+function loadTeamNames() {
+  try {
+    const teams = require("../data/teams.json");
+    return new Map((Array.isArray(teams) ? teams : []).map((team) => [String(team.id), String(team.name || "")]));
+  } catch (error) {
+    return new Map();
   }
 }
 

@@ -35,11 +35,7 @@ function config(env = process.env) {
   return {
     enabled: !/^(0|false|no|off)$/i.test(String(env.PUSH_MATCHDAY_REMINDER_ENABLED || "").trim()),
     startHour: Number.isInteger(hour) && hour >= 6 && hour <= 20 ? hour : 9,
-    vapid: {
-      publicKey: String(env.VAPID_PUBLIC_KEY || "").trim(),
-      privateKey: String(env.VAPID_PRIVATE_KEY || "").trim(),
-      subject: String(env.VAPID_SUBJECT || "").trim()
-    }
+    vapid: require("./pushConfig").vapidConfig(env)
   };
 }
 

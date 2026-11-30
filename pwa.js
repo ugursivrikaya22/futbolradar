@@ -25,7 +25,8 @@
   var LS_BANNER_SHOWN = "fr_pwa_banner_shown";
   var LS_FAVORITE_TEAM = "fr_favorite_team";
   var LS_PUSH_SUBSCRIBED_TEAM = "fr_push_subscribed_team";
-  var TYPES = {goal:'Gol', 'red-card':'Kırmızı kart', lineup:'İlk 11 açıklanması', kickoff:'Maç başlangıcı', fulltime:'Maç sonu'};
+  var TYPES = {goal:'Gol', fulltime:'İlk yarı ve maç sonu', 'red-card':'Kırmızı kart', lineup:'İlk 11 açıklanması', kickoff:'Maç başlangıcı'};
+  var IOS_NOTE = "iPhone/iPad'de bildirimler yalnızca siteyi Safari'de Paylaş → \"Ana Ekrana Ekle\" ile ekleyip oradan açınca çalışır.";
   var PREF_KEY = 'fr_push_types';
   var changingInPanel = false;
   function preferences() {
@@ -201,7 +202,7 @@
       '<li>"Ana Ekrana Ekle" seçeneğini seç</li>' +
       '<li>Sağ üstten "Ekle"ye dokun</li>' +
       "</ol>" +
-      '<p class="fr-pwa-note">Gol, maç başı ve devre arası bildirimleri iOS\'ta (16.4+) yalnızca ana ekrana eklendikten sonra çalışır.</p></div>' +
+      '<p class="fr-pwa-note">Gol, ilk yarı ve maç sonu bildirimleri iOS\'ta (16.4+) yalnızca ana ekrana eklendikten sonra çalışır.</p></div>' +
       '<button class="fr-pwa-dismiss" data-action="dismiss" aria-label="Kapat">✕</button>',
       [{ selector: '[data-action="dismiss"]', onClick: function () { dismissBanner(toast); } }]
     );
@@ -279,7 +280,7 @@
     if (isIos() && !isStandalone()) return;
     if (!isStandalone() && !readLocal(LS_FAVORITE_TEAM)) return;
     var toast = showToast(
-      "<div><p><strong>Maç bildirimlerini aç</strong></p><p>Takip ettiğin takım ve maçlar için maç başı, gol ve devre arası bildirimi.</p>" +
+      "<div><p><strong>Maç bildirimlerini aç</strong></p><p>Takip ettiğin takım ve maçlar için gol, ilk yarı ve maç sonu bildirimi.</p>" +
       '<button class="fr-pwa-primary" data-action="open">Bildirimleri ayarla</button></div>' +
       '<button class="fr-pwa-dismiss" data-action="dismiss" aria-label="Kapat">✕</button>',
       [
@@ -310,6 +311,55 @@
     return meta ? meta.getAttribute("content") || "" : "";
   }
 
+  /**
+   * Sunucu bildirim göndermeye hazır mı? Genel anahtar sayfaya gömülü olsa
+   * da özel anahtar yalnızca sunucuda; izin istemeden önce sorulur ki
+   * okuyucuya izin verdirip sessizce hiçbir şey göndermeyelim.
+   */
+  function pushServerStatus() {
+    return fetch("/api/push-subscribe", { headers: { Accept: "application/json" } })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (json) {
+        var data = json && json.data;
+        return { configured: Boolean(data && data.configured), publicKey: (data && data.publicKey) || vapidPublicKey() };
+      })
+      .catch(function () { return { configured: false, publicKey: "" }; });
+  }
+
+  function sameKey(buffer, key) {
+    if (!buffer) return false;
+    var a = new Uint8Array(buffer);
+    var b = urlBase64ToUint8Array(key);
+    if (a.length !== b.length) return false;
+    for (var i = 0; i < a.length; i += 1) if (a[i] !== b[i]) return false;
+    return true;
+  }
+
+  /** Mevcut aboneliği yeniden kullan; anahtar değişmişse eskisini bırakıp yenisini aç. */
+  function ensureSubscription(registration, key) {
+    return registration.pushManager.getSubscription().then(function (existing) {
+      if (existing && sameKey(existing.options && existing.options.applicationServerKey, key)) {
+        return { subscription: existing, fresh: false };
+      }
+      var drop = existing ? existing.unsubscribe().catch(function () { return false; }) : Promise.resolve(false);
+      return drop.then(function () {
+        return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
+      }).then(function (subscription) { return { subscription: subscription, fresh: true }; });
+    });
+  }
+
+  function showUnsubscribeButton(panel) {
+    if (!panel || panel.querySelector('[data-action="unsubscribe"]')) return;
+    var button = document.createElement("button");
+    button.type = "button";
+    button.className = "fr-pwa-unsubscribe";
+    button.setAttribute("data-action", "unsubscribe");
+    button.textContent = "Bildirimleri Kapat";
+    button.addEventListener("click", function () { unsubscribeFromPush(panel); });
+    var subscribe = panel.querySelector('[data-action="subscribe"]');
+    if (subscribe && subscribe.parentNode) subscribe.parentNode.insertBefore(button, subscribe.nextSibling);
+  }
+
   function notifyServiceWorkerOfFavoriteTeam(slug) {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then(function (registration) {
@@ -330,43 +380,45 @@
       showIosInstallCard();
       return;
     }
-
-    var key = vapidPublicKey();
-    if (!key) {
-      setPanelNote(panel, "Bildirimler henüz devrede değil; çok yakında açılacak.");
-      return;
-    }
     if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") {
       setPanelNote(panel, "Bu tarayıcı bildirimi desteklemiyor.");
       return;
     }
 
-    Notification.requestPermission().then(function (permission) {
+    setPanelNote(panel, "Bildirimler açılıyor…");
+    // İzin isteği kullanıcı tıklamasının hemen ardından gelmeli (Safari/Firefox
+    // aksi halde reddeder); sunucu durumu izinle paralel sorulur.
+    var permissionRequest = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+    Promise.all([permissionRequest, pushServerStatus()]).then(function (results) {
+      var permission = results[0];
+      var status = results[1];
       if (permission !== "granted") {
-        setPanelNote(panel, "Bildirim izni verilmedi.");
+        setPanelNote(panel, "Bildirim izni verilmedi. Tarayıcı ayarlarından bu site için bildirime izin verebilirsin.");
         return null;
       }
+      if (!status.configured || !status.publicKey) {
+        setPanelNote(panel, "Bildirim sunucusuna şu anda ulaşılamıyor. Biraz sonra tekrar dene.");
+        return null;
+      }
+      var fresh = false;
       return navigator.serviceWorker.ready
-        .then(function (registration) {
-          return registration.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: urlBase64ToUint8Array(key)
-          });
-        })
-        .then(function (subscription) {
+        .then(function (registration) { return ensureSubscription(registration, status.publicKey); })
+        .then(function (result) {
+          fresh = result.fresh;
           return fetch("/api/push-subscribe", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subscription: subscription.toJSON(), favoriteTeam: slug, favoriteTeams: favoriteTeams(slug), notificationTypes: preferences() })
+            body: JSON.stringify({ subscription: result.subscription.toJSON(), favoriteTeam: slug, favoriteTeams: favoriteTeams(slug), notificationTypes: preferences(), welcome: fresh || !readLocal(LS_PUSH_SUBSCRIBED_TEAM) })
           });
         })
         .then(function (response) {
           if (!response.ok) throw new Error("push-subscribe-failed");
           writeLocal(LS_PUSH_SUBSCRIBED_TEAM, slug);
           setPanelNote(panel, "Bildirimler açık.");
+          showUnsubscribeButton(panel);
         });
     }).catch(function () {
-      setPanelNote(panel, "Bildirim aboneliği başarısız oldu.");
+      setPanelNote(panel, "Bildirim aboneliği başarısız oldu. Biraz sonra tekrar dene.");
     });
   }
 
@@ -376,13 +428,16 @@
       return registration.pushManager.getSubscription();
     }).then(function (subscription) {
       if (!subscription) return null;
-      var endpoint = subscription.endpoint;
-      return subscription.unsubscribe().then(function () {
-        return fetch("/api/push-subscribe", {
-          method: "DELETE",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ endpoint: endpoint })
-        });
+      // Önce sunucudaki kayıt silinir, sonra tarayıcı aboneliği bırakılır:
+      // sıra tersine olsaydı silme isteği başarısız olduğunda sunucuda
+      // sahipsiz bir kayıt kalırdı.
+      return fetch("/api/push-subscribe", {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: subscription.endpoint })
+      }).then(function (response) {
+        if (!response.ok) throw new Error("push-unsubscribe-failed");
+        return subscription.unsubscribe();
       });
     }).then(function () {
       writeLocal(LS_PUSH_SUBSCRIBED_TEAM, "");
@@ -419,7 +474,8 @@
       "<select>" + options + "</select>" + controls +
       '<button type="button" data-action="subscribe">Bildirimleri Aç</button>' +
       (subscribedTeam ? '<button type="button" class="fr-pwa-unsubscribe" data-action="unsubscribe">Bildirimleri Kapat</button>' : "") +
-      '<p class="fr-pwa-note">' + (subscribedTeam ? "Bildirimler açık." : "Maç başı, gol ve devre arası bildirimi almak için seç ve aç.") + "</p>";
+      '<p class="fr-pwa-note" role="status">' + (subscribedTeam ? "Bildirimler açık." : "Gol, ilk yarı ve maç sonu bildirimi almak için takımını seç ve aç.") + "</p>" +
+      '<p class="fr-pwa-note">' + IOS_NOTE + "</p>";
 
     var select = panel.querySelector("select");
     panel.querySelector('[data-action="subscribe"]').addEventListener("click", function () {
