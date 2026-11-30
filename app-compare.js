@@ -8484,7 +8484,8 @@
     var displayRows = rows.slice().reverse();
 
     var rowsHtml = displayRows.map(function (row) {
-      var screenOrder = (row || []).slice().reverse();
+      // rowOrder "screen": hat, ekranda soldan sağa çizileceği sırayla verilmiş.
+      var screenOrder = side && side.rowOrder === "screen" ? (row || []).slice() : (row || []).slice().reverse();
       var players = screenOrder.map(function (name) {
         var flagged = flags.indexOf(name) !== -1;
         return '<span class="match-special__pitch-player predicted-lineup-player' + (flagged ? " is-flagged" : "") + '">' +
