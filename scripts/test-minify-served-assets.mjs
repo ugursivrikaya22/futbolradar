@@ -87,6 +87,19 @@ async function styleFingerprint(port, url) {
   // Stil dosyası gerçekten uygulanmadan parmak izi alınmaz (yerel sunucu anlık
   // olarak geç yanıt verirse sayfa stilsiz yakalanıyordu: yanlış alarm).
   await page.waitForFunction(() => [...document.styleSheets].some((sheet) => { try { return sheet.cssRules.length > 200; } catch (error) { return false; } }), null, { timeout: 15000 });
+  // ANİMASYONLAR SABİTLENİR. Ana sayfadaki karusel kartı açılışta bir geçiş
+  // oynatıyor; ölçüm geçişin ortasına denk gelince opaklık bir tarafta 1, diğer
+  // tarafta 0,93 okunuyor ve bu, küçültücünün değil saatin farkı. Sonlu
+  // animasyonlar bitirilir, sonsuz olanlar başa alınıp durdurulur.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const timing = animation.effect && animation.effect.getComputedTiming ? animation.effect.getComputedTiming() : null;
+      try {
+        if (timing && Number.isFinite(timing.endTime)) animation.finish();
+        else { animation.currentTime = 0; animation.pause(); }
+      } catch (error) { /* bitirilemeyen animasyon ölçümü engellemez */ }
+    }
+  });
   const rows = await page.evaluate(() => {
     const props = ["display", "position", "width", "height", "margin-top", "margin-bottom", "padding-top", "padding-left", "color", "background-color", "font-size", "font-weight", "line-height", "border-top-width", "border-top-color", "border-radius", "flex-direction", "grid-template-columns", "opacity", "overflow-x", "text-align", "gap", "z-index"];
     return [...document.querySelectorAll("body *")].map((el) => { const style = getComputedStyle(el); return el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0] + "|" + props.map((prop) => style.getPropertyValue(prop)).join("|"); });
