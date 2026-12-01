@@ -21,6 +21,7 @@ import { fixtureCard, broadcastLineHtml } from "./lib/matchCards.mjs";
 const require = createRequire(import.meta.url);
 const root = process.cwd();
 const {
+  broadcastChannel,
   broadcastLabel,
   cardBroadcastLabel,
   istanbulDayOffset,
@@ -98,6 +99,22 @@ console.log("broadcast-schedule");
   assert.equal(broadcastLabel(fb, "tr").channel, "TRT 1", "özel kayıt lig tablosunu (TRT / tabii) ezer");
   const overrides = JSON.parse(fs.readFileSync(path.join(root, "data", "broadcast-match-overrides.json"), "utf8"));
   assert.ok(Array.isArray(overrides.records), "maç bazında özel kanal listesi dosyası");
+  for (const record of overrides.records) {
+    assert.match(String(record.date), /^\d{4}-\d{2}-\d{2}$/, "kayıt tarihi YYYY-MM-DD");
+    assert.ok(record.homeTeam && record.awayTeam, "kayıtta iki takım");
+    assert.ok(Array.isArray(record.channels) && record.channels.length, `${record.homeTeam}: kanal listesi`);
+    const match = { homeTeam: record.homeTeam, awayTeam: record.awayTeam, kickoff: record.kickoff || `${record.date}T20:00:00+03:00`, competitionId: "sampiyonlar-ligi" };
+    assert.equal(broadcastChannel(match), record.channels.join(" / "), `${record.homeTeam}: özel kayıt lig tablosunun önünde`);
+  }
+  const { applyVerifiedBroadcast } = require("../services/broadcastSchedule.js");
+  // API yolu (applyVerifiedBroadcast) istemciye giden kayda da kanalı yazar.
+  const leagueOnly = applyVerifiedBroadcast({ homeTeam: "Crvena Zvezda", awayTeam: "Trabzonspor", kickoff: "2026-12-17T23:00:00+03:00", competitionId: "konferans-ligi" });
+  assert.equal(leagueOnly.broadcast && leagueOnly.broadcast.turkey, "TRT / tabii", "API kaydı lig tablosu kanalını taşır");
+  const overridden = applyVerifiedBroadcast({ homeTeam: "Lask Linz", awayTeam: "Fenerbahçe", kickoff: "2026-12-09T23:00:00+03:00", competitionId: "sampiyonlar-ligi" });
+  assert.equal(overridden.broadcast.turkey, "TRT 1", "API kaydı özel kanalı taşır");
+  assert.ok(!("broadcastSourceUrl" in overridden), "API kaydı kaynak adresi taşımaz");
+  const unknown = applyVerifiedBroadcast({ homeTeam: "A", awayTeam: "B", kickoff: "2026-12-17T20:00:00+03:00", league: "Eredivisie", providerLeagueId: 88 });
+  assert.ok(!unknown.broadcast, "tabloda olmayan ligde kanal yazılmaz");
   console.log("  ok  maç bazında özel kayıt önce gelir");
 }
 
