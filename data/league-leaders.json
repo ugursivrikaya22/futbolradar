@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-01T01:40:19.445Z",
-  "updatedAt": "2026-12-01T01:40:19.445Z",
+  "generatedAt": "2026-12-01T06:49:23.875Z",
+  "updatedAt": "2026-12-01T06:49:23.875Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-01T04:40:19+03:00",
-    "verifiedAt": "2026-12-01T04:40:19+03:00",
-    "validUntil": "2026-12-02T04:40:19+03:00",
+    "fetchedAt": "2026-12-01T09:49:23+03:00",
+    "verifiedAt": "2026-12-01T09:49:23+03:00",
+    "validUntil": "2026-12-02T09:49:23+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -23,6 +23,19 @@
   "topScorers": [
     {
       "rank": 1,
+      "tffPlayerId": "2935333",
+      "providerId": "30415",
+      "slug": "d-vlahovic-besiktas",
+      "name": "D. Vlahović",
+      "officialName": "DUSAN VLAHOVIC",
+      "photo": "https://media.api-sports.io/football/players/30415.png",
+      "team": "Beşiktaş",
+      "teamLogo": "https://media.api-sports.io/football/teams/549.png",
+      "goals": 12,
+      "source": "tff"
+    },
+    {
+      "rank": 2,
       "tffPlayerId": "2935123",
       "providerId": "368260",
       "slug": "g-orban-amed",
@@ -32,19 +45,6 @@
       "team": "Amed",
       "teamLogo": "https://media.api-sports.io/football/teams/3579.png",
       "goals": 12,
-      "source": "tff"
-    },
-    {
-      "rank": 2,
-      "tffPlayerId": "2935333",
-      "providerId": "30415",
-      "slug": "d-vlahovic-besiktas",
-      "name": "D. Vlahović",
-      "officialName": "DUSAN VLAHOVIC",
-      "photo": "https://media.api-sports.io/football/players/30415.png",
-      "team": "Beşiktaş",
-      "teamLogo": "https://media.api-sports.io/football/teams/549.png",
-      "goals": 11,
       "source": "tff"
     },
     {
@@ -602,16 +602,24 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-01T01:40:19.445Z",
+    "checkedAt": "2026-12-01T06:49:23.875Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 9,
+      "ownGoalsImplied": 7,
       "violations": []
     },
     "previousRecord": {
-      "compared": 23,
-      "differences": []
+      "compared": 24,
+      "differences": [
+        {
+          "player": "D. Vlahović",
+          "team": "Beşiktaş",
+          "tff": 12,
+          "previous": 11,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
