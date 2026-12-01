@@ -205,6 +205,8 @@ export const POSTPROCESS_CHAIN = [
   { id: "organic-growth", script: "apply-organic-growth.mjs", args: [], timeoutMinutes: 2 },
   // Sık kullanılan sayfalar şeridi (düz bağlantılar): `served-links`ten ÖNCE,
   // çünkü yazdığı göreli adresler orada sunulan adrese göre doğrulanıyor.
+  // media.api-sports.io arma/bayrak adresleri → /assets/logos; bkz. services/localLogos.js.
+  { id: "local-logos", script: "localize-logos.mjs", args: [], timeoutMinutes: 3 },
   { id: "quick-links", script: "inject-quick-links.mjs", args: [], timeoutMinutes: 2 },
   // Takım↔haber↔köşe↔istatistik↔arşiv contextual iç bağlantılar (üreticilere dokunmaz).
   { id: "related-pages", script: "inject-related-pages.mjs", args: [], timeoutMinutes: 5 },
@@ -215,8 +217,6 @@ export const POSTPROCESS_CHAIN = [
   // Birleşik urlset → türe göre çocuk haritalar + sitemap-index.xml (üretici sırasına dokunulmaz).
   { id: "sitemap-index", script: "sync-sitemap-index.mjs", args: [], timeoutMinutes: 2 },
   { id: "served-links", script: "normalize-served-links.mjs", args: [], timeoutMinutes: 2 },
-  // media.api-sports.io arma/bayrak adresleri → /assets/logos; bkz. services/localLogos.js.
-  { id: "local-logos", script: "localize-logos.mjs", args: [], timeoutMinutes: 3 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 
