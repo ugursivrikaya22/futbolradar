@@ -152,8 +152,8 @@ function competitionTables(record, locale) {
     }).join("");
     const recorded = isoDate(item.updatedAt);
     const note = locale === "en"
-      ? `API-Football standings${item.season ? `, season ${escapeHtml(item.season)}` : ""}${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.`
-      : `API-Football puan satırı${item.season ? `, sezon ${escapeHtml(item.season)}` : ""}${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`;
+      ? `Standings${item.season ? `, season ${escapeHtml(item.season)}` : ""}${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.`
+      : `Puan satırı${item.season ? `, sezon ${escapeHtml(item.season)}` : ""}${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`;
     const formLine = form
       ? `<p>${locale === "en" ? "Recorded form" : "Kayıtlı form"}: ${escapeHtml(form)}</p>`
       : "";
@@ -181,7 +181,7 @@ function leaderBlock(record, leaders, locale) {
     if (apps !== null) bits.push(locale === "en" ? `${apps} apps` : `${apps} maç`);
     return `<li><strong>${escapeHtml(row.name)}</strong>${bits.length ? ` — ${escapeHtml(bits.join(", "))}` : ""}</li>`;
   }).join("");
-  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items}</ul><p class="evergreen-freshness">${locale === "en" ? "API-Football player lists for the same league and season." : "Aynı lig ve sezonun API-Football oyuncu listesi."}</p></section>`;
+  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items}</ul><p class="evergreen-freshness">${locale === "en" ? "Player lists for the same league and season." : "Aynı lig ve sezonun oyuncu listesi."}</p></section>`;
 }
 
 function squadBlock(record, squads, locale) {
@@ -200,7 +200,7 @@ function squadBlock(record, squads, locale) {
     return `<li>${escapeHtml(prefix)}${escapeHtml(player.name || "")}${position ? ` <small>${escapeHtml(position)}</small>` : ""}</li>`;
   }).join("");
   const recorded = isoDate(squad.syncedAt);
-  return `<section class="evergreen-section"><h2>${heading}</h2><ul class="tp-squad">${items}</ul><p class="evergreen-freshness">${locale === "en" ? `API-Football squad${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.` : `API-Football kadrosu${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`}</p></section>`;
+  return `<section class="evergreen-section"><h2>${heading}</h2><ul class="tp-squad">${items}</ul><p class="evergreen-freshness">${locale === "en" ? `Squad${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.` : `Kadro${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`}</p></section>`;
 }
 
 function pickMatches(matches) {
@@ -242,11 +242,11 @@ function matchBlock(record, matchesByTeam, locale) {
   const items = [...picked.recent, ...picked.upcoming];
   if (!items.length) {
     const text = locale === "en"
-      ? "No stored API-Football fixture for this club."
-      : "Bu kulüp için kayıtlı API-Football maçı yok.";
+      ? "No stored fixture for this club."
+      : "Bu kulüp için kayıtlı maç yok.";
     return `<section class="evergreen-section"><h2>${heading}</h2><p class="standings-empty" data-empty-state="unavailable">${text}</p></section>`;
   }
-  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items.map((match) => matchItem(match, locale)).join("")}</ul><p class="evergreen-freshness">${locale === "en" ? "API-Football fixtures already stored for this club." : "Bu kulüp için kayıtlı API-Football fikstürü."}</p></section>`;
+  return `<section class="evergreen-section"><h2>${heading}</h2><ul>${items.map((match) => matchItem(match, locale)).join("")}</ul><p class="evergreen-freshness">${locale === "en" ? "Fixtures already stored for this club." : "Bu kulüp için kayıtlı fikstür."}</p></section>`;
 }
 
 function pageHtml(record, locale, extras) {

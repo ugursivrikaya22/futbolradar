@@ -77,7 +77,7 @@ export function buildSuperLigTable(teams, previous) {
       rank: v.rank,
       team: team.name,
       name: team.name,
-      logo: prev.logo || (providerId ? `https://media.api-sports.io/football/teams/${providerId}.png` : null),
+      logo: prev.logo || (providerId ? `/assets/logos/teams/${providerId}.png` : null),
       league: "Süper Lig",
       played: v.played,
       won: v.won,

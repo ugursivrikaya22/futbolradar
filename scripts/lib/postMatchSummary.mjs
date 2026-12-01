@@ -184,7 +184,7 @@ export function buildPostMatchSummary({ homeTeam, awayTeam, score, timeline = []
 }
 
 /** "Maç özeti" bölümü — mevcut bölümle aynı çapa (#ozet) ve başlık kimliği. */
-export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", reportHref = null, reportLabel = "Ayrıntılı maç raporu", credit = "Veri: API-Football" } = {}) {
+export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", reportHref = null, reportLabel = "Ayrıntılı maç raporu", credit = "" } = {}) {
   if (!summary) return "";
   const row = (label, value) => `<p><strong>${escapeHtml(label)}:</strong> ${escapeHtml(value)}</p>`;
   return `<section class="msp-section" id="ozet" aria-labelledby="msp-summary-title" data-auto-summary>` +

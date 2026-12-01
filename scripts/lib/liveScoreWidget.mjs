@@ -153,7 +153,7 @@ export function renderTeamWidget({ team, featured = null, next = null, endpoint,
   </div>
   ${featured ? featuredFacts(featured) : ""}
   <p class="lsw__note" data-lsw-note hidden></p>
-  <p class="lsw__credit">Veri: API-Football · Bugünün maçları, canlı dakika, skor ve golcüler · <a href="${esc(base)}canli-skor">Tüm canlı skorlar</a></p>
+  <p class="lsw__credit">Bugünün maçları, canlı dakika, skor ve golcüler · <a href="${esc(base)}canli-skor">Tüm canlı skorlar</a></p>
 </section>
 ${featured && jsonLd ? sportsEventJsonLd(featured) : ""}
 <script src="/live-score-widget.js" defer></script>
@@ -171,7 +171,7 @@ export function renderMatchPageStrip(f) {
 <style>${CSS}</style>
 <section class="lsw lsw--featured lsw--strip" aria-label="${esc(f.label || "Kritik maç")}">
   <div class="lsw__head"><h2>${esc(f.homeTeam)} – ${esc(f.awayTeam)}: ${esc(k.date)}, ${esc(k.time)} TSİ</h2><span class="lsw__label">${esc(f.label || "Kritik maç")}</span></div>
-  <p class="lsw-card__meta">${esc(f.competition)} · Canlı skor, dakika ve golcüler aşağıdaki skor tablosunda anlık güncellenir (Veri: API-Football).</p>
+  <p class="lsw-card__meta">${esc(f.competition)} · Canlı skor, dakika ve golcüler aşağıdaki skor tablosunda anlık güncellenir.</p>
   ${featuredFacts(f)}
 </section>
 ${END}`;

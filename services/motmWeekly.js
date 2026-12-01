@@ -148,7 +148,7 @@ function logoFor(teamsPayload, teamName) {
   const hit = list.find((team) => teamsMatch(team && team.name, teamName));
   const providerId = text(hit && hit.providerId);
   return /^\d+$/.test(providerId)
-    ? `https://media.api-sports.io/football/teams/${providerId}.png`
+    ? `/assets/logos/teams/${providerId}.png`
     : "";
 }
 

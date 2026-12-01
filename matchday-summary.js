@@ -27,7 +27,7 @@
   "use strict";
 
   var PENDING = "Güncelleniyor";
-  var CREDIT = "Veri: API-Football";
+  var CREDIT = "Veri: FutbolRadar";
   var GOAL_KINDS = { goal: 1, penalty: 1, "own-goal": 1 };
   var DEFAULT_LIMIT = 12;
   var LIVE_TOKENS = {

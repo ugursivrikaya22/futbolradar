@@ -185,7 +185,7 @@ check("HTML: künye, kaçış, boş bölüm boş dize", () => {
   const html = summary.renderSection([goztepe], { today: "2026-09-07", base: "./" });
   assert.match(html, /data-card="matchday-summary"/);
   assert.match(html, /data-status="finished"/);
-  assert.match(html, /Veri: API-Football/);
+  assert.match(html, /Veri: FutbolRadar/);
   assert.match(html, /Özet, maç verisinden otomatik derlenir/);
   assert.ok(!html.includes("<script"));
   const unsafe = summary.buildMatchdayBox({

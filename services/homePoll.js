@@ -76,7 +76,7 @@ const MAX_OPTIONS = 24;
 const LOCALES = ["tr", "en"];
 
 /** Kulüp armaları için lisanslı medya sunucusu (oyuncu fotoğrafıyla aynı kural). */
-const TEAM_LOGO_BASE = "https://media.api-sports.io/football/teams";
+const TEAM_LOGO_BASE = "/assets/logos/teams";
 
 /**
  * EKRAN METİNLERİ — DİLE GÖRE TEK YERDE.

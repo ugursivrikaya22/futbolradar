@@ -1,3 +1,4 @@
+const { localizeProviderMediaDeep } = require("../services/providerBranding");
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -148,7 +149,9 @@ function setCacheHeaders(res) {
   res.setHeader("Vercel-CDN-Cache-Control", headers.cdn);
 }
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, rawPayload) {
+  // Kulüp/lig logoları sağlayıcı CDN'i yerine kendi /assets/logos yolumuzdan.
+  const payload = localizeProviderMediaDeep(rawPayload);
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 

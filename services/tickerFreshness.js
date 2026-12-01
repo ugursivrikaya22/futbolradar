@@ -253,7 +253,7 @@ function resultForPreview(match, options = {}) {
 function sourceNameForMatch(match) {
   const raw = String((match && (match.providerName || match.source || match.provider)) || "").toLowerCase();
   if (!raw) return "";
-  if (raw.includes("api-football") || raw.includes("api-sports")) return "API-Football";
+  if (raw.includes("api-football") || raw.includes("api-sports")) return "FutbolRadar";
   if (raw.includes("football-data")) return "football-data.org";
   if (raw.includes("tff")) return "TFF";
   if (raw.includes("official_club") || raw.includes("club")) return "Kulüp resmî sitesi";

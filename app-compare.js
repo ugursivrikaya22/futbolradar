@@ -4984,7 +4984,7 @@
       var providerId = String(team.providerId || "").trim();
       list.push({
         name: String(team.name),
-        logo: /^\d+$/.test(providerId) ? "https://media.api-sports.io/football/teams/" + providerId + ".png" : ""
+        logo: /^\d+$/.test(providerId) ? "/assets/logos/teams/" + providerId + ".png" : ""
       });
     });
     return list;
