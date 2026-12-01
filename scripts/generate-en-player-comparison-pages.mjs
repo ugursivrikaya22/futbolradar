@@ -27,6 +27,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
+import { createFreshnessTracker } from "./lib/sitemapFreshness.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
 
@@ -547,6 +548,11 @@ let written = 0;
 let noindex = 0;
 const routePairs = [];
 const sitemapEntries = [];
+// TARİHLİ lastmod. Bu üretici site haritasına girdilerini `lastmod` olmadan
+// yazıyordu (scripts/test-sitemap-freshness.mjs: "girdide lastmod yok").
+// Tarih, diğer üreticilerle aynı izleyiciden gelir: içerik değişmediyse
+// tarih de değişmez, uydurma "bugün" damgası basılmaz.
+const freshness = createFreshnessTracker(root);
 const expected = new Set();
 for (const pair of pairs) {
   const result = pageHtml(pair);
@@ -554,7 +560,7 @@ for (const pair of pairs) {
   if (writeIfChanged(path.join(root, result.enPath), result.html)) written += 1;
   routePairs.push({ tr: result.trPath, en: result.enPath });
   if (result.indexable) {
-    sitemapEntries.push(`  <url>\n    <loc>${result.canonical}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>`);
+    sitemapEntries.push(`  <url>\n    <loc>${result.canonical}</loc>\n    <lastmod>${freshness.lastmodFor(result.enPath, result.html)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>`);
   } else {
     noindex += 1;
   }
@@ -570,9 +576,10 @@ for (const file of fs.readdirSync(OUT_DIR)) {
 if (pairs.length) {
   writeIfChanged(path.join(root, INDEX_PATH), indexHtml(pairs));
   if (pageExists(TR_INDEX_PATH)) routePairs.push({ tr: TR_INDEX_PATH, en: INDEX_PATH });
-  sitemapEntries.push(`  <url>\n    <loc>${DOMAIN}/${INDEX_PATH}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`);
+  sitemapEntries.push(`  <url>\n    <loc>${DOMAIN}/${INDEX_PATH}</loc>\n    <lastmod>${freshness.lastmodForFile(INDEX_PATH, path.join(root, INDEX_PATH))}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`);
 }
 
+freshness.save();
 const registered = writeDynamicRoutePairs("comparison", routePairs);
 
 /*
