@@ -25107,6 +25107,8 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 
 /* Beşiktaş–Galatasaray derbi alanı. Ana sayfanın en üstü; maç bitince kalkar. */
 .derby-home {
+  position: relative;
+  z-index: 2;
   margin: 0;
   padding: 12px 12px 0;
   box-sizing: border-box;
@@ -25131,6 +25133,12 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   font-size: clamp(28px, 8vw, 44px);
   line-height: 1.1;
   font-weight: 800;
+}
+.derby-home__score {
+  display: inline-block;
+  margin: 0 0.2em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .derby-home__countdown {
   display: flex;
