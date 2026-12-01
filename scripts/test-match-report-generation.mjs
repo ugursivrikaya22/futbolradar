@@ -126,14 +126,36 @@ function testSeoUniqueness() {
   }
 }
 
-/** Üretilen sayfa metinleri birbirinin kopyası olmamalı. */
+/**
+ * Üretilen rapor metinleri birbirinin kopyası olmamalı.
+ *
+ * KARŞILAŞTIRILAN ŞEY RAPORUN KENDİ METNİDİR (`<main>`), SAYFANIN TAMAMI
+ * DEĞİL. Ortak üst menü ve alt bilgi her sayfada bilerek aynıdır (~125
+ * beşli) ve raporun kopya olup olmadığı hakkında hiçbir şey söylemez. Tam
+ * sayfa ölçülürken eşik aslında "gövde örtüşmesi < 0,70 − 0,30 × yerleşim /
+ * gövde" idi: menü büyüdükçe ve rapor kısaldıkça kendiliğinden sıkışıyordu.
+ * Boş bölümler sökülünce (dcdebd107) %10 kapsamlı raporların gövdesi
+ * 130-170 beşliye indi; böyle bir sayfa hiç ilgisi olmayan bir maçla bile
+ * %66 "aynı" çıkıyordu ve Türkiye-Belçika / Fransa-Türkiye raporları yalnızca
+ * menü yüzünden eşiği aştı (gövdeleri en çok %52 örtüşüyor).
+ *
+ * Eşik gevşetilmedi: yerleşim terimi çıkınca 0,70 değil 0,65 kullanılıyor —
+ * eski ölçümün depodaki en uzun rapora (gövde ~720 beşli) fiilen uyguladığı
+ * sınır (0,70 − 0,30 × 125 / 720). Tam boy raporlar eskisi kadar sıkı,
+ * kısa raporlar artık menüyle değil kendi metinleriyle ölçülüyor.
+ */
+const REPORT_BODY_OVERLAP_LIMIT = 0.65;
+
 function testGeneratedPagesAreNotDuplicates() {
   const bodies = [];
   for (const match of finished) {
     const { seo } = buildMatchReport(match, { fixtures: fixturePool });
     const filePath = path.join(root, seo.path);
     if (!fs.existsSync(filePath)) continue;
-    const text = fs.readFileSync(filePath, "utf8")
+    const main = fs.readFileSync(filePath, "utf8").match(/<main\b[\s\S]*<\/main>/);
+    // Gövde bulunamazsa ölçüm sessizce boş kümeye düşmesin.
+    assert.ok(main, `${match.id}: rapor sayfasında <main> gövdesi bulunamadı (${seo.path})`);
+    const text = main[0]
       .replace(/<script[\s\S]*?<\/script>/g, " ")
       .replace(/<[^>]+>/g, " ")
       .replace(/\s+/g, " ")
@@ -160,7 +182,7 @@ function testGeneratedPagesAreNotDuplicates() {
       for (const gram of smaller) if (larger.has(gram)) shared += 1;
       const overlap = shared / smaller.size;
       assert.ok(
-        overlap < 0.7,
+        overlap < REPORT_BODY_OVERLAP_LIMIT,
         `${sets[i].id} ile ${sets[j].id} raporları %${Math.round(overlap * 100)} oranında aynı metni paylaşıyor`
       );
     }
