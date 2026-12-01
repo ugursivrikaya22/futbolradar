@@ -1749,9 +1749,15 @@
     return team || "";
   }
 
+  // Takım arması kendi alan adımızdan yüklenir (vercel.json → /logo/teams/…);
+  // sağlayıcının görsel sunucusu adresi sayfaya yazılmaz.
+  function ownTeamLogoUrl(url) {
+    return String(url || "").replace(/^https:\/\/media\.api-sports\.io\/football\/teams\/(\d+\.png)$/, "/logo/teams/$1");
+  }
+
   function getTeamLogo(team) {
     if (team && typeof team === "object") {
-      return team.logo || team.crest || team.badge || "";
+      return ownTeamLogoUrl(team.logo || team.crest || team.badge || "");
     }
     return "";
   }
@@ -3572,7 +3578,7 @@
   }
 
   function fixtureTeamLogo(team, name) {
-    var logo = getTeamLogo(team) || (lookupTeam(name) && (lookupTeam(name).logo || lookupTeam(name).crest)) || "";
+    var logo = getTeamLogo(team) || getTeamLogo(lookupTeam(name)) || "";
     var initials = escapeHtml(teamInitials(name));
 
     if (!logo) {
@@ -5657,7 +5663,7 @@
       var providerId = String(team.providerId || "").trim();
       list.push({
         name: String(team.name),
-        logo: /^\d+$/.test(providerId) ? "https://media.api-sports.io/football/teams/" + providerId + ".png" : ""
+        logo: /^\d+$/.test(providerId) ? "/logo/teams/" + providerId + ".png" : ""
       });
     });
     return list;

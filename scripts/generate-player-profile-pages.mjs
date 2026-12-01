@@ -40,6 +40,9 @@ const { createComparisonSlugResolver, profileCompareCandidates } = require("../s
 const { withStoredRatings } = require("../services/playerRatingService.js");
 const { playerRatingCardHtml, ratingAdditionalProperties, ratingUpdatedAt } = require("../services/playerRatingView.js");
 const { formatFreshnessDate } = require("../services/freshnessService.js");
+// Veri sağlayıcısının ticari adı okuyucuya gitmez (yalnızca görünen gövde
+// metni temizlenir; başlık, meta ve JSON-LD'ye dokunulmaz).
+const { scrubProviderBrandHtml } = require("../services/providerBrand.js");
 // `readJson` bir fonksiyon bildirimi olduğu için burada zaten çağrılabilir.
 // Kulüp ve ad yazımı TEK tablodan (services/turkishNames.js): sağlayıcının
 // ASCII "Besiktas"ı sayfada "Beşiktaş" olur. Kimlik ve adres değişmez.
@@ -590,7 +593,9 @@ function pageHtml(player) {
       ${renderPlayer360Kimdir(model, { locale: "tr" })}
       ${recentTransfer ? transferHeroHtml(player, recentTransfer, age) : ""}
       ${ratingSectionHtml(player)}
-      ${renderPlayer360(model, { locale: "tr" })}
+      ${/* Temel sezon sayıları aşağıdaki "Performans Verisi" bölümünde
+         (profil kartı); 360 yığını yalnızca "süre almadı" cümlesini taşır. */ ""}
+      ${renderPlayer360(model, { locale: "tr", seasonBasics: "note" })}
       ${/* "Doğrulanmış veri bekleniyor" yer tutucusu KALDIRILDI: sayfa yalnızca
          elindeki kaynaklı veriyi (kariyer, maçlar, haber, transfer) gösterir.
          Hiçbiri yoksa sayfa noindex olur ve site haritasından düşer
@@ -737,7 +742,7 @@ for (const player of players) {
   }
 
   const pagePath = playerUrls.playerPagePath(player.id);
-  const html = pageHtml(player);
+  const html = scrubProviderBrandHtml(pageHtml(player), { locale: "tr" });
   writeBoth(pagePath, html);
 
   if (playerUrls.hasCanonicalSlug(player.id)) {

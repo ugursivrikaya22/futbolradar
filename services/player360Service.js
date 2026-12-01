@@ -31,6 +31,7 @@ const { clubKey } = require("./turkishNames.js");
 const { buildPlayerMatchLog, nameKey, namesMatch, normalizeName } = require("./playerMatchLogService.js");
 const { bestTrustTierOf, TRUST_TIER } = require("./sourceTrust.js");
 const { createComparisonSlugResolver, profileCompareCandidates } = require("./playerComparisonPairs.js");
+const { seasonBasicsFor } = require("./playerSeasonBasics.js");
 
 const SEASON_LABEL = "2026/27";
 
@@ -660,6 +661,11 @@ function buildPlayer360(input) {
     verified: view.verified,
     identity,
     seasonStats: buildSeasonStats(player, view),
+    // Önbellekten türetilmiş temel sezon kaydı ("süre aldı" / "süre almadı").
+    // Maç ve dakika kısıtlı alanlardır: doğrulanmamış kayıtta yayımlanmaz.
+    seasonBasics: view.verified
+      ? (input.seasonBasics !== undefined ? input.seasonBasics : seasonBasicsFor(player.id))
+      : null,
     profileEvidence: profileEvidence(player),
     matchLog: {
       available: matchLog.appearances.length > 0,

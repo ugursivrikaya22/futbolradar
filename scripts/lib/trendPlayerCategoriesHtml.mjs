@@ -6,6 +6,12 @@
  * olmadan da çalışır; site.js ok tuşu/Home/End gezinmesini zaten bağlıyor.
  *
  * Eksik değer "–" basılır; 0 yalnızca doğrulanmış sıfırdır.
+ *
+ * VERİSİ OLMAYAN SEKME HİÇ BASILMAZ. Boş bir kategori için "Veri bekleniyor"
+ * kutusu çizmek okuyucuya bilgi vermiyor; sekme, etiketi ve paneliyle
+ * birlikte düşer. Üç kategori de boşsa blok tamamen boş döner.
+ *
+ * Veri sağlayıcısının ticari adı metinde geçmez (kaynak satırı yok).
  */
 import { createRequire } from "node:module";
 
@@ -24,17 +30,10 @@ const COPY = {
       surprise: `Son ${RULES.lastN} resmî maçın reyting ortalaması sezon ortalamasının en az ${String(RULES.surpriseDelta).replace(".", ",")} puan üstünde (son ${RULES.lastN}'te en az ${RULES.minRatedInLastN} maç).`,
       form: `Son ${RULES.lastN} resmî maçın en yüksek reyting ortalaması (en az ${RULES.minRatedInLastN} maç, ${RULES.minMinutesInLastN} dakika).`
     },
-    empty: {
-      young: "Bu ölçütleri karşılayan, doğrulanmış dakikası olan genç oyuncu şu an yok.",
-      surprise: "Sezon ortalamasını belirgin biçimde aşan bir son-5 serisi henüz yok. Maç başı reyting verisi biriktikçe bu alan dolar.",
-      form: "Son 5 maçta yeterli maç başı reytingi olan oyuncu şu an yok."
-    },
-    emptyTitle: "Veri bekleniyor",
     age: "Yaş", minutes: "Dakika", goals: "Gol", assists: "Asist",
     seasonRating: "Sezon reytingi", lastRating: "Son 5 ort.",
-    ratingTitle: "Sezon reytingi (API-Football maç reytingi ortalaması)",
-    open: "Oyuncu profilini aç",
-    source: "Kaynak: API-Football maç reytingleri ve doğrulanmış sezon istatistikleri."
+    ratingTitle: "Sezon reytingi (maç reytingi ortalaması)",
+    open: "Oyuncu profilini aç"
   },
   en: {
     tablistAria: "Trending player categories",
@@ -44,17 +43,10 @@ const COPY = {
       surprise: `Average rating over the last ${RULES.lastN} official matches at least ${RULES.surpriseDelta} above the season average (min. ${RULES.minRatedInLastN} matches in the last ${RULES.lastN}).`,
       form: `Highest average rating over the last ${RULES.lastN} official matches (min. ${RULES.minRatedInLastN} matches, ${RULES.minMinutesInLastN} minutes).`
     },
-    empty: {
-      young: "No young player with verified minutes meets these criteria right now.",
-      surprise: "No last-5 run clearly above a season average yet. This fills in as match ratings accumulate.",
-      form: "No player has enough match ratings over the last 5 matches right now."
-    },
-    emptyTitle: "Waiting for data",
     age: "Age", minutes: "Minutes", goals: "Goals", assists: "Assists",
     seasonRating: "Season rating", lastRating: "Last 5 avg.",
-    ratingTitle: "Season rating (average API-Football match rating)",
-    open: "Open player profile",
-    source: "Source: API-Football match ratings and verified season statistics."
+    ratingTitle: "Season rating (average match rating)",
+    open: "Open player profile"
   }
 };
 
@@ -116,16 +108,18 @@ function cardHtml(card, category, locale, hrefFor) {
 export function renderTrendCategoryTabs(result, locale, hrefFor) {
   const t = COPY[locale];
   const prefix = "trend-player";
-  const radios = TREND_CATEGORY_IDS.map((id, index) =>
+  const cardsOf = (id) => (result && result.categories && result.categories[id]) || [];
+  // Yalnızca kartı olan kategoriler: boş sekme, etiketi ve paneliyle düşer.
+  const ids = TREND_CATEGORY_IDS.filter((id) => cardsOf(id).length > 0);
+  if (!ids.length) return "";
+
+  const radios = ids.map((id, index) =>
     `<input type="radio" name="${prefix}-tab" id="${prefix}-tab-${id}" class="standings-tabs__radio"${index === 0 ? " checked" : ""}>`).join("");
-  const labels = TREND_CATEGORY_IDS.map((id, index) =>
+  const labels = ids.map((id, index) =>
     `<label class="standings-tabs__label" id="${prefix}-tablabel-${id}" role="tab" aria-selected="${index === 0 ? "true" : "false"}" aria-controls="${prefix}-panel-${id}" for="${prefix}-tab-${id}">${escapeHtml(t.tabs[id])}</label>`).join("");
-  const panels = TREND_CATEGORY_IDS.map((id) => {
-    const cards = (result && result.categories && result.categories[id]) || [];
-    const body = cards.length
-      ? `<div class="trend-category-grid">${cards.map((card) => cardHtml(card, id, locale, hrefFor)).join("")}</div>`
-      : `<article class="card data-empty" data-card="empty-state"><strong>${escapeHtml(t.emptyTitle)}</strong><span>${escapeHtml(t.empty[id])}</span></article>`;
+  const panels = ids.map((id) => {
+    const body = `<div class="trend-category-grid">${cardsOf(id).map((card) => cardHtml(card, id, locale, hrefFor)).join("")}</div>`;
     return `<section class="standings-tabs__panel" id="${prefix}-panel-${id}" role="tabpanel" aria-labelledby="${prefix}-tablabel-${id}" data-trend-panel="${id}"><p class="trend-category-rule">${escapeHtml(t.rules[id])}</p>${body}</section>`;
   }).join("");
-  return `<div class="standings-tabs trend-category-tabs" data-trend-player-tabs>${radios}<div class="standings-tabs__list" role="tablist" aria-label="${escapeHtml(t.tablistAria)}">${labels}</div><div class="standings-tabs__panels">${panels}</div><p class="trend-category-source">${escapeHtml(t.source)}</p></div>`;
+  return `<div class="standings-tabs trend-category-tabs" data-trend-player-tabs>${radios}<div class="standings-tabs__list" role="tablist" aria-label="${escapeHtml(t.tablistAria)}">${labels}</div><div class="standings-tabs__panels">${panels}</div></div>`;
 }

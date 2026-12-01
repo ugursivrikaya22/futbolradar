@@ -785,6 +785,11 @@ function checkSeoAndLinks() {
       if (/^(https?:|#|mailto:|tel:|data:)/.test(target)) {
         continue;
       }
+      // Takım armaları depoda dosya değil: vercel.json bu yolu görsel
+      // sunucusuna yönlendirir (services/providerBrand.js → TEAM_LOGO_PATH).
+      if (/^\/logo\/teams\/\d+\.png$/.test(target)) {
+        continue;
+      }
 
       const cleanTarget = target.split("#")[0].split("?")[0];
       if (!cleanTarget) {

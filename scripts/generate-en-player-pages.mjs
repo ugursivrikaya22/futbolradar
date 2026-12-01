@@ -71,6 +71,7 @@ const { slug: teamSlug } = require("../services/superLigTeams.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
+const { scrubProviderBrandHtml } = require("../services/providerBrand.js");
 
 const root = process.cwd();
 const LOCALE = "en";
@@ -385,7 +386,9 @@ function pageHtml(player) {
 </html>
 `;
 
-  return { html, trPath, enPath, canonical, indexable };
+  // Veri sağlayıcısının ticari adı okuyucuya gitmez (yalnızca gövde metni;
+  // başlık, meta ve JSON-LD aynen kalır). Kurallar: services/providerBrand.js.
+  return { html: scrubProviderBrandHtml(html, { locale: LOCALE }), trPath, enPath, canonical, indexable };
 }
 
 // Aynı yayın adresi tek kayıttan üretilir; doğrulanmış kayıt önceliklidir.

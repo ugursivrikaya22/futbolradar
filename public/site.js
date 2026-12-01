@@ -1,4 +1,13 @@
 /**
+ * Takım arması kendi alan adımızdan yüklenir (vercel.json → /logo/teams/…);
+ * sağlayıcının görsel sunucusu adresi sayfaya yazılmaz. Dosyadaki bütün
+ * bölümler bu tek işlevi kullanır.
+ */
+function frTeamLogoUrl(url) {
+  return String(url || "").replace(/^https:\/\/media\.api-sports\.io\/football\/teams\/(\d+\.png)$/, "/logo/teams/$1");
+}
+
+/**
  * AYNI ADRESE AYNI ANDA İKİ İSTEK GİTMESİN.
  *
  * Ana sayfada site.js, app.js ve live-follow.js birbirinden habersiz aynı
@@ -697,7 +706,7 @@
         out.push({
           id: String(team.id),
           name: team.name,
-          logo: team.providerId ? "https://media.api-sports.io/football/teams/" + team.providerId + ".png" : ""
+          logo: team.providerId ? "/logo/teams/" + team.providerId + ".png" : ""
         });
       }
       return out.sort(function (a, b) {
@@ -853,7 +862,7 @@
       b.title = team.name;
       if (team.logo) {
         var img = document.createElement("img");
-        img.src = team.logo; img.alt = ""; img.width = 28; img.height = 28;
+        img.src = frTeamLogoUrl(team.logo); img.alt = ""; img.width = 28; img.height = 28;
         img.loading = "lazy"; img.decoding = "async"; img.referrerPolicy = "no-referrer";
         b.appendChild(img);
       }
@@ -881,7 +890,7 @@
       head.className = "favourite-team__head";
       if (team.logo) {
         var logo = document.createElement("img");
-        logo.src = team.logo; logo.alt = ""; logo.width = 26; logo.height = 26;
+        logo.src = frTeamLogoUrl(team.logo); logo.alt = ""; logo.width = 26; logo.height = 26;
         logo.loading = "lazy"; logo.decoding = "async"; logo.referrerPolicy = "no-referrer";
         head.appendChild(logo);
       }
@@ -2744,7 +2753,7 @@
     }
     var img = document.createElement("img");
     img.className = "home-poll__crest";
-    img.src = option.logo;
+    img.src = frTeamLogoUrl(option.logo);
     img.alt = "";
     img.width = 32;
     img.height = 32;
@@ -3396,7 +3405,7 @@
       // Paylaşım kartında toplam oy satırı yok: yalnızca yüzde.
       var totalText = "";
 
-      loadCrestImage(option && option.logo).then(function (image) {
+      loadCrestImage(frTeamLogoUrl(option && option.logo)).then(function (image) {
         return drawShareCard({
           format: shareState.format,
           question: poll.question,
@@ -4548,7 +4557,7 @@
     var head = document.createElement("header");
     if (side.logo) {
       var logo = document.createElement("img");
-      logo.src = side.logo;
+      logo.src = frTeamLogoUrl(side.logo);
       logo.alt = "";
       logo.width = 28;
       logo.height = 28;

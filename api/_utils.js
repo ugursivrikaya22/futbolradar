@@ -1,3 +1,5 @@
+const { TEAM_LOGO_HOST_PREFIX, TEAM_LOGO_PATH } = require("../services/providerBrand");
+
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -148,9 +150,26 @@ function setCacheHeaders(res) {
   res.setHeader("Vercel-CDN-Cache-Control", headers.cdn);
 }
 
+/**
+ * Yanıttaki takım arması adresleri kendi alan adımızdaki yola çevrilir
+ * (services/providerBrand.js → TEAM_LOGO_PATH; vercel.json aynı görsele
+ * yönlendirir). Adres geçmiyorsa yük AYNEN döner — ek çözümleme yapılmaz.
+ */
+function withOwnTeamLogos(payload) {
+  let raw;
+  try {
+    raw = JSON.stringify(payload);
+  } catch (error) {
+    return payload;
+  }
+  if (typeof raw !== "string" || !raw.includes(TEAM_LOGO_HOST_PREFIX)) return payload;
+  return JSON.parse(raw.split(TEAM_LOGO_HOST_PREFIX).join(TEAM_LOGO_PATH));
+}
+
 function sendJson(res, statusCode, payload) {
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
+  payload = withOwnTeamLogos(payload);
 
   if (typeof res.status === "function" && typeof res.json === "function") {
     return res.status(statusCode).json(payload);

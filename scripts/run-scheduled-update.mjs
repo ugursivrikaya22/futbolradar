@@ -647,6 +647,8 @@ function validationSteps() {
 function hourlyBuildSteps(diff) {
   const steps = [];
   if (diff.playersUpdated) {
+    // Profil sayfası temel sezon kaydını bu dizinden okur (yalnızca önbellek, ağ yok).
+    steps.push(nodeStep("build-player-season-basics", "build-player-season-basics.mjs", [], { kind: "build", required: true, timeoutMs: 5 * 60 * 1000 }));
     steps.push(nodeStep("render-player-pages", "generate-player-profile-pages.mjs", [], { kind: "build", required: true, timeoutMs: 10 * 60 * 1000 }));
     // Oyuncu profili tek başına YAYINA HAZIR DEĞİL: tam derleme bu üretimden
     // sonra karşılaştırma sayfalarını (profilin bağlandığı
@@ -712,6 +714,11 @@ function hourlyBuildSteps(diff) {
       timeoutMs: step.timeoutMinutes * 60 * 1000
     }));
   }
+
+  // Zincirden SONRA (tam derlemede `postbuild` aynı sırayı izler): künyelerden
+  // veri sağlayıcısının ticari adını çıkarır, takım armalarını kendi alan
+  // adımızdaki yola çevirir. Ağa çıkmaz. Kurallar: services/providerBrand.js.
+  steps.push(nodeStep("provider-brand", "scrub-provider-brand.mjs", [], { kind: "build", required: true, timeoutMs: 5 * 60 * 1000 }));
 
   return steps;
 }
