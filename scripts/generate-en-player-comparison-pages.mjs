@@ -158,7 +158,7 @@ function cellOf(player, key) {
   return {
     computed,
     value: computed ? Number(cell.value) : null,
-    display: computed ? String(cell.value) : cell.status === "not-applicable" ? "N/A" : "Not enough data"
+    display: computed ? String(cell.value) : cell.status === "not-applicable" ? "Not applicable" : "Not enough data"
   };
 }
 
