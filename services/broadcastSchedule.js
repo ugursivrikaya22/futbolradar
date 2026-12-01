@@ -156,7 +156,7 @@ function applyVerifiedBroadcast(match) {
   if (record) {
     // Kaynak adresi bilerek taşınmaz: yayın bilgisinin kaynağı sitede görünmez.
     next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(recordChannels(record)) || record.turkey } };
-  } else if (!broadcastChannel(next)) {
+  } else if (!ownBroadcastChannel(next)) {
     const league = leagueBroadcastChannels(next);
     if (league.length) next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(league) } };
   }
@@ -338,12 +338,15 @@ function broadcastLabel(match, locale) {
 function broadcastChannel(match) {
   const verified = verifiedBroadcast(match);
   if (verified) return channelLabel(recordChannels(verified)) || verified.turkey;
+  return ownBroadcastChannel(match) || channelLabel(leagueBroadcastChannels(match));
+}
+
+/** Maç kaydının kendi Türkiye kanalı (lig tablosu hariç); yoksa boş dize. */
+function ownBroadcastChannel(match) {
   const broadcast = match && match.broadcast;
-  let own = "";
-  if (typeof broadcast === "string") own = text(broadcast);
-  else if (broadcast && typeof broadcast === "object") own = text(broadcast.turkey) || text(broadcast.tr) || "";
-  if (own) return own;
-  return channelLabel(leagueBroadcastChannels(match));
+  if (typeof broadcast === "string") return text(broadcast);
+  if (broadcast && typeof broadcast === "object") return text(broadcast.turkey) || text(broadcast.tr) || "";
+  return "";
 }
 
 /**
@@ -377,10 +380,7 @@ function broadcastChannels(match) {
     const channels = recordChannels(verified);
     if (channels.length) return channels;
   }
-  const broadcast = match && match.broadcast;
-  const own = typeof broadcast === "string"
-    ? text(broadcast)
-    : (broadcast && typeof broadcast === "object" ? (text(broadcast.turkey) || text(broadcast.tr)) : "");
+  const own = ownBroadcastChannel(match);
   if (own) return [own];
   return leagueBroadcastChannels(match);
 }
