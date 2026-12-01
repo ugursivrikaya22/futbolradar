@@ -285,9 +285,15 @@ function testSearchIndexCarriesNoClubClaim() {
    * onu hâlâ yakalar (kopyası olmayan doğrulanmamış bir kaydın kulübü
    * altyazıya girerse eşleşecek doğrulanmış kayıt bulunamaz).
    */
+  //
+  // ANAHTAR, DİZİNİN YAZDIĞI ADRESLE AYNI FONKSİYONDAN GELİR. Dizin
+  // `playerCanonicalHref` yazıyor (taşınan oyuncuda UZANTISIZ:
+  // `futbolcu/igor-drapinski`); eşleme `playerPagePath` (uzantılı dosya yolu)
+  // ile kurulunca taşınan oyuncuların hiçbiri eşleşmiyor ve kulüp denetimi
+  // onları sessizce atlıyordu. Eşleşmeyen girdi artık atlanmıyor, testi kırıyor.
   const recordsByHref = new Map();
   for (const item of players) {
-    const href = playerUrls.playerPagePath(item.id);
+    const href = playerUrls.playerCanonicalHref(item.id, "");
     if (!href) continue;
     if (!recordsByHref.has(href)) recordsByHref.set(href, []);
     recordsByHref.get(href).push(item);
@@ -296,7 +302,7 @@ function testSearchIndexCarriesNoClubClaim() {
   let clubClaimsChecked = 0;
   for (const entry of entries) {
     const candidates = recordsByHref.get(entry.href) || [];
-    if (!candidates.length) continue;
+    assert.ok(candidates.length, `${entry.title}: dizindeki adres hiçbir oyuncu kaydına çözülmüyor (${entry.href})`);
 
     const claimedClubs = candidates
       .map((item) => item.currentTeam || item.team || "")
