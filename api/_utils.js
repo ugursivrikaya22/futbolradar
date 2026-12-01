@@ -1,3 +1,4 @@
+const { localizeLogoUrls } = require("../services/localLogos.js");
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -152,12 +153,17 @@ function sendJson(res, statusCode, payload) {
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
+  // Arma adresleri sitenin kendi yoluna çevrilir (services/localLogos.js).
+  const raw = JSON.stringify(payload);
+  const body = raw === undefined ? raw : localizeLogoUrls(raw);
+  const outgoing = body === raw ? payload : JSON.parse(body);
+
   if (typeof res.status === "function" && typeof res.json === "function") {
-    return res.status(statusCode).json(payload);
+    return res.status(statusCode).json(outgoing);
   }
 
   res.statusCode = statusCode;
-  return res.end(JSON.stringify(payload));
+  return res.end(body);
 }
 
 function normalizeTimestamp(value) {
