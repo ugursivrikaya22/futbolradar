@@ -19,7 +19,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { minifyServedAssets } from "./minify-served-assets.mjs";
+import { minifyServedAssets, servedAssetFiles } from "./minify-served-assets.mjs";
 
 const require = createRequire(import.meta.url);
 const root = process.cwd();
@@ -37,6 +37,8 @@ if (result.skipped) { console.log("minify-served-assets: esbuild yok, atlandı."
 const changed = result.files.filter((file) => !file.kept);
 check(changed.length >= 20, `${changed.length} dosya küçüldü`);
 check(result.files.every((file) => file.after <= file.before), "hiçbir dosya büyümedi");
+// Vercel edge middleware (ESM) tarayıcıya sunulan bir varlık değildir; kaynak hâliyle yayımlanır.
+check(fs.existsSync(path.join(root, "middleware.js")) && !servedAssetFiles(root).includes("middleware.js"), "middleware.js küçültme listesinde değil");
 let syntaxOk = true;
 for (const file of changed.filter((item) => item.name.endsWith(".js"))) {
   try { new vm.Script(fs.readFileSync(path.join(outDir, file.name), "utf8"), { filename: file.name }); } catch (error) { syntaxOk = false; console.error(`    ${file.name}: ${error.message}`); }
