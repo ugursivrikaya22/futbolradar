@@ -222,7 +222,8 @@ console.log("broadcast-schedule");
     const full = path.join(root, file);
     assert.ok(fs.existsSync(full), `${file}: sayfa üretilmiş olmalı`);
     const html = fs.readFileSync(full, "utf8");
-    assert.match(html, /fixture-card-broadcast|broadcast-schedule-empty/, `${file}: yayın satırı ya da boş gün kutusu olmalı`);
+    assert.match(html, /class="fixture-card|broadcast-schedule-empty/, `${file}: maç kartı ya da boş gün kutusu olmalı`);
+    assert.doesNotMatch(html, /Yayın bilgisi bekleniyor|Kanal bilgisi bekleniyor|data-broadcast="pending"/, `${file}: yer tutucu yayın yazısı olmamalı`);
     assert.doesNotMatch(html, /Yayın kanalı henüz açıklanmadı/, `${file}: eski çift cümle kalmamalı — metin tek yerden gelir`);
   }
   console.log("  ok  bugün-hangi-maç ve yarın sayfaları üretiliyor");
