@@ -93,14 +93,41 @@ const overflow = (page) => page.evaluate(() => (document.documentElement.scrollW
   await context.close();
 }
 
+/**
+ * Maç listesi yerleşene kadar bekler: ağ boşalır ve satırların kimlik dizisi
+ * art arda iki ölçümde aynı kalır. Süre dolarsa hata vermez; sonraki
+ * denetimler asıl sorunu kendi mesajıyla gösterir.
+ */
+async function settle(page) {
+  await page.waitForLoadState("networkidle", { timeout: 15000 }).catch(() => {});
+  const ids = () => page.evaluate(() => [...document.querySelectorAll(".match-star-button, .match-follow-button")]
+    .map((n) => n.getAttribute("data-star-match") || n.getAttribute("data-follow-match")).join(","));
+  let previous = await ids();
+  for (let attempt = 0; attempt < 10; attempt += 1) {
+    await page.waitForTimeout(400);
+    const current = await ids();
+    if (current === previous) return;
+    previous = current;
+  }
+}
+
 // ── 2. Favori maç: yıldız ekle/çıkar, kalıcılık, Takip Ettiklerim ────────────
 let sharedMatchId = "";
 {
   const { context, page, errors } = await open();
   await page.goto(`${BASE}/bugunun-maclari`, { waitUntil: "load" });
   await page.waitForSelector(".match-star-button", { timeout: 25000 });
-  const star = page.locator(".match-star-button").first();
-  const target = await star.evaluate((n) => ({ id: n.getAttribute("data-star-match"), home: n.getAttribute("data-home-team"), away: n.getAttribute("data-away-team") }));
+  // Sayfa önce sunucuda basılmış listeyi gösterir, sonra canlı veriyle yeniden
+  // çizer. Satır, liste yerleştikten sonra okunur; yoksa okunan maç bir an
+  // sonra sayfada olmayabilir.
+  await settle(page);
+  // SATIR, OKUNAN MAÇ KİMLİĞİNE SABİTLENİR. `.first()` tembel bir seçici:
+  // her kullanımda yeniden çözülür. Sayfa canlı veriyle yeniden çizilip
+  // sıralandığında "ilk satır" okuma ile tıklama arasında başka bir maça
+  // dönebiliyor ve test, kimliğini okuduğu maç yerine başka bir maçı
+  // favorilere ekliyordu (koşudan koşuya değişen düşüşlerin sebebi).
+  const target = await page.locator(".match-star-button").first().evaluate((n) => ({ id: n.getAttribute("data-star-match"), home: n.getAttribute("data-home-team"), away: n.getAttribute("data-away-team") }));
+  const star = page.locator(`.match-star-button[data-star-match=${JSON.stringify(target.id)}]`).first();
   sharedMatchId = target.id;
   check((await star.getAttribute("aria-pressed")) === "false" && /favorilere ekle/.test(await star.getAttribute("aria-label")), "yıldız başta kapalı, erişilebilir ad \"favorilere ekle\"");
   const box = await star.boundingBox();
@@ -113,6 +140,9 @@ let sharedMatchId = "";
 
   await page.reload({ waitUntil: "load" });
   await page.waitForSelector(".match-star-button", { timeout: 25000 });
+  // Yıldızın durumu liste canlı veriyle yeniden çizildikten sonra okunur.
+  await settle(page);
+  await page.waitForFunction((id) => { const n = document.querySelector(`.match-star-button[data-star-match="${CSS.escape(id)}"]`); return n && n.getAttribute("aria-pressed") === "true"; }, target.id, { timeout: 5000 }).catch(() => {});
   const stillPressed = await page.evaluate((id) => { const n = document.querySelector(`.match-star-button[data-star-match="${CSS.escape(id)}"]`); return n && n.getAttribute("aria-pressed"); }, target.id);
   check(stillPressed === "true", "yenilemeden sonra yıldız hâlâ dolu");
 
@@ -238,8 +268,9 @@ let sharedMatchId = "";
   const first = await open();
   await first.page.goto(`${BASE}/bugunun-maclari`, { waitUntil: "load" });
   await first.page.waitForSelector(".match-star-button", { timeout: 25000 });
+  await settle(first.page);
   const info = await first.page.locator(".match-star-button").first().evaluate((n) => ({ id: n.getAttribute("data-star-match") }));
-  await first.page.locator(".match-star-button").first().click();
+  await first.page.locator(`.match-star-button[data-star-match=${JSON.stringify(info.id)}]`).first().click();
   const storageJson = await first.page.evaluate(() => localStorage.getItem("futbolradar:favorites:v1"));
   await first.context.close();
 
@@ -278,9 +309,13 @@ let sharedMatchId = "";
   await page.goto(`${BASE}/bugunun-maclari`, { waitUntil: "load" });
   await page.waitForSelector(".match-follow-button", { timeout: 25000 });
   await page.waitForFunction(() => window.FutbolRadarFollow, null, { timeout: 15000 });
-  const bell = page.locator(".match-follow-button").first();
-  const id = await bell.getAttribute("data-follow-match");
+  await settle(page);
+  const id = await page.locator(".match-follow-button").first().getAttribute("data-follow-match");
+  const bell = page.locator(`.match-follow-button[data-follow-match=${JSON.stringify(id)}]`).first();
   await bell.click();
+  // Düğmenin durumu tıklamanın ardından eşzamansız yazılır; hemen okumak yerine
+  // kısa bir süre beklenir (süre dolarsa aşağıdaki denetim düşer).
+  await page.waitForFunction((matchId) => { const n = document.querySelector(`.match-follow-button[data-follow-match="${CSS.escape(matchId)}"]`); return n && n.getAttribute("aria-pressed") === "true"; }, id, { timeout: 5000 }).catch(() => {});
   check((await bell.getAttribute("aria-pressed")) === "true", "bildirim takibi, tarayıcı izni istemeden açılır");
   check(await page.evaluate(() => window.__permissionCalls) === 0, "izin reddedilmiş tarayıcıda site içi bildirimler izin İSTEMEZ (requestPermission hiç çağrılmadı)");
 
