@@ -20,7 +20,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { CATEGORIES, englishHomeTickerItems } = require("../../services/homeTicker.js");
+const { CATEGORIES, dedupeTickerItems, englishHomeTickerItems } = require("../../services/homeTicker.js");
 
 const escapeHtml = (value) => String(value ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -101,7 +101,7 @@ export function tickerDurationSeconds(items) {
 export function renderHomeTicker(items, options = {}) {
   const locale = options.locale === "en" ? "en" : "tr";
   // EN: yalnızca `en.text` taşıyan öğeler, İngilizce metin ve /en/ bağlantısıyla.
-  const list = locale === "en" ? englishHomeTickerItems(items) : (Array.isArray(items) ? items : []);
+  const list = dedupeTickerItems(locale === "en" ? englishHomeTickerItems(items) : (Array.isArray(items) ? items : []));
   if (!list.length) return "";
   const base = options.base || "./";
   const words = copyFor(locale);

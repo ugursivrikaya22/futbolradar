@@ -204,4 +204,19 @@ assert.ok(errs({ expiresAt: "2026-10-01T00:00:00+03:00" }).some((m) => /önce/.t
   }
 }
 
+// ── Tekrar: aynı haber şeritte bir kez; sığan içerikte kopya/kayma yok ─────────
+{
+  const { dedupeTickerItems } = require("../services/homeTicker.js");
+  const rumour = { id: "a", text: "Premier League transfer LATEST: Man United eye Richarlison", category: "iddia", sourceName: "Transfermarkt", sourceUrl: "https://example.com/1", url: "/transfer-radari.html" };
+  const twin = { ...rumour, id: "b", text: "Premier League transfer latest — Man United eye Richarlison!" };
+  assert.equal(dedupeTickerItems([rumour, twin, { ...rumour }]).length, 1, "aynı metin/kimlik bir kez");
+  const en = renderHomeTicker([{ ...rumour, en: { text: rumour.text } }, { ...twin, en: { text: twin.text } }], { base: "../", locale: "en" });
+  const primary = en.slice(0, en.indexOf('aria-hidden="true"'));
+  assert.equal((primary.match(/data-ticker-id=/g) || []).length, 1, "EN şeridinde aynı söylenti iki kez listelenmez");
+  const client = fs.readFileSync(path.join(process.cwd(), "home-ticker.js"), "utf8");
+  assert.match(client, /content <= room/, "sığan içerikte kayma yok");
+  assert.match(client, /\.home-ticker__group\[aria-hidden\]/, "betik ikinci kopyayı kaldırır");
+  assert.match(fs.readFileSync(path.join(process.cwd(), "home-ticker.css"), "utf8"), /\.home-ticker__track\.is-static\s*\{[^}]*animation:\s*none/);
+}
+
 console.log("test-home-ticker: ok");
