@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Derleme sonunda (postbuild) HTML, istemci JS ve /data JSON dosyalarındaki
+ * Son işlem zincirinde (scripts/lib/postprocessChain.mjs) HTML, istemci JS ve /data JSON dosyalarındaki
  * `media.api-sports.io` arma ve bayrak adreslerini sitenin kendi yoluna
  * (/assets/logos/...) çevirir. Kural: services/localLogos.js.
  * Oyuncu fotoğraflarına dokunulmaz.

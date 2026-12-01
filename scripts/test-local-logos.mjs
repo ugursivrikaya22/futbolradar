@@ -32,8 +32,10 @@ sendJson({ setHeader() {}, status() { return this; }, json(payload) { sent = pay
 assert.equal(sent.data[0].logo, "/assets/logos/football/teams/645.webp");
 
 // Derleme adımı ve Vercel geri düşüşü
-const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-assert.match(pkg.scripts.postbuild, /localize-logos\.mjs[\s\S]*verify-production\.mjs/, "postbuild adımı doğrulamadan önce koşar");
+const { POSTPROCESS_CHAIN } = await import("./lib/postprocessChain.mjs");
+const ids = POSTPROCESS_CHAIN.map((step) => step.id);
+assert.ok(ids.includes("local-logos"), "son işlem zincirinde local-logos adımı var");
+assert.ok(ids.indexOf("local-logos") < ids.indexOf("asset-version"), "asset-version en sonda kalır");
 const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
 for (const kind of ["teams", "leagues"]) {
   assert.ok(vercel.rewrites.some((r) => r.source === `/assets/logos/football/${kind}/:id.webp`), `${kind}: indirilmemiş arma için geri düşüş`);
