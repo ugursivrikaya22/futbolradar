@@ -485,6 +485,31 @@ function indexHtml(pairs) {
         <div class="section-head"><div class="section-title"><h2 id="cmp-${letter}">${escapeHtml(letter)}</h2></div></div>
         <div class="comparison-index-grid">${groups.get(letter).map((pair) => `<a class="comparison-index-card" href="./compare/${escapeHtml(pair.slug)}.html"><span>${escapeHtml(groupLabel(pair.left) === groupLabel(pair.right) ? groupLabel(pair.left) : `${groupLabel(pair.left)} / ${groupLabel(pair.right)}`)}</span><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong></a>`).join("")}</div>
       </section>`).join("\n      ");
+  // Dizin sayfası indekslenebilir ama JSON-LD taşımıyordu
+  // (scripts/test-structured-data.mjs: "JSON-LD'siz indekslenebilir sayfa").
+  // Yalnızca sayfada karşılığı olan alanlar: başlık, açıklama, kanonik adres
+  // ve ekmek kırıntısı.
+  const indexSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "Player Comparisons",
+        description,
+        url: canonical,
+        inLanguage: "en",
+        isPartOf: { "@type": "WebSite", name: "FutbolRadar", url: `${DOMAIN}/` },
+        publisher: { "@type": "Organization", name: "FutbolRadar" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${DOMAIN}/en/` },
+          { "@type": "ListItem", position: 2, name: "Player comparisons", item: canonical }
+        ]
+      }
+    ]
+  };
   return `<!doctype html>
 <html lang="${htmlLang(LOCALE)}">
   <head>
@@ -494,6 +519,7 @@ function indexHtml(pairs) {
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${canonical}" />
     <meta name="robots" content="${ROBOTS_INDEX}" />
+    <script type="application/ld+json">${JSON.stringify(indexSchema)}</script>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="${ogLocale(LOCALE)}" />
     <meta property="og:site_name" content="FutbolRadar" />
@@ -530,7 +556,12 @@ function sameIgnoringInjected(previous, next) {
     const robots = html.match(/<meta name="robots"[^>]*>/);
     return [main && main[0], title && title[0], robots && robots[0]].join("\n");
   };
-  return core(previous) === core(next);
+  // Üreticinin KENDİ yapısal verisi de içeriktir: `<head>`teki JSON-LD değişip
+  // gövde aynı kaldığında sayfa "değişmedi" sayılıyor ve yeni şema diske hiç
+  // yazılmıyordu. Sonraki adımların eklediği bloklar hâlâ yeniden yazma
+  // nedeni değil: yalnızca bu üreticinin bastığı blokların diskte olması aranır.
+  const ownSchema = next.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) || [];
+  return core(previous) === core(next) && ownSchema.every((block) => previous.includes(block));
 }
 
 function writeIfChanged(target, html) {
