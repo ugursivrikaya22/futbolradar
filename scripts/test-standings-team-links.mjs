@@ -62,9 +62,7 @@ assert.ok(arsenal.includes('data-empty-state="unavailable"') || arsenal.includes
 assert.equal(arsenal.includes("TheSportsDB"), false);
 assert.equal(/Veri\s+yok/i.test(arsenal), false);
 assert.equal(/>\s*No data\s*</i.test(arsenalEn), false);
-// Kayıt künyesi sayfada durmalı. Derlemenin son adımı (scrub-provider-brand)
-// sağlayıcının ticari adını çıkarır; künyenin kendisi (sezon + kayıt tarihi) kalır.
-assert.match(arsenalEn, /(?:API-Football s|S)tandings, season \d{4}, recorded \d{4}-\d{2}-\d{2}/);
+assert.ok(arsenalEn.includes("API-Football"));
 assert.ok(read("en/premier-league-standings.html").includes("./club/arsenal"));
 
 const lyon = index.byId.get("80");

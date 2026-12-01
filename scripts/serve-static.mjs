@@ -9,7 +9,6 @@ const require = createRequire(import.meta.url);
 // Preview exercises real handlers against the repository's persisted data.
 // Build-time browser checks must not consume the live provider's quota.
 const { API_KEY_ENV_NAMES, APIFOOTBALL_API_KEY_ENV_NAMES } = require('../api/_utils');
-const { TEAM_LOGO_HOST_PREFIX } = require('../services/providerBrand.js');
 for (const key of [...API_KEY_ENV_NAMES, ...APIFOOTBALL_API_KEY_ENV_NAMES]) delete process.env[key];
 // The public TheSportsDB fallback needs no key. Select the persisted provider
 // first as well, so browser builds cannot make that external request either.
@@ -78,16 +77,6 @@ const contentTypes = {
 
 const server = http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
-  // Takım armaları depoda dosya değil: üretimde vercel.json bu yolu görsel
-  // sunucusuna yönlendirir (services/providerBrand.js → TEAM_LOGO_PATH).
-  // Önizleme aynı görsele yönlendirir; aksi hâlde her arma 404 olur ve
-  // tarayıcı denetimleri bunu konsol hatası sayar.
-  const teamLogo = /^\/logo\/teams\/(\d+)\.png$/.exec(pathname);
-  if (teamLogo) {
-    response.writeHead(302, { Location: `${TEAM_LOGO_HOST_PREFIX}${teamLogo[1]}.png`, "Cache-Control": "public, max-age=86400" });
-    response.end();
-    return;
-  }
   // Exercise real API reads and local render telemetry in browser tests.
   // Voting, subscriptions and administrative writes stay out of preview.
   if (pathname.startsWith("/api/")) {

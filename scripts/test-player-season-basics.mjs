@@ -6,7 +6,7 @@
  *    süre aldı / süre almadı / bilinmiyor; kapsama eşiği; ad vetosu;
  *    kalecide gol yemediği maç; ölçülmemiş kart basılmaz.
  * 2. Profil kartı (player-profile.js): kutu yerine not ya da temel sayılar;
- *    kayıt yoksa bölüm hiç çizilmez; sağlayıcı adı basılmaz.
+ *    kayıt yoksa bölüm hiç çizilmez.
  * 3. Futbolcu 360 (TR + EN): aynı cümle iki dilde, yeni başlık açılmadan.
  * 4. Üretilmiş dizin (data/player-season-basics.json) kurallarla tutarlı
  *    ve public aynasıyla aynı.
@@ -149,12 +149,11 @@ check("profil kartı: süre alan oyuncuda temel sayılar; kalecide gol yemediği
   assert.ok(!/bekleniyor/i.test(html));
 });
 
-check("profil kartı: kayıt yoksa bölüm HİÇ çizilmez; sağlayıcı adı basılmaz", () => {
+check("profil kartı: kayıt yoksa bölüm HİÇ çizilmez", () => {
   for (const basics of [null, undefined, { status: "unknown" }]) {
     const html = render(profile(basics));
     assert.ok(!html.includes("player-measurement-section"), "boş bölüm çizilmemeli");
     assert.ok(!/bekleniyor/i.test(html), "hiçbir 'bekleniyor' metni");
-    assert.ok(!/api[-\s]?football/i.test(html), "sağlayıcının ticari adı");
   }
 });
 

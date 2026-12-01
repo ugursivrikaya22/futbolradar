@@ -119,8 +119,6 @@
 
   function teamLogo(url, name) {
     if (!url) return "";
-    // Arma kendi alan adımızdan yüklenir (vercel.json → /logo/teams/…).
-    url = String(url).replace(/^https:\/\/media\.api-sports\.io\/football\/teams\/(\d+\.png)$/, "/logo/teams/$1");
     return '<img class="mh-logo" src="' + attr(url) + '" alt="" loading="lazy" decoding="async" width="28" height="28" ' +
       'onerror="this.remove()" data-team="' + attr(name || "") + '" />';
   }

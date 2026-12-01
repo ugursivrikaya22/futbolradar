@@ -9,7 +9,7 @@
  *    bağlanıyor, U21 kartları gerçekten <21 yaş ve >=200 dk, uydurma sıfır
  *    reyting yok, kategori başına en çok 6 kart, sekmeler erişilebilir.
  * 3. Verisi olmayan sekme hiç basılmaz ("veri bekleniyor" kutusu yok);
- *    blokta veri sağlayıcısının adı ve kaynak satırı geçmez.
+ *    üç kategori de boşsa blok kaynak satırıyla birlikte boş döner.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -141,7 +141,6 @@ check("verisi olmayan sekme hiç basılmaz; üçü de boşsa blok boş döner", 
     assert.ok(html.includes('id="trend-player-tab-form" class="standings-tabs__radio" checked'), "kalan ilk sekme seçili");
     assert.ok(!html.includes("trend-player-tab-young") && !html.includes("trend-player-panel-surprise"), "boş sekmenin etiketi ve paneli yok");
     assert.ok(!/data-empty|empty-state|bekleniyor|Waiting for data/i.test(html), "boş durum kutusu yok");
-    assert.ok(!/api[-\s]?football|api-sports|trend-category-source/i.test(html), "sağlayıcı adı / kaynak satırı yok");
   }
 });
 
@@ -173,11 +172,8 @@ for (const [file, locale, resolveHref] of [
     : { age: "Age", minutes: "Minutes", rating: "Season rating" };
 
   check(`${file}: yalnızca verisi olan sekmeler, erişilebilir bağlar, boş kutu yok`, () => {
-    const html = fs.readFileSync(path.join(root, file), "utf8");
-    assert.ok(!html.includes('class="trend-category-source"'), "kaynak satırı basılmaz");
     const b = block(file);
     assert.ok(!/data-card="empty-state"|data-empty/.test(b), "trend bloğunda boş durum kutusu olmamalı");
-    assert.ok(!/api[-\s]?football/i.test(b), "trend bloğunda sağlayıcı adı olmamalı");
     const tabs = b.match(/<label class="standings-tabs__label"[^>]*role="tab"[^>]*>/g) || [];
     const present = PUBLISHED_IDS.filter((id) => b.includes(`id="trend-player-tab-${id}"`));
     assert.equal(tabs.length, present.length);

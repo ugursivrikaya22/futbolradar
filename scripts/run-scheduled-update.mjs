@@ -715,11 +715,6 @@ function hourlyBuildSteps(diff) {
     }));
   }
 
-  // Zincirden SONRA (tam derlemede `postbuild` aynı sırayı izler): künyelerden
-  // veri sağlayıcısının ticari adını çıkarır, takım armalarını kendi alan
-  // adımızdaki yola çevirir. Ağa çıkmaz. Kurallar: services/providerBrand.js.
-  steps.push(nodeStep("provider-brand", "scrub-provider-brand.mjs", [], { kind: "build", required: true, timeoutMs: 5 * 60 * 1000 }));
-
   return steps;
 }
 

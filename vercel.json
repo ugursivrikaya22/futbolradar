@@ -4982,10 +4982,6 @@
   ],
   "rewrites": [
     {
-      "source": "/logo/teams/:id(\\d+).png",
-      "destination": "https://media.api-sports.io/football/teams/:id.png"
-    },
-    {
       "source": "/premier-lig-istatistikleri",
       "destination": "/premier-lig-istatistikleri.html"
     },
@@ -5503,23 +5499,6 @@
     }
   ],
   "headers": [
-    {
-      "source": "/logo/teams/:id(\\d+).png",
-      "headers": [
-        {
-          "key": "Cache-Control",
-          "value": "public, max-age=604800, stale-while-revalidate=2592000"
-        },
-        {
-          "key": "CDN-Cache-Control",
-          "value": "public, max-age=2592000"
-        },
-        {
-          "key": "x-vercel-enable-rewrite-caching",
-          "value": "1"
-        }
-      ]
-    },
     {
       "source": "/(public|api|data|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
       "headers": [

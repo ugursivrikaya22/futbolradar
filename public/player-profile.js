@@ -613,22 +613,11 @@
         : ""), "player-history-section");
   }
 
-  /**
-   * Kayıt notu sağlayıcının adını taşıyorsa ("… kadro uç noktasından
-   * senkronlandı") okuyucuya gösterilmez: bu bir iç senkron günlüğü, sayfa
-   * içeriği değil. Diğer notlar olduğu gibi basılır.
-   */
-  function publicNote(note) {
-    var value = String(note == null ? "" : note).trim();
-    return /api[-\s]?(football|sports)/i.test(value) ? "" : value;
-  }
-
   function dataSection(profile) {
     var data = profile.data;
     var missing = data.missingIdentityFields || [];
 
-    // Başlık alt satırı SABİT: veri sağlayıcısının ticari adı sayfada geçmez.
-    return sectionShell("Veri Güveni", "FutbolRadar veri katmanı",
+    return sectionShell("Veri Güveni", data.provider || "FutbolRadar veri katmanı",
       '<div class="profile-grid">' +
       profileItem("Kayıt durumu", data.status) +
       profileItem("Rating durumu", data.ratingStatus) +
@@ -640,7 +629,7 @@
       (missing.length
         ? '<p class="profile-note player-trust-note">Sağlayıcıdan beklenen alanlar: ' + escapeHtml(missing.join(", ")) + ". Bu alanlar veri gelene kadar boş gösterilir." + "</p>"
         : '<p class="profile-note player-trust-note">Profilin tüm kimlik alanları dolu.</p>') +
-      (publicNote(data.note) ? '<p class="profile-note">' + escapeHtml(publicNote(data.note)) + "</p>" : ""), "player-data-section");
+      (data.note ? '<p class="profile-note">' + escapeHtml(data.note) + "</p>" : ""), "player-data-section");
   }
 
   /**

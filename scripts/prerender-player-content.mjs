@@ -12,7 +12,6 @@ const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { collapseDuplicates } = require("../services/duplicatePlayerService.js");
 const { positionLabelTr } = require("../services/playerLabels.js");
 const { localizePlayers, localizeTransfer } = require("../services/turkishNames.js");
-const { scrubProviderBrandHtml } = require("../services/providerBrand.js");
 
 /**
  * Profil sayfası artık sabit bir dizinde değil: tam adı bilinen oyuncu
@@ -143,8 +142,7 @@ function profileShell(player) {
     omit: playerProfileView.P360_SUPERSEDED
   });
 
-  // Kart metni de aynı kuraldan geçer: sağlayıcının ticari adı basılmaz.
-  return `<section class="player-profile-shell" data-api-target="player-detail" data-player-id="${escapeHtml(player.id)}" data-player-verified="${view.verified ? "true" : "false"}" data-prerendered="1" data-p360="1">${scrubProviderBrandHtml(html, { locale: "tr" })}</section>`;
+  return `<section class="player-profile-shell" data-api-target="player-detail" data-player-id="${escapeHtml(player.id)}" data-player-verified="${view.verified ? "true" : "false"}" data-prerendered="1" data-p360="1">${html}</section>`;
 }
 
 /**

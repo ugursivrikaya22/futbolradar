@@ -40,9 +40,6 @@ const { createComparisonSlugResolver, profileCompareCandidates } = require("../s
 const { withStoredRatings } = require("../services/playerRatingService.js");
 const { playerRatingCardHtml, ratingAdditionalProperties, ratingUpdatedAt } = require("../services/playerRatingView.js");
 const { formatFreshnessDate } = require("../services/freshnessService.js");
-// Veri sağlayıcısının ticari adı okuyucuya gitmez (yalnızca görünen gövde
-// metni temizlenir; başlık, meta ve JSON-LD'ye dokunulmaz).
-const { scrubProviderBrandHtml } = require("../services/providerBrand.js");
 // `readJson` bir fonksiyon bildirimi olduğu için burada zaten çağrılabilir.
 // Kulüp ve ad yazımı TEK tablodan (services/turkishNames.js): sağlayıcının
 // ASCII "Besiktas"ı sayfada "Beşiktaş" olur. Kimlik ve adres değişmez.
@@ -742,7 +739,7 @@ for (const player of players) {
   }
 
   const pagePath = playerUrls.playerPagePath(player.id);
-  const html = scrubProviderBrandHtml(pageHtml(player), { locale: "tr" });
+  const html = pageHtml(player);
   writeBoth(pagePath, html);
 
   if (playerUrls.hasCanonicalSlug(player.id)) {
