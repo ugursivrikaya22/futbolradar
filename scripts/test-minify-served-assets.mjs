@@ -96,11 +96,22 @@ async function styleFingerprint(port, url) {
 }
 
 for (const url of pages) {
-  const original = await styleFingerprint(basePort, url);
-  const minified = await styleFingerprint(overlayPort, url);
+  // FARK GÖRÜLÜRSE BİR KEZ DAHA ÖLÇÜLÜR. Küçültücünün bozduğu bir kural her
+  // ölçümde aynı farkı verir. Yük altındaki yerel sunucu ise bir stil dosyasını
+  // geç verdiğinde sayfa o an yarı stilsiz yakalanıyor (renkler varsayılan
+  // rgb(0, 0, 0)) ve test, `npm test` zincirinde her koşuda başka bir sayfada
+  // yanlış alarm veriyordu. İki ölçümde de süren fark gerçek farktır.
+  let original = [];
   let different = 0;
-  const detail = [];
-  for (let index = 0; index < Math.max(original.length, minified.length); index += 1) if (original[index] !== minified[index]) { different += 1; if (detail.length < 3) detail.push(`${original[index]}  ##  ${minified[index]}`); }
+  let detail = [];
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    original = await styleFingerprint(basePort, url);
+    const minified = await styleFingerprint(overlayPort, url);
+    different = 0;
+    detail = [];
+    for (let index = 0; index < Math.max(original.length, minified.length); index += 1) if (original[index] !== minified[index]) { different += 1; if (detail.length < 3) detail.push(`${original[index]}  ##  ${minified[index]}`); }
+    if (!different) break;
+  }
   if (different) console.error(detail.join("\n"));
   check(original.length > 50 && different === 0, `${url}: ${original.length} öğenin hesaplanmış stili birebir aynı (${different} fark)`);
 }
