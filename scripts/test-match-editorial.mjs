@@ -35,6 +35,18 @@ if (["post", "pending", "interrupted"].includes(pageState)) {
 for (const marker of ["is-probable", "msp-lineup-list", "msp-pitch-player"]) assert.ok(!page.includes(marker), `do not republish the stale probable XI containing Osimhen (${marker})`);
 assert.ok(!page.includes("12 puan / 5 maç"), "do not repeat stale form alongside sourced last five");
 assert.match(page, /pwa\.js/);
-for (const file of ["index.html", "takimlar/galatasaray.html", "takimlar/amed.html", "sitemap.xml", "sitemaps/sitemap-matches.xml"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+// KEŞİF YÜZEYLERİ. Site haritaları maça HER ZAMAN bağlanır (kalıcı adres).
+// Ana sayfa ve takım sayfaları ise güncel maçları taşır: son maçlar listesi
+// kayar, 7 Kasım'da oynanan maç haftalar sonra bu listelerde kalmaz (ana
+// sayfada bayat maç kartı zaten yasak: test-hero-freshness). Bu bağlantılar
+// yalnızca maç günü penceresinde (başlamadan önce ve sonraki üç gün) aranır.
+for (const file of ["sitemap.xml", "sitemaps/sitemap-matches.xml"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+{
+  const kickoff = Date.parse((page.match(/"startDate":\s*"([^"]+)"/) || [])[1]);
+  assert.ok(Number.isFinite(kickoff), "match page must carry a readable startDate");
+  if (Date.now() - kickoff <= 3 * 86400000) {
+    for (const file of ["index.html", "takimlar/galatasaray.html", "takimlar/amed.html"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+  }
+}
 assert.ok(!fs.existsSync("galatasaray-amedspor.html"), "keep one permanent match URL");
 console.log("match-editorial: sources, identity, requested facts, form totals, SEO, discovery, PWA passed");
