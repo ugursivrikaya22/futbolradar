@@ -115,6 +115,10 @@ check("vercel.json: arma yolu görsel sunucusuna yönlenir ve önbelleklenir; QA
   const headers = vercel.headers.find((item) => item.source === source);
   assert.ok(headers && headers.headers.some((item) => item.key === "Cache-Control" && /max-age=\d{5,}/.test(item.value)), "tarayıcı önbelleği");
   assert.ok(read("scripts/qa.mjs").includes("\\/logo\\/teams\\/"), "qa.mjs yerel hedef denetiminde istisna");
+  // Önizleme sunucusu da yolu tanımalı: tanımazsa her arma 404 olur ve
+  // tarayıcı kapıları (test-clickable-browser) konsol hatasıyla düşer.
+  const preview = read("scripts/serve-static.mjs");
+  assert.ok(preview.includes("\\/logo\\/teams\\/") && preview.includes("TEAM_LOGO_HOST_PREFIX"), "serve-static.mjs arma yolunu yönlendirmeli");
 });
 
 check("API yanıtı: arma adresleri çevrilir, başka hiçbir şey değişmez", () => {
