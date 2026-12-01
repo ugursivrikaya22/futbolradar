@@ -13,7 +13,7 @@
  *   assets/logos/football/leagues/<id>.webp   (128 px)
  *   assets/logos/flags/<kod>.svg
  *
- * Kullanım: NODE_USE_ENV_PROXY=1 node scripts/download-club-logos.mjs [--concurrency=8]
+ * Kullanım: FUTBOLRADAR_IMAGE_CDN_REQUESTS=enabled NODE_USE_ENV_PROXY=1 node scripts/download-club-logos.mjs [--concurrency=8]
  * (vekil sunucu arkasında NODE_USE_ENV_PROXY gerekir). Yerelde olmayan arma
  * vercel.json geri düşüşüyle yine aynı yoldan sunulur.
  * Gerekenler: ImageMagick `convert` (PNG → WebP).
@@ -21,6 +21,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { execFileSync, spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { ENV_NAMES, externalSourceEnabled } = require("../services/externalSources.js");
+
+// Görsel CDN'ine istek de dış kaynak anahtarından geçer (services/externalSources.js).
+if (!externalSourceEnabled("imageCdn")) {
+  console.error(`[logos] görsel CDN istekleri kapalı. Bilerek indirmek için: ${ENV_NAMES.imageCdn}=enabled NODE_USE_ENV_PROXY=1 node scripts/download-club-logos.mjs`);
+  process.exit(1);
+}
 
 const root = process.cwd();
 const OUT = path.join(root, "assets", "logos");
