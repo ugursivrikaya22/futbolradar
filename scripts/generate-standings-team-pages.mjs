@@ -298,6 +298,8 @@ function pageHtml(record, locale, extras) {
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>${escapeHtml(title)}</title>
+    ${en ? `<meta property="og:title" content="${escapeHtml(title)}" />
+    <meta name="twitter:title" content="${escapeHtml(title)}" />` : ""}
     <meta name="description" content="${escapeHtml(description)}" />
     <meta name="robots" content="${ROBOTS_NOINDEX_FOLLOW}" />
     <link rel="canonical" href="${canonical}" />

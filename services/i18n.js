@@ -236,12 +236,12 @@ const ROUTES = Object.freeze([
     priority: "0.8"
   },
   // Kalıcı transfer radarı. Dosya adı ASCII: `transfer-radari.html`.
-  // İngilizce eş aynı slug: `en/transfer-radari.html`. Menü preferredHref
+  // İngilizce dosya: `en/Transfer-Radar.html`; kanonik adres uzantısız. Menü preferredHref
   // dosya diskteyse bu çifte bağlanır.
   {
     key: "transferRadar",
     tr: "transfer-radari.html",
-    en: "en/transfer-radari.html",
+    en: "en/Transfer-Radar.html",
     changefreq: "daily",
     priority: "0.8"
   }
@@ -524,8 +524,8 @@ const NAV_KEYS = Object.freeze({
       { href: "en/stats-hub.html", key: "nav.stats" },
       // İngilizce transfer sayfası henüz yok ve Türkçe transfer sayfasına
       // sessizce göndermek dil kuralını bozar: `href: null` → öğe yalnızca
-      // `en/transfer-radari.html` derleme anında varsa çizilir.
-      { href: null, preferredHref: "en/transfer-radari.html", key: "nav.transferRadar" },
+      // `en/Transfer-Radar.html` derleme anında varsa çizilir.
+      { href: null, preferredHref: "en/Transfer-Radar.html", canonicalHref: "en/Transfer-Radar", key: "nav.transferRadar" },
       { href: "en/archive.html", key: "nav.archive" }
     ],
     secondary: [
@@ -709,6 +709,7 @@ function absoluteUrl(path) {
   const normalized = normalizePath(path);
   if (normalized === "index.html") return `${DOMAIN}/`;
   if (normalized === `${EN_PREFIX}index.html`) return `${DOMAIN}/${EN_PREFIX.slice(0, -1)}`;
+  if (normalized === "en/Transfer-Radar.html") return `${DOMAIN}/en/Transfer-Radar`;
   // YÖNLENDİRMEYE ÇARPMAYAN ADRES. Dosya yolu (`futbolcu/x.html`) vercel.json'da
   // 301 ile uzantısız kanonik adrese (`/futbolcu/x`) gidiyorsa hreflang /
   // canonical / site haritası SON adresi göstermeli: yönlendiren bir adres

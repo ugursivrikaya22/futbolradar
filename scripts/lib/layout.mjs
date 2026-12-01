@@ -42,7 +42,7 @@ function navTargetExists(href) {
 }
 
 export function resolveNavHref(item, exists = navTargetExists) {
-  if (item.preferredHref && exists(item.preferredHref)) return item.preferredHref;
+  if (item.preferredHref && exists(item.preferredHref)) return item.canonicalHref || item.preferredHref;
   return item.href || null;
 }
 
@@ -186,7 +186,8 @@ function languageSwitch(base, locale, altHref) {
   const current = normalizeLocale(locale);
   const target = current === "en" ? "tr" : "en";
   const fallback = target === "en" ? "en/index.html" : "index.html";
-  const href = `${base}${String(altHref || fallback).replace(/^\.?\//, "")}`;
+  const targetPath = String(altHref || fallback).replace(/^\.?\//, "");
+  const href = `${base}${targetPath === "en/Transfer-Radar.html" ? "en/Transfer-Radar" : targetPath}`;
   // GÖRÜNEN ETİKET HEDEF DİLİ GÖSTERİR, ERİŞİLEBİLİR AD SAYFANIN DİLİNDEDİR.
   //
   // Görünen "TR"/"ENG" bir dil KODUDUR: hedefi işaret eder ve hangi dili

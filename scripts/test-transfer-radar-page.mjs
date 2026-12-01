@@ -13,7 +13,7 @@ const { hostOf, isAllowedSourceHost } = require("../services/sourceLinks.js");
 const { absoluteUrl } = require("../services/i18n.js");
 const root = process.cwd();
 const TR = "transfer-radari.html";
-const EN = "en/transfer-radari.html";
+const EN = "en/Transfer-Radar.html";
 
 const data = readData(path.join(root, "data", "transfer-radar.json"));
 const html = fs.readFileSync(path.join(root, TR), "utf8");
@@ -84,8 +84,12 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
 {
   const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   assert.ok(vercel.rewrites.some((row) => row.source === "/transfer-radari" && row.destination === "/transfer-radari.html"));
-  assert.ok(vercel.rewrites.some((row) => row.source === "/en/transfer-radari" && row.destination === "/en/transfer-radari.html"));
-  assert.ok(!vercel.redirects.some((row) => row.source === "/transfer-radari" || row.source === "/transfer-radari.html" || row.source === "/en/transfer-radari" || row.source === "/en/transfer-radari.html"));
+  assert.ok(vercel.rewrites.some((row) => row.source === "/en/Transfer-Radar" && row.destination === "/en/Transfer-Radar.html"));
+  assert.ok(!vercel.redirects.some((row) => ["/transfer-radari", "/transfer-radari.html", "/en/Transfer-Radar", "/en/Transfer-Radar.html"].includes(row.source)));
+  for (const source of ["/en/transfer-radari", "/en/transfer-radari.html"]) {
+    assert.deepEqual(vercel.redirects.filter((row) => row.source === source), [{source, destination: "/en/Transfer-Radar", statusCode: 301}]);
+  }
+  assert.equal(absoluteUrl(EN), "https://www.futbolradar.com/en/Transfer-Radar");
   const sitemap = fs.readFileSync(path.join(root, "sitemap.xml"), "utf8");
   assert.ok(sitemap.includes(`<loc>${absoluteUrl(TR)}</loc>`));
   assert.ok(sitemap.includes(`<loc>${absoluteUrl(EN)}</loc>`));
