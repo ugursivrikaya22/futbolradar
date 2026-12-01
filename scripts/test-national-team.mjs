@@ -125,7 +125,15 @@ console.log("milli-takim");
       // skor iddiası YOK.
       check("TR maç sayfası hakemi gösteriyor", tr.includes("Michael Oliver"));
       check("TR maç sayfası VAR hakemini gösteriyor", tr.includes("Stuart Attwell") && tr.includes("<dt>VAR</dt>"));
-      check("TR maç sayfası uydurma yayın kanalı yazmıyor", tr.includes("Henüz açıklanmadı"));
+      // YAYIN: "Henüz açıklanmadı" yer tutucusu kaldırıldı (3998b0530). Kanal
+      // bilinmiyorsa künyede kanal satırı HİÇ basılmaz; biliniyorsa (maç bazında
+      // özel kayıt ya da lig yayıncı tablosu) yalnızca servisin verdiği kanal
+      // yazılır. İki durumda da uydurma kanal yok.
+      const knownChannel = require("../services/broadcastSchedule.js").broadcastChannel(entry);
+      const channelRow = (tr.match(/<dt>(?:Kanal|Yayın)<\/dt>\s*<dd>([^<]*)<\/dd>/) || [])[1];
+      check("TR maç sayfası uydurma yayın kanalı yazmıyor",
+        knownChannel ? String(channelRow || "").includes(knownChannel) : channelRow === undefined,
+        `servis: "${knownChannel}", sayfa: ${channelRow === undefined ? "satır yok" : `"${channelRow}"`}`);
       for (const anchor of ["muhtemel-11", "olaylar", "istatistik", "puan-durumu"]) {
         check(`TR maç sayfasında "${anchor}" bölümü var`, tr.includes(`id="${anchor}"`));
       }
