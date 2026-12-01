@@ -79,7 +79,11 @@ const output = {
   players: sorted
 };
 
-const json = `${JSON.stringify(output, null, 1)}\n`;
+// Oyuncu başına TEK SATIR: dosya ve fark (diff) küçük kalır, sıra sabittir.
+const { players: indexed, ...header } = output;
+const json = `${JSON.stringify(header, null, 1).replace(/\n}$/, ",")}\n "players": {\n${
+  Object.entries(indexed).map(([id, record]) => `  ${JSON.stringify(id)}: ${JSON.stringify(record)}`).join(",\n")
+}\n }\n}\n`;
 for (const target of [path.join(root, "data", "player-season-basics.json"), path.join(root, "public", "data", "player-season-basics.json")]) {
   fs.mkdirSync(path.dirname(target), { recursive: true });
   fs.writeFileSync(target, json, "utf8");
