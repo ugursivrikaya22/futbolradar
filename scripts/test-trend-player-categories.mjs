@@ -129,12 +129,14 @@ check("eksik değer '–' basılır, 0 uydurulmaz", () => {
 });
 
 /* --- 2. Yayımlanan ana sayfalar ------------------------------------ */
+// Kartı olmayan kategori sekme olmaz; hiçbirinde kart yoksa blok hiç basılmaz
+// (bkz. scripts/test-trend-tabs-empty.mjs). Blok yoksa "" döner.
 function block(file) {
   const html = fs.readFileSync(path.join(root, file), "utf8");
   const start = html.indexOf("data-trend-player-tabs");
-  assert.ok(start > 0, `${file}: trend kategori bloğu yok`);
-  const end = html.indexOf('class="trend-category-source"', start);
-  return html.slice(start, end);
+  if (start < 0) return "";
+  const end = html.indexOf("</section>\n", start);
+  return html.slice(start, end > start ? end : undefined);
 }
 
 function metric(card, label) {
@@ -152,11 +154,12 @@ for (const [file, locale, resolveHref] of [
     ? { age: "Yaş", minutes: "Dakika", rating: "Sezon reytingi" }
     : { age: "Age", minutes: "Minutes", rating: "Season rating" };
 
-  check(`${file}: üç sekme, erişilebilir bağlar`, () => {
+  check(`${file}: yalnızca dolu sekmeler, erişilebilir bağlar`, () => {
     const b = block(file);
     const tabs = b.match(/<label class="standings-tabs__label"[^>]*role="tab"[^>]*>/g) || [];
-    assert.equal(tabs.length, 3);
-    for (const id of ["young", "surprise", "form"]) {
+    assert.ok(tabs.length <= 3);
+    assert.ok(!b.includes("data-empty"), "boş sekme basılmaz");
+    for (const id of ["young", "surprise", "form"].filter((x) => b.includes(`id="trend-player-tab-${x}"`))) {
       assert.ok(b.includes(`id="trend-player-tab-${id}"`), `${id} radyosu`);
       assert.ok(b.includes(`aria-controls="trend-player-panel-${id}"`), `${id} aria-controls`);
       assert.ok(b.includes(`id="trend-player-panel-${id}" role="tabpanel" aria-labelledby="trend-player-tablabel-${id}"`), `${id} paneli`);
@@ -165,7 +168,7 @@ for (const [file, locale, resolveHref] of [
 
   check(`${file}: kartlar var olan profile bağlanıyor, kategori başına <= ${RULES.cap}`, () => {
     const b = block(file);
-    for (const id of ["young", "surprise", "form"]) {
+    for (const id of ["young", "surprise", "form"].filter((x) => b.includes(`id="trend-player-panel-${x}"`))) {
       const panel = b.slice(b.indexOf(`id="trend-player-panel-${id}"`)).split("</section>")[0];
       const cards = panel.match(/<article class="card player-detail-card trend-category-card"[\s\S]*?<\/article>/g) || [];
       assert.ok(cards.length <= RULES.cap, `${id}: ${cards.length} kart`);

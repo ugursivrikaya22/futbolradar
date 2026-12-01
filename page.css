@@ -24505,6 +24505,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
    Sekme mekaniği standings-tabs ile aynı (radyo + label[role=tab]);
    yalnızca bu bileşenin kimlikleri için seçili/odak/panel kuralları. */
 .trend-category-shell { margin-top: 18px; }
+/* Kategori sekmesi basılmadıysa (veri yok) kabuk da yer kaplamaz. */
+.trend-category-shell:not(:has([data-trend-player-tabs])) { display: none; }
 .trend-category-rule,
 .trend-category-source { margin: 0; color: var(--muted); font-size: var(--fs-sm, 0.86rem); }
 .trend-category-source { font-size: var(--fs-xs, 0.76rem); }
