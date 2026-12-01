@@ -25194,3 +25194,14 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .msp-match-info dt { color: var(--muted); }
 .msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
 .predicted-lineup-estimate { margin: 0 0 12px; }
+
+/* DAR RAYDA GÜNCELLEME DAMGASI SATIR KIRAR. Ana sayfa istatistik rayı ~270px;
+   "Son güncelleme: … TSİ · Kaynak: TFF" damgası tek satıra sığmıyor ve
+   1280–1366px genişlikte SAYFAYI yatay taşırıyordu (damga 358px). */
+.home-stats-rail .data-stamp {
+  max-width: 100%;
+  min-height: 0;
+  padding: 6px 13px;
+  border-radius: 14px;
+  white-space: normal;
+}
