@@ -143,7 +143,7 @@ const scores = apiFootballScoreItems([
 ], { nowMs: NOW });
 assert.equal(scores.length, 1);
 assert.equal(scores[0].text, "Arsenal 1-0 Chelsea");
-assert.equal(scores[0].sourceName, "API-Football");
+assert.equal(scores[0].sourceName, "FutbolRadar", "okura görünen kaynak FutbolRadar");
 assert.equal(scores[0].provider, "api-football");
 
 const dry = await runWorldTicker({

@@ -349,7 +349,8 @@ export function apiFootballScoreItems(matches, options = {}) {
         : (locale === "en" ? "en/results.html" : "mac-sonuclari.html"),
       at: new Date(kickoff).toISOString(),
       source: "match",
-      sourceName: "API-Football",
+      // Okura gösterilen kaynak FutbolRadar; sağlayıcı kimliği `provider`da kalır.
+      sourceName: "FutbolRadar",
       provider: "api-football",
       priority: (live ? 0.2 : 1.02)
     });
