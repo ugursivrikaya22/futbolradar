@@ -44,6 +44,7 @@ const CATEGORIES = Object.freeze({
   "lig-analizi": "Lig analizi",
   "oyuncu-portresi": "Oyuncu portresi",
   "futbol-gundemi": "Futbol gündemi",
+  "genel-degerlendirme": "Genel değerlendirme",
   "besiktas": "Beşiktaş",
   "fenerbahce": "Fenerbahçe",
   "galatasaray": "Galatasaray",
