@@ -401,8 +401,15 @@ function testThreePathsAgreeForAllRecords() {
     if (!service && fs.existsSync(file)) {
       const html = fs.readFileSync(file, "utf8");
       assert.ok(!/player-rating-badge/.test(html), `${player.name}: statik çıktıda puan rozeti var`);
+      // KARAR BAYRAĞI PROFİL KAPISINDAN GELİR. Profil sayfası kadro senkronu
+      // damgasını da tazelik kanıtı sayan kendi kapısını kullanır
+      // (cardCredibility.js#evaluatePlayerCardForProfile → publicPlayerView);
+      // kart süzgeci (`evaluatePlayerCard`) ile aynı sonucu vermek zorunda
+      // değildir. Sayfa, profil kapısı ne diyorsa onu taşımalıdır — iki yönde.
       if (!duplicateIds.has(player.id)) {
-        assert.ok(/data-player-verified="false"/.test(html), `${player.name}: statik çıktı kararı taşımalı`);
+        const profileVerified = credibility.publicPlayerView(player).verified;
+        assert.ok(new RegExp(`data-player-verified="${profileVerified ? "true" : "false"}"`).test(html),
+          `${player.name}: statik çıktı profil kapısının kararını (${profileVerified}) taşımalı`);
       }
     }
   }
