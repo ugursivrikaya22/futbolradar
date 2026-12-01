@@ -24,6 +24,7 @@ const require = createRequire(import.meta.url);
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
 const {
   isPublishableEnglish,
+  hasUnverifiedSpeaker,
   rankEnglishNews,
   withUniqueEnglishMetadata
 } = require("../services/englishNews.js");
@@ -308,7 +309,8 @@ function updateSitemap(allArticles) {
  * kaydın kalıcı slug'ı kullanılır. Sıra `rankEnglishNews` sırasıdır, yani
  * aynı girdi her koşuda aynı çıktıyı verir.
  */
-const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().filter(isPublishableEnglish)));
+// Konuşan kişisi doğrulanmamış "X speaks on ..." kayıtları çizilmez (sayfası da silinir).
+const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().filter((article) => isPublishableEnglish(article) && !hasUnverifiedSpeaker(article))));
 for (const article of articles) writeArticle(article);
 const removed = pruneRemoved(articles.map((article) => article.slug));
 updateSitemap(articles);
