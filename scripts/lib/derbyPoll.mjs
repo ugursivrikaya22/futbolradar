@@ -12,6 +12,8 @@
  * sonra. Ana sayfadan paylaşılsa bile alıcı anketin durduğu maç sayfasına
  * iner. Oylama mantığına dokunulmaz: bağlantılar sabit intent adresleridir.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
@@ -131,17 +133,97 @@ const HOME_LINKS = {
   }
 };
 
+const DERBY_FIXTURE = Object.freeze({
+  providerId: "1584476",
+  kickoff: "2026-11-30T21:00:00+03:00",
+  hideAt: "2026-11-30T23:30:00+03:00",
+  homeTeam: "Beşiktaş",
+  awayTeam: "Galatasaray"
+});
+
+/** Sonuç kartı başlama saatinden bu kadar sonra ana sayfadan düşer. */
+export const DERBY_RESULT_DWELL_HOURS = 48;
+
+const FINISHED_STATUSES = new Set(["FINISHED", "FT", "AET", "PEN", "AWARDED", "AWD"]);
+
+const RESULT_COPY = {
+  tr: { eyebrow: "Süper Lig · Maç sonucu", label: "Beşiktaş – Galatasaray derbisi sonucu", match: "Maç sayfası" },
+  en: { eyebrow: "Süper Lig · Full time", label: "Beşiktaş v Galatasaray derby result", match: "Match report" }
+};
+
+/**
+ * Derbinin kaydı `data/matches.json`tan okunur. Skor burada YAZILMAZ;
+ * kayıt yoksa ya da bitmiş görünmüyorsa sonuç kartı çizilmez.
+ */
+export function readDerbyMatch(root = process.cwd()) {
+  try {
+    const parsed = JSON.parse(fs.readFileSync(path.join(root, "data", "matches.json"), "utf8"));
+    const rows = Array.isArray(parsed) ? parsed : (parsed && (parsed.matches || parsed.data)) || [];
+    return rows.find((row) => row && String(row.providerId || "") === DERBY_FIXTURE.providerId) || null;
+  } catch {
+    return null;
+  }
+}
+
+function finishedScore(match) {
+  if (!match || !FINISHED_STATUSES.has(String(match.status || "").toUpperCase())) return null;
+  const home = match.score && match.score.home;
+  const away = match.score && match.score.away;
+  if (!Number.isInteger(home) || !Number.isInteger(away)) return null;
+  return { home, away };
+}
+
+/**
+ * Ana sayfa derbi alanının o anki hâli:
+ *  - "countdown": maç başlamadı ya da sürüyor (başlama + 2,5 saate kadar).
+ *  - "result":    kayıt bitmiş ve skorlu; başlamadan 48 saat sonrasına kadar.
+ *  - "hidden":    sonuç penceresi kapandı ya da maç saati geçti ama doğrulanmış
+ *                 sonuç yok — geri sayım bayat kalmasın diye alan basılmaz.
+ */
+export function derbyHomeState({ now = Date.now(), match = readDerbyMatch() } = {}) {
+  const nowMs = typeof now === "number" ? now : Date.parse(now);
+  const kickoffMs = Date.parse(DERBY_FIXTURE.kickoff);
+  const score = finishedScore(match);
+  if (score) {
+    const resultUntil = kickoffMs + DERBY_RESULT_DWELL_HOURS * 3600 * 1000;
+    return nowMs < resultUntil ? { mode: "result", score, hideAt: new Date(resultUntil).toISOString() } : { mode: "hidden" };
+  }
+  if (nowMs >= Date.parse(DERBY_FIXTURE.hideAt)) return { mode: "hidden" };
+  return { mode: "countdown" };
+}
+
 /**
  * Ana sayfanın en üstündeki derbi alanı. Anket bloğunu olduğu gibi taşır.
- * Kapanış: canlı durum "finished" ya da başlama + 2,5 saat (`data-hide-at`).
+ * Maç öncesi geri sayım; kayıt bitmiş ve skorluysa sonuç kartı; ikisi de
+ * değilse (pencere kapandı) boş döner ve alan sayfaya basılmaz.
+ * İstemci tarafı (`site.js`) `data-hide-at` damgasında alanı yine kaldırır.
  */
-export function derbyHomeBanner(locale = "tr") {
+export function derbyHomeBanner(locale = "tr", options = {}) {
   const en = locale === "en";
-  const copy = en ? HOME.en : HOME.tr;
   const links = en ? HOME_LINKS.en : HOME_LINKS.tr;
+  const state = derbyHomeState(options);
+  if (state.mode === "hidden") return "";
   const poll = derbyPollBlock(locale).trim();
+
+  if (state.mode === "result") {
+    const copy = en ? RESULT_COPY.en : RESULT_COPY.tr;
+    const title = `${DERBY_FIXTURE.homeTeam} ${state.score.home}–${state.score.away} ${DERBY_FIXTURE.awayTeam}`;
+    return `
+<section class="derby-home derby-home--result" data-derby-home data-derby-state="result" data-hide-at="${escapeHtml(state.hideAt)}" aria-label="${escapeHtml(copy.label)}">
+  <div class="derby-home__card">
+    <p class="derby-home__eyebrow">${escapeHtml(copy.eyebrow)}</p>
+    <p class="derby-home__title">${escapeHtml(title)}</p>
+    <div class="derby-home__links">
+      <a class="derby-home__cta" href="${links.match}">${escapeHtml(copy.match)}</a>
+    </div>
+    ${poll}
+  </div>
+</section>`;
+  }
+
+  const copy = en ? HOME.en : HOME.tr;
   return `
-<section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="2026-11-30T23:30:00+03:00" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
+<section class="derby-home" data-derby-home data-derby-state="countdown" data-kickoff="${DERBY_FIXTURE.kickoff}" data-hide-at="${DERBY_FIXTURE.hideAt}" data-fixture-query="fixtureId=${DERBY_FIXTURE.providerId}&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
   <div class="derby-home__card">
     <p class="derby-home__eyebrow">${escapeHtml(copy.eyebrow)}</p>
     <p class="derby-home__title">${escapeHtml(copy.title)}</p>

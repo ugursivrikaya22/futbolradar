@@ -196,12 +196,13 @@ function assertShareBlock(html, locale) {
   assert.ok(!html.includes("data-poll-share-link"), `${locale}: ana sayfa anketinin paylaşım kancası yok`);
 }
 
-const { derbyHomeBanner } = await import("./lib/derbyPoll.mjs");
+const { derbyHomeBanner, derbyHomeState, readDerbyMatch } = await import("./lib/derbyPoll.mjs");
+const PRE_MATCH = { now: Date.parse("2026-11-30T12:00:00Z"), match: { providerId: "1584476", status: "NS", score: null } };
 for (const [locale, matchPath, columnPath] of [
   ["tr", "mac/besiktas-galatasaray-30-kasim-2026.html", "kose-yazilari/pazartesi-gecesi-dolmabahce-besiktas-galatasaray-28-kasim-2026.html"],
   ["en", "match/besiktas-galatasaray-november-30-2026.html", "columns/monday-night-at-dolmabahce-besiktas-galatasaray-28-november-2026.html"]
 ]) {
-  const banner = derbyHomeBanner(locale);
+  const banner = derbyHomeBanner(locale, PRE_MATCH);
   assert.match(banner, /data-derby-home/);
   assert.match(banner, /data-kickoff="2026-11-30T21:00:00\+03:00"/);
   assert.match(banner, /data-hide-at="2026-11-30T23:30:00\+03:00"/);
@@ -209,6 +210,28 @@ for (const [locale, matchPath, columnPath] of [
   assert.ok(banner.includes(`href="${columnPath}"`), `${locale}: köşe yazısı`);
   assert.match(banner, /data-derby-countdown/);
   assertShareBlock(banner, locale);
+}
+
+// ── Maç bitince geri sayım kalmaz: sonuç kartı, sonra alan tamamen düşer ──
+{
+  const finished = { providerId: "1584476", status: "FINISHED", score: { home: 1, away: 1 } };
+  const afterWhistle = Date.parse("2026-12-01T09:00:00Z");
+  for (const locale of ["tr", "en"]) {
+    const banner = derbyHomeBanner(locale, { now: afterWhistle, match: finished });
+    assert.match(banner, /data-derby-state="result"/, `${locale}: bitmiş maç sonuç kartı`);
+    assert.ok(banner.includes("Beşiktaş 1–1 Galatasaray"), `${locale}: skor kayıttan`);
+    assert.doesNotMatch(banner, /data-derby-countdown|Time to kick-off|Başlamaya kalan süre/, `${locale}: geri sayım yok`);
+    assert.doesNotMatch(banner, /data-fixture-query/, `${locale}: biten maç için yoklama yok`);
+    assert.match(banner, /data-hide-at="2026-12-02T18:00:00.000Z"/, `${locale}: sonuç 48 saat sonra düşer`);
+    assert.equal(derbyHomeBanner(locale, { now: Date.parse("2026-12-02T18:00:01Z"), match: finished }), "", `${locale}: pencere kapanınca alan yok`);
+  }
+  // Skor doğrulanmadıysa sonuç uydurulmaz; maç saati geçtiyse geri sayım da basılmaz.
+  assert.equal(derbyHomeState({ now: afterWhistle, match: { providerId: "1584476", status: "NS" } }).mode, "hidden");
+  assert.equal(derbyHomeState({ now: afterWhistle, match: null }).mode, "hidden");
+  assert.equal(derbyHomeState({ now: afterWhistle, match: { providerId: "1584476", status: "FINISHED", score: { home: null, away: null } } }).mode, "hidden");
+  assert.equal(derbyHomeState(PRE_MATCH).mode, "countdown");
+  const stored = readDerbyMatch(root);
+  assert.ok(!stored || stored.providerId === "1584476", "kayıt sağlayıcı kimliğiyle bulunur");
 }
 
 assert.equal(derbyPollShareLinks("tr").title, "Derbiyi kim kazanır?");
