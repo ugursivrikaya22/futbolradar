@@ -210,10 +210,9 @@ function scoreRow(name, score, otherScore) {
  */
 function broadcastRowHtml(match) {
   const label = broadcastLabel(match, "tr");
-  const pending = label.state !== "verified";
-  const body = pending ? escapeHtml(label.text) : `Yayın: <b>${escapeHtml(label.channel)}</b>`;
-  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}">` +
-    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>${body}</span></div>`;
+  if (!label) return "";
+  return `<div class="fixture-card-broadcast" data-broadcast="verified">` +
+    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>Yayın: <b>${escapeHtml(label.channel)}</b></span></div>`;
 }
 
 function matchCardHtml(match) {
@@ -233,7 +232,6 @@ function matchCardHtml(match) {
     <div class="fixture-card-time">${escapeHtml(kickoffTimeLabel(match) || "Saat bekleniyor")} TSİ</div>
     <div class="fixture-card-rows">${scoreRow(home, homeScore, awayScore)}${scoreRow(away, awayScore, homeScore)}</div>
     ${broadcastRowHtml(match)}
-    ${match.broadcastSourceUrl ? `<a class="detail-link" href="${escapeHtml(match.broadcastSourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">Yayıncı programını doğrula</a>` : ""}
     <a class="fixture-card-action" href="${escapeHtml(href)}" data-match-click>Maç ayrıntısını aç</a>
   </article>`;
 }

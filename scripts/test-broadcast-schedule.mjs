@@ -38,43 +38,74 @@ const {
 
 console.log("broadcast-schedule");
 
-// ── 1. KANAL UYDURULMAZ ───────────────────────────────────────────────────
+// ── 1. LİG YAYINCI TABLOSU (2026-2027) ────────────────────────────────────
 //
-// Hak haritasında Süper Lig için beIN Sports yazıyor. Doğrulanmamış bir
-// Süper Lig maçında bu ad ekrana ÇIKMAMALI: harita yalnızca hangi akışı
-// tarayacağımızı söyler, ne yazacağımızı değil.
+// Maç bazında özel kayıt yoksa ligin sabit yayıncısı yazılır.
 {
-  const unverified = {
-    kickoff: "2027-05-30T20:00:00+03:00",
-    homeTeam: "Kayserispor",
-    awayTeam: "Antalyaspor",
-    competitionId: "super-lig",
-    league: "Süper Lig",
-    status: "SCHEDULED"
-  };
-  const label = broadcastLabel(unverified, "tr");
-  assert.equal(label.state, "pending", "doğrulanmamış maç 'pending' olmalı");
-  assert.equal(label.channel, "", "doğrulanmamış maçta kanal adı taşınmamalı");
-  assert.doesNotMatch(label.text, /beIN|TRT|S Sport|Tabii|Exxen/i,
-    "hak haritasındaki kanal adı doğrulanmadan metne sızmamalı");
-  assert.match(label.text, /bekleniyor/, "bilinmeyen durum görünür bir cümle taşımalı");
-  console.log("  ok  doğrulanmamış maçta kanal adı yazılmıyor");
+  const { LEAGUE_BROADCASTERS, leagueBroadcastChannels } = require("../services/broadcastTable.js");
+  const at = (extra) => ({ kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "Ev", awayTeam: "Dep", status: "SCHEDULED", ...extra });
+  const expected = [
+    [{ competitionId: "super-lig", league: "Süper Lig" }, "beIN Sports"],
+    [{ competitionId: "1-lig", league: "Trendyol 1. Lig" }, "beIN Sports"],
+    [{ league: "Premier League", providerLeagueId: 39 }, "beIN Sports"],
+    [{ league: "Ligue 1", providerLeagueId: 61 }, "beIN Sports"],
+    [{ league: "La Liga" }, "S Sport"],
+    [{ league: "Serie A", providerLeagueId: 135 }, "S Sport"],
+    [{ league: "Bundesliga", providerLeagueId: 78 }, "S Sport"],
+    [{ competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" }, "TRT / tabii"],
+    [{ competitionId: "avrupa-ligi", league: "UEFA Europa League" }, "TRT / tabii"],
+    [{ competitionId: "konferans-ligi", league: "UEFA Conference League" }, "TRT / tabii"],
+    [{ league: "UEFA Super Cup" }, "TRT / tabii"],
+    [{ league: "FA Cup", providerLeagueId: 45 }, "TRT / tabii"]
+  ];
+  for (const [extra, channel] of expected) {
+    const label = broadcastLabel(at(extra), "tr");
+    assert.ok(label, `${extra.league}: yayın etiketi olmalı`);
+    assert.equal(label.state, "verified");
+    assert.equal(label.channel, channel, `${extra.league} → ${channel}`);
+    assert.equal(label.text, `Yayın: ${channel}`);
+    assert.equal(broadcastLabel(at(extra), "en").text, `TV: ${channel}`);
+  }
+  assert.equal(Object.keys(LEAGUE_BROADCASTERS).length, 12, "tabloda 12 turnuva");
+  // Tabloda olmayan lig: etiket yok, tahmini kanal yok.
+  for (const extra of [{ league: "Eredivisie", providerLeagueId: 88 }, { league: "Türkiye Kupası", competitionId: "turkiye-kupasi" }, { league: "Süper Kupa" }, {}]) {
+    assert.equal(broadcastLabel(at(extra), "tr"), null, `${extra.league || "ligsiz"}: yayın kutusu çizilmez`);
+    assert.deepEqual(leagueBroadcastChannels(at(extra)), []);
+  }
+  // Başka ülkenin aynı adlı ligi tablodan kanal almaz.
+  assert.equal(broadcastLabel(at({ league: "Premier League", providerLeagueId: 585 }), "tr"), null, "Uganda Premier League → kanal yok");
+  assert.equal(broadcastLabel(at({ league: "Ligue 1", providerLeagueId: 186 }), "tr"), null, "Cezayir Ligue 1 → kanal yok");
+  console.log("  ok  lig yayıncı tablosu; tabloda olmayan ligde kutu yok");
 }
 
-// ── 2. BİLİNMEYEN DURUM SESSİZ DEĞİL ─────────────────────────────────────
+// ── 2. BİLİNMEYEN DURUMDA KUTU HİÇ YOK ───────────────────────────────────
 {
-  const pendingHtml = broadcastLineHtml(broadcastLabel({ kickoff: "2027-05-30T20:00:00+03:00" }, "tr"));
-  assert.match(pendingHtml, /data-broadcast="pending"/, "bilinmeyen durum işaretlenmeli");
-  assert.match(pendingHtml, /Yayın bilgisi bekleniyor/, "bilinmeyen durumda cümle çizilmeli");
+  const unknown = broadcastLabel({ kickoff: "2027-05-30T20:00:00+03:00", league: "Eredivisie" }, "tr");
+  assert.equal(unknown, null);
+  assert.equal(broadcastLineHtml(unknown), "", "etiket yoksa satır hiç çizilmemeli");
   assert.equal(broadcastLineHtml(null), "", "etiket yoksa satır hiç çizilmemeli");
-  console.log("  ok  bilinmeyen durum görünür, etiketsiz kart sessiz");
+  const html = broadcastLineHtml(broadcastLabel({ kickoff: "2027-05-30T20:00:00+03:00", league: "La Liga", homeTeam: "A", awayTeam: "B" }, "tr"));
+  assert.match(html, /data-broadcast="verified"/);
+  assert.match(html, /Yayın: S Sport/);
+  assert.doesNotMatch(html, /bekleniyor|data-broadcast-source/);
+  console.log("  ok  bilinmeyen durumda yayın satırı yok");
 }
 
-// ── 3. İKİ DİL, AYNI KURAL ───────────────────────────────────────────────
+// ── 3. MAÇ BAZINDA ÖZEL KAYIT LİG TABLOSUNUN ÖNÜNE GEÇER ────────────────
 {
-  const match = { kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "A", awayTeam: "B" };
-  assert.match(broadcastLabel(match, "tr").text, /Yayın bilgisi bekleniyor/);
-  assert.match(broadcastLabel(match, "en").text, /Broadcast to be confirmed/);
+  // Elle doğrulama kaydı: Fenerbahçe – Roma (Avrupa Ligi) TRT 1.
+  const fb = { providerId: "1635659", homeTeam: "Fenerbahçe", awayTeam: "AS Roma", competitionId: "avrupa-ligi", league: "UEFA Europa League", kickoff: "2026-09-10T19:45:00+03:00" };
+  assert.equal(broadcastLabel(fb, "tr").channel, "TRT 1", "özel kayıt lig tablosunu (TRT / tabii) ezer");
+  const overrides = JSON.parse(fs.readFileSync(path.join(root, "data", "broadcast-match-overrides.json"), "utf8"));
+  assert.ok(Array.isArray(overrides.records), "maç bazında özel kanal listesi dosyası");
+  console.log("  ok  maç bazında özel kayıt önce gelir");
+}
+
+// ── 3b. İKİ DİL, AYNI KURAL ──────────────────────────────────────────────
+{
+  const match = { kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "A", awayTeam: "B", league: "Serie A", providerLeagueId: 135 };
+  assert.equal(broadcastLabel(match, "tr").text, "Yayın: S Sport");
+  assert.equal(broadcastLabel(match, "en").text, "TV: S Sport");
   const trCard = fixtureCard({ locale: "tr", league: "L", stateLabel: "20:00", homeTeam: "A", awayTeam: "B", homeScore: null, awayScore: null, actionHref: "#", broadcast: broadcastLabel(match, "tr") });
   const enCard = fixtureCard({ locale: "en", league: "L", stateLabel: "20:00", homeTeam: "A", awayTeam: "B", homeScore: null, awayScore: null, actionHref: "#", broadcast: broadcastLabel(match, "en") });
   for (const [name, html] of [["tr", trCard], ["en", enCard]]) {
@@ -88,7 +119,7 @@ console.log("broadcast-schedule");
 // "Dün akşamki maç şu kanaldaydı" bilgisi doğru ama ana sayfada yer kaplar
 // ve hâlâ izlenebilirmiş izlenimi verir.
 {
-  const finished = { kickoff: "2026-09-11T20:00:00+03:00", homeTeam: "Beşiktaş", awayTeam: "Erzurumspor FK", status: "FINISHED" };
+  const finished = { kickoff: "2026-09-11T20:00:00+03:00", homeTeam: "Beşiktaş", awayTeam: "Erzurumspor FK", competitionId: "super-lig", league: "Süper Lig", status: "FINISHED" };
   const scheduled = { ...finished, kickoff: "2027-05-30T20:00:00+03:00", status: "SCHEDULED" };
   assert.equal(cardBroadcastLabel(finished, "tr"), null, "biten maçta yayın satırı çizilmemeli");
   assert.ok(cardBroadcastLabel(scheduled, "tr"), "oynanmamış maçta yayın satırı olmalı");
@@ -277,10 +308,11 @@ console.log("broadcast-schedule");
   const fb = { id: "fb-roma", providerId: "1635659", homeTeam: "Fenerbahçe", awayTeam: "AS Roma", league: "UEFA Europa League", kickoff: "2026-09-10T19:45:00+03:00", time: "19:45" };
   const tsbjk = { id: "ts-bjk", providerId: "1584438", homeTeam: "Trabzonspor", awayTeam: "Beşiktaş", league: "Süper Lig", kickoff: "2026-10-19T20:00:00+03:00", time: "20:00" };
   const gs = { id: "gs-x", providerId: "no-such-id", homeTeam: "Galatasaray", awayTeam: "Rize", league: "Süper Lig", kickoff: "2026-09-10T21:00:00+03:00", time: "21:00" };
+  const nl = { id: "nl-x", providerId: "no-such-id-2", homeTeam: "Galatasaray", awayTeam: "Ajax", league: "Hazırlık Maçı", kickoff: "2026-09-10T22:00:00+03:00", time: "22:00" };
   const day = "2026-09-10";
   const shell = fs.readFileSync(path.join(root, FILE), "utf8");
-  const { html, matchCount } = renderBroadcastPage(page, [fb, gs], day, shell);
-  assert.equal(matchCount, 2, "iki öncelikli maç listelenir");
+  const { html, matchCount } = renderBroadcastPage(page, [fb, gs, nl], day, shell);
+  assert.equal(matchCount, 3, "üç öncelikli maç listelenir");
 
   // SEO: başlık, açıklama, H1 hedef sorguyu taşır.
   const norm = (value) => value.toLocaleLowerCase("tr-TR");
@@ -296,10 +328,16 @@ console.log("broadcast-schedule");
   assert.equal((html.match(/rel="canonical"/g) || []).length, 1, "tek canonical");
   assert.ok(/<meta name="robots" content="index/.test(html), "dizinlenebilir");
 
-  // Kanala göre özet: doğrulanmış TRT 1 etiketi + bekleyen grup.
+  // Kanala göre özet: özel kayıt (TRT 1) + lig tablosu (beIN Sports);
+  // tabloda olmayan maç özette yok, "bekleniyor" grubu yok.
   assert.match(html, /data-channel="TRT 1"[\s\S]*?Fenerbahçe – AS Roma/, "TRT 1 grubunda Fenerbahçe–Roma");
-  assert.match(html, /data-channel="pending"[\s\S]*?Galatasaray – Rize/, "kanalı bilinmeyen maç 'bekleniyor' grubunda");
-  assert.doesNotMatch(html.slice(html.indexOf("broadcast-channel-summary"), html.indexOf("broadcast-schedule-grid")), /data-channel="(?!TRT 1|pending)/, "başka kanal uydurulmamalı");
+  assert.match(html, /data-channel="beIN Sports"[\s\S]*?Galatasaray – Rize/, "Süper Lig maçı lig tablosundan beIN Sports");
+  const summary = html.slice(html.indexOf("broadcast-channel-summary"), html.indexOf("broadcast-schedule-grid"));
+  assert.doesNotMatch(summary, /data-channel="(?!TRT 1"|beIN Sports")/, "başka kanal uydurulmamalı");
+  assert.doesNotMatch(summary, /Galatasaray – Ajax/, "kanalı bilinmeyen maç özete girmez");
+  assert.doesNotMatch(html, /Yayın bilgisi bekleniyor|Kanal bilgisi bekleniyor|data-broadcast="pending"|data-channel="pending"|is-unknown/, "yer tutucu yazı yok");
+  assert.match(html, /data-match="nl-x"(?:(?!<\/article>)[\s\S])*<\/article>/, "kanalı bilinmeyen maç kartı yine listelenir");
+  assert.doesNotMatch(html.match(/data-match="nl-x"(?:(?!<\/article>)[\s\S])*<\/article>/)[0], /fixture-card-broadcast/, "kanalı bilinmeyen kartta yayın kutusu yok");
   const groups = groupByChannel([tsbjk]);
   assert.deepEqual(groups.map((group) => group.label), ["beIN SPORTS 1", "beIN SPORTS 1 4K"], "iki besleme iki grupta (kanal adı akıştaki yazımıyla)");
   assert.equal(channelSummaryHtml([]), "", "maç yoksa özet basılmaz");
@@ -307,23 +345,20 @@ console.log("broadcast-schedule");
   // JSON-LD: SportsEvent listesi sayfadaki maçlardan; TRT 1 BroadcastEvent.
   const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((m) => JSON.parse(m[1]));
   const list = blocks.find((node) => node["@type"] === "ItemList");
-  assert.ok(list && list.numberOfItems === 2 && list.itemListElement.length === 2, "ItemList sayfadaki iki maçı taşır");
+  assert.ok(list && list.numberOfItems === 3 && list.itemListElement.length === 3, "ItemList sayfadaki üç maçı taşır");
   assert.ok(list.itemListElement.every((entry) => entry.item["@type"] === "SportsEvent" && entry.item.startDate), "her öğe startDate'li SportsEvent");
   assert.match(JSON.stringify(list), /"publishedOn":\{"@type":"BroadcastService","name":"TRT 1"/, "TRT 1 BroadcastEvent olarak işaretli");
   assert.ok(blocks.some((node) => node["@type"] === "CollectionPage" && node.url === URL_), "CollectionPage sayfa adresinde");
   assert.ok(blocks.some((node) => node["@type"] === "BreadcrumbList"), "BreadcrumbList");
 
-  // LİSANSSIZ YAYIN YOK: oynatıcı/gömme etiketi yok; dış bağlantı yalnızca
-  // yayıncının KENDİ resmi yayın akışı sayfası (kanal doğrulama bağlantısı).
+  // LİSANSSIZ YAYIN YOK: oynatıcı/gömme etiketi yok; kaynak bağlantısı yok.
   for (const rendered of [html, homeBroadcastBoxHtml([fb, gs])]) {
     assert.doesNotMatch(rendered, /<(iframe|embed|object|video|audio|source)\b/i, "gömülü yayın/oynatıcı olmamalı");
     assert.doesNotMatch(rendered, /(stream|canli-yayin|izle|player)[^"'\s]*\.(m3u8|mpd|mp4)/i, "akış dosyası bağlantısı olmamalı");
   }
-  const scheduleHosts = new Set(Object.values(BROADCASTERS).map((b) => new URL(b.scheduleUrl).hostname));
   const mainHtml = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
-  for (const [, url] of mainHtml.matchAll(/<a\s[^>]*href="(https?:\/\/[^"]+)"/g)) {
-    assert.ok(scheduleHosts.has(new URL(url).hostname), `dış bağlantı yalnızca resmî yayın akışı sayfası olabilir: ${url}`);
-  }
+  assert.doesNotMatch(mainHtml, /<a\s[^>]*href="https?:\/\//, "yayın verisinin kaynağı sayfada görünmez");
+  assert.doesNotMatch(mainHtml, /Kaynak:|Doğrulama:|Yayıncı programını doğrula/, "kaynak notu yok");
   assert.doesNotMatch(homeBroadcastBoxHtml([fb, gs]), /href="https?:\/\//, "ana sayfa kutusunda dış bağlantı yok");
 
   // İki sayfa birbirine bağlı.
@@ -339,7 +374,10 @@ console.log("broadcast-schedule");
   assert.match(box, /TRT 1/, "kutuda TRT 1 etiketi");
   assert.equal((box.match(/class="broadcast-box-row"/g) || []).length, 3, "kutu limit kadar satır basar");
   assert.match(box, /\+4 maç daha/, "kalan maç sayısı yazılır");
-  assert.match(box, /Yayın bilgisi bekleniyor|bekleniyor/, "bilinmeyen kanal 'bekleniyor'");
+  assert.match(box, /beIN Sports/, "lig tablosundan beIN Sports");
+  assert.doesNotMatch(box, /bekleniyor|is-unknown/, "yer tutucu yazı yok");
+  const unknownBox = homeBroadcastBoxHtml([nl]);
+  assert.doesNotMatch(unknownBox, /broadcast-box-channel/, "kanalı bilinmeyen satırda kanal kutusu yok");
   assert.match(homeBroadcastBoxHtml([]), /maç bulunmuyor/, "maç yoksa boş durum cümlesi");
   const home = fs.readFileSync(path.join(root, "index.html"), "utf8");
   assert.match(home, /<section class="container section broadcast-box" id="bugunun-mac-yayinlari"/, "ana sayfada kutu bölümü");
