@@ -215,6 +215,8 @@ export const POSTPROCESS_CHAIN = [
   // Birleşik urlset → türe göre çocuk haritalar + sitemap-index.xml (üretici sırasına dokunulmaz).
   { id: "sitemap-index", script: "sync-sitemap-index.mjs", args: [], timeoutMinutes: 2 },
   { id: "served-links", script: "normalize-served-links.mjs", args: [], timeoutMinutes: 2 },
+  // Görünen sağlayıcı adı (API-Football) → FutbolRadar; bkz. scripts/lib/providerCredit.mjs.
+  { id: "provider-credit", script: "scrub-provider-credit.mjs", args: [], timeoutMinutes: 3 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 

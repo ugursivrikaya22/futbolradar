@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Derlemenin sonunda (postbuild, apply-brand-copy'den sonra) TR ve EN bütün
+ * Son işlem zincirinde (scripts/lib/postprocessChain.mjs, asset-version öncesi) TR ve EN bütün
  * HTML sayfalarında okura görünen "API-Football" adını FutbolRadar yapar.
  * Kural ve sınırlar: scripts/lib/providerCredit.mjs.
  *
