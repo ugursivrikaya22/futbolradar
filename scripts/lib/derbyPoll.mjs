@@ -135,13 +135,16 @@ const HOME_LINKS = {
  * Ana sayfanın en üstündeki derbi alanı. Anket bloğunu olduğu gibi taşır.
  * Kapanış: canlı durum "finished" ya da başlama + 2,5 saat (`data-hide-at`).
  */
+/** Ana sayfa alanının kapanış anı: başlama + 2,5 saat (`data-hide-at`). */
+export const DERBY_HOME_HIDE_AT = "2026-11-30T23:30:00+03:00";
+
 export function derbyHomeBanner(locale = "tr") {
   const en = locale === "en";
   const copy = en ? HOME.en : HOME.tr;
   const links = en ? HOME_LINKS.en : HOME_LINKS.tr;
   const poll = derbyPollBlock(locale).trim();
   return `
-<section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="2026-11-30T23:30:00+03:00" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
+<section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="${DERBY_HOME_HIDE_AT}" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
   <div class="derby-home__card">
     <p class="derby-home__eyebrow">${escapeHtml(copy.eyebrow)}</p>
     <p class="derby-home__title">${escapeHtml(copy.title)}</p>
