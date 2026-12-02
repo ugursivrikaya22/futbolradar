@@ -124,6 +124,7 @@ const { resolveStandingsForMatch } = require("../services/standingsResolver.js")
 const { buildAiMatchCenter } = require("../services/aiMatchCenter.js");
 const { writeDynamicRoutePairs, competitionLabel } = require("../services/i18n.js");
 const { CONFIRMED_FIXTURE_STATUSES } = require("../services/superLigFixtureService.js");
+const freeResults = require("../services/freeMatchResults.js");
 
 const CHECK_ONLY = process.argv.includes("--check");
 // Targeted regeneration never prunes pages or rewrites the global registry/sitemap.
@@ -737,6 +738,41 @@ function mergeRegistry(registry, candidates) {
   return { added, updated };
 }
 
+/**
+ * ÜCRETSİZ SONUÇLA KAPANIŞ — sağlayıcı takvimi sustuğunda maç "sonuç
+ * bekleniyor" hâlinde takılı kalmasın.
+ *
+ * Başlama saatinden en az FREE_RESULT_AFTER_MS geçmiş, bitmiş/ertelenmiş/
+ * iptal/yarıda kalmış OLMAYAN her kayıt için depodaki ücretsiz sonuç
+ * kaynakları (services/freeMatchResults.js: takım sayfaları, maç dosyaları,
+ * TFF kupa listesi ve zamanlanmış TFF taramasının defteri) aranır. İki takım
+ * ve gün eşleşirse kayıt FINISHED olur. Sağlayıcıya istek atılmaz.
+ */
+const FREE_RESULT_AFTER_MS = 2 * 60 * 60 * 1000;
+function applyFreeResults(registry) {
+  const rows = freeResults.collectFreeResultRows(root);
+  let applied = 0;
+  for (const entry of registry.pages) {
+    const status = canonicalStatus(entry.status || entry.providerStatus);
+    if ((status === "FINISHED" || status === "AWARDED") && hasScore(entry.score)) continue;
+    if (["POSTPONED", "CANCELLED", "ABANDONED", "INTERRUPTED"].includes(status)) continue;
+    const kickoff = Date.parse(entry.kickoff || "");
+    if (!Number.isFinite(kickoff) || NOW - kickoff < FREE_RESULT_AFTER_MS) continue;
+    const hit = freeResults.findFreeResult(entry, rows);
+    if (!hit) continue;
+    entry.status = "FINISHED";
+    entry.providerStatus = "FT";
+    entry.minute = null;
+    entry.score = { ...(entry.score || {}), home: hit.score.home, away: hit.score.away, halftimeHome: entry.score ? entry.score.halftimeHome ?? null : null, halftimeAway: entry.score ? entry.score.halftimeAway ?? null : null };
+    entry.resultSource = hit.source === "local" ? "verified-local" : "tff";
+    entry.statusFetchedAt = new Date(NOW).toISOString();
+    entry.updatedAt = new Date(NOW).toISOString();
+    applied += 1;
+  }
+  if (applied) console.log(`[match-seo-pages] ücretsiz kaynaktan sonuç işlendi: ${applied} maç`);
+  return applied;
+}
+
 /* ------------------------------------------------------------------ */
 /* 3. SAYFA BAĞLAMI                                                     */
 /* ------------------------------------------------------------------ */
@@ -1076,9 +1112,9 @@ function pageTitles(entry, state, locale, disambiguate) {
       h1 = `${home} ${score} ${away} Maç Sonucu`;
       description = `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
     } else if (state === "pending") {
-      title = `${home} - ${away} Maç Sonucu ve İstatistikler`;
-      h1 = `${home} - ${away} Maç Sonucu`;
-      description = `${home} - ${away} maç sonucu (${day} ${hour}): nihai skor doğrulandığında goller, kartlar ve istatistikler bu sayfada. FutbolRadar.`;
+      title = `${home} - ${away} Maç Bilgileri`;
+      h1 = `${home} - ${away} Maçı`;
+      description = `${home} - ${away} maçı ${day} tarihinde oynandı. Maç bilgileri, iki takımın formu, puan durumu ve ikili rekabet FutbolRadar'da.`;
     } else if (state === "postponed") {
       title = `${home} - ${away} Maçı Ertelendi`;
       h1 = `${home} - ${away} Maçı`;
@@ -1114,9 +1150,9 @@ function pageTitles(entry, state, locale, disambiguate) {
     h1 = `${home} ${score} ${away} Result`;
     description = `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
   } else if (state === "pending") {
-    title = `${home} vs ${away} Result & Stats`;
-    h1 = `${home} vs ${away} Result`;
-    description = `${home} vs ${away} result (${day}, ${hour}): goals, cards and statistics appear here once the final score is verified. FutbolRadar.`;
+    title = `${home} vs ${away} Match Info`;
+    h1 = `${home} vs ${away}`;
+    description = `${home} vs ${away} was played on ${day}. Match details, both teams' form, standings and head-to-head on FutbolRadar.`;
   } else if (state === "postponed") {
     title = `${home} vs ${away} Postponed`;
     h1 = `${home} vs ${away}`;
@@ -1152,15 +1188,17 @@ function pageTitles(entry, state, locale, disambiguate) {
     const leagueText = leagueName ? competitionLabel(leagueName, "tr") : "";
     const suffix = {
       live: "Canlı Skor",
-      post: score ? `Maç Sonucu ${score}` : "Maç Sonucu",
-      pending: "Maç Sonucu",
+      post: "Maç Sonucu",
+      pending: "Maç Bilgileri",
       postponed: "Ertelendi",
       tbd: "Saat Belirlenmedi",
       interrupted: "Yarıda Kaldı",
       cancelled: "İptal Edildi",
       pre: "Ne Zaman, Saat Kaçta, Hangi Kanalda?"
     }[state] || "";
-    const head = `${home} - ${away} | ${[day, leagueText].filter(Boolean).join(" ")}`;
+    // Sonucu bilinen maç: "Ev 2-1 Deplasman | tarih lig Maç Sonucu".
+    const pairing = state === "post" && score ? `${home} ${score} ${away}` : `${home} - ${away}`;
+    const head = `${pairing} | ${[day, leagueText].filter(Boolean).join(" ")}`;
     const full = suffix ? `${head} ${suffix}` : head;
     return { title: full.length <= 62 ? `${full} | FutbolRadar` : full, description, h1 };
   }
@@ -1398,7 +1436,7 @@ function pageHtml(entry, locale, options) {
   let sections = [];
   if (state === "post" || state === "pending" || state === "interrupted") {
     sections = [
-      state === "pending" ? `<section class="msp-section"><article class="card data-empty"><strong>${escapeHtml(text.pendingResult)}</strong></article></section>` : "",
+      state === "pending" ? `<section class="msp-section" id="sonuc-bilgisi"><article class="card data-empty msp-no-result"><strong>${escapeHtml(text.pendingResult)}</strong><span>${escapeHtml(text.pendingResultBody(ctx.homeTeam, ctx.awayTeam, shortDate(entry.kickoff, locale)))}</span></article></section>` : "",
       // Yarıda kalan maç: sonuç İLAN EDİLMEZ. Son doğrulanmış skor yalnızca
       // bu notta, "son doğrulanmış" etiketiyle yazılır; skor tablosuna basılmaz.
       state === "interrupted" ? `<section class="msp-section"><article class="card data-empty"><strong>${escapeHtml(text.interruptedNote)}</strong>${hasScore(entry.score) ? `<span>${escapeHtml(text.lastKnownScore)}: ${escapeHtml(entry.score.home)}-${escapeHtml(entry.score.away)}</span>` : ""}</article></section>` : "",
@@ -1805,6 +1843,7 @@ const registry = loadRegistry();
 registry.pages = registry.pages.filter(entry => !RETIRED_MATCH_SLUGS.has(entry.slug));
 const candidates = collectCandidates();
 const { added, updated } = mergeRegistry(registry, candidates);
+const freeResultsApplied = applyFreeResults(registry);
 
 const bySlug = new Map(registry.pages.map((entry) => [entry.slug, entry]));
 if (ONLY_SLUG && !bySlug.has(ONLY_SLUG)) throw new Error(`Unknown match slug: ${ONLY_SLUG}`);

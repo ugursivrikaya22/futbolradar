@@ -148,7 +148,25 @@ function setCacheHeaders(res) {
   res.setHeader("Vercel-CDN-Cache-Control", headers.cdn);
 }
 
-function sendJson(res, statusCode, payload) {
+// Kulüp arması / oyuncu fotoğrafı adresleri sitenin kendi yolundan sunulur
+// (vercel.json: /media/football/* → görsel sunucusu). Sunucu tarafı
+// doğrulamalar bu dönüşümden ÖNCE çalışır; yalnızca yanıt metni değişir.
+const MEDIA_HOST_RE = /https?:\/\/media\.api-sports\.io\/football\//g;
+function localizeMediaUrls(payload) {
+  try {
+    const text = JSON.stringify(payload);
+    if (!text || !MEDIA_HOST_RE.test(text)) return payload;
+    MEDIA_HOST_RE.lastIndex = 0;
+    return JSON.parse(text.replace(MEDIA_HOST_RE, "/media/football/"));
+  } catch {
+    return payload;
+  } finally {
+    MEDIA_HOST_RE.lastIndex = 0;
+  }
+}
+
+function sendJson(res, statusCode, rawPayload) {
+  const payload = localizeMediaUrls(rawPayload);
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 

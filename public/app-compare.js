@@ -1143,6 +1143,8 @@
   var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
   function isAllowedPlayerPhotoUrl(value) {
+    // Sitenin kendi görsel yolu (vercel.json → görsel sunucusu).
+    if (/^\/media\/football\/players\/\d+\.png$/.test(String(value))) return true;
     try {
       var url = new URL(String(value));
       return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
