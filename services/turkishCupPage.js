@@ -237,7 +237,7 @@ function knownAet(score, detail, entryScore) {
 
 /** Sicil skoru yalnızca sağlayıcı/editoryal kaynaklıysa; TFF listesinden gelen 90 dk skoru uzatma sonu sayılmaz. */
 function entryScoreOf(entry) {
-  return entry && entry.resultSource !== "tff" && entry.primarySource !== "tff" ? entry.score : null;
+  return entry && entry.resultSource !== "tff" ? entry.score : null;
 }
 
 function scoreLine(match, detail, entryScore) {

@@ -63,9 +63,21 @@ function readCurrent() {
 
 async function main() {
   const current = readCurrent();
-  const fixtureHtml = await fetchTffPage(cupFixtureUrl());
-  const rounds = parseCupFixturePage(fixtureHtml);
-  if (!rounds.length || rounds.some((round) => round.matches.some((match) => !match.kickoff))) {
+  // TFF zaman zaman fikstürsüz bir sayfa döndürüyor: yapı tutmazsa birkaç kez daha dene.
+  const valid = (list) => list.length && !list.some((round) => round.matches.some((match) => !match.kickoff));
+  let rounds = [];
+  for (let attempt = 0; attempt < 6 && !valid(rounds); attempt += 1) {
+    if (attempt) await sleep(3000);
+    try {
+      const html = await fetchTffPage(cupFixtureUrl());
+      rounds = parseCupFixturePage(html);
+      if (!valid(rounds)) console.warn(`[cup-tff] deneme ${attempt + 1}: ${html.length} bayt, ${rounds.length} tur — yeniden denenecek`);
+    } catch (error) {
+      console.warn(`[cup-tff] fikstür alınamadı (deneme ${attempt + 1}): ${error.message}`);
+      rounds = [];
+    }
+  }
+  if (!valid(rounds)) {
     throw new Error("TFF kupa fikstürü beklenen yapıda değil; yazılmadı.");
   }
   const currentRound = Math.max(...rounds.map((round) => round.round));
