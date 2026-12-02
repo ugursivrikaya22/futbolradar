@@ -68,7 +68,7 @@ const DOMAIN = "https://www.futbolradar.com";
  *
  * `bugun-hangi-mac-hangi-kanalda.html` bugünün verisini "hangi maç hangi
  * kanalda" sorgusuna göre sunar: başlık/H1 bu sorguyu taşır ve kart
- * ızgarasının üstünde "Kanala göre" özeti (TRT 1, TRT Spor, beIN Sports …)
+ * ızgarasının üstünde "Kanala göre" özeti (beIN SPORTS 1, TRT 1, S Sport …)
  * vardır — okuyucu kanal adından maça ulaşır. Veri ve kanal kuralı bugün
  * sayfasıyla AYNIDIR; yeni kaynak yoktur. Yayın bağlantısı/oynatıcı yoktur.
  *
@@ -85,7 +85,7 @@ export const PAGES = Object.freeze([
     heading: "Bugün Hangi Maç Hangi Kanalda?",
     channelSummary: true,
     titleFor: (label) => `Bugün Hangi Maç Hangi Kanalda? ${label} Yayın Rehberi | FutbolRadar`,
-    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (TRT, beIN Sports, S Sport) kanala göre listelendi.`
+    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (beIN SPORTS, TRT, S Sport) kanala göre listelendi.`
   }),
   Object.freeze({
     file: "yarinki-maclar-hangi-kanalda.html",
@@ -210,10 +210,9 @@ function scoreRow(name, score, otherScore) {
  */
 function broadcastRowHtml(match) {
   const label = broadcastLabel(match, "tr");
-  const pending = label.state !== "verified";
-  const body = pending ? escapeHtml(label.text) : `Yayın: <b>${escapeHtml(label.channel)}</b>`;
-  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}">` +
-    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>${body}</span></div>`;
+  if (!label) return "";
+  return `<div class="fixture-card-broadcast" data-broadcast="verified">` +
+    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>Yayın: <b>${escapeHtml(label.channel)}</b></span></div>`;
 }
 
 function matchCardHtml(match) {
@@ -233,7 +232,6 @@ function matchCardHtml(match) {
     <div class="fixture-card-time">${escapeHtml(kickoffTimeLabel(match) || "Saat bekleniyor")} TSİ</div>
     <div class="fixture-card-rows">${scoreRow(home, homeScore, awayScore)}${scoreRow(away, awayScore, homeScore)}</div>
     ${broadcastRowHtml(match)}
-    ${match.broadcastSourceUrl ? `<a class="detail-link" href="${escapeHtml(match.broadcastSourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">Yayıncı programını doğrula</a>` : ""}
     <a class="fixture-card-action" href="${escapeHtml(href)}" data-match-click>Maç ayrıntısını aç</a>
   </article>`;
 }

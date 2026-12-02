@@ -1,21 +1,13 @@
-# YAYIN KANALI TARAMASI — HER GÜN, MAÇ GÜNÜNÜ BEKLEMEDEN.
+# YAYIN KANALI TARAMASI — ELLE TETİKLENEN YEDEK.
 #
-# NEDEN VAR. Yayın kanalı bilgisi siteye maç günü, çoğu zaman maç
-# başladıktan sonra düşüyordu. Okuyucunun sorusu ise bir gün önce
-# soruluyor: "yarın maç kaçta, hangi kanalda". Bu iş akışı yarının
-# öncelikli maçlarını her sabah tarar ve kanalı yayıncıların KENDİ
-# akışlarından doğrular.
+# Zamanlanmış tarama official-data.yml içinde koşar (saatlik iş; bugün maç
+# varsa her koşuda, yoksa 09/15/21 TSİ). Bu iş yalnızca elle tetiklenir:
+# önümüzdeki günlerin maçlarını yayıncıların RESMÎ yayın akışlarından
+# (beIN SPORTS, TRT, S Sport) tarar ve data/broadcast-schedule.json'u yazar.
+# Sayfalar Vercel derlemesinde bu veriden üretilir.
 #
-# NEDEN GÜN İÇİNDE TEKRAR KOŞAR. Yayın akışı sabah kesinleşmiş olmuyor:
-# kanal ataması ve maç saati gün içinde değişebiliyor. Tek bir sabah
-# koşusu, öğleden sonra değişen bir kanalı ertesi güne kadar yanlış
-# bırakırdı. Çıktı dosyası her koşuda sıfırdan yazıldığı için değişiklik
-# kendiliğinden düzelir; ayrıca betik değişeni günlüğe yazar.
-#
-# NEDEN DÜŞMESİ SORUN DEĞİL. Betik ağ hatasında bile 0 ile çıkar ve
-# çıktıyı olduğu gibi bırakır; sayfalar son bilinen doğrulamayı ya da
-# "Yayın bilgisi bekleniyor" satırını gösterir. Yani taramanın kırılması
-# yanlış kanal değil, görünür bir eksik üretir.
+# Betik ağ hatasında 0 ile çıkar ve önceki doğrulamaları korur; kanal
+# doğrulanamayan maçta yayın kutusu hiç çizilmez (tahmin yazılmaz).
 name: broadcast-schedule
 
 on:
@@ -23,9 +15,9 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: "Kaç gün ileri taransın (varsayılan 2 = bugün + yarın)"
+        description: "Kaç gün ileri taransın (varsayılan 7)"
         required: false
-        default: "2"
+        default: "7"
 permissions:
   contents: write
 
@@ -55,7 +47,7 @@ jobs:
 
       - name: Yayın akışlarını tara
         run: |
-          node scripts/scan-broadcast-schedule.mjs --apply --days=${{ github.event.inputs.days || '2' }}
+          node scripts/scan-broadcast-schedule.mjs --apply --days=${{ github.event.inputs.days || '7' }}
 
       - name: Sayfaları yeniden üret
         run: |
@@ -65,6 +57,7 @@ jobs:
 
       - name: Denetimler
         run: |
+          node scripts/test-broadcast-feeds.mjs
           node scripts/test-broadcast-schedule.mjs
           node scripts/test-broadcast-verifications.mjs
           node scripts/test-source-links.mjs

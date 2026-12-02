@@ -18,21 +18,21 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { derbyPollBlock } from "./lib/derbyPoll.mjs";
+import { derbyHomeBanner, derbyPollBlock } from "./lib/derbyPoll.mjs";
 
 const root = process.cwd();
 const CHECK_ONLY = process.argv.includes("--check");
 
 const BLOCK_RE = /\n?[\t ]*<!-- derby-poll:start -->[\s\S]*?<!-- derby-poll:end -->\n?/g;
 
-const HERO_END_RE = /(<section class="container hero" id="hero-canli-skor"[\s\S]*?<\/section>\r?\n)/;
+const MAIN_OPEN_RE = /(<main class="home-main">\r?\n)/;
 // Maç sayfası: geri sayım bölümünün ardına; yoksa (maç başlamış) H1'in ardına.
 const COUNTDOWN_END_RE = /(<section class="msp-countdown"[\s\S]*?<\/section>)/;
 const H1_END_RE = /(<h1 class="msp-h1"[\s\S]*?<\/h1>)/;
 
 export const SURFACES = [
-  { file: "index.html", locale: "tr", anchors: [HERO_END_RE], required: true },
-  { file: "en/index.html", locale: "en", anchors: [HERO_END_RE], required: true },
+  { file: "index.html", locale: "tr", anchors: [MAIN_OPEN_RE], required: true, home: true },
+  { file: "en/index.html", locale: "en", anchors: [MAIN_OPEN_RE], required: true, home: true },
   { file: "mac/besiktas-galatasaray-30-kasim-2026.html", locale: "tr", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false },
   { file: "en/match/besiktas-galatasaray-november-30-2026.html", locale: "en", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false }
 ];
@@ -53,7 +53,7 @@ for (const surface of SURFACES) {
     continue;
   }
 
-  const block = derbyPollBlock(surface.locale).replace(/^\n|\n$/g, "");
+  const block = (surface.home ? derbyHomeBanner(surface.locale) : derbyPollBlock(surface.locale)).replace(/^\n|\n$/g, "");
   const wrapped = `\n        <!-- derby-poll:start -->\n${block}\n        <!-- derby-poll:end -->\n`;
 
   for (const file of files) {

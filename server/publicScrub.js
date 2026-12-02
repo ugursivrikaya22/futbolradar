@@ -20,7 +20,9 @@
  * görünen her yer tutarlı biçimde nötrdür.
  *
  *   kimlik (değer/anahtar)  → "veri-merkezi" / veriMerkezi / VERI_MERKEZI
- *   görünen metin           → "futbolradar veri merkezi" (en: "futbolradar data center")
+ *   görünen metin           → services/providerName.js künyesi ("lisanslı veri
+ *                             sağlayıcı" / "licensed data provider"); sitenin tek
+ *                             metin kuralı orada, burada yalnızca geri kalan yazımlar
  *   görsel adresi           → https://www.futbolradar.com/medya/<tür>/<dosya>
  *   sağlayıcı API adresi    → https://www.futbolradar.com/veri-notu.html
  *   /data/<dosya>           → /veri/<dosya>  (nötrleştirilmiş kopya)
@@ -32,9 +34,11 @@
 const SITE_ORIGIN = "https://www.futbolradar.com";
 const SITE_HOST = "www.futbolradar.com";
 const IDENTITY = "veri-merkezi";
+// Görünen künye services/providerName.js ile aynı (sitenin ortak metin kuralı).
+const providerName = require("../services/providerName.js");
 const DISPLAY = Object.freeze({
-  tr: "futbolradar veri merkezi",
-  en: "futbolradar data center"
+  tr: "lisanslı veri sağlayıcı",
+  en: "licensed data provider"
 });
 const DATA_NOTE_URL = `${SITE_ORIGIN}/veri-notu.html`;
 
@@ -80,26 +84,26 @@ function findSourceNames(text, limit = 5) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Türkçe ek uyumu: "X'dan" → "futbolradar veri merkezinden"            */
+/* Türkçe ek uyumu: "X'dan" → "veri sağlayıcıdan" (providerName.js ile aynı) */
 /* ------------------------------------------------------------------ */
 
 const TR_SUFFIX = [
-  [/^(?:d|t)(?:a|e)ki$/i, "ndeki"],
-  [/^(?:d|t)(?:a|e)n$/i, "nden"],
-  [/^(?:d|t)(?:a|e)$/i, "nde"],
-  [/^y?(?:a|e)$/i, "ne"],
-  [/^n?(?:ın|in|un|ün)$/i, "nin"],
-  [/^y?(?:ı|i|u|ü)$/i, "ni"],
-  [/^y?l(?:a|e)$/i, "yle"],
-  [/^(?:d|t)(?:ır|ir|ur|ür)$/i, "dir"]
+  [/^(?:d|t)(?:a|e)ki$/i, "veri sağlayıcıdaki"],
+  [/^(?:d|t)(?:a|e)n$/i, "veri sağlayıcıdan"],
+  [/^(?:d|t)(?:a|e)$/i, "veri sağlayıcıda"],
+  [/^y?(?:a|e)$/i, "veri sağlayıcıya"],
+  [/^n?(?:ın|in|un|ün)$/i, "veri sağlayıcının"],
+  [/^y?(?:ı|i|u|ü)$/i, "veri sağlayıcıyı"],
+  [/^y?l(?:a|e)$/i, "veri sağlayıcıyla"],
+  [/^(?:d|t)(?:ır|ir|ur|ür)$/i, "veri sağlayıcıdır"]
 ];
 
 function displayWithSuffix(locale, suffix) {
   const base = DISPLAY[locale] || DISPLAY.tr;
   if (!suffix) return base;
-  if (locale === "en") return /^s$/i.test(suffix) ? `${base}'s` : base;
+  if (locale === "en") return /^s$/i.test(suffix) ? "the data provider's" : base;
   for (const [pattern, replacement] of TR_SUFFIX) {
-    if (pattern.test(suffix)) return `${base}${replacement}`;
+    if (pattern.test(suffix)) return replacement;
   }
   return base;
 }
@@ -149,14 +153,12 @@ function isMediaHintLink(tag) {
 const EXACT_IDENTITY = /(\\?["'`])\s*(?:api[\s-]football|api[\s-]sports|rapid[\s-]api)\s*\1/gi;
 const IDENTIFIER_RULES = [
   [/APIFOOTBALL|API_FOOTBALL|APISPORTS|API_SPORTS|RAPIDAPI|RAPID_API/g, "VERI_MERKEZI"],
-  [/ApiFootball|APIFootball|ApiSports|APISports|RapidApi|RapidAPI/g, "VeriMerkezi"],
+  [/ApiFootball|APIFootball|ApiSports|APISports/g, "VeriMerkezi"],
   [/apiFootball|apiSports|rapidApi/g, "veriMerkezi"],
   [/apifootball|apisports|rapidapi/g, "verimerkezi"],
   [/api_football|api_sports|rapid_api/g, "veri_merkezi"],
   [/api-football|api-sports|rapid-api/g, IDENTITY]
 ];
-const DATA_CREDIT_EN = /\bData:\s*API[\s-]?Football\b/g;
-const NAME_WITH_ENDPOINT = /\bAPI[\s-]?Football\s+\/[a-z][\w/-]*/gi;
 const DISPLAY_NAME = new RegExp(`\\b${NAME_CORE}(?:(['’]|&#39;|&#x27;|&apos;|&rsquo;)(\\p{L}+))?`, "giu");
 const RESIDUAL = /api.?football|api.?sports|rapid.?api/gi;
 
@@ -184,12 +186,14 @@ function scrubText(text, options = {}) {
     out = rewriteProviderUrls(out);
     out = out.replace(BARE_MEDIA_HOST, SITE_HOST);
     out = out.replace(BARE_PROVIDER_HOST, SITE_HOST);
-    out = out.replace(DATA_CREDIT_EN, `Data: ${DISPLAY.en}`);
-    out = out.replace(NAME_WITH_ENDPOINT, DISPLAY[locale]);
+    // Önce kimlikler (tırnak içindeki tam değer, anahtar, küçük harfli etiket):
+    // istemci kodu ve veri aynı nötr adı taşısın diye görünen metinden ayrı.
     out = out.replace(EXACT_IDENTITY, (all, quote) => `${quote}${IDENTITY}${quote}`);
     for (const [pattern, replacement] of IDENTIFIER_RULES) out = out.replace(pattern, replacement);
+    // Görünen ad: sitenin ortak künye kuralları, sonra onların yakalamadığı yazımlar.
+    out = providerName.scrubProviderName(out, locale);
     out = out.replace(DISPLAY_NAME, (all, apostrophe, suffix) => displayWithSuffix(locale, suffix));
-    out = out.replace(RESIDUAL, "veri merkezi");
+    out = out.replace(RESIDUAL, "veri sağlayıcı");
   }
 
   if (rewriteDataPaths && out.includes("data")) {

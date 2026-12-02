@@ -3,7 +3,7 @@
 node scripts/test-standings-team-links.mjs
 node scripts/test-live-score-widget.mjs
 node scripts/test-league-statistics.mjs
-node --test tests/english-player-profiles.test.mjs tests/match-notifications.test.cjs
+node --test tests/english-player-profiles.test.mjs tests/match-notifications.test.cjs tests/live-push.test.cjs tests/push-preferences.test.cjs
 node scripts/test-home-fixture-visibility.mjs
 node scripts/test-home-freshness.mjs
 node scripts/test-daily-fixture-reliability.mjs
@@ -150,9 +150,11 @@ node scripts/test-same-day-club-index.mjs
 node scripts/test-featured-match-context.mjs
 node scripts/test-featured-match-page.mjs
 node scripts/test-featured-match-spotlight.mjs
+node scripts/test-relative-day-label.mjs
 node scripts/test-supabase-layer.mjs
 node --test tests/supabase-poll-rows.test.cjs
 node scripts/test-scheduled-updates.mjs
+node scripts/test-result-refresh.mjs
 node scripts/test-x-autopost.mjs
 node scripts/test-social-autopost.mjs
 node scripts/test-run-process-timeout.mjs
@@ -184,6 +186,7 @@ node scripts/test-minify-served-assets.mjs
 node --test tests/organic-growth.test.mjs
 node --test tests/request-breaker.test.mjs
 node scripts/test-home-ticker.mjs
+node scripts/test-ticker-freshness.mjs
 node scripts/test-transfer-period-page.mjs
 node scripts/test-transfer-radar-page.mjs
 node scripts/test-jsonld-team-event.mjs

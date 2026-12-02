@@ -6,22 +6,33 @@ adresi ya da görsel sunucusu görünmesin.
 
 ## Nasıl çalışıyor
 
+İki katman var:
+
+1. **Görünen künye** — `services/providerName.js` + `scripts/scrub-provider-traces.mjs`
+   (postbuild, doğrulamadan önce): metindeki ad "lisanslı veri sağlayıcı" /
+   "licensed data provider" olur, görsel adresleri `/media/football/…`'a taşınır.
+   Kimlik değerlerine (`"api-football"`, `providerIds.apiFootball`) dokunmaz.
+2. **Kimlik ve ağ katmanı** — bu belge: `server/publicScrub.js`. 1. katmanın
+   bıraktığı her şeyi (kimlik değerleri, JSON anahtarları, istemci JS'i, `/data/`
+   ve `/api/` yanıtları, iç klasörler) yayına giden çıktıda nötrleştirir. Görünen
+   ad için 1. katmanın kurallarını çağırır; tek künye kaynağı `providerName.js`.
+
 İç kod, `data/` dosyaları ve Supabase satırları sağlayıcı adını **kimlik** olarak
-taşımaya devam ediyor (yüzlerce dosya ve depolanmış satır buna bağlı). Onun yerine
-ziyaretçiye giden her çıktı **tek bir dönüşümden** geçiyor: `server/publicScrub.js`.
+taşımaya devam ediyor (yüzlerce dosya ve depolanmış satır buna bağlı). Ziyaretçiye
+giden her çıktı bu yüzden yayın anında dönüştürülüyor.
 
 | Yüzey | Nerede dönüşür | Not |
 |---|---|---|
 | HTML, istemci JS/CSS, sitemap, manifest | `scripts/scrub-public-output.mjs` (postbuild'in son adımı) | **Yalnızca Vercel derlemesinde** (`VERCEL=1`). Depodaki kaynak ve CI'nin commit'lediği dosyalar ham kalır. |
 | `/data/*.json` | Aynı betik `veri/` altına nötr kopya yazar | Tarayıcılar `/data/*` → `/veri/*` yönlendirilir (vercel.json, `sec-fetch-site` ya da `Mozilla` UA koşulu). Cron motoru ve Node betikleri ham `/data/` okumaya devam eder. |
 | `/api/*` yanıtları (JSON, SSE, HTML) | `server/publicResponse.js` (her `api/*.js` sarılı) | Yalnızca gerçek Vercel isteğinde (`x-vercel-id`). `?ham=1` ya da geçerli `CRON_SECRET` ham yanıt döner. |
-| Logolar, oyuncu fotoğrafları, bayraklar | `/medya/<tür>/<dosya>` → `server/mediaProxyRoute.js` | CDN'de 1 yıl önbellek; sağlayıcının başlıkları ve hata gövdeleri ziyaretçiye geçmez. |
+| Logolar, oyuncu fotoğrafları, bayraklar | Sayfalarda 1. katmanın `/media/football/…` dış yeniden yazması; geri kalan her yerde `/medya/<tür>/<dosya>` → `server/mediaProxyRoute.js` | Vekil CDN'de 1 yıl önbellekler; sağlayıcının başlıkları ve hata gövdeleri ziyaretçiye geçmez. |
 | `scripts/`, `services/`, `server/`, `lib/`, `docs/`, `tests/`, `supabase/`, `package.json`… | vercel.json yönlendirmesi → 404 | Bu klasörler eskiden yayında indirilebiliyordu. |
 
 Dönüşüm kuralları:
 
 - kimlik değeri `"<sağlayıcı>"` → `"veri-merkezi"`; anahtar `providerIds.<sağlayıcı>` → `providerIds.veriMerkezi`
-- görünen ad → **futbolradar veri merkezi** (İngilizce sayfalarda *futbolradar data center*), Türkçe ekler uyumlu
+- görünen ad → `services/providerName.js` künyesi (**lisanslı veri sağlayıcı** / *licensed data provider*); onun yakalamadığı yazımlar da aynı künyeye
 - görsel adresi → `https://www.futbolradar.com/medya/{takim|oyuncu|lig|bayrak|…}/<dosya>`
 - sağlayıcı API bağlantıları → düz metin (HTML) ya da `https://www.futbolradar.com/veri-notu.html` (veri)
 - `preconnect` / `dns-prefetch` ipuçları kaldırılır

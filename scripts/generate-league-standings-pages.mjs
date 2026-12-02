@@ -29,6 +29,8 @@ function richTeamHref(row) {
 import { getStandings } from "./lib/standingsData.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
 import { hubsForCompetition, loadMatchHubs, matchHubLinksSection } from "./lib/matchHubLinks.mjs";
+import standingsStampModule from "../services/standingsStamp.js";
+const { standingsStampHtml } = standingsStampModule;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const MATCH_HUBS = loadMatchHubs(root);
@@ -202,7 +204,7 @@ function competitionPage(entry) {
     { name: `${entry.nameTr} Puan Durumu`, href: `./${entry.slugTr}`, url: `${siteUrl}${canonicalPath}` }
   ];
   const content = hasData
-    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel puan durumu</h2>${tableHtml(rows)}${importanceNavHtml(entry.id, { locale: "tr", from: "" })}</section>${relatedLinksHtml(entry)}`
+    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel puan durumu</h2>${tableHtml(rows)}${standingsStampHtml(updatedAt, "tr", entry.id === "super-lig" ? "tff" : "")}${importanceNavHtml(entry.id, { locale: "tr", from: "" })}</section>${relatedLinksHtml(entry)}`
     : `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Güncel puan durumu</h2>${emptyStateHtml(entry.nameTr)}</section>${relatedLinksHtml(entry)}`;
 
   return pageDocument({

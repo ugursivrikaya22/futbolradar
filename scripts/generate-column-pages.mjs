@@ -311,14 +311,14 @@ const PAGE_STRINGS = {
     lang: "tr", ogLocale: "tr_TR", inLanguage: "tr-TR",
     breadcrumbLabel: "Sayfa yolu", home: "Ana Sayfa",
     indexPath: "kose-yazilari.html", backAll: "Tüm Köşe Yazıları",
-    updateLabel: "Güncelleme", sources: "Kaynaklar",
+    updateLabel: "Güncelleme", sources: "Kaynaklar", related: "İlgili sayfalar",
     byline: (author, title) => `${author} yazdı: ${title}`
   },
   en: {
     lang: "en", ogLocale: "en_GB", inLanguage: "en-GB",
     breadcrumbLabel: "Breadcrumb", home: "Home",
     indexPath: "en/columns.html", backAll: "All columns",
-    updateLabel: "Update", sources: "Sources",
+    updateLabel: "Update", sources: "Sources", related: "Related pages",
     byline: (author, title) => `${author} wrote: ${title}`
   }
 };
@@ -474,6 +474,9 @@ export function columnPageHtml(column, locale = "tr") {
   const sourcesHtml = column.sources.length
     ? `<section class="article-sources" aria-labelledby="column-sources-title"><h2 id="column-sources-title">${escapeHtml(copy.sources)}</h2><ul>${column.sources.map((row) => `<li><a href="${escapeHtml(row.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(row.label)}</a></li>`).join("")}</ul></section>`
     : "";
+  const relatedHtml = column.relatedLinks.length
+    ? `<nav class="article-sources column-related-links" aria-labelledby="column-related-title"><h2 id="column-related-title">${escapeHtml(copy.related)}</h2><ul>${column.relatedLinks.map((row) => `<li><a href="${escapeHtml(`${base}${canonicalTarget(row.href)}`)}">${escapeHtml(row.label)}</a></li>`).join("")}</ul></nav>`
+    : "";
   // "## " önekli satır ara başlıktır: yazının kendi bölüm başlıkları
   // (ör. "Olumlu Yanlar") paragraf değil <h2> olarak basılır.
   const body = column.body.map((paragraph) => {
@@ -589,6 +592,8 @@ export function columnPageHtml(column, locale = "tr") {
         <div class="column-body">
         ${body}
         </div>
+
+        ${relatedHtml}
 
         ${sourcesHtml}
 

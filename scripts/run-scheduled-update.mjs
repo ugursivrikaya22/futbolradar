@@ -12,10 +12,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { POSTPROCESS_CHAIN } from "./lib/postprocessChain.mjs";
 import operationsPolicy from '../services/operationsPolicy.js';
 import { captureData, retainUnchangedData } from './lib/operationalData.mjs';
 
+const require = createRequire(import.meta.url);
+const cronStore = require("../services/cron/runStore.js");
 const root = process.cwd();
 const STATUS_PATH = path.join(root, "outputs", "operations", "update-status.json");
 const PUBLISHED_STATUS_PATH = path.join(root, "data", "update-status.json");
@@ -258,9 +261,12 @@ function installExitHook() {
 export async function runProcess(command, args, options = {}) {
   const timeoutMs = options.timeoutMs || 5 * 60 * 1000;
   const killGraceMs = options.killGraceMs ?? 5_000;
+  const preload = process.env.FUTBOLRADAR_CRON_MODULE_PRELOAD;
+  const usePreload = Boolean(preload) && (command === NODE || path.basename(String(command)) === "node");
+  const argv = usePreload ? ["--require", preload, ...args] : args;
   return await new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(command, args, {
+    const child = spawn(command, argv, {
       cwd: options.cwd || root,
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
@@ -459,6 +465,11 @@ function sourceSteps(type, providerReady, match = "", backfill = "") {
     // başlayınca durur. Öne çıkarılan maç yoksa hiç istek atmaz.
     nodeStep("featured-match-context", "sync-featured-match-context.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 1, timeoutMs: 2 * 60 * 1000, skip: noProvider }),
     nodeStep("standings", "sync-standings.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 2, timeoutMs: 4 * 60 * 1000, skip: noProvider }),
+    // SÜPER LİG PUAN DURUMU — TFF (ücretsiz, resmî). API-Football adımından
+    // SONRA çalışır ve tabloyu TFF değerleriyle belirler; her hafta son maç
+    // bitip TFF tabloyu güncelleyince bir sonraki koşuda siteye yansır.
+    // Ücretli istek yok; değişiklik yoksa dosya yazılmaz.
+    nodeStep("standings-tff", "sync-superlig-standings-tff.mjs", ["--apply"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
     // Gol/asist krallığı: `/players/topscorers` + `/players/topassists`
     // ligin kendisiyle sorgulandığı için players.json'un turnuva-toplamı
     // gol/asist alanlarından BAĞIMSIZ, yalnızca Süper Lig'e ait bir kaynak.
@@ -733,16 +744,40 @@ function appendGithubSummary(record) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`, "utf8");
 }
 
-// PAYLAŞILAN SAATLİK KİLİT (Supabase `cron_runs`, migration 0012).
+// PAYLAŞILAN KİLİT (Supabase `cron_runs`, migration 0012).
 //
-// Vercel Cron (`/api/cron/scheduled-update`) ile bu koşu aynı saatte
-// başlayabilir. Aynı anahtar (`hourly:YYYY-MM-DDTHH` / `full:YYYY-MM-DD`)
-// için ilk INSERT kazanır; Vercel almışsa bu koşu API-Football'a HİÇ
-// gitmeden atlar. Yalnızca zamanlanmış (schedule) koşularda uygulanır —
-// elle tetiklenen, --force, --match, --backfill koşuları engellenmez.
-// Supabase yapılandırılmamış / tablo yok / erişilemiyorsa bugünkü davranış
-// sürer (fail-open). Kilit alınırsa Vercel'in yazdığı daha yeni veri
-// eserleri depo verisinin üzerine koşullu uygulanır (services/cron/hydrate.js).
+// Vercel Cron ile bu koşu aynı anahtarı (`hourly:YYYY-MM-DDTHH` /
+// `full:YYYY-MM-DD`) deneyebilir. İlk INSERT kazanır. Vercel'in satırı
+// Actions'ı ancak hâlâ canlı bir çekimse durdurur. `failed` (ve yayın
+// yapmamış diğer terminal durumlar) kilidi BIRAKILIR: 26 Kasım'dan beri
+// Vercel `full:YYYY-MM-DD` satırını `failed` bırakıyor, Actions ise durumu
+// okumadan atlayıp skor/puan durumunu yazmadan yeşil bitiyordu.
+//
+// Yalnızca zamanlanmış (schedule) koşularda uygulanır — elle tetiklenen,
+// --force, --match, --backfill koşuları engellenmez. Supabase
+// yapılandırılmamış / tablo yok / erişilemiyorsa fail-open. Kilit alınır
+// ya da devralınırsa Vercel'in yazdığı daha yeni veri eserleri depo
+// verisinin üzerine koşullu uygulanır (services/cron/hydrate.js).
+export const VERCEL_LOCK_FRESH_MS = cronStore.LOCK_TTL_MS;
+
+/**
+ * @param {{acquired?: boolean, row?: {runner?: string, status?: string, changed?: boolean, heartbeat_at?: string, started_at?: string}|null}} claim
+ * @param {number} [now]
+ * @returns {{skip: boolean, reclaim: boolean, reason: string}}
+ */
+export function sharedLockDecision(claim, now = Date.now()) {
+  if (!claim || claim.acquired) return { skip: false, reclaim: false, reason: "lock-acquired" };
+  const row = claim.row;
+  if (!row || row.runner !== "vercel") {
+    return { skip: false, reclaim: false, reason: row ? "lock-held-by-github-actions" : "lock-missing" };
+  }
+  if (cronStore.lockIsHeld(row, now)) {
+    return { skip: true, reclaim: false, reason: row.status === "running" ? "vercel-running" : "vercel-published" };
+  }
+  const why = row.status === "failed" || row.status === "skipped" ? row.status : "expired";
+  return { skip: false, reclaim: true, reason: `vercel-${why}-releasable` };
+}
+
 async function claimSharedRunLock(args, key, env = process.env) {
   if (env.GITHUB_EVENT_NAME !== "schedule" || args.force || args.match || args.backfill) return { skip: false, reason: "not-scheduled" };
   if (!supabaseConfigured()) return { skip: false, reason: "supabase-not-configured" };
@@ -751,13 +786,18 @@ async function claimSharedRunLock(args, key, env = process.env) {
   try {
     const store = req("../services/cron/runStore.js");
     const claim = await store.acquireRun({ key, type: args.type, runner: "github-actions" });
-    if (!claim.acquired && claim.row && claim.row.runner === "vercel") {
-      return { skip: true, reason: `Shared lock ${key} is held by Vercel Cron (${claim.row.status}); skipping to avoid duplicate API-Football requests.` };
+    const decision = sharedLockDecision(claim);
+    if (decision.skip) {
+      return { skip: true, reason: `Shared lock ${key} is held by Vercel Cron (${claim.row && claim.row.status}); skipping to avoid duplicate API-Football requests.` };
     }
-    if (claim.acquired) {
+    if (decision.reclaim) {
+      await store.updateRun({ key, patch: { runner: "github-actions", status: "running", finished_at: null } });
+      console.log(`[scheduled-update] Shared lock ${key} held by Vercel Cron (${claim.row && claim.row.status}) is releasable; GitHub Actions will refresh results.`);
+    }
+    if (claim.acquired || decision.reclaim) {
       await req("../services/cron/hydrate.js").hydrateDataDir({ root, gitAware: true, headSha: process.env.GITHUB_SHA, log: (m) => console.log(m) });
     }
-    return { skip: false, reason: claim.acquired ? "lock-acquired" : "lock-held-by-github-actions" };
+    return { skip: false, reason: decision.reclaim ? "reclaimed-vercel-lock" : (claim.acquired ? "lock-acquired" : decision.reason) };
   } catch (error) {
     console.warn(`[scheduled-update] shared lock unavailable (fail-open): ${redact(error.message || String(error))}`);
     return { skip: false, reason: "lock-unavailable" };

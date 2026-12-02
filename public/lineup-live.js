@@ -28,7 +28,9 @@
     var section=root.querySelector('[data-msp-lineups]');
     if(!section){section=document.createElement('section');section.className='msp-section';section.id='kadrolar';section.setAttribute('data-msp-lineups','');root.appendChild(section);}
     var signature=JSON.stringify(lineups);if(section.dataset.lineupSignature===signature)return true;
-    var existing=Array.from(section.querySelectorAll('article')).filter(function(article){var name=article.querySelector('h3');return name&&!lineups.some(function(side){return name.textContent===(typeof side.team==='object'?side.team.name:side.team);});}).map(function(article){return article.outerHTML;}).join('');
+    // Resmî 11 geldiğinde tahmini (muhtemel) kartların HİÇBİRİ kalmaz; takım adı sağlayıcıda farklı yazılsa bile.
+    var incomingOfficial=lineups.some(function(side){return !(side.probable||side.predicted||side.status==='predicted');});
+    var existing=Array.from(section.querySelectorAll('article')).filter(function(article){if(incomingOfficial&&article.querySelector('.is-probable'))return false;var h=article.querySelector('h3');var name=article.getAttribute('data-live-lineup-team')||(h?h.textContent:'');return name&&!lineups.some(function(side){return name===(typeof side.team==='object'?side.team.name:side.team);});}).map(function(article){return article.outerHTML;}).join('');
     section.innerHTML='<h2 class="msp-section-title">'+(en?'Lineups and formation':'İlk 11 ve diziliş')+'</h2><div class="msp-two-col">'+lineups.map(function(side){return card(side,en);}).join('')+existing+'</div>';
     section.dataset.lineupSignature=signature;return true;
   }

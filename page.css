@@ -17020,7 +17020,7 @@ body,
 
 /* ---------------------------------------------------------------------------
    OYUNCU FOTOĞRAFLARI
-   Görsel yalnızca lisanslı kaynaktan (API-Football medya sunucusu) gelir.
+   Görsel yalnızca lisanslı kaynaktan (veri sağlayıcı medya sunucusu) gelir.
    Kimliği olmayan oyuncuda uydurma görsel yüklenmez; baş harfler gösterilir.
    Yer tutucu ile fotoğraf AYNI ölçüde durur, böylece görsel yüklendiğinde
    ya da düştüğünde satır zıplamaz.
@@ -25104,3 +25104,91 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
     padding-top: 0;
   }
 }
+
+/* Beşiktaş–Galatasaray derbi alanı. Ana sayfanın en üstü; maç bitince kalkar. */
+.derby-home {
+  margin: 0;
+  padding: 12px 12px 0;
+  box-sizing: border-box;
+}
+.derby-home__card {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #111827 0%, #1f2937 55%, #7f1d1d 140%);
+  color: #fff;
+  box-sizing: border-box;
+}
+.derby-home__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.derby-home__title {
+  margin: 4px 0 8px;
+  font-size: clamp(28px, 8vw, 44px);
+  line-height: 1.1;
+  font-weight: 800;
+}
+.derby-home__countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.derby-home__countdown [data-derby-countdown] {
+  font-size: clamp(32px, 10vw, 52px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.derby-home__countdown-label {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.derby-home__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.derby-home__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #111827;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+}
+.derby-home__cta--ghost {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.derby-home .motm-poll {
+  margin: 16px 0 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+@media (min-width: 720px) {
+  .derby-home { padding: 16px 16px 0; }
+  .derby-home__links { flex-direction: row; }
+  .derby-home__cta { flex: 1 1 0; }
+}
+
+/* Editoryal muhtemel 11: eksikler ve maç bilgileri */
+.msp-team-news { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; }
+.msp-match-info { margin: 8px 0 0; display: grid; gap: 6px; }
+.msp-match-info div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); padding-bottom: 6px; }
+.msp-match-info dt { color: var(--muted); }
+.msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
+.predicted-lineup-estimate { margin: 0 0 12px; }

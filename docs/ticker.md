@@ -10,12 +10,19 @@ bandından (`data/news-ticker.json`, [news-ticker.md](news-ticker.md)) ayrıdır
 |---|---|---|
 | Veri | `data/news-ticker.json` (+ maç/haber/transfer kaynakları) | `data/ticker.json` |
 | Kim yazar | Saatlik otomatik işler + editör | **Yalnızca editör**, otomatik iş yazmaz |
-| Raf ömrü | 72 saat (otomatik silinir) | `expiresAt` ne derse o |
+| Raf ömrü | Şeritte en fazla 48 saat | Şeritte en fazla 48 saat (`expiresAt` daha erkense o) |
 | Nerede | Her sayfa | Yalnızca ana sayfa |
 
 Haftalarca geçerli kalan notlar (tescil dönemi tarihleri, FIFA tescil
 yasakları vb.) Son Dakika bandına konursa 72 saat sonra otomatik silinir; bu
 yüzden ayrı dosya.
+
+> **Kasım 2026:** İki şerit de [ticker-freshness.md](ticker-freshness.md)
+> kuralına tabidir: yalnızca son 48 saatin haberi, oynanmış maçın ön
+> izlemesi düşer, eskiyle doldurulmaz, EN şeritte yalnızca İngilizce madde.
+> Transfer Radarı ayrıca mevcut haber akışından son 48 saatin transfer
+> haberlerini alır. Haftalarca geçerli notlar kalıcı sayfada
+> (`/transfer-donemi-2026-27`) durur, şeritte değil.
 
 ## Yeni öğe eklemek: `data/ticker.json` içine bir satır
 

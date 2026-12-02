@@ -61,18 +61,21 @@ await check("kimlik değerleri ve anahtarlar tutarlı nötrleşir", () => {
 });
 
 await check("görünen ad: Türkçe ekler, İngilizce künye, uç nokta adı", () => {
-  assert.equal(scrub.scrubText(`Veri: ${PD}`), "Veri: futbolradar veri merkezi");
+  // Künye services/providerName.js ile aynı ("lisanslı veri sağlayıcı").
+  assert.equal(scrub.scrubText(`Veri: ${PD}`), "Veri: lisanslı veri sağlayıcı");
   assert.equal(
     scrub.scrubText(`${PD}'dan gelir, ${PD}'ın kaydı, ${PD}'a sorulur`),
-    "futbolradar veri merkezinden gelir, futbolradar veri merkezinin kaydı, futbolradar veri merkezine sorulur"
+    "Veri sağlayıcıdan gelir, veri sağlayıcının kaydı, veri sağlayıcıya sorulur"
   );
-  assert.equal(scrub.scrubText(`${PD}&#39;da`, { html: true }), "futbolradar veri merkezinde");
-  assert.equal(scrub.scrubText(`Data: ${PD}`), "Data: futbolradar data center");
+  assert.equal(scrub.scrubText(`x ${PD}&#39;da`, { html: true }), "x veri sağlayıcıda");
+  assert.equal(scrub.scrubText(`Data: ${PD}`, { locale: "en" }), "Data: licensed data provider");
   assert.equal(
-    scrub.scrubText(`<html lang="en"><p>No stored ${PD} fixture.</p>`, { html: true, locale: "en" }),
-    '<html lang="en"><p>No stored futbolradar data center fixture.</p>'
+    scrub.scrubText(`<html lang="en"><p>Data from ${PD}.</p>`, { html: true, locale: "en" }),
+    '<html lang="en"><p>Data from a licensed data provider.</p>'
   );
-  assert.equal(scrub.scrubText(`Kaynak: ${PD} /players/squads`), "Kaynak: futbolradar veri merkezi");
+  assert.equal(scrub.scrubText(`Kaynak: ${PD} /players/squads`), "Kaynak: lisanslı veri sağlayıcı");
+  // providerName.js'in kapsamadığı yazımlar da düşer.
+  assert.equal(scrub.scrubText("api sports ve RapidAPI"), "lisanslı veri sağlayıcı ve lisanslı veri sağlayıcı");
 });
 
 await check("görsel adresleri kendi alan adına; ipuçları ve sağlayıcı bağlantıları kalkar", () => {
@@ -89,7 +92,7 @@ await check("görsel adresleri kendi alan adına; ipuçları ve sağlayıcı ba�
   for (const expected of ["/medya/takim/645.png", "/medya/oyuncu/9.png", "/medya/lig/203.png", "/medya/bayrak/tr.svg"]) {
     assert.ok(out.includes(`https://www.futbolradar.com${expected}`), expected);
   }
-  assert.ok(out.endsWith("Kaynak: futbolradar veri merkezi"), out);
+  assert.ok(out.endsWith("Kaynak: lisanslı veri sağlayıcı"), out);
   assert.equal(scrub.containsSourceName(out), false);
 });
 
@@ -170,7 +173,7 @@ await check("yayın çıktısı: yerinde dönüşüm, iç klasörler ham, veri/ 
     write(dir, "app.js", appJs);
     write(dir, "sw.js", 'const SW_VERSION = "v2";');
     write(dir, "index.html", `<html lang="tr"><head><link rel="preconnect" href="${MEDIA}"></head><body><script src="./app.js?v=11111111"></script><img src="${MEDIA}/football/teams/1.png"><p>Veri: ${PD}</p></body></html>`);
-    write(dir, "en/club/x.html", `<html lang="en"><p>${PD} player lists</p></html>`);
+    write(dir, "en/club/x.html", `<html lang="en"><p>${PD} player lists for the season</p></html>`);
     write(dir, "data/matches.json", JSON.stringify({ source: P, providerIds: { apiFootball: "1" } }));
     write(dir, `data/${P}-league.json`, JSON.stringify({ source: P }));
     write(dir, "services/x.js", `// ${PD}`);
@@ -180,12 +183,12 @@ await check("yayın çıktısı: yerinde dönüşüm, iç klasörler ham, veri/ 
     const report = scrubPublicOutput({ root: dir, log: () => {} });
     assert.deepEqual(report.leaks, []);
     const servedApp = fs.readFileSync(path.join(dir, "app.js"), "utf8");
-    assert.equal(servedApp, 'var CREDIT="Veri: futbolradar veri merkezi";var D="/veri/";');
+    assert.equal(servedApp, 'var CREDIT="Veri: lisanslı veri sağlayıcı";var D="/veri/";');
     const stamp = crypto.createHash("sha256").update(servedApp).digest("hex").slice(0, 8);
     const index = fs.readFileSync(path.join(dir, "index.html"), "utf8");
     assert.ok(index.includes(`./app.js?v=${stamp}`), index);
-    assert.ok(!index.includes("preconnect") && index.includes("/medya/takim/1.png") && index.includes("Veri: futbolradar veri merkezi"), index);
-    assert.ok(fs.readFileSync(path.join(dir, "en/club/x.html"), "utf8").includes("futbolradar data center player lists"));
+    assert.ok(!index.includes("preconnect") && index.includes("/medya/takim/1.png") && index.includes("Veri: lisanslı veri sağlayıcı"), index);
+    assert.ok(fs.readFileSync(path.join(dir, "en/club/x.html"), "utf8").includes("Player lists from the licensed data provider"), fs.readFileSync(path.join(dir, "en/club/x.html"), "utf8"));
     assert.equal(fs.readFileSync(path.join(dir, "sw.js"), "utf8"), 'const SW_VERSION = "v2-vm";');
     // Ham veri ve iç klasörler dokunulmadan kalır; işlevler ve cron onları okuyor.
     assert.ok(fs.readFileSync(path.join(dir, "data/matches.json"), "utf8").includes(P));
