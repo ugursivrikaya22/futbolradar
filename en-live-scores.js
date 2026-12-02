@@ -131,7 +131,7 @@
    * aynı `news-ticker-item` biçiminde eklenir. Kurallar:
    *  - Veri yalnızca mevcut `?live=all` yanıtından gelir (ek istek yok; aynı
    *    `__frLiveAll` önbelleği). Yanıt API-Football'dan gelmediyse satır
-   *    basılmaz — "Data: API-Football" atfı hiçbir zaman yanlış olmasın.
+   *    basılmaz — veri atfı hiçbir zaman yanlış olmasın.
    *  - Skoru iki tarafta da sayı olmayan maç basılmaz (uydurma skor yok).
    *  - Canlı maç yoksa bant yalnızca haber satırlarıyla devam eder.
    *  - Haber satırları silinmez/sayılmaz: 44 haber sınırı aynen kalır,
