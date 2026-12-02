@@ -1,4 +1,5 @@
 const { localizeLogoUrls } = require("../services/localLogos.js");
+const { scrubDisplayFields } = require("../services/providerName.js");
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -149,7 +150,10 @@ function setCacheHeaders(res) {
   res.setHeader("Vercel-CDN-Cache-Control", headers.cdn);
 }
 
-function sendJson(res, statusCode, payload) {
+function sendJson(res, statusCode, rawPayload) {
+  // Görünen metin alanlarında veri sağlayıcının ticari adı okuyucuya
+  // gitmez; kimlik ve mantık alanları korunur (services/providerName.js).
+  const payload = scrubDisplayFields(rawPayload);
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
