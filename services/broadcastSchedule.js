@@ -17,7 +17,8 @@ const { istanbulDay, kickoffMs, canonicalStatus, PLAYED_STATES } = require("./ma
 const broadcastVerifications = require("../data/broadcast-verifications.json");
 const broadcastScan = require("../data/broadcast-schedule.json");
 const matchOverrides = require("../data/broadcast-match-overrides.json");
-const { leagueBroadcastChannels } = require("./broadcastTable.js");
+const { leagueBroadcastChannels, leagueBroadcastSource } = require("./broadcastTable.js");
+const { normalizeChannelList } = require("./broadcastChannelNames.js");
 
 /**
  * MAÇ BAZINDA ÖZEL KANAL — data/broadcast-match-overrides.json.
@@ -29,7 +30,7 @@ function overrideRecords() {
   const rows = matchOverrides && Array.isArray(matchOverrides.records) ? matchOverrides.records : [];
   return rows.map((row) => {
     const channels = (Array.isArray(row.channels) ? row.channels : [row.channels || row.turkey]).map(text).filter(Boolean);
-    return { ...row, turkey: channels[0] || "", additionalChannels: channels.slice(1), sourceUrl: "" };
+    return { ...row, turkey: channels[0] || "", additionalChannels: channels.slice(1), sources: row.source ? [{ name: text(row.source), url: text(row.sourceUrl) }] : [] };
   }).filter((row) => row.turkey);
 }
 
@@ -81,8 +82,9 @@ function recordChannels(record) {
   if (!record) return [];
   const channels = [];
   const push = (value) => {
-    const name = text(value);
-    if (name && !channels.includes(name)) channels.push(name);
+    for (const name of normalizeChannelList(text(value))) {
+      if (name && !channels.includes(name)) channels.push(name);
+    }
   };
   push(record.turkey);
   if (!channels.length) return [];
@@ -156,7 +158,10 @@ function applyVerifiedBroadcast(match) {
   if (record) {
     // Kaynak adresi bilerek taşınmaz: yayın bilgisinin kaynağı sitede görünmez.
     next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(recordChannels(record)) || record.turkey } };
-  } else if (!ownBroadcastChannel(next)) {
+  } else if (ownBroadcastChannel(next)) {
+    // Kayıttaki ad standart yazıma çevrilir ("beIN Sports 1" → "beIN SPORTS 1").
+    next = { ...next, broadcast: { ...baseBroadcast, turkey: ownBroadcastChannel(next) } };
+  } else {
     const league = leagueBroadcastChannels(next);
     if (league.length) next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(league) } };
   }
@@ -344,9 +349,40 @@ function broadcastChannel(match) {
 /** Maç kaydının kendi Türkiye kanalı (lig tablosu hariç); yoksa boş dize. */
 function ownBroadcastChannel(match) {
   const broadcast = match && match.broadcast;
-  if (typeof broadcast === "string") return text(broadcast);
-  if (broadcast && typeof broadcast === "object") return text(broadcast.turkey) || text(broadcast.tr) || "";
-  return "";
+  let raw = "";
+  if (typeof broadcast === "string") raw = text(broadcast);
+  else if (broadcast && typeof broadcast === "object") raw = text(broadcast.turkey) || text(broadcast.tr) || "";
+  return channelLabel(normalizeChannelList(raw));
+}
+
+/**
+ * KANALIN KAYNAĞI — sitede "Kaynak: …" satırı olarak görünür.
+ *
+ *   maç bazında özel kayıt / elle doğrulama → kaydın `source` adı (yoksa null)
+ *   resmî yayın akışı taraması             → "beIN SPORTS yayın akışı" vb.
+ *   lig yayın hakkı tablosu                → "beIN SPORTS resmî yayın hakları duyurusu"
+ *
+ * Ücretli veri sağlayıcısının adı hiçbir zaman kaynak olarak dönmez.
+ * Kanal yoksa null.
+ */
+function broadcastSource(match) {
+  if (!match || !broadcastChannel(match)) return null;
+  const verified = verifiedBroadcast(match);
+  if (verified) {
+    const sources = Array.isArray(verified.sources) && verified.sources.length
+      ? verified.sources
+      : (text(verified.source) ? [{ name: text(verified.source), url: text(verified.sourceUrl) }] : []);
+    const names = [];
+    for (const source of sources) {
+      const name = text(source && source.name);
+      if (name && !names.includes(name)) names.push(name);
+    }
+    if (!names.length) return null;
+    const firstUrl = text(sources[0] && sources[0].url);
+    return { name: names.join(", "), url: /^https:\/\//.test(firstUrl) ? firstUrl : "" };
+  }
+  if (ownBroadcastChannel(match)) return null;
+  return leagueBroadcastSource(match);
 }
 
 /**
@@ -401,6 +437,7 @@ module.exports = {
   broadcastChannel,
   broadcastChannels,
   broadcastLabel,
+  broadcastSource,
   cardBroadcastLabel,
   primaryBroadcast,
   competitionDisplayName,

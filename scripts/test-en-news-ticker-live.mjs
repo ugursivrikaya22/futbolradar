@@ -51,7 +51,7 @@ const payload = (data, extra = {}) => ({ ok: true, source: "api-football", data,
   assert.equal(rows[0].text, "Galatasaray 1-0 Aston Villa · 41' · UEFA Champions League");
   assert.equal(rows[0].href, "/en/match-detail.html?fixtureId=1501");
   assert.match(rows[0].aria, /^Live: Galatasaray 1-0 Aston Villa/);
-  assert.match(rows[0].aria, /Data: API-Football$/);
+  assert.match(rows[0].aria, /Data: licensed data provider$/);
 }
 
 // 2. Devre arası / dakika yok → durum etiketi; dakika uydurulmaz.
@@ -94,7 +94,7 @@ const payload = (data, extra = {}) => ({ ok: true, source: "api-football", data,
 {
   assert.match(client, /\.news-ticker\[data-shared-layout="ticker"\]:not\(\.news-ticker-compact\)/);
   assert.match(client, /news-ticker-item news-ticker-item--live/);
-  assert.match(client, /Data: API-Football/);
+  assert.match(client, /Data: licensed data provider/);
   assert.match(client, /data-live-ticker/);
   assert.match(client, /localeOf\(\) !== "en"/, "Türkçe sayfada betik çalışmamalı");
   assert.doesNotMatch(client, /news-ticker\.json|data\/ticker\.json/, "kayan yazı veri dosyalarına dokunulmaz");

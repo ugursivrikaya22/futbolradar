@@ -146,7 +146,7 @@ function calendarRow(overrides = {}) {
   const calendarOnly = JSON.parse(fs.readFileSync(path.join(root, "data", "fixture-calendar.json"), "utf8")).matches || [];
   // Sayfa üretimiyle AYNI sonuç havuzu: takvim + maç arşivi.
   const { resultRowsFrom } = await import("./lib/enMatchResult.mjs");
-  const calendar = resultRowsFrom(calendarOnly, JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records || []);
+  const calendar = resultRowsFrom(calendarOnly, JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records || [], fixtures);
   const { CONFIRMED_FIXTURE_STATUSES } = require("../services/superLigFixtureService.js");
   const { normalizeText } = require("../services/matchRadarService.js");
   const slugOf = (value) => normalizeText(value).replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
