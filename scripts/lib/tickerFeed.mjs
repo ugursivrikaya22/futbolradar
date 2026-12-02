@@ -228,7 +228,9 @@ function matchItems(now) {
       items.push({
         label: "Sonuç",
         text: `${nationLabelTr(match.homeTeam)} ${match.score.home}-${match.score.away} ${nationLabelTr(match.awayTeam)}`,
-        href: match.matchPage || match.analysisPage || reportByMatch.get(match.id) || `canli-skor.html#${match.id}`,
+        // Sayfası yoksa çapasız sonuçlar sayfası: canli-skor.html#maç statik
+        // sayfada yok (istemcide çizilir) ve bağlantı denetimini kırar.
+        href: match.matchPage || match.analysisPage || reportByMatch.get(match.id) || "mac-sonuclari.html",
         at: stamp,
         source: "match",
         sourceName: sourceNameForMatch(match),
@@ -402,7 +404,7 @@ export function resultTickerItem(result, now = new Date()) {
     id: result.id,
     label: "Sonuç",
     text: `${nationLabelTr(result.home)} ${result.homeScore}-${result.awayScore} ${nationLabelTr(result.away)}`,
-    href: `canli-skor.html#${result.matchId || ""}`,
+    href: "mac-sonuclari.html",
     at: result.kickoff || now.toISOString(),
     source: "match",
     sourceName: result.sourceName || "",

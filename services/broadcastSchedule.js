@@ -6,17 +6,39 @@
  * Kural burada tek yerde — sayfa üreticisi yalnızca çağırır, kendi süzgeç
  * mantığını taşımaz.
  *
- * YAYIN KANALI UYDURULMAZ. `match.broadcast` sağlayıcıdan (TheSportsDB
- * `strTVStation`) geliyor ve çoğu maçta boş — bu BEKLENEN bir durum, arıza
- * değil. Kanal bilinmiyorsa alan boş dize döner; sayfa bunu "henüz
- * açıklanmadı" gibi nötr bir ifadeyle gösterir, asla bir kanal adı tahmin
- * etmez.
+ * YAYIN KANALI: maç bazında özel kayıt varsa o, yoksa lig yayıncı tablosu
+ * (services/broadcastTable.js). Tabloda olmayan ligde kanal boş döner ve
+ * sayfa yayın kutusunu hiç çizmez — tahmini kanal ya da "bekleniyor"
+ * yazısı yoktur.
  */
 const { resolveCompetitionId, findCompetition } = require("./competitionCatalog.js");
 const { sameClub, fixtureTeamNames } = require("./superLigTeams.js");
 const { istanbulDay, kickoffMs, canonicalStatus, PLAYED_STATES } = require("./matchStatus.js");
 const broadcastVerifications = require("../data/broadcast-verifications.json");
 const broadcastScan = require("../data/broadcast-schedule.json");
+const matchOverrides = require("../data/broadcast-match-overrides.json");
+const { leagueBroadcastChannels, leagueBroadcastSource } = require("./broadcastTable.js");
+const { normalizeChannelList } = require("./broadcastChannelNames.js");
+
+/**
+ * MAÇ BAZINDA ÖZEL KANAL — data/broadcast-match-overrides.json.
+ * Lig tablosunun ve diğer bütün kaynakların önüne geçer (ör. Türk takımının
+ * Avrupa maçı TRT 1'de). Kayıt, elle doğrulama kaydıyla aynı biçime çevrilir
+ * ki zincirin geri kalanı değişmesin.
+ */
+function overrideRecords() {
+  const rows = matchOverrides && Array.isArray(matchOverrides.records) ? matchOverrides.records : [];
+  return rows.map((row) => {
+    const channels = (Array.isArray(row.channels) ? row.channels : [row.channels || row.turkey]).map(text).filter(Boolean);
+    return { ...row, turkey: channels[0] || "", additionalChannels: channels.slice(1), sources: row.source ? [{ name: text(row.source), url: text(row.sourceUrl) }] : [] };
+  }).filter((row) => row.turkey);
+}
+
+function manualRecord(match) {
+  return overrideRecords().find((record) => matchesRecord(match, record))
+    || broadcastVerifications.find((record) => matchesRecord(match, record) && text(record.turkey))
+    || null;
+}
 
 /**
  * İKİ KAYNAK, TEK SIRALAMA: ELLE DOĞRULAMA HER ZAMAN ÖNCE.
@@ -42,7 +64,7 @@ function matchesRecord(match, record) {
 
 function verifiedBroadcast(match) {
   if (!match) return null;
-  const manual = broadcastVerifications.find((record) => matchesRecord(match, record));
+  const manual = manualRecord(match);
   if (manual) return manual;
   return scanRecords().find((record) => matchesRecord(match, record) && text(record.turkey)) || null;
 }
@@ -60,8 +82,9 @@ function recordChannels(record) {
   if (!record) return [];
   const channels = [];
   const push = (value) => {
-    const name = text(value);
-    if (name && !channels.includes(name)) channels.push(name);
+    for (const name of normalizeChannelList(text(value))) {
+      if (name && !channels.includes(name)) channels.push(name);
+    }
   };
   push(record.turkey);
   if (!channels.length) return [];
@@ -93,7 +116,7 @@ function channelLabel(channels) {
  */
 function primaryBroadcast(match) {
   if (!match) return null;
-  const manual = broadcastVerifications.find((record) => matchesRecord(match, record));
+  const manual = manualRecord(match);
   if (manual && text(manual.turkey)) {
     return { channel: channelLabel(recordChannels(manual)), sourceUrl: text(manual.sourceUrl) };
   }
@@ -127,12 +150,20 @@ function verifiedReferee(match) {
 }
 
 function applyVerifiedBroadcast(match) {
+  if (!match || typeof match !== "object") return match;
   const record = verifiedBroadcast(match);
   const referee = verifiedReferee(match);
   let next = match;
+  const baseBroadcast = typeof next.broadcast === "object" && next.broadcast ? next.broadcast : {};
   if (record) {
-    next = { ...next, broadcast: { ...(typeof next.broadcast === "object" ? next.broadcast : {}), turkey: channelLabel(recordChannels(record)) || record.turkey },
-      broadcastSourceUrl: record.sourceUrl, broadcastVerifiedAt: record.verifiedAt };
+    // Kaynak adresi bilerek taşınmaz: yayın bilgisinin kaynağı sitede görünmez.
+    next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(recordChannels(record)) || record.turkey } };
+  } else if (ownBroadcastChannel(next)) {
+    // Kayıttaki ad standart yazıma çevrilir ("beIN Sports 1" → "beIN SPORTS 1").
+    next = { ...next, broadcast: { ...baseBroadcast, turkey: ownBroadcastChannel(next) } };
+  } else {
+    const league = leagueBroadcastChannels(next);
+    if (league.length) next = { ...next, broadcast: { ...baseBroadcast, turkey: channelLabel(league) } };
   }
   if (referee && !text(next.referee)) {
     next = { ...next, referee: referee.referee, refereeSourceUrl: referee.sourceUrl };
@@ -290,56 +321,68 @@ function istanbulDayOffset(offsetDays, now = new Date()) {
 /**
  * KARTTA GÖRÜNECEK YAYIN SATIRI.
  *
- * İki durum vardır ve üçüncüsü YOKTUR:
- *
- *   verified → kanal gerçekten doğrulandı, adı yazılır.
- *   pending  → doğrulanmadı, "Yayın bilgisi bekleniyor" yazılır.
- *
- * Tahmin diye bir durum bilerek yok. `services/broadcastRights.js`
- * turnuva bazlı hak haritası taşır ama o harita yalnızca hangi akışın
- * taranacağını söyler; buraya kadar gelen kanal adı her zaman ya
- * sağlayıcıdan ya da doğrulama kaydından, yani maç düzeyinde bir
- * kaynaktan gelir.
- *
- * Boş dize DÖNMEZ. Eski davranışta kanal bilinmiyorsa `broadcastChannel`
- * boş dize döndürüyor ve her çağıran "boşsa ne yazayım" sorusunu kendi
- * cevaplıyordu; satır kimi sayfada hiç çizilmiyordu. Artık cevap tek
- * yerde: bilinmiyorsa da bir satır vardır ve okuyucuya beklemesi
- * gerektiğini söyler.
+ * Kanal biliniyorsa (maç bazında özel kayıt ya da lig yayıncı tablosu)
+ * `{ state: "verified", channel, text }` döner. Bilinmiyorsa `null` döner ve
+ * çağıran yayın kutusunu HİÇ çizmez: "bekleniyor" gibi bir yer tutucu ya da
+ * tahmini kanal yazılmaz. Kaynak adresi dönmez — sitede gösterilmez.
  */
 function broadcastLabel(match, locale) {
   const en = String(locale || "").toLowerCase().startsWith("en");
   const channel = broadcastChannel(match);
-  if (channel) {
-    return {
-      state: "verified",
-      channel,
-      text: `${en ? "TV" : "Yayın"}: ${channel}`,
-      sourceUrl: (verifiedBroadcast(match) || {}).sourceUrl || text(match && match.broadcastSourceUrl)
-    };
-  }
-  return {
-    state: "pending",
-    channel: "",
-    text: en ? "Broadcast to be confirmed" : "Yayın bilgisi bekleniyor",
-    sourceUrl: ""
-  };
+  if (!channel) return null;
+  return { state: "verified", channel, text: `${en ? "TV" : "Yayın"}: ${channel}` };
 }
 
 /**
- * Yayın kanalı — YALNIZCA sağlayıcı verdiyse. `broadcast` ya düz bir dize
- * ya da `{ turkey, ... }` biçiminde ülke bazlı bir nesne olabilir
- * (bkz. data/matches.json). Türkiye'deki okuyucu için Türkiye kanalı
- * öncelikli; yoksa boş dize döner ve sayfa bunu uydurmaz.
+ * Yayın kanalı — öncelik sırası:
+ *   1. maç bazında özel kayıt (overrides → elle doğrulama → günlük tarama),
+ *   2. maç kaydının kendi Türkiye kanalı (`broadcast.turkey`),
+ *   3. lig yayıncı tablosu (services/broadcastTable.js).
+ * Hiçbiri yoksa boş dize — kanal tahmin edilmez.
  */
 function broadcastChannel(match) {
   const verified = verifiedBroadcast(match);
   if (verified) return channelLabel(recordChannels(verified)) || verified.turkey;
+  return ownBroadcastChannel(match) || channelLabel(leagueBroadcastChannels(match));
+}
+
+/** Maç kaydının kendi Türkiye kanalı (lig tablosu hariç); yoksa boş dize. */
+function ownBroadcastChannel(match) {
   const broadcast = match && match.broadcast;
-  if (!broadcast) return "";
-  if (typeof broadcast === "string") return text(broadcast);
-  if (typeof broadcast === "object") return text(broadcast.turkey) || text(broadcast.tr) || "";
-  return "";
+  let raw = "";
+  if (typeof broadcast === "string") raw = text(broadcast);
+  else if (broadcast && typeof broadcast === "object") raw = text(broadcast.turkey) || text(broadcast.tr) || "";
+  return channelLabel(normalizeChannelList(raw));
+}
+
+/**
+ * KANALIN KAYNAĞI — sitede "Kaynak: …" satırı olarak görünür.
+ *
+ *   maç bazında özel kayıt / elle doğrulama → kaydın `source` adı (yoksa null)
+ *   resmî yayın akışı taraması             → "beIN SPORTS yayın akışı" vb.
+ *   lig yayın hakkı tablosu                → "beIN SPORTS resmî yayın hakları duyurusu"
+ *
+ * Ücretli veri sağlayıcısının adı hiçbir zaman kaynak olarak dönmez.
+ * Kanal yoksa null.
+ */
+function broadcastSource(match) {
+  if (!match || !broadcastChannel(match)) return null;
+  const verified = verifiedBroadcast(match);
+  if (verified) {
+    const sources = Array.isArray(verified.sources) && verified.sources.length
+      ? verified.sources
+      : (text(verified.source) ? [{ name: text(verified.source), url: text(verified.sourceUrl) }] : []);
+    const names = [];
+    for (const source of sources) {
+      const name = text(source && source.name);
+      if (name && !names.includes(name)) names.push(name);
+    }
+    if (!names.length) return null;
+    const firstUrl = text(sources[0] && sources[0].url);
+    return { name: names.join(", "), url: /^https:\/\//.test(firstUrl) ? firstUrl : "" };
+  }
+  if (ownBroadcastChannel(match)) return null;
+  return leagueBroadcastSource(match);
 }
 
 /**
@@ -373,8 +416,9 @@ function broadcastChannels(match) {
     const channels = recordChannels(verified);
     if (channels.length) return channels;
   }
-  const single = broadcastChannel(match);
-  return single ? [single] : [];
+  const own = ownBroadcastChannel(match);
+  if (own) return [own];
+  return leagueBroadcastChannels(match);
 }
 
 /** Turnuvanın kanonik görünen adı; katalogda yoksa kayıttaki ham ad. */
@@ -393,9 +437,11 @@ module.exports = {
   broadcastChannel,
   broadcastChannels,
   broadcastLabel,
+  broadcastSource,
   cardBroadcastLabel,
   primaryBroadcast,
   competitionDisplayName,
+  leagueBroadcastChannels,
   involvesTurkishClub,
   istanbulDayOffset,
   isPriorityMatch,

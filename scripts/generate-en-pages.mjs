@@ -41,6 +41,7 @@ import { DIRECTORY_LIKE_PAGES, rootAbsoluteLinks } from "./lib/servedLinks.mjs";
 
 const require = createRequire(import.meta.url);
 const { filterScoredMatches } = require("../services/liveScoreFilter.js");
+const { leadersStampHtml } = require("../services/leadersStamp.js");
 const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const {
   DOMAIN,
@@ -2000,6 +2001,7 @@ function topScorersPage() {
           <tbody>${rows}</tbody>
         </table></div>`
           : `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+        ${rows ? leadersStampHtml(leagueLeaders, "goals", "en") : ""}
         <p class="muted-copy">Only goals scored in Süper Lig league matches are counted; cup and European competition goals are excluded.</p>
       </section>
 ${sectionLinks()}`;
@@ -2029,6 +2031,7 @@ function topAssistsPage() {
           <tbody>${rows}</tbody>
         </table></div>`
           : `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+        ${rows ? leadersStampHtml(leagueLeaders, "assists", "en") : ""}
         <p class="muted-copy">Only assists made in Süper Lig league matches are counted; cup and European competition assists are excluded.</p>
       </section>
 ${sectionLinks()}`;

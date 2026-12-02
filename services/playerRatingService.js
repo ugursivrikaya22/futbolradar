@@ -55,13 +55,20 @@ function buildTeamMatchIndex(standings) {
  * tablo gerçekten doldurur — üstelik oyuncunun sitedeki kimliğiyle (slug)
  * eşleşmiş hâlde.
  */
+const LEADERBOARD_LABEL = "Lisanslı veri sağlayıcının lig gol ve asist tablosu";
+
 function buildLeaderStatIndex(leagueLeaders) {
   const index = new Map();
-  const rows = []
-    .concat((leagueLeaders && leagueLeaders.topScorers) || [])
-    .concat((leagueLeaders && leagueLeaders.topAssists) || []);
+  // Gol listesi TFF'den, asist listesi (kaynağı kalmadığı için) eski kayıttan
+  // gelebilir; her satır KENDİ listesinin kaynağını ve zamanını taşır.
+  const official = Boolean(leagueLeaders && leagueLeaders.source === "tff");
+  const listUpdatedAt = (leagueLeaders && (leagueLeaders.updatedAt || leagueLeaders.generatedAt)) || null;
+  const assistsUpdatedAt = (leagueLeaders && leagueLeaders.assistsStatus && leagueLeaders.assistsStatus.updatedAt) || listUpdatedAt;
+  const tagged = []
+    .concat(((leagueLeaders && leagueLeaders.topScorers) || []).map((row) => ({ row, label: official ? "TFF gol krallığı tablosu" : LEADERBOARD_LABEL, verifiedAt: listUpdatedAt })))
+    .concat(((leagueLeaders && leagueLeaders.topAssists) || []).map((row) => ({ row, label: LEADERBOARD_LABEL, verifiedAt: assistsUpdatedAt })));
 
-  for (const row of rows) {
+  for (const { row, label, verifiedAt } of tagged) {
     const keys = [row && row.slug, row && row.providerId ? `pid:${row.providerId}` : null].filter(Boolean);
     if (!keys.length) continue;
 
@@ -75,8 +82,8 @@ function buildLeaderStatIndex(leagueLeaders) {
 
     const entry = {
       kind: "leaderboard",
-      label: "API-Football lig gol ve asist tablosu",
-      verifiedAt: (leagueLeaders && (leagueLeaders.updatedAt || leagueLeaders.generatedAt)) || null,
+      label,
+      verifiedAt,
       totals
     };
 

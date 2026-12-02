@@ -30,6 +30,7 @@ const require = createRequire(import.meta.url);
 const { findCompetition, normalizeKey } = require("../services/competitionCatalog.js");
 const { canonicalStatus, istanbulDay } = require("../services/matchStatus.js");
 const { sameClub } = require("../services/superLigTeams.js");
+const { externalSourceEnabled } = require("../services/externalSources.js");
 
 const root = process.cwd();
 const OUTPUT_PATH = path.join(root, "data", "fixture-calendar.json");
@@ -181,6 +182,10 @@ function sleep(ms) {
 }
 
 async function fetchOnce(url) {
+  // Kullanım koşulu doğrulanana kadar bu kaynağa istek atılmaz (services/externalSources.js).
+  if (/thesportsdb\.com/i.test(String(url)) && !externalSourceEnabled("theSportsDb")) {
+    throw Object.assign(new Error("TheSportsDB istekleri kapalı"), { status: 0 });
+  }
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
   try {
