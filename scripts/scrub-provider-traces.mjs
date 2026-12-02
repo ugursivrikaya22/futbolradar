@@ -21,6 +21,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const root = process.cwd();
 const CHECK = process.argv.includes("--check");
@@ -33,45 +34,38 @@ export function scrubMedia(text) {
   return String(text).replace(MEDIA_RE, MEDIA_LOCAL);
 }
 
-const PHRASES = [
-  [/API-Football · FutbolRadar Player Data Layer/g, "FutbolRadar Player Data Layer"],
-  [/FutbolRadar Player Data Layer · API-Football/g, "FutbolRadar Player Data Layer"],
-  [/FutbolRadar \/ API-Football/g, "FutbolRadar"],
-  [/Veri kaynağı: API-Football kadro uç noktasından/g, "Veri kaynağı: resmî kadro listesinden"],
-  [/API-Football kadro uç noktasından/g, "Resmî kadro listesinden"],
-  [/API-Football kadro verisinden/g, "resmî kadro verisinden"],
-  [/\(API-Football kaynaklı, /g, "("],
-  [/API-Football kaynaklı /g, ""],
-  [/API-Football(?:&#0?39;|&#x27;|')s /g, "the data provider's "],
-  [/API-Football \/(?:standings|players\/squads|fixtures)/g, "FutbolRadar"],
-  [/API-Football sağlayıcısından/g, "veri sağlayıcısından"],
-  [/API-Football/g, "FutbolRadar"],
-  [/API Football/g, "FutbolRadar"]
-];
+// Görünen metindeki marka adı services/providerName.js kurallarıyla
+// değiştirilir (tek kural kaynağı; postprocess zincirindeki
+// scrub-provider-name.mjs ile aynı). Bu betik ONA EK olarak: görsel
+// sunucusu adresi, preconnect, sağlayıcı sitesine bağlantılar, data-source
+// öznitelikleri ve metindeki küçük harfli "api-football" kaynak etiketi.
+const require = createRequire(import.meta.url);
+const providerName = require("../services/providerName.js");
 
-/** Görünen metin ve öznitelikler (betik dışı). */
-function scrubMarkup(text) {
-  let out = text
+function lowercaseLabel(locale) {
+  return locale === "en" ? "licensed data provider" : "lisanslı veri sağlayıcı";
+}
+
+function scrubMarkup(text, locale) {
+  const out = text
     .replace(/<link\b[^>]*href="https?:\/\/media\.api-sports\.io\/?"[^>]*>\s*/gi, "")
     .replace(/<a\b[^>]*href="https?:\/\/[^"\/]*api-(?:football\.com|sports\.io)[^"]*"[^>]*>([\s\S]*?)<\/a>/gi, "$1")
     .replace(/data-source="api-football-/g, 'data-source="provider-')
     .replace(/data-source="api-football"/g, 'data-source="provider"');
-  for (const [pattern, value] of PHRASES) out = out.replace(pattern, value);
   // Metin düğümündeki küçük harfli kaynak kodu ("Kaynak: api-football").
-  return out.replace(/>([^<]+)</g, (match, text) => `>${text.replace(/api-football/gi, "FutbolRadar")}<`);
+  return out.replace(/>([^<]+)</g, (match, value) => `>${value.replace(/api-football/gi, lowercaseLabel(locale))}<`);
 }
 
-/** HTML: betik bloklarına yalnızca büyük harfli görünen ad + görsel adresi uygulanır. */
+/** HTML: betik dışı işaretleme + JSON-LD; ardından marka adı kuralları. */
 export function scrubHtml(html) {
+  const locale = providerName.htmlLocale(String(html));
   const parts = String(html).split(/(<script\b[\s\S]*?<\/script>)/gi);
-  return scrubMedia(parts.map((part, index) => {
-    if (index % 2 === 0) return scrubMarkup(part);
-    const isLd = /^<script[^>]*type="application\/ld\+json"/i.test(part);
-    let out = part;
-    for (const [pattern, value] of PHRASES) out = out.replace(pattern, value);
-    if (isLd) out = out.replace(/api-football/gi, "FutbolRadar");
-    return out;
-  }).join(""));
+  const marked = parts.map((part, index) => {
+    if (index % 2 === 0) return scrubMarkup(part, locale);
+    if (/^<script[^>]*type="application\/ld\+json"/i.test(part)) return part.replace(/api-football/gi, lowercaseLabel(locale));
+    return part;
+  }).join("");
+  return scrubMedia(providerName.scrubHtmlDocument(marked));
 }
 
 export function hasTrace(text, kind) {

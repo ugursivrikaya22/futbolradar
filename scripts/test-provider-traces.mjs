@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { scrubHtml, scrubMedia, hasTrace } from "./scrub-provider-traces.mjs";
 
-const html = `<html><head><link rel="preconnect" href="https://media.api-sports.io" crossorigin />
+const html = `<html lang="tr"><head><link rel="preconnect" href="https://media.api-sports.io" crossorigin />
 <script type="application/ld+json">{"name":"Data from API-Football","provider":"api-football"}</script>
 <script>var m={source:"api-football",providerName:"API-Football"};if(/api-football/i.test(m.source)){}</script></head>
 <body><span>API-Football · FutbolRadar Player Data Layer</span>
@@ -16,9 +16,10 @@ const html = `<html><head><link rel="preconnect" href="https://media.api-sports.
 const out = scrubHtml(html);
 assert.ok(!/api-sports|API-Football|api-football\.com/.test(out.replace(/<script>[\s\S]*?<\/script>/, "")), out);
 assert.match(out, /<img src="\/media\/football\/teams\/645\.png"/);
-assert.match(out, /<span>FutbolRadar Player Data Layer<\/span>/);
-assert.match(out, /Resmî kadro listesinden senkronlandı\./);
-assert.match(out, /Kaynak: FutbolRadar<\/p>/);
+assert.match(out, /FutbolRadar Player Data Layer<\/span>/);
+assert.match(out, /veri sağlayıcı kadro uç noktasından senkronlandı\./i);
+assert.match(out, /Kaynak: lisanslı veri sağlayıcı<\/p>/);
+assert.match(out, /data-source="provider-squad"/);
 assert.ok(!out.includes("preconnect"), "görsel sunucusu preconnect kaldırılmalı");
 // Satır içi betikte istemci mantığının okuduğu küçük harfli değer korunur.
 assert.match(out, /source:"api-football"/);

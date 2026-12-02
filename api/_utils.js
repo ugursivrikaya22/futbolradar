@@ -1,3 +1,4 @@
+const { scrubDisplayFields } = require("../services/providerName.js");
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -166,7 +167,9 @@ function localizeMediaUrls(payload) {
 }
 
 function sendJson(res, statusCode, rawPayload) {
-  const payload = localizeMediaUrls(rawPayload);
+  // Görünen metin alanlarında veri sağlayıcının ticari adı okuyucuya
+  // gitmez; kimlik ve mantık alanları korunur (services/providerName.js).
+  const payload = localizeMediaUrls(scrubDisplayFields(rawPayload));
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 

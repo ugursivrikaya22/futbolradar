@@ -22,7 +22,7 @@
       text('p','Değişmeyen veri yeniden yayımlanmaz. Son deneme, son başarı ve canlı sürüm kontrolü özel Actions raporunda ayrı tutulur.',overview);
       link('En yeni operasyon / canlıya yansıma raporu →','https://github.com/ugursivrikaya22/futbolradar/actions/workflows/daily-health-check.yml',overview);
       var cost=card('Kota ve maliyet');var q=calendar.fixtureHealth&&calendar.fixtureHealth.rateLimit;
-      text('p',q?'Sağlayıcı: '+q.remaining+' / '+q.limit+' kalan hak. Ölçüm: '+stamp(q.observedAt):'Sağlayıcı kota ölçümü yok.',cost);
+      text('p',q?'Veri sağlayıcı kotası: '+q.remaining+' / '+q.limit+' kalan hak. Ölçüm: '+stamp(q.observedAt):'Sağlayıcı kota ölçümü yok.',cost);
       text('p','Vercel, Actions, Supabase ve AI fatura tutarları: erişilemiyor. Bunlar sıfır maliyet anlamına gelmez. Yeni ücretli AI veya servis açılmadı.',cost);
       text('p','Tasarruf modunda isteğe bağlı haber, tahmin ve görsel işleri ertelenir. Korumalı modda sağlayıcı çağrıları durur; son doğrulanmış veri korunur.',cost);
       var published=card('Otomatik içerik ve maç bağlantıları');
