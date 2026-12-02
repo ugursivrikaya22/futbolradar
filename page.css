@@ -1793,6 +1793,14 @@ p {
         white-space: nowrap;
       }
 
+      /* Lider paneli dar: "Son güncelleme: … · Kaynak: TFF" damgası tek
+         satırda kalınca 1366 px'de paneli aşıp sayfaya yatay kaydırma
+         ekliyordu (test-clickable-browser: horizontal page overflow). */
+      .leaders-tabs__panel-body .data-stamp {
+        max-width: 100%;
+        white-space: normal;
+      }
+
       
 
       

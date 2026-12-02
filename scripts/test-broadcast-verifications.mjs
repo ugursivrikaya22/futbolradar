@@ -5,7 +5,7 @@ const { applyVerifiedBroadcast, broadcastChannel } = require('../services/broadc
 const source = { providerId:'1635659', kickoff:'2026-09-10T19:45:00+03:00', broadcast:{turkey:'TRT 1, TRT Spor ve tabii'} };
 const verified = applyVerifiedBroadcast(source);
 assert.equal(verified.broadcast.turkey, 'TRT 1');
-assert.equal(verified.broadcastSourceUrl, 'https://www.trt1.com.tr/yayin-akisi');
+assert.equal(verified.broadcastSourceUrl, undefined, 'Source URL is intentionally not carried to the site');
 assert.equal(source.broadcast.turkey, 'TRT 1, TRT Spor ve tabii', 'Do not mutate provider/cache records');
 assert.equal(broadcastChannel(source), verified.broadcast.turkey, 'Schedule and API must agree');
 assert.equal(broadcastChannel({...source,kickoff:'2026-09-11T19:45:00+03:00'}),source.broadcast.turkey,'Do not leak a date-specific correction');
