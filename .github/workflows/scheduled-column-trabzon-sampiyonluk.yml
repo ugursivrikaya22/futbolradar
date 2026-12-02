@@ -105,7 +105,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: main
-          fetch-depth: 1
+          # 200 commit: dalın main'den ayrıldığı noktayı (1 Aralık) kapsar.
+          fetch-depth: 200
 
       - name: Dalı ve ortak geçmişi getir
         if: steps.gate.outputs.run == 'true'
@@ -116,7 +117,8 @@ jobs:
           git config user.name "$AUTHOR_NAME"
           git config user.email "$AUTHOR_EMAIL"
           # Sığ klon: ortak atayı bulmaya yetecek kadar geçmiş (dal 1 Aralık'tan).
-          git fetch --no-tags --shallow-since=2026-11-25 origin \
+          # --shallow-since sığ geçmişi derinleştirmiyor; --depth kullanılıyor.
+          git fetch --no-tags --depth=200 origin \
             "+refs/heads/main:refs/remotes/origin/main" \
             "+refs/heads/${COLUMN_BRANCH}:refs/remotes/origin/${COLUMN_BRANCH}"
           git reset --hard origin/main
@@ -161,7 +163,8 @@ jobs:
                 echo
                 tail -20 merge.log
               } >> problem.txt
-              git merge --abort || true
+              cat merge.log
+              git merge --abort 2>/dev/null || true
               return 1
             fi
             [ -f "kose-yazilari/${COLUMN_SLUG}.html" ] || { echo "Birleşmiş ağaçta yazı sayfası yok: kose-yazilari/${COLUMN_SLUG}.html" >> problem.txt; return 1; }
@@ -184,7 +187,7 @@ jobs:
             return $failed
           }
 
-          if ! git fetch -q --no-tags origin "+refs/heads/main:refs/remotes/origin/main"; then
+          if ! git fetch -q --no-tags --depth=200 origin "+refs/heads/main:refs/remotes/origin/main"; then
             echo "main getirilemedi." >> problem.txt; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1
           fi
           if ! attempt_merge; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
@@ -204,7 +207,7 @@ jobs:
             fi
             echo "[push] reddedildi (deneme $try); main yeniden alınıp birleştirilecek."
             sleep $((try * 10))
-            git fetch -q --no-tags --shallow-since=2026-11-25 origin "+refs/heads/main:refs/remotes/origin/main" || true
+            git fetch -q --no-tags --depth=200 origin "+refs/heads/main:refs/remotes/origin/main" || true
             if ! attempt_merge; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
           done
           echo "main'e itme 4 denemede başarısız oldu." >> problem.txt
@@ -254,7 +257,7 @@ jobs:
 
       - name: Sorunu issue olarak raporla
         if: failure() && steps.gate.outputs.run == 'true'
-        shell: bash
+        shell: bash {0}
         env:
           MODE: ${{ steps.gate.outputs.mode }}
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
@@ -274,7 +277,7 @@ jobs:
             echo "- Koşu: ${RUN_URL}"
             echo
             echo '```'
-            cat problem.txt live-problem.txt 2>/dev/null | head -150
+            { cat problem.txt live-problem.txt 2>/dev/null || true; } | head -150
             echo '```'
             echo
             echo "---"
