@@ -501,7 +501,7 @@ function officialShirtSource(player, view, fields) {
   const hasProviderNumber = (fields.number != null && String(fields.number).trim() !== "")
     || (player.shirtNumber != null && String(player.shirtNumber).trim() !== "");
   if (hasProviderNumber) {
-    return { sourceName: "API-Football", sourceUrl: "https://www.api-football.com/news/post/how-to-get-started-with-api-football-the-complete-beginners-guide", kind: "provider" };
+    return { sourceName: "Lisanslı veri sağlayıcı", sourceUrl: null, kind: "provider" };
   }
   const official = officialSquadIdentity(player);
   if (!official || official.number == null) return null;
