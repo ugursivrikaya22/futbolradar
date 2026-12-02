@@ -68,7 +68,7 @@ const DOMAIN = "https://www.futbolradar.com";
  *
  * `bugun-hangi-mac-hangi-kanalda.html` bugünün verisini "hangi maç hangi
  * kanalda" sorgusuna göre sunar: başlık/H1 bu sorguyu taşır ve kart
- * ızgarasının üstünde "Kanala göre" özeti (TRT 1, TRT Spor, beIN Sports …)
+ * ızgarasının üstünde "Kanala göre" özeti (beIN SPORTS 1, TRT 1, S Sport …)
  * vardır — okuyucu kanal adından maça ulaşır. Veri ve kanal kuralı bugün
  * sayfasıyla AYNIDIR; yeni kaynak yoktur. Yayın bağlantısı/oynatıcı yoktur.
  *
@@ -85,7 +85,7 @@ export const PAGES = Object.freeze([
     heading: "Bugün Hangi Maç Hangi Kanalda?",
     channelSummary: true,
     titleFor: (label) => `Bugün Hangi Maç Hangi Kanalda? ${label} Yayın Rehberi | FutbolRadar`,
-    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (TRT, beIN Sports, S Sport) kanala göre listelendi.`
+    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (beIN SPORTS, TRT, S Sport) kanala göre listelendi.`
   }),
   Object.freeze({
     file: "yarinki-maclar-hangi-kanalda.html",
