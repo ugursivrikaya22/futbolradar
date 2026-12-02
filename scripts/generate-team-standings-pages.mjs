@@ -138,7 +138,7 @@ function rankAnswerSection(team, sorted) {
   return `<section class="trend-section team-rank-answer" id="kacinci-sirada" aria-labelledby="kacinci-sirada-title">
         <div class="section-head"><div class="section-title"><span class="section-kicker">Kısa cevap</span><h2 id="kacinci-sirada-title">${escapeHtml(team.name)} kaçıncı sırada?</h2></div></div>
         <p><strong>${escapeHtml(rank)}. sırada.</strong> ${escapeHtml(team.name)} Süper Lig'de ${escapeHtml(value("played"))} maçta ${escapeHtml(value("points"))} puan topladı: ${escapeHtml(value("won"))} galibiyet, ${escapeHtml(value("drawn"))} beraberlik, ${escapeHtml(value("lost"))} mağlubiyet, averaj ${escapeHtml(value("average"))}. ${escapeHtml(gap)}</p>
-        ${syncedLabel ? `<p class="muted">Son tablo senkronu: <time datetime="${escapeHtml(synced)}">${escapeHtml(syncedLabel)} TSİ</time></p>` : ""}
+        <p class="muted">Veri: API-Football${syncedLabel ? ` · Son tablo senkronu: <time datetime="${escapeHtml(synced)}">${escapeHtml(syncedLabel)} TSİ</time>` : ""}</p>
       </section>`;
 }
 

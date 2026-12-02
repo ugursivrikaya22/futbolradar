@@ -106,7 +106,7 @@ check("bölüm HTML: #ozet çapası, künye, kaçışlı metin", () => {
     { reportHref: "../mac-raporu/a-b.html" }
   );
   assert.match(html, /<section class="msp-section" id="ozet" aria-labelledby="msp-summary-title" data-auto-summary>/);
-  assert.doesNotMatch(html, /API-Football/);
+  assert.match(html, /Veri: API-Football/);
   assert.doesNotMatch(postMatchSummarySectionHtml({ lead: "A 1-0 B", analysis: [] }, { credit: null }), /API-Football/);
   assert.ok(html.includes("A &lt;b&gt; 1-0"));
   assert.ok(!html.includes("<b>"));

@@ -15,7 +15,7 @@
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
   var MATCH_DETAIL_POLL_MS = 30000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  // veri sağlayıcı refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -1134,7 +1134,7 @@
 
   // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
   //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
+  // Fotoğraf yalnızca lisanslı kaynaktan gelir: veri sağlayıcı aboneliğinin
   // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
   // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
   // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
@@ -2376,7 +2376,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan (veri sağlayıcı) doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -2763,7 +2763,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: veri sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -4984,7 +4984,7 @@
       var providerId = String(team.providerId || "").trim();
       list.push({
         name: String(team.name),
-        logo: /^\d+$/.test(providerId) ? "/assets/logos/teams/" + providerId + ".png" : ""
+        logo: /^\d+$/.test(providerId) ? "https://media.api-sports.io/football/teams/" + providerId + ".png" : ""
       });
     });
     return list;
@@ -5683,7 +5683,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE veri sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.

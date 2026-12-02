@@ -73,7 +73,7 @@ console.log("home-poll");
   // Arma yalnızca GERÇEK sağlayıcı kimliğinden türetilir.
   for (const option of options) {
     if (!option.logo) continue;
-    assert.match(option.logo, /^\/assets\/logos\/teams\/\d+\.png$/,
+    assert.match(option.logo, /^https:\/\/media\.api-sports\.io\/football\/teams\/\d+\.png$/,
       `${option.team}: arma yalnızca lisanslı kaynaktan ve rakam kimlikten türetilmeli`);
   }
   // Armasız kulüp listeden DÜŞMEZ: baş harfleriyle görünür.

@@ -233,7 +233,7 @@ for (const file of teamFiles) {
         (existingTeamFiles.get(String(t.providerId || t.id)) ===
           `takimlar/${file}` ||
           content.includes(
-            `/assets/logos/teams/${t.providerId || t.id}.png`,
+            `https://media.api-sports.io/football/teams/${t.providerId || t.id}.png`,
           )),
     ),
   );

@@ -100,7 +100,7 @@ assert.ok(fHtml.startsWith(START) && fHtml.endsWith(END));
 assert.match(fHtml, /Galatasaray – Samsunspor canlı skor/);
 assert.match(fHtml, /Kritik maç/);
 assert.match(fHtml, /21 Kasım 2026 Cumartesi, 16\.00 TSİ/);
-assert.doesNotMatch(fHtml, /API-Football/);
+assert.match(fHtml, /Veri: API-Football/);
 assert.match(fHtml, /Hakem: Ali Şansalan \(Kaynak: <a href="https:\/\/www\.aa\.com\.tr\/[^"]+" target="_blank" rel="nofollow noopener noreferrer">Anadolu Ajansı<\/a>\)/);
 assert.match(fHtml, /Stat: Başakşehir Fatih Terim Stadı \(Kaynak: <a href="https:\/\/www\.aa\.com\.tr\//);
 assert.match(fHtml, /data-lsw-endpoint="\/api\/matches\?league=203"/, "mevcut uç nokta, yeni API yok");

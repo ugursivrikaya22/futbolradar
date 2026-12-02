@@ -186,7 +186,7 @@ console.log("motm-week");
     { name: "Beşiktaş", providerId: "549" },
     { name: "Kimliksiz Kulüp", providerId: "mock-1" }
   ];
-  assert.equal(logoFor(teams, "Beşiktaş"), "/assets/logos/teams/549.png");
+  assert.equal(logoFor(teams, "Beşiktaş"), "https://media.api-sports.io/football/teams/549.png");
   assert.equal(logoFor(teams, "Kimliksiz Kulüp"), "", "yer tutucu kimlikten logo türetilmemeli");
   assert.equal(logoFor(teams, "Hradec Králové"), "", "bilinmeyen kulübe logo uydurulmamalı");
 }

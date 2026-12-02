@@ -83,7 +83,7 @@ assert.match(gsHtml, /href="https:\/\/www\.aa\.com\.tr\/tr\/spor\/super-ligde-12
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(gsFullTime))), ["galatasaray-samsunspor-2026-11-21-bugun"]);
 const gsLiveHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gsMatchDay)), { base: "./", now: at(gsMatchDay) });
 assert.match(gsLiveHtml, /data-lsw data-lsw-fixture="1584469"/);
-assert.doesNotMatch(gsLiveHtml, /API-Football/);
+assert.match(gsLiveHtml, /Veri: API-Football/);
 assert.match(gsLiveHtml, /<script src="\/live-score-widget\.js" defer><\/script>/);
 assert.equal((gsLiveHtml.match(/data-home-match-banner[ >]/g) || []).length, 1, "ana sayfada maç tek bantta görünür");
 // Satır içi geçiş betiği gerçekten derlenmeli (eskiden `/^//` yüzünden SyntaxError veriyordu).
