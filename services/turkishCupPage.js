@@ -235,6 +235,11 @@ function knownAet(score, detail, entryScore) {
   return null;
 }
 
+/** Sicil skoru yalnızca sağlayıcı/editoryal kaynaklıysa; TFF listesinden gelen 90 dk skoru uzatma sonu sayılmaz. */
+function entryScoreOf(entry) {
+  return entry && entry.resultSource !== "tff" && entry.primarySource !== "tff" ? entry.score : null;
+}
+
 function scoreLine(match, detail, entryScore) {
   const score = match && match.score;
   if (!score) return "";
@@ -379,7 +384,7 @@ function cupMatchSectionsHtml(cupContext, args) {
     `${facts}<p class="muted-copy">Kick-off time, venue and match officials as published by the Turkish Football Federation (TFF).${channel ? " Broadcaster as announced by the channel." : " No broadcaster has been confirmed for this match, so no TV channel is listed."}</p>`));
 
   if (played) {
-    const summary = matchSummaryEn(info, names, venue && venue.name, entry && entry.score);
+    const summary = matchSummaryEn(info, names, venue && venue.name, entryScoreOf(entry));
     if (summary.length) sections.push(section("cup-match-report", "Match report", `<p>${summary.map(escapeHtml).join(" ")}</p><p class="muted-copy">Compiled from the official TFF match sheet.</p>`));
   }
 
@@ -418,12 +423,12 @@ function cupMatchSectionsHtml(cupContext, args) {
 /** Sonuç satırı. Uzatma sonu skoru bilinmeyen penaltılı maçta "A x-y B" kalıbı kurulmaz. */
 function resultRowText(match, detail, entry, names) {
   const score = match.score;
-  const aet = score && score.penalties && !score.extraTime ? knownAet(score, detail, entry && entry.score) : null;
+  const aet = score && score.penalties && !score.extraTime ? knownAet(score, detail, entryScoreOf(entry)) : null;
   if (score && score.penalties && !score.extraTime && !aet) {
     const winner = cupWinner(score) === "home" ? names.home : names.away;
     return `Level after extra time (${score.home}-${score.away} after 90 minutes); ${winner} won ${Math.max(score.penalties.home, score.penalties.away)}-${Math.min(score.penalties.home, score.penalties.away)} on penalties`;
   }
-  return `${names.home} ${scoreLine(match, detail, entry && entry.score)} ${names.away}`;
+  return `${names.home} ${scoreLine(match, detail, entryScoreOf(entry))} ${names.away}`;
 }
 
 function cupTitlesEn(entry, state, names, info) {
@@ -431,7 +436,7 @@ function cupTitlesEn(entry, state, names, info) {
   const away = names.away;
   const hasResult = state === "post" && info && info.match && info.match.score;
   if (hasResult) {
-    const aet = knownAet(info.match.score, info.detail, entry && entry.score);
+    const aet = knownAet(info.match.score, info.detail, entryScoreOf(entry));
     const final = info.match.score.extraTime || aet || info.match.score;
     const pens = info.match.score.penalties ? ` (${info.match.score.penalties.home}-${info.match.score.penalties.away} pens)` : "";
     const head = `${home} ${final.home}-${final.away} ${away}${pens} Result | Turkish Cup`;
@@ -451,7 +456,7 @@ function cupDescriptionEn(entry, state, names, info, channel) {
   const venue = detail && detail.venueRaw ? venueLabelFromTff(detail.venueRaw) : null;
   const referee = detail && detail.officials && detail.officials.referee;
   if (state === "post" && info && info.match.score) {
-    return `${names.home} vs ${names.away}: ${scoreLine(info.match, info.detail, entry.score)} in the Turkish Cup ${round} (${kickoffDateEn(info.match.kickoff, { weekday: false })}): goals, cards, referee${referee ? ` ${referee}` : ""} and who the winner meets next.`;
+    return `${names.home} vs ${names.away}: ${scoreLine(info.match, info.detail, entryScoreOf(entry))} in the Turkish Cup ${round} (${kickoffDateEn(info.match.kickoff, { weekday: false })}): goals, cards, referee${referee ? ` ${referee}` : ""} and who the winner meets next.`;
   }
   const when = `${kickoffDateEn(entry.kickoff)}, ${kickoffTime(entry.kickoff)} Türkiye time`;
   return `${names.home} vs ${names.away}, Turkish Cup ${round}: ${when}${venue ? ` at ${venue.name}` : ""}${channel ? `, live on ${channel}` : ""}.${referee ? ` Referee: ${referee}.` : ""} Format, form and what's next.`;

@@ -1,50 +1,6 @@
 {
-  "_comment": "MAÇ BAZINDA ÖZEL YAYIN KANALI. Buradaki kayıt lig yayıncı tablosunun (services/broadcastTable.js) ve diğer tüm kaynakların önüne geçer. Örnek: Türk takımının Avrupa maçı TRT 1'de. Alanlar: date (YYYY-MM-DD, Europe/Istanbul), homeTeam, awayTeam, isteğe bağlı providerId, channels (kanal adları dizisi, ilki ana kanal). Kaynak bilgisi sitede gösterilmez; gerekiyorsa yalnızca 'note' alanında tutulur.",
+  "_comment": "MAÇ BAZINDA ÖZEL YAYIN KANALI — YALNIZCA RESMÎ KAYNAKTAN. Buradaki kayıt resmî yayın akışı taramasının ve Süper Lig yayın hakkı satırının önüne geçer. Kayıt ancak yayıncının, TFF'nin ya da kulübün resmî duyurusuyla girilir; gazete/haber sitesi kaynak sayılmaz. Alanlar: date (YYYY-MM-DD, Europe/Istanbul), homeTeam, awayTeam, isteğe bağlı providerId ve kickoff, channels (kanal adları dizisi, ilki ana kanal; services/broadcastChannelNames.js standardında), source (sitede görünen kaynak adı, ör. 'TRT 1 resmî duyurusu'), sourceUrl (https).",
   "records": [
-    {
-      "date": "2026-12-08",
-      "homeTeam": "AEK Athens FC",
-      "awayTeam": "Galatasaray",
-      "competition": "UEFA Şampiyonlar Ligi",
-      "kickoff": "2026-12-08T23:00:00+03:00",
-      "channels": [
-        "TRT 1"
-      ],
-      "note": "Lig aşaması 6. hafta. Kanal: CNN Türk, Fotomaç, A Spor (1 Aralık 2026)."
-    },
-    {
-      "date": "2026-12-09",
-      "homeTeam": "Lask Linz",
-      "awayTeam": "Fenerbahçe",
-      "competition": "UEFA Şampiyonlar Ligi",
-      "kickoff": "2026-12-09T23:00:00+03:00",
-      "channels": [
-        "TRT 1"
-      ],
-      "note": "Lig aşaması 6. hafta. Kanal: Milliyet, Fotomaç, Haber7 (1 Aralık 2026)."
-    },
-    {
-      "date": "2026-12-10",
-      "homeTeam": "Trabzonspor",
-      "awayTeam": "FK Jablonec",
-      "competition": "UEFA Konferans Ligi",
-      "kickoff": "2026-12-10T20:45:00+03:00",
-      "channels": [
-        "TRT 1"
-      ],
-      "note": "Lig aşaması 5. hafta. Kanal: Spor Ekranı (tek kaynak); maç gününe yakın TRT akışıyla teyit edilmeli."
-    },
-    {
-      "date": "2026-12-10",
-      "homeTeam": "Bayer Leverkusen",
-      "awayTeam": "Beşiktaş",
-      "competition": "UEFA Avrupa Ligi",
-      "kickoff": "2026-12-10T23:00:00+03:00",
-      "channels": [
-        "TRT 1"
-      ],
-      "note": "Lig aşaması 6. hafta. Kanal: Posta, Yeni Asır, Kanalda (Kasım-Aralık 2026)."
-    },
     {
       "date": "2026-12-01",
       "homeTeam": "Gemlik Sümerbey",
@@ -54,7 +10,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-01",
@@ -65,7 +23,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-01",
@@ -76,7 +36,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-01",
@@ -87,7 +49,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-02",
@@ -98,7 +62,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-02",
@@ -109,7 +75,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-02",
@@ -120,7 +88,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-02",
@@ -131,7 +101,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-02",
@@ -142,7 +114,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-03",
@@ -153,7 +127,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-03",
@@ -164,7 +140,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-03",
@@ -175,7 +153,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     },
     {
       "date": "2026-12-03",
@@ -186,7 +166,9 @@
       "channels": [
         "A Spor"
       ],
-      "note": "Ziraat Türkiye Kupası 4. eleme turu. Kanal: A Spor'un kendi duyurusu (aspor.com.tr, 1 Aralık 2026: 4. turda 13 maç A Spor'da) ve Sabah (1 Aralık 2026, '3 günde 13 maç A Spor'da'). Saat: TFF fikstürü."
+      "source": "A Spor resmî duyurusu",
+      "sourceUrl": "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor",
+      "note": "Ziraat Türkiye Kupası 4. eleme turu: yayıncı A Spor 1-3 Aralık'taki 27 maçın 13'ünü canlı yayınlıyor (aspor.com.tr, 1 Aralık 2026). Saat: TFF fikstürü."
     }
   ]
 }

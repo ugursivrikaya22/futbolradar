@@ -218,6 +218,10 @@ export const POSTPROCESS_CHAIN = [
   // Birleşik urlset → türe göre çocuk haritalar + sitemap-index.xml (üretici sırasına dokunulmaz).
   { id: "sitemap-index", script: "sync-sitemap-index.mjs", args: [], timeoutMinutes: 2 },
   { id: "served-links", script: "normalize-served-links.mjs", args: [], timeoutMinutes: 2 },
+  // Veri sağlayıcının ticari adı yayımlanan sayfalarda görünmez. Bütün
+  // üretici ve enjektörlerden SONRA (hangi şablon basmış olursa olsun),
+  // damgadan ÖNCE. Kurallar: services/providerName.js.
+  { id: "provider-name", script: "scrub-provider-name.mjs", args: [], timeoutMinutes: 5 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 

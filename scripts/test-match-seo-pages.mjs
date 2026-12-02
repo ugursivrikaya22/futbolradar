@@ -113,16 +113,34 @@ check("D) yayın: özel kayıt > lig tablosu; bilinmiyorsa kanal satırı HİÇ 
   assert.ok(!/açıklanmadı|bekleniyor/.test(faq), "yer tutucu yok");
   assert.ok(!/beIN|TRT|S Sport|Tivibu/.test(faq), "kanal adı uydurulmamalı");
   const withChannel = whenSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" } }, baseCtx("tr"));
-  assert.ok(withChannel.includes("beIN Sports 1 ekranlarından"));
+  assert.ok(withChannel.includes("beIN SPORTS 1 ekranlarından"), "kanal adı standart yazımla");
   const league = whenSectionHtml({ ...entry, competitionId: "super-lig", league: "Süper Lig" }, baseCtx("tr"));
-  assert.ok(league.includes("beIN Sports ekranlarından"), "Süper Lig → lig tablosundan beIN Sports");
+  assert.ok(league.includes("beIN SPORTS ekranlarından"), "Süper Lig → yayın hakkından beIN SPORTS");
   const en = heroHtml(entry, baseCtx("en"));
   assert.ok(!/<dt>TV channel<\/dt>/.test(en), "EN: kanal bilinmiyorsa satır yok");
-  // "Hangi kanalda izlenir" bölümü: kanal yoksa basılmaz; kaynak bilgisi hiç gösterilmez.
+  // "Hangi kanalda izlenir" bölümü: kanal yoksa basılmaz.
   assert.strictEqual(broadcastSectionHtml(entry, { ...baseCtx("tr"), state: "pre" }), "");
+  assert.strictEqual(broadcastSectionHtml(entry, { ...baseCtx("en"), state: "pre" }), "");
+  // Kaynağı bilinmeyen kayıt: kanal var, kaynak satırı yok; adres hiç basılmaz.
   const section = broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" }, broadcastSourceUrl: "https://example.org/yayin-akisi" }, { ...baseCtx("tr"), state: "pre" });
-  assert.ok(section.includes('id="yayin"') && section.includes("beIN Sports 1"));
-  assert.ok(!section.includes("example.org") && !/Kaynak|Doğrulama/.test(section), "kaynak görünmez");
+  assert.ok(section.includes('id="yayin"') && section.includes("beIN SPORTS 1"));
+  assert.ok(!section.includes("example.org") && !/Kaynak/.test(section), "kaynağı bilinmeyen kayıtta kaynak satırı yok");
+  // Süper Lig yayın hakkı: kaynak adı görünür, bağlantı yok.
+  const rights = broadcastSectionHtml({ ...entry, competitionId: "super-lig", league: "Süper Lig" }, { ...baseCtx("tr"), state: "pre" });
+  assert.match(rights, /Kaynak: beIN SPORTS resmî yayın hakları duyurusu/);
+  assert.doesNotMatch(rights, /href=/, "kaynak satırı bağlantı taşımaz");
+  const rightsEn = broadcastSectionHtml({ ...entry, competitionId: "super-lig", league: "Süper Lig" }, { ...baseCtx("en"), state: "pre" });
+  assert.match(rightsEn, /Where to watch/);
+  assert.match(rightsEn, /Source: beIN SPORTS official broadcast rights announcement/);
+  // Resmî akış taraması: kaynak "beIN SPORTS yayın akışı".
+  const scan = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "broadcast-schedule.json"), "utf8"));
+  const scanned = scan.records.find((record) => /beIN SPORTS/.test(record.turkey));
+  if (scanned) {
+    const html = broadcastSectionHtml({ ...entry, homeTeam: scanned.homeTeam, awayTeam: scanned.awayTeam, kickoff: scanned.kickoff, competitionId: "super-lig" }, { ...baseCtx("tr"), state: "pre", homeTeam: scanned.homeTeam, awayTeam: scanned.awayTeam });
+    assert.ok(html.includes(scanned.turkey), "tarama kanalı numarasıyla basılır");
+    assert.match(html, /Kaynak: beIN SPORTS yayın akışı/);
+  }
+  for (const html of [section, rights, rightsEn]) assert.doesNotMatch(html, /api-?football|api-sports/i, "ücretli sağlayıcı adı görünmez");
   assert.strictEqual(broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" } }, { ...baseCtx("tr"), state: "post" }), "", "bitmiş maçta bölüm yok");
 });
 
