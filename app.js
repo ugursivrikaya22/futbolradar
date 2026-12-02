@@ -13439,6 +13439,45 @@
       '</div>';
   }
 
+  /**
+   * SON SONUÇLAR — skoru belli, bitmiş maçlar (en yeni önce). Aynı işaretleme
+   * derleme anında scripts/prerender-statistics-hub.mjs tarafından da basılır;
+   * Google sayfayı JavaScript'siz okuduğunda maç listesini görür.
+   */
+  function statisticsRecentResultsHtml(matches) {
+    function teamLabel(value) {
+      return displayValue(value && typeof value === "object" ? (value.name || value.shortName) : value);
+    }
+    var finished = (Array.isArray(matches) ? matches : []).filter(function (match) {
+      return match && String(match.status || "").toUpperCase() === "FINISHED" &&
+        statisticNumber(match.score && match.score.home) !== null &&
+        statisticNumber(match.score && match.score.away) !== null;
+    }).sort(function (left, right) {
+      return String(right.kickoff || right.date || "").localeCompare(String(left.kickoff || left.date || ""));
+    }).slice(0, 6);
+    if (!finished.length) return "";
+
+    return '<article class="stats-panel" data-card="statistics-panel">' +
+      '<header><div><span>Sonuçlar</span><h3>Son biten maçlar</h3></div><em>' + finished.length + ' kayıt</em></header>' +
+      '<ol class="stats-leader-list">' + finished.map(function (match, index) {
+        var day = matchDateValue(match).split("-").reverse().join(".");
+        var meta = [match.league, day].filter(Boolean).join(" · ");
+        return '<li><a href="' + escapeHtml(siteHref(matchDetailHref(match).replace(/^\.\//, ""))) + '">' +
+          '<span class="stats-rank">' + (index + 1) + '</span>' +
+          '<span class="stats-leader-name"><strong>' + escapeHtml(teamLabel(match.homeTeam)) + ' – ' + escapeHtml(teamLabel(match.awayTeam)) + '</strong><small>' + escapeHtml(meta) + '</small></span>' +
+          '<b>' + escapeHtml(match.score.home) + ' - ' + escapeHtml(match.score.away) + '</b>' +
+          '</a></li>';
+      }).join("") + '</ol>' +
+      '</article>';
+  }
+
+  /** Hiç kayıt yoksa "hazırlanıyor" yerine kısa ve kesin bir boş durum. */
+  function statisticsNoDataHtml(filtered) {
+    return filtered
+      ? '<article class="data-empty compact" data-stat-empty><strong>Eşleşen kayıt yok</strong><span>Seçili filtrelerle eşleşen oyuncu, takım ya da maç bulunamadı.</span></article>'
+      : '<article class="data-empty compact" data-stat-empty><strong>Veri yok</strong><span>Şu anda gösterilecek istatistik kaydı bulunmuyor.</span></article>';
+  }
+
   function statisticsCoverageHtml(players) {
     var list = Array.isArray(players) ? players : [];
     var metrics = ["goals", "assists", "minutesPlayed", "xg", "xa", "passAccuracy", "shotsPerGame", "tacklesPerGame"];
@@ -13455,11 +13494,15 @@
     }).join("") + '</div>';
   }
 
-  function renderStatisticsHub(players, teams, matches, transfers) {
+  function renderStatisticsHub(players, teams, matches, transfers, filtered) {
     var playerList = (Array.isArray(players) ? players : []).filter(isActiveStatsPlayer);
     var teamList = Array.isArray(teams) ? teams : [];
     var matchList = Array.isArray(matches) ? matches : [];
     var transferList = Array.isArray(transfers) ? transfers : [];
+    if (!playerList.length && !teamList.length && !matchList.length) {
+      return statisticsNoDataHtml(filtered);
+    }
+    var recentResults = statisticsRecentResultsHtml(matchList);
 
     return statisticsSummaryHtml(playerList, teamList, matchList, transferList) +
       '<section class="stats-group" data-stat-group="players">' +
@@ -13484,8 +13527,9 @@
         '</div>' +
       '</section>' +
       '<section class="stats-group" data-stat-group="matches">' +
-        '<div class="stats-group-head"><div><span>Maç İstatistikleri</span><h2>Günün maç akışı özeti</h2></div><a href="' + siteHref("mac-merkezi.html") + '">Maç merkezini aç</a></div>' +
+        '<div class="stats-group-head"><div><span>Maç İstatistikleri</span><h2>Maç akışı ve son sonuçlar</h2></div><a href="' + siteHref("mac-merkezi.html") + '">Maç merkezini aç</a></div>' +
         statisticsMatchOverview(matchList) +
+        (recentResults ? '<div class="stats-panel-grid">' + recentResults + '</div>' : "") +
       '</section>' +
       '<section class="stats-group" data-stat-group="coverage">' +
         '<div class="stats-group-head"><div><span>Veri Kapsamı</span><h2>Hangi metrikte ne kadar kayıt var?</h2></div><a href="' + siteHref("veri-notu.html") + '">Metodolojiyi oku</a></div>' +
@@ -13512,7 +13556,10 @@
   function statisticFilterValue(item, key) {
     if (!item) return "";
     if (key === "league") return item.league || item.competition || "";
-    if (key === "team") return playerCurrentTeam(item) || item.name || item.team || "";
+    // Oyuncuda kulüp (`currentTeam`/`team`), takım kaydında `name`. Eskiden
+    // playerCurrentTeam'in yer tutucu metni takım kaydının adını eziyordu ve
+    // takım filtresi takım listesini hep boş bırakıyordu.
+    if (key === "team") return item.currentTeam || item.team || item.name || "";
     if (key === "position") return item.position || item.positionGroup || "";
     return "";
   }
@@ -13549,18 +13596,36 @@
     return [players, teams, matches, transfers];
   }
 
+  /**
+   * İSTATİSTİK MERKEZİ — ilk görünüm derleme anında HTML'e gömülür
+   * (scripts/prerender-statistics-hub.mjs; `data-stats-prerendered="true"`).
+   * Bu fonksiyon yalnızca filtreleri bağlar: sayfa filtresiz açıldığında
+   * gömülü içerik olduğu gibi kalır, kullanıcı (ya da adres çubuğu) bir
+   * filtre seçtiğinde liste yeniden çizilir. Gömülü içerik yoksa veri gelince
+   * çizilir; hiç veri yoksa "hazırlanıyor" yerine kısa bir "Veri yok" kalır.
+   */
   function initStatisticsHub(target) {
     if (!target) return;
     var fallback = target.innerHTML;
-    target.dataset.state = "loading";
+    var prerendered = target.getAttribute("data-stats-prerendered") === "true";
+    var resultCount = document.querySelector("[data-stat-result-count]");
+    if (!prerendered) target.dataset.state = "loading";
+
+    function markNoData() {
+      target.dataset.state = "empty";
+      if (!prerendered) setContent(target, statisticsNoDataHtml(false));
+      if (resultCount && !prerendered) resultCount.textContent = "Veri yok";
+    }
 
     Promise.all([loadData("players"), loadData("teams"), loadData("matches"), loadData("transfers")]).then(function (sets) {
       // Apply before building filter options, counters and every metric ranking.
       sets[0] = (sets[0] || []).filter(isActiveStatsPlayer);
+      sets[1] = Array.isArray(sets[1]) ? sets[1] : [];
+      sets[2] = Array.isArray(sets[2]) ? sets[2] : [];
+      sets[3] = Array.isArray(sets[3]) ? sets[3] : [];
       var buttons = Array.from(document.querySelectorAll("[data-stat-view]"));
       var selects = Array.from(document.querySelectorAll("[data-stat-filter]"));
       var reset = document.querySelector("[data-stat-reset]");
-      var resultCount = document.querySelector("[data-stat-result-count]");
       var activeView = "all";
       var query = new URLSearchParams(window.location.search);
       var filterKeys = ["league", "team", "position", "rating", "minutes"];
@@ -13574,17 +13639,43 @@
         if (query.get(key)) select.value = query.get(key);
       });
 
-      function renderFiltered() {
+      function currentFilters() {
         var filters = {};
         selects.forEach(function (select) { filters[select.dataset.statFilter] = select.value; });
-        var filtered = filteredStatisticsData(sets, filters);
-        setContent(target, renderStatisticsHub(filtered[0], filtered[1], filtered[2], filtered[3]));
+        return filters;
+      }
+
+      function hasActiveFilter(filters) {
+        return filterKeys.some(function (key) { return Boolean(filters[key]); });
+      }
+
+      function applyView() {
         target.querySelectorAll("[data-stat-group]").forEach(function (group) {
           group.hidden = activeView !== "all" && group.dataset.statGroup !== activeView;
         });
-        if (resultCount) {
-          resultCount.textContent = filtered[0].length + " oyuncu · " + filtered[1].length + " takım · " + filtered[2].length + " maç";
+      }
+
+      function renderFiltered() {
+        var filters = currentFilters();
+        var active = hasActiveFilter(filters);
+        // Filtre yokken gömülü ilk görünüm korunur — JavaScript yalnızca filtreler.
+        if (!active && prerendered) {
+          target.innerHTML = fallback;
+          target.dataset.state = "ready";
+        } else {
+          var filtered = filteredStatisticsData(sets, filters);
+          setContent(target, renderStatisticsHub(filtered[0], filtered[1], filtered[2], filtered[3], active));
+          if (resultCount) {
+            var total = filtered[0].length + filtered[1].length + filtered[2].length;
+            resultCount.textContent = total
+              ? filtered[0].length + " oyuncu · " + filtered[1].length + " takım · " + filtered[2].length + " maç"
+              : (active ? "Eşleşen kayıt yok" : "Veri yok");
+          }
         }
+        if (!active && prerendered && resultCount && resultCount.dataset.prerenderedText) {
+          resultCount.textContent = resultCount.dataset.prerenderedText;
+        }
+        applyView();
         var nextQuery = new URLSearchParams(window.location.search);
         filterKeys.forEach(function (key) {
           if (filters[key]) nextQuery.set(key, filters[key]);
@@ -13602,9 +13693,7 @@
             item.classList.toggle("is-active", active);
             item.setAttribute("aria-pressed", String(active));
           });
-          target.querySelectorAll("[data-stat-group]").forEach(function (group) {
-            group.hidden = activeView !== "all" && group.dataset.statGroup !== activeView;
-          });
+          applyView();
         });
       });
       selects.forEach(function (select) { select.addEventListener("change", renderFiltered); });
@@ -13614,14 +13703,15 @@
           renderFiltered();
         });
       }
+      if (resultCount && prerendered) resultCount.dataset.prerenderedText = resultCount.textContent;
       renderFiltered();
     }).catch(function () {
-      if (fallback) {
+      if (prerendered) {
         target.innerHTML = fallback;
         target.dataset.state = "fallback";
         return;
       }
-      setEmpty(target, "İstatistikler yüklenemedi", "Performans verileri geçici olarak okunamıyor.");
+      markNoData();
     });
   }
 
