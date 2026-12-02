@@ -150,24 +150,49 @@ function setCacheHeaders(res) {
   res.setHeader("Vercel-CDN-Cache-Control", headers.cdn);
 }
 
+// Kulüp arması / oyuncu fotoğrafı adresleri sitenin kendi yolundan sunulur
+// (vercel.json: /media/football/* → görsel sunucusu). Sunucu tarafı
+// doğrulamalar bu dönüşümden ÖNCE çalışır; yalnızca yanıt metni değişir.
+const MEDIA_HOST_RE = /https?:\/\/media\.api-sports\.io\/football\//g;
+function localizeMediaUrls(payload) {
+  try {
+    const text = JSON.stringify(payload);
+    if (!text || !MEDIA_HOST_RE.test(text)) return payload;
+    MEDIA_HOST_RE.lastIndex = 0;
+    return JSON.parse(text.replace(MEDIA_HOST_RE, "/media/football/"));
+  } catch {
+    return payload;
+  } finally {
+    MEDIA_HOST_RE.lastIndex = 0;
+  }
+}
+
 function sendJson(res, statusCode, rawPayload) {
   // Görünen metin alanlarında veri sağlayıcının ticari adı okuyucuya
   // gitmez; kimlik ve mantık alanları korunur (services/providerName.js).
-  const payload = scrubDisplayFields(rawPayload);
+  // Önce kulüp/lig armaları yerel dosyaya (/assets/logos, services/localLogos.js),
+  // sonra kalan görseller (oyuncu fotoğrafları) /media/football vekiline.
+  const payload = localizeMediaUrls(localizeLogos(scrubDisplayFields(rawPayload)));
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 
-  // Arma adresleri sitenin kendi yoluna çevrilir (services/localLogos.js).
-  const raw = JSON.stringify(payload);
-  const body = raw === undefined ? raw : localizeLogoUrls(raw);
-  const outgoing = body === raw ? payload : JSON.parse(body);
-
   if (typeof res.status === "function" && typeof res.json === "function") {
-    return res.status(statusCode).json(outgoing);
+    return res.status(statusCode).json(payload);
   }
 
   res.statusCode = statusCode;
-  return res.end(body);
+  return res.end(JSON.stringify(payload));
+}
+
+function localizeLogos(payload) {
+  try {
+    const text = JSON.stringify(payload);
+    if (!text || !text.includes("media.api-sports.io")) return payload;
+    const next = localizeLogoUrls(text);
+    return next === text ? payload : JSON.parse(next);
+  } catch {
+    return payload;
+  }
 }
 
 function normalizeTimestamp(value) {

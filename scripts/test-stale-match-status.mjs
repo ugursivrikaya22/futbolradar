@@ -249,9 +249,15 @@ await check("vitrin üreticisi API-Football fikstür kimliğiyle (fixtureId=) yo
   assert.match(source, /providerIds\.apiFootball/);
 });
 
-await check("maç sayfası bekleyen durum etiketi 'Sonuç bekleniyor'", async () => {
+// Sunucu tarafında "pending" = saat + canlı penceresi geçmiş, sonuç verisi yok.
+// O sayfada bekleme metni basılmaz: maç oynanmıştır, "sonuç bilgisi yok"
+// kutusu gösterilir. İstemcideki geçici rozet (canlı pencere içi) yukarıda
+// ayrıca "Sonuç bekleniyor" olarak denetleniyor.
+await check("maç sayfası (sunucu) skorsuz geçmiş maç etiketi 'Oynandı', bekleme metni yok", async () => {
   const source = fs.readFileSync(path.join(root, "scripts/lib/matchSeoPage.mjs"), "utf8");
-  assert.match(source, /pending: "Sonuç bekleniyor"/);
+  assert.match(source, /pending: "Oynandı"/);
+  assert.match(source, /pendingResult: "Bu maç için sonuç bilgisi yok"/);
+  assert.doesNotMatch(source, /pending: "Sonuç bekleniyor"/);
 });
 
 await check("public/ kopyaları kökle aynı", async () => {

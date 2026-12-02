@@ -66,7 +66,8 @@ export function playerPageHref(base, locale, id) {
   // Dosya var; TR bağlantısı 301'siz kanonik (uzantısız) adrese verilir.
   return locale === "en" ? `${base}${relative}` : playerUrls.playerCanonicalHref(id, base);
 }
-const { broadcastChannel } = require("../../services/broadcastSchedule.js");
+const { broadcastChannel, broadcastSource } = require("../../services/broadcastSchedule.js");
+const { sourceLabel: broadcastSourceLabel } = require("../../services/broadcastChannelNames.js");
 const probabilityService = require("../../services/fixtureProbabilityService.js");
 const { competitionLabel } = require("../../services/i18n.js");
 
@@ -135,14 +136,17 @@ export const STR = {
     varReferee: "VAR",
     status: "Maç durumu",
     round: "Hafta",
-    state: { pre: "Başlamadı", live: "Canlı", post: "Tamamlandı", pending: "Sonuç bekleniyor", postponed: "Ertelendi", cancelled: "İptal edildi", halftime: "Devre arası", tbd: "Saat belirlenmedi", interrupted: "Yarıda kaldı" },
+    state: { pre: "Başlamadı", live: "Canlı", post: "Tamamlandı", pending: "Oynandı", postponed: "Ertelendi", cancelled: "İptal edildi", halftime: "Devre arası", tbd: "Saat belirlenmedi", interrupted: "Yarıda kaldı" },
     whenTitle: (h, a) => `${h} - ${a} maçı ne zaman?`,
+    whenTitlePast: (h, a) => `${h} - ${a} maçı ne zaman oynandı?`,
     whenBody: (h, a, day, competition) => `${h} - ${a} maçı ${day} tarihinde${competition ? ` ${competition} kapsamında` : ""} oynanacak.`,
     whenBodyPast: (h, a, day, competition) => `${h} - ${a} maçı ${day} tarihinde${competition ? ` ${competition} kapsamında` : ""} oynandı.`,
     timeTitle: (h, a) => `${h} - ${a} maçı saat kaçta?`,
+    timeTitlePast: (h, a) => `${h} - ${a} maçı saat kaçta başladı?`,
     timeBody: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başlayacak.`,
     timeBodyPast: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başladı.`,
     channelTitle: (h, a) => `${h} - ${a} maçı hangi kanalda?`,
+    channelTitlePast: (h, a) => `${h} - ${a} maçı hangi kanalda yayınlandı?`,
     channelBody: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanacak.`,
     channelBodyPast: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlandı.`,
     channelBodyLive: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanıyor.`,
@@ -247,7 +251,8 @@ export const STR = {
     nextMatches: "Sonraki maçlar",
     nextMatchesPending: "Takımların sonraki maçı doğrulanmış takvime girdiğinde burada listelenir.",
     noDetail: "Bu maç için gol ve kart akışı sağlayıcıdan alınamadı; skor doğrulanmış kaynaktan gelir.",
-    pendingResult: "Maçın başlama saati geçti; nihai sonuç doğrulanmış kaynaktan alındığında bu sayfa otomatik güncellenir.",
+    pendingResult: "Bu maç için sonuç bilgisi yok",
+    pendingResultBody: (h, a, day) => `${h} - ${a} maçı ${day} tarihinde oynandı. Skor, gol ve istatistik verisine şu an ulaşamıyoruz; maç bilgileri, iki takımın formu ve puan durumu aşağıda.`,
     postponedNote: "Bu karşılaşma ertelendi. Yeni tarih açıklandığında aynı sayfa güncellenir.",
     cancelledNote: "Bu karşılaşma iptal edildi.",
     tbdNote: "Bu karşılaşmanın başlama saati henüz kesinleşmedi. Sağlayıcı yeni tarih ve saati açıkladığında aynı sayfa güncellenir.",
@@ -324,14 +329,17 @@ export const STR = {
     varReferee: "VAR",
     status: "Status",
     round: "Matchweek",
-    state: { pre: "Not started", live: "Live", post: "Full time", pending: "Result pending", postponed: "Postponed", cancelled: "Cancelled", halftime: "Half time", tbd: "Time TBC", interrupted: "Suspended" },
+    state: { pre: "Not started", live: "Live", post: "Full time", pending: "Played", postponed: "Postponed", cancelled: "Cancelled", halftime: "Half time", tbd: "Time TBC", interrupted: "Suspended" },
     whenTitle: (h, a) => `When is ${h} vs ${a}?`,
+    whenTitlePast: (h, a) => `When was ${h} vs ${a} played?`,
     whenBody: (h, a, day, competition) => `${h} vs ${a} is scheduled for ${day}${competition ? ` in the ${competition}` : ""}.`,
     whenBodyPast: (h, a, day, competition) => `${h} vs ${a} was played on ${day}${competition ? ` in the ${competition}` : ""}.`,
     timeTitle: (h, a) => `What time does ${h} vs ${a} kick off?`,
+    timeTitlePast: (h, a) => `What time did ${h} vs ${a} kick off?`,
     timeBody: (h, a, hour) => `${h} vs ${a} kicks off at ${hour} Türkiye time (UTC+3).`,
     timeBodyPast: (h, a, hour) => `${h} vs ${a} kicked off at ${hour} Türkiye time (UTC+3).`,
     channelTitle: (h, a) => `Where to watch ${h} vs ${a}?`,
+    channelTitlePast: (h, a) => `Which channel showed ${h} vs ${a}?`,
     channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in Türkiye.`,
     channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in Türkiye.`,
     channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in Türkiye.`,
@@ -433,7 +441,8 @@ export const STR = {
     nextMatches: "Next matches",
     nextMatchesPending: "The next fixtures are listed here once they enter the verified calendar.",
     noDetail: "The goal and card feed for this match was not provided; the score comes from a verified source.",
-    pendingResult: "Kick-off has passed; this page updates automatically once the final result is verified.",
+    pendingResult: "No result information for this match",
+    pendingResultBody: (h, a, day) => `${h} vs ${a} was played on ${day}. We don't have the score, goals or statistics for this match; match details, both teams' form and the standings are below.`,
     postponedNote: "This match has been postponed. The same page updates when a new date is announced.",
     cancelledNote: "This match has been cancelled.",
     tbdNote: "The kick-off time for this match has not been confirmed yet. The same page updates when the provider announces a new date and time.",
@@ -1422,27 +1431,29 @@ export function faqEntries(entry, ctx) {
     ...scoreQuestions,
     {
       id: "ne-zaman",
-      question: text.whenTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.whenTitlePast : text.whenTitle)(homeTeam, awayTeam),
       answer: past
         ? text.whenBodyPast(homeTeam, awayTeam, day, competition)
         : text.whenBody(homeTeam, awayTeam, day, competition)
     },
     {
-      question: text.timeTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.timeTitlePast : text.timeTitle)(homeTeam, awayTeam),
       answer: past ? text.timeBodyPast(homeTeam, awayTeam, hour) : text.timeBody(homeTeam, awayTeam, hour)
     },
     ...(channelAnswer ? [{
       id: "hangi-kanalda",
-      question: text.channelTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.channelTitlePast : text.channelTitle)(homeTeam, awayTeam),
       answer: channelAnswer
     }] : [])
   ];
 }
 
 /**
- * "HANGİ KANALDA İZLENİR" — kanal biliniyorsa (maç bazında özel kayıt ya da
- * lig yayıncı tablosu). Kanal yoksa bölüm basılmaz. Kaynak bilgisi sitede
- * gösterilmez. Bitmiş maçta bölüm yok (soru "izlenir", geçmiş değil).
+ * "HANGİ KANALDA İZLENİR" — kanal doğrulanmışsa (resmî yayın akışı, elle
+ * doğrulama ya da Süper Lig yayın hakkı). Kanal yoksa bölüm basılmaz.
+ * Kanalın kaynağı adıyla yazılır ("Kaynak: beIN SPORTS yayın akışı");
+ * kaynak adı yalnızca yayıncı/kurum adıdır, ücretli veri sağlayıcısı hiçbir
+ * zaman kaynak olarak yazılmaz. Bitmiş maçta bölüm yok.
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
@@ -1453,7 +1464,10 @@ export function broadcastSectionHtml(entry, ctx) {
   const body = en
     ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in Türkiye.`
     : `${ctx.homeTeam} - ${ctx.awayTeam} maçı Türkiye'de ${channel} ekranlarından canlı yayınlanacak.`;
-  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p></article></section>`;
+  const source = broadcastSource(entry);
+  const sourceName = source ? broadcastSourceLabel(source.name, ctx.locale) : "";
+  const sourceLine = sourceName ? `<p class="msp-broadcast-source" data-broadcast-source><small>${escapeHtml(en ? "Source" : "Kaynak")}: ${escapeHtml(sourceName)}</small></p>` : "";
+  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p>${sourceLine}</article></section>`;
 }
 
 export function whenSectionHtml(entry, ctx) {
