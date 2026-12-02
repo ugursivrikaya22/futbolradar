@@ -498,7 +498,7 @@ const renderedPartial = view.enrichmentSection(band83);
 assert.match(renderedFull, /Doğrulanmış maç sonu verisi/, "başlık basılmalı");
 assert.match(renderedFull, /data-enrichment-status="complete"/);
 assert.match(renderedFull, /6\/6 bölüm \(%100\)/, "kapsam sayısı basılmalı");
-assert.match(renderedFull, /API-Football fikstür kimliği: 111/);
+assert.match(renderedFull, /Sağlayıcı fikstür kimliği: 111/);
 
 // DOLU BÖLÜM KÖKENİNİ TAŞIR.
 for (const key of SECTION_KEYS) {

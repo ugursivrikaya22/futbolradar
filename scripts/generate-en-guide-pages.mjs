@@ -34,6 +34,7 @@ import { findTurkish } from "./lib/turkish-detector.mjs";
 
 const require = createRequire(import.meta.url);
 const { DOMAIN, writeDynamicRoutePairs } = require("../services/i18n.js");
+const { broadcastChannel } = require("../services/broadcastSchedule.js");
 const { SOURCE_LINK_REL, isSiteHost, hostOf } = require("../services/sourceLinks.js");
 
 const root = process.cwd();
@@ -226,8 +227,8 @@ export function guideHtml(page, isAvailable = () => true, warn = () => {}) {
           ["Competition", page.match.competition],
           ["Date", formatStamp(page.match.kickoff)],
           ["Venue", page.match.venue],
-          ["Broadcast", page.match.tvChannel || "Official announcement pending"]
-        ].map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
+          ["Broadcast", broadcastChannel({ league: page.match.competition, homeTeam: page.match.homeTeam, awayTeam: page.match.awayTeam, kickoff: page.match.kickoff, broadcast: page.match.tvChannel || undefined })]
+        ].filter(([label, value]) => label !== "Broadcast" || value).map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`).join("")}</dl>
       </section>`
     : "";
 
