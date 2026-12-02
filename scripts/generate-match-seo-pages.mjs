@@ -540,11 +540,13 @@ const SOURCE_PRIORITY = { tff: 5, calendar: 4, editorial: 3, archive: 2, fixture
 
 function findEntry(registry, candidate, lookup) {
   const ids = candidate.providerIds || {};
-  if (candidate.source === "tff") {
+  if (candidate.source === "tff" || candidate.competitionId === "turkiye-kupasi") {
     if (ids.tff && lookup.byTff.has(String(ids.tff))) return lookup.byTff.get(String(ids.tff));
     // Aynı TSİ günü, aynı kupa, taraflardan biri aynı kulüp: kulüp günde tek
     // maç oynar. Sağlayıcı rakibi yanlış yazmışsa (Nilüfer Belediye ↔ TFF:
     // Gemlik Sümerbey) kayıt yine bulunur ve adresi korunarak düzeltilir.
+    // Sağlayıcı/arşiv adayları da aynı yoldan eşleşir: TFF adıyla yeniden
+    // adlandırılmış kayıt, eski adla gelen arşiv satırı için yinelenmez.
     const day = istanbulDay(candidate.kickoff);
     const hit = registry.pages.find((entry) => entry.competitionId === "turkiye-kupasi" && istanbulDay(entry.kickoff) === day &&
       (sameClub(entry.homeTeam, candidate.homeTeam) || sameClub(entry.awayTeam, candidate.awayTeam)));

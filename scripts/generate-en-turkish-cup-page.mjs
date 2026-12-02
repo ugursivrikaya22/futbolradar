@@ -175,7 +175,9 @@ const faq = [
 
 const updated = cup.retrievedAtIso || `${cup.retrievedAt}T12:00:00Z`;
 const updatedLabel = page.kickoffDateEn(updated, { weekday: false });
-const title = `Turkish Cup 2026-27: Fixtures, Results, TV Channel & Dates | FutbolRadar`;
+const { routeMeta } = require("../services/i18n.js");
+// Başlık rota metadata'sından (services/i18n.js → turkishCup): test-i18n aynı kaynağı okur.
+const title = routeMeta("turkishCup", "en").title;
 const description = `Ziraat Turkish Cup 2026-27 ${roundName}: all ${matches.length} matches with kick-off times (Türkiye time), TV channel and results, who went through, round dates and when the final is.`;
 const intro = `The ${roundName} of the 2026-27 Ziraat Turkish Cup is played ${currentDates}: ${matches.length} single-match ties, ${played.length} played so far. Kick-off times, venues and referees are taken from the Turkish Football Federation (TFF); TV channels are listed only where the broadcaster has confirmed them.`;
 
@@ -261,6 +263,9 @@ const html = `<!doctype html>
     <meta name="description" content="${esc(description)}" />
     <meta name="robots" content="${ROBOTS_INDEX}" />
     <link rel="canonical" href="${CANONICAL}" />
+    <link rel="alternate" hreflang="en" href="${CANONICAL}" />
+    <link rel="alternate" hreflang="tr-TR" href="${SITE}/${TR_PATH}" />
+    <link rel="alternate" hreflang="x-default" href="${SITE}/${TR_PATH}" />
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="en_US" />
     <meta property="og:site_name" content="FutbolRadar" />

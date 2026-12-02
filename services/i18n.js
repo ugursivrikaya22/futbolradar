@@ -448,6 +448,16 @@ const ROUTE_META = Object.freeze({
       description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
     }
   },
+  turkishCup: {
+    tr: {
+      title: "Türkiye Kupası Fikstür 2026-27: Tur Tarihleri ve Sonuçlar | FutbolRadar",
+      description: "Ziraat Türkiye Kupası 2026-27 fikstürü: TFF'nin açıkladığı tur tarihleri, eleme turu sonuçları ve sıradaki kura bilgisi, kaynaklarıyla."
+    },
+    en: {
+      title: "Turkish Cup 2026-27: Fixtures, Results, TV | FutbolRadar",
+      description: "Ziraat Turkish Cup 2026-27: every match with kick-off time in Türkiye time, confirmed TV channel and result, who went through, round dates and when the final is."
+    }
+  },
   nationalTeam: {
     tr: {
       title: "Türkiye A Millî Takım: Maç Programı, Canlı Skor ve Kadro | FutbolRadar",

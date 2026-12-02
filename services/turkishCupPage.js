@@ -222,12 +222,25 @@ const LEAGUE_NAMES_EN = {
   "2-lig-beyaz": "2. Lig White Group (third tier)"
 };
 
-function scoreLine(match, detail) {
+/**
+ * Penaltılı maçta uzatma sonu skoru: önce TFF maç kâğıdındaki goller; yoksa
+ * sicildeki skor, ANCAK beraberlikse ve 90 dakika skorunun altında değilse
+ * (sayfanın skor tablosuyla çelişmemek için). Hiçbiri yoksa null.
+ */
+function knownAet(score, detail, entryScore) {
+  const fromGoals = afterExtraTimeFromGoals(score, detail && detail.goals);
+  if (fromGoals || !score || !score.penalties || score.extraTime) return fromGoals;
+  const e = entryScore;
+  if (e && Number.isFinite(e.home) && Number.isFinite(e.away) && e.home === e.away && e.home >= score.home && e.away >= score.away) return { home: e.home, away: e.away };
+  return null;
+}
+
+function scoreLine(match, detail, entryScore) {
   const score = match && match.score;
   if (!score) return "";
   if (score.extraTime) return `${score.extraTime.home}-${score.extraTime.away} a.e.t. (90 min: ${score.home}-${score.away})`;
   if (score.penalties) {
-    const aet = afterExtraTimeFromGoals(score, detail && detail.goals);
+    const aet = knownAet(score, detail, entryScore);
     const pens = `${score.penalties.home}-${score.penalties.away} on penalties`;
     return aet ? `${aet.home}-${aet.away} a.e.t., ${pens}` : `level after extra time, ${pens} (90 min: ${score.home}-${score.away})`;
   }
@@ -242,7 +255,7 @@ function minuteText(minute) {
  * Kısa maç özeti — YALNIZCA TFF maç kâğıdındaki olgulardan: skor, stat,
  * golcüler, kartlar, hakem. Yorum ya da uydurma istatistik yok.
  */
-function matchSummaryEn(info, names, venueName) {
+function matchSummaryEn(info, names, venueName, entryScore) {
   const { match, detail } = info;
   if (!match.score) return [];
   const score = match.score;
@@ -253,7 +266,7 @@ function matchSummaryEn(info, names, venueName) {
   const sentences = [];
   const where = venueName ? ` at ${venueName}` : "";
   if (score.penalties && winner) {
-    const aet = afterExtraTimeFromGoals(score, detail && detail.goals);
+    const aet = knownAet(score, detail, entryScore);
     const level = aet ? `drew ${aet.home}-${aet.away} after extra time` : `were level after extra time (${score.home}-${score.away} after 90 minutes)`;
     sentences.push(`${names.home} and ${names.away} ${level}${where}, and ${winner} won the shoot-out ${Math.max(score.penalties.home, score.penalties.away)}-${Math.min(score.penalties.home, score.penalties.away)} to reach the next round.`);
   } else if (score.extraTime && winner) {
@@ -358,7 +371,7 @@ function cupMatchSectionsHtml(cupContext, args) {
     ["Assistant referees", [officials.assistant1, officials.assistant2].filter(Boolean).map(escapeHtml).join(", ")],
     ["Fourth official", officials.fourth ? escapeHtml(officials.fourth) : ""],
     ["TV channel", channel ? escapeHtml(`${channel} (live in Türkiye)`) : ""],
-    ["Result", played ? escapeHtml(`${names.home} ${scoreLine(match, detail)} ${names.away}`) : ""],
+    ["Result", played ? escapeHtml(resultRowText(match, detail, entry, names)) : ""],
     ["Through to the next round", played && winnerSide ? escapeHtml(winnerSide === "home" ? names.home : names.away) : ""]
   ]);
   const sections = [];
@@ -366,7 +379,7 @@ function cupMatchSectionsHtml(cupContext, args) {
     `${facts}<p class="muted-copy">Kick-off time, venue and match officials as published by the Turkish Football Federation (TFF).${channel ? " Broadcaster as announced by the channel." : " No broadcaster has been confirmed for this match, so no TV channel is listed."}</p>`));
 
   if (played) {
-    const summary = matchSummaryEn(info, names, venue && venue.name);
+    const summary = matchSummaryEn(info, names, venue && venue.name, entry && entry.score);
     if (summary.length) sections.push(section("cup-match-report", "Match report", `<p>${summary.map(escapeHtml).join(" ")}</p><p class="muted-copy">Compiled from the official TFF match sheet.</p>`));
   }
 
@@ -402,12 +415,23 @@ function cupMatchSectionsHtml(cupContext, args) {
   return sections;
 }
 
+/** Sonuç satırı. Uzatma sonu skoru bilinmeyen penaltılı maçta "A x-y B" kalıbı kurulmaz. */
+function resultRowText(match, detail, entry, names) {
+  const score = match.score;
+  const aet = score && score.penalties && !score.extraTime ? knownAet(score, detail, entry && entry.score) : null;
+  if (score && score.penalties && !score.extraTime && !aet) {
+    const winner = cupWinner(score) === "home" ? names.home : names.away;
+    return `Level after extra time (${score.home}-${score.away} after 90 minutes); ${winner} won ${Math.max(score.penalties.home, score.penalties.away)}-${Math.min(score.penalties.home, score.penalties.away)} on penalties`;
+  }
+  return `${names.home} ${scoreLine(match, detail, entry && entry.score)} ${names.away}`;
+}
+
 function cupTitlesEn(entry, state, names, info) {
   const home = names.home;
   const away = names.away;
   const hasResult = state === "post" && info && info.match && info.match.score;
   if (hasResult) {
-    const aet = afterExtraTimeFromGoals(info.match.score, info.detail && info.detail.goals);
+    const aet = knownAet(info.match.score, info.detail, entry && entry.score);
     const final = info.match.score.extraTime || aet || info.match.score;
     const pens = info.match.score.penalties ? ` (${info.match.score.penalties.home}-${info.match.score.penalties.away} pens)` : "";
     const head = `${home} ${final.home}-${final.away} ${away}${pens} Result | Turkish Cup`;
@@ -427,7 +451,7 @@ function cupDescriptionEn(entry, state, names, info, channel) {
   const venue = detail && detail.venueRaw ? venueLabelFromTff(detail.venueRaw) : null;
   const referee = detail && detail.officials && detail.officials.referee;
   if (state === "post" && info && info.match.score) {
-    return `${names.home} ${scoreLine(info.match, info.detail)} ${names.away} in the Turkish Cup ${round} (${kickoffDateEn(info.match.kickoff, { weekday: false })}): goals, cards, referee${referee ? ` ${referee}` : ""} and who the winner meets next.`;
+    return `${names.home} vs ${names.away}: ${scoreLine(info.match, info.detail, entry.score)} in the Turkish Cup ${round} (${kickoffDateEn(info.match.kickoff, { weekday: false })}): goals, cards, referee${referee ? ` ${referee}` : ""} and who the winner meets next.`;
   }
   const when = `${kickoffDateEn(entry.kickoff)}, ${kickoffTime(entry.kickoff)} Türkiye time`;
   return `${names.home} vs ${names.away}, Turkish Cup ${round}: ${when}${venue ? ` at ${venue.name}` : ""}${channel ? `, live on ${channel}` : ""}.${referee ? ` Referee: ${referee}.` : ""} Format, form and what's next.`;
