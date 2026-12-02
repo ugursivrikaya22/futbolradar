@@ -1,27 +1,13 @@
 /**
- * YAYIN HAKKI HARİTASI — EKRANA YAZILMAZ, YALNIZCA NEREYE BAKACAĞIMIZI SÖYLER.
+ * YAYIN AKIŞI TARAMA HARİTASI — EKRANA YAZILMAZ.
  *
- * BU DOSYA BİR İDDİA DEĞİL, BİR ARAMA İPUCUDUR. "Süper Lig maçları beIN
- * Sports'ta yayınlanır" cümlesi turnuva düzeyinde doğru, MAÇ düzeyinde
- * eksiktir: hangi beIN kanalı (1 mi, 2 mi, 4 mü), o hafta TRT'ye açılan bir
- * karşılaşma var mı, dijital hak Tabii'de mi — bunların hiçbiri haritadan
- * çıkmaz. Bu yüzden buradaki hiçbir kanal adı doğrudan ekrana basılmaz.
+ * Bu harita yalnızca `scripts/scan-broadcast-schedule.mjs`in bir maç için
+ * HANGİ yayıncının akışını okuyacağını söyler. Akışta maç bulunursa oradaki
+ * kanal adı (ör. "beIN SPORTS 2") maç bazında kayıt olarak yazılır.
  *
- * Harita tek bir işe yarar: `scripts/scan-broadcast-schedule.mjs` bir maç
- * için HANGİ yayıncının akışını okuyacağını buradan öğrenir. Kanal adı
- * ekrana ancak o yayıncının KENDİ akışında maç bulunduğunda yazılır; o
- * zaman da yazılan şey haritadaki tahmin değil, akışta okunan gerçek kanal
- * adıdır (bkz. services/broadcastSchedule.js#broadcastLabel).
- *
- * Yani zincir şu: harita → hangi akışı tarayacağız → akışta maç bulundu mu
- * → bulunduysa akıştaki kanal adı yayımlanır, bulunmadıysa "Yayın bilgisi
- * bekleniyor" kalır. Haritanın yanlış olması yanlış bilgi üretmez; yalnızca
- * boşuna ya da eksik tarama yaptırır.
- *
- * HAKLAR SEZON SEZON DEĞİŞİR. Bir yayıncı hakkı kaybettiğinde buradaki
- * girdisi eskir. Bunun tek sonucu o turnuvada taramanın boşa çıkması ve
- * sayfanın "bekleniyor" göstermesidir — sessiz bir yanlış değil, görünür
- * bir eksik. Yeni hak sahibi eklendiğinde tarama kendiliğinden düzelir.
+ * Ekranda görünen lig düzeyindeki yayıncı ayrı bir yerde, sabit tabloda
+ * durur: services/broadcastTable.js (2026-2027). Maç bazında kayıt yoksa
+ * o tablo kullanılır; tabloda olmayan ligde yayın kutusu hiç çizilmez.
  */
 
 /**

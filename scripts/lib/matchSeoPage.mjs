@@ -146,7 +146,6 @@ export const STR = {
     channelBody: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanacak.`,
     channelBodyPast: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlandı.`,
     channelBodyLive: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanıyor.`,
-    channelUnknown: (h, a) => `${h} - ${a} maçının yayın kanalı henüz açıklanmadı. Kanal bilgisi doğrulanmış bir kaynaktan alındığında bu bölüm otomatik güncellenir; tahmini kanal yazılmaz.`,
     // Lig yayın hakkından gelen kanal, o maça özel doğrulanmış bilgiyle
     // aynı şey değil. Not ikisini ayırıyor: okuyucu neye baktığını bilsin.
     lineups: "Muhtemel 11'ler",
@@ -336,7 +335,6 @@ export const STR = {
     channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in Türkiye.`,
     channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in Türkiye.`,
     channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in Türkiye.`,
-    channelUnknown: (h, a) => `The broadcaster for ${h} vs ${a} has not been announced yet. This section updates automatically once a verified source confirms the channel; no channel is guessed.`,
     lineups: "Probable line-ups",
     officialLineups: "Starting line-ups",
     lineupUnavailable: "Verified starting line-up data is not available for this match.",
@@ -1379,12 +1377,9 @@ export function faqEntries(entry, ctx) {
   const day = longDate(entry.kickoff, locale);
   const hour = clock(entry.kickoff);
   const past = state === "post" || state === "pending" || state === "interrupted" || state === "live";
-  // Kanal `services/broadcastSchedule.js` zincirinden geliyor: elle
-  // doğrulama → yayıncının kendi akışının taraması → sağlayıcı alanı.
-  // Lig varsayılanı BİLEREK yok; `services/broadcastRights.js` haritası
-  // yalnızca hangi akışın taranacağını söylüyor ve ekrana yazılmıyor,
-  // çünkü "Süper Lig beIN'de" cümlesi maç düzeyinde eksik: hangi beIN
-  // kanalı olduğunu söylemiyor. Bilinmiyorsa cevap "henüz açıklanmadı".
+  // Kanal `services/broadcastSchedule.js` zincirinden geliyor: maç bazında
+  // özel kayıt, yoksa lig yayıncı tablosu. Bilinmiyorsa kanal sorusu SSS'ye
+  // hiç eklenmez — tahmini kanal ya da "açıklanmadı" cevabı yazılmaz.
   const channel = broadcastLabel(broadcastChannel(entry), locale);
   const competition = competitionName ? competitionLabel(competitionName, locale) : "";
   // Oynanmış maçta "yayınlanacak" demek sayfayı da şemayı da yanlış
@@ -1399,9 +1394,7 @@ export function faqEntries(entry, ctx) {
     : past
       ? text.channelBodyPast
       : text.channelBody;
-  const channelAnswer = channel
-    ? channelBody(homeTeam, awayTeam, channel)
-    : text.channelUnknown(homeTeam, awayTeam);
+  const channelAnswer = channel ? channelBody(homeTeam, awayTeam, channel) : "";
 
   // SKOR SORUSU YALNIZCA OKUNABİLİR SKOR VARKEN SORULUR.
   // "Maç kaç kaç bitti?" sorusuna boş ya da tahmini bir cevap yazmak,
@@ -1438,40 +1431,29 @@ export function faqEntries(entry, ctx) {
       question: text.timeTitle(homeTeam, awayTeam),
       answer: past ? text.timeBodyPast(homeTeam, awayTeam, hour) : text.timeBody(homeTeam, awayTeam, hour)
     },
-    {
+    ...(channelAnswer ? [{
       id: "hangi-kanalda",
       question: text.channelTitle(homeTeam, awayTeam),
       answer: channelAnswer
-    }
+    }] : [])
   ];
 }
 
 /**
- * "HANGİ KANALDA İZLENİR" — yalnızca DOĞRULANMIŞ kanal + KAYNAK ADRESİ varsa.
- *
- * Kanal ve kaynak `services/broadcastSchedule.js` zincirinden gelir
- * (data/broadcast-verifications.json → yayıncı akışı taraması → sağlayıcı
- * alanı). Kaynak adresi olmayan kanal bu bölümü AÇMAZ: SSS cevabı ve
- * künye satırı kanalı yine söyler, ama "kaynaklı" bölüm kaynaksız
- * basılmaz. Bitmiş maçta bölüm yok (soru "izlenir", geçmiş değil).
+ * "HANGİ KANALDA İZLENİR" — kanal biliniyorsa (maç bazında özel kayıt ya da
+ * lig yayıncı tablosu). Kanal yoksa bölüm basılmaz. Kaynak bilgisi sitede
+ * gösterilmez. Bitmiş maçta bölüm yok (soru "izlenir", geçmiş değil).
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
-  const { verifiedBroadcast, broadcastChannel: channelOf } = require("../../services/broadcastSchedule.js");
-  const channel = channelOf(entry);
+  const channel = broadcastLabel(broadcastChannel(entry), ctx.locale);
   if (!channel) return "";
-  const record = verifiedBroadcast(entry) || {};
-  const sourceUrl = String(record.sourceUrl || entry.broadcastSourceUrl || "").trim();
-  if (!/^https?:\/\//.test(sourceUrl)) return "";
   const en = ctx.locale === "en";
-  const verifiedAt = record.verifiedAt ? shortDate(record.verifiedAt, ctx.locale) : "";
-  let host = "";
-  try { host = new URL(sourceUrl).hostname.replace(/^www\./, ""); } catch { host = ""; }
   const title = en ? `Where to watch ${ctx.homeTeam} vs ${ctx.awayTeam}` : `${ctx.homeTeam} - ${ctx.awayTeam} hangi kanalda izlenir?`;
   const body = en
     ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in Türkiye.`
     : `${ctx.homeTeam} - ${ctx.awayTeam} maçı Türkiye'de ${channel} ekranlarından canlı yayınlanacak.`;
-  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p><p class="muted-copy">${en ? "Source" : "Kaynak"}: <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">${escapeHtml(host || sourceUrl)}</a>${verifiedAt ? ` · ${en ? "Verified" : "Doğrulama"}: ${escapeHtml(verifiedAt)}` : ""}</p></article></section>`;
+  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p></article></section>`;
 }
 
 export function whenSectionHtml(entry, ctx) {
@@ -1685,8 +1667,8 @@ export function ratingsSectionHtml(detail, ctx) {
  * sayacı ise `match-center.js` dolduruyor. Boş kutu değil: JS hiç
  * çalışmasa bile blok okunabilir bir cevap taşıyor.
  *
- * KANAL BİLİNMİYORSA UYDURULMUYOR; künyedeki ile aynı "henüz açıklanmadı"
- * yazıyor (services/broadcastSchedule.js#broadcastChannel).
+ * KANAL BİLİNMİYORSA SATIR HİÇ BASILMIYOR (services/broadcastSchedule.js#
+ * broadcastChannel: maç bazında özel kayıt, yoksa lig yayıncı tablosu).
  *
  * Yalnızca BAŞLAMAMIŞ maçta basılıyor: başlamış bir maçta geri sayım
  * geçmişe doğru sayar ve anlamı kalmaz.
@@ -1702,7 +1684,7 @@ export function countdownHtml(entry, ctx) {
   return `<section class="msp-countdown" data-msp-countdown data-msp-countdown-kickoff="${escapeHtml(kickoffIso)}" aria-label="${escapeHtml(text.countdownTitle)}">` +
     `<p class="msp-countdown-when"><time datetime="${escapeHtml(kickoffIso)}">${escapeHtml(longDate(entry.kickoff, locale))}</time>` +
     `<b>${escapeHtml(clock(entry.kickoff))}</b><small>${escapeHtml(text.tsi)}</small></p>` +
-    `<p class="msp-countdown-channel"><span>${escapeHtml(text.channel)}</span><b>${escapeHtml(channel || text.notAnnounced)}</b></p>` +
+    (channel ? `<p class="msp-countdown-channel"><span>${escapeHtml(text.channel)}</span><b>${escapeHtml(channel)}</b></p>` : "") +
     // Sayaç `hidden` doğar: JS bağlanmadan önce boş bir kutu göstermek,
     // okuyucuya dolacağını vaat edip doldurmamaktır.
     `<p class="msp-countdown-clock" data-msp-countdown-clock hidden aria-live="polite"></p>` +
@@ -1851,7 +1833,7 @@ export function heroHtml(entry, ctx) {
           <div><dt>${escapeHtml(text.time)}</dt><dd>${state === "tbd" || state === "postponed" ? escapeHtml(text.timeTbd) : `${escapeHtml(clock(entry.kickoff))} ${escapeHtml(text.tsi)}`}</dd></div>
           ${competitionName ? `<div><dt>${escapeHtml(text.competition)}</dt><dd>${escapeHtml(competitionLabel(competitionName, locale))}</dd></div>` : ""}
           <div><dt>${escapeHtml(text.venue)}</dt><dd>${escapeHtml(entry.venue ? venueLabel(entry.venue, locale) : text.notAnnounced)}</dd></div>
-          <div><dt>${escapeHtml(text.channel)}</dt><dd>${escapeHtml(channel || text.notAnnounced)}</dd></div>
+          ${channel ? `<div><dt>${escapeHtml(text.channel)}</dt><dd>${escapeHtml(channel)}</dd></div>` : ""}
           <div><dt>${escapeHtml(text.referee)}</dt><dd>${escapeHtml(entry.referee || text.notAnnounced)}</dd></div>
           ${entry.varReferee ? `<div><dt>${escapeHtml(text.varReferee)}</dt><dd>${escapeHtml(entry.varReferee)}</dd></div>` : ""}
         </dl>

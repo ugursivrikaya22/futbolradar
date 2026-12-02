@@ -1,0 +1,292 @@
+name: Zamanlanmış köşe yazısı — Trabzon şampiyonluk (2 Aralık 2026 19:30)
+
+# TEK SEFERLİK YAYIN.
+#
+# `kose/trabzonspor-sampiyonluk` dalındaki "Trabzon Bu Sefer Gerçekten
+# Şampiyon Olabilir mi?" köşe yazısını 2 Aralık 2026 16:30 UTC'de (Türkiye
+# 19:30) main'e birleştirir; Vercel main'i görüp yayına alır.
+#
+# AKIŞ
+#   1. Tarih kapısı: yalnızca 2026-12-02 16:30 UTC ile 2026-12-03 00:00 UTC
+#      arasında yayımlar. Cron ifadesi her yıl 2 Aralık'ı eşler; 2027'de ve
+#      sonrasında iş hiçbir şey yapmadan kendini kapatır.
+#   2. Dal main'e çakışmasız birleşmezse YAYIMLAMAZ.
+#   3. Birleşmiş ağaçta köşe yazısı testleri koşar; biri düşerse YAYIMLAMAZ.
+#   4. main'e itilir (yazar ugursivrikaya22 — DEPLOYMENT.md: Vercel başka
+#      yazarın commit'ini derlemez).
+#   5. Canlı kontrol: Vercel durumu ve sayfanın 200 + başlıkla açılması.
+#   6. Her durumda (başarı ya da hata) iş akışı kendini devre dışı bırakır;
+#      hata olursa bir GitHub issue'su açılır.
+#
+# 14:00 UTC'deki koşu ÖN KONTROLDÜR: aynı birleştirme ve testleri yapar, hiçbir
+# şey itmez; sorun varsa yayından 2,5 saat önce issue açar.
+# 16:50 ve 17:15 UTC koşuları yedektir (GitHub cron'u gecikebilir ya da
+# düşebilir); yayın zaten yapıldıysa ya da iş kapandıysa hiçbir şey yapmaz.
+
+on:
+  schedule:
+    - cron: "0 14 2 12 *"   # ön kontrol (17:00 TSİ)
+    - cron: "30 16 2 12 *"  # yayın (19:30 TSİ)
+    - cron: "50 16 2 12 *"  # yedek
+    - cron: "15 17 2 12 *"  # yedek
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preflight = yalnızca dene, itme · publish = yayımla (16:30 UTC'den önce yayımlamaz)"
+        required: true
+        default: preflight
+        type: choice
+        options: [preflight, publish]
+
+permissions:
+  contents: write
+  actions: write
+  issues: write
+  statuses: read
+
+concurrency:
+  group: scheduled-column-trabzon-sampiyonluk
+  cancel-in-progress: false
+
+env:
+  COLUMN_BRANCH: kose/trabzonspor-sampiyonluk
+  COLUMN_SLUG: trabzon-bu-sefer-gercekten-sampiyon-olabilir-mi-2-aralik-2026
+  COLUMN_TITLE: "Trabzon Bu Sefer Gerçekten Şampiyon Olabilir mi?"
+  PUBLISH_AT: "2026-12-02T16:30:00Z"
+  WINDOW_END: "2026-12-03T00:00:00Z"
+  LIVE_URL: https://www.futbolradar.com/kose-yazilari/trabzon-bu-sefer-gercekten-sampiyon-olabilir-mi-2-aralik-2026
+  WORKFLOW_FILE: scheduled-column-trabzon-sampiyonluk.yml
+  AUTHOR_NAME: ugursivrikaya22
+  AUTHOR_EMAIL: 295430257+ugursivrikaya22@users.noreply.github.com
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Tarih ve mod kapısı
+        id: gate
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          CRON: ${{ github.event.schedule }}
+          INPUT_MODE: ${{ inputs.mode }}
+        run: |
+          now=$(date -u +%s)
+          publish_at=$(date -u -d "$PUBLISH_AT" +%s)
+          window_end=$(date -u -d "$WINDOW_END" +%s)
+          mode=publish
+          if [ "$EVENT" = "workflow_dispatch" ]; then mode="$INPUT_MODE"; fi
+          if [ "$EVENT" = "schedule" ] && [ "$CRON" = "0 14 2 12 *" ]; then mode=preflight; fi
+          run=true
+          disable=false
+          reason=""
+          if [ "$now" -ge "$window_end" ]; then
+            run=false; disable=true
+            reason="Yayın penceresi geçti ($(date -u)); iş kapatılıyor, hiçbir şey yapılmadı."
+          elif [ "$mode" = "publish" ] && [ "$now" -lt "$publish_at" ]; then
+            run=false
+            reason="Yayın saati gelmedi ($(date -u) < $PUBLISH_AT); hiçbir şey yapılmadı."
+          fi
+          echo "mode=$mode" >> "$GITHUB_OUTPUT"
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+          echo "disable=$disable" >> "$GITHUB_OUTPUT"
+          echo "[gate] event=$EVENT cron='$CRON' mode=$mode run=$run disable=$disable $reason"
+          [ -n "$reason" ] && echo "$reason" >> "$GITHUB_STEP_SUMMARY" || true
+
+      - name: Pencere geçtiyse iş akışını kapat
+        if: steps.gate.outputs.disable == 'true'
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/disable"
+
+      - name: main'i al
+        if: steps.gate.outputs.run == 'true'
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          # 200 commit: dalın main'den ayrıldığı noktayı (1 Aralık) kapsar.
+          fetch-depth: 200
+
+      - name: Dalı ve ortak geçmişi getir
+        if: steps.gate.outputs.run == 'true'
+        id: fetch
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "$AUTHOR_NAME"
+          git config user.email "$AUTHOR_EMAIL"
+          # Sığ klon: ortak atayı bulmaya yetecek kadar geçmiş (dal 1 Aralık'tan).
+          # --shallow-since sığ geçmişi derinleştirmiyor; --depth kullanılıyor.
+          git fetch --no-tags --depth=200 origin \
+            "+refs/heads/main:refs/remotes/origin/main" \
+            "+refs/heads/${COLUMN_BRANCH}:refs/remotes/origin/${COLUMN_BRANCH}"
+          git reset --hard origin/main
+          if git merge-base --is-ancestor "origin/${COLUMN_BRANCH}" origin/main; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "Dal zaten main'de: yayın daha önce yapılmış." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+          fi
+          echo "branch_sha=$(git rev-parse "origin/${COLUMN_BRANCH}")" >> "$GITHUB_OUTPUT"
+
+      - name: Node kur
+        if: steps.gate.outputs.run == 'true' && steps.fetch.outputs.already == 'false'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Bağımlılıklar
+        if: steps.gate.outputs.run == 'true' && steps.fetch.outputs.already == 'false'
+        run: npm ci --include=dev --no-audit --no-fund
+
+      - name: Birleştir, test et, (yayın modunda) it
+        if: steps.gate.outputs.run == 'true' && steps.fetch.outputs.already == 'false'
+        id: merge
+        shell: bash
+        env:
+          MODE: ${{ steps.gate.outputs.mode }}
+        run: |
+          set -uo pipefail
+          : > problem.txt
+          TESTS="test-columns test-home-freshness test-related-pages test-seo-foundation test-sitemap-indexability test-source-links test-external-sources test-team-page-coverage test-turkish-characters test-og-image test-jsonld-team-event test-standings-team-links"
+
+          attempt_merge() {
+            git reset -q --hard origin/main
+            if ! git merge --no-ff --no-edit "origin/${COLUMN_BRANCH}" \
+                 -m "Yayın: köşe yazısı \"${COLUMN_TITLE}\" (zamanlanmış, 2 Aralık 2026 19:30 TSİ)" > merge.log 2>&1; then
+              {
+                echo "ÇAKIŞMA: ${COLUMN_BRANCH} dalı main'e çakışmasız birleşmedi."
+                echo "Çakışan dosyalar:"
+                git diff --name-only --diff-filter=U | sed 's/^/  - /'
+                echo
+                tail -20 merge.log
+              } >> problem.txt
+              cat merge.log
+              git merge --abort 2>/dev/null || true
+              return 1
+            fi
+            [ -f "kose-yazilari/${COLUMN_SLUG}.html" ] || { echo "Birleşmiş ağaçta yazı sayfası yok: kose-yazilari/${COLUMN_SLUG}.html" >> problem.txt; return 1; }
+            grep -q "kose-yazilari/${COLUMN_SLUG}" sitemap.xml || { echo "sitemap.xml'de yazı girdisi yok." >> problem.txt; return 1; }
+            local failed=0
+            for t in $TESTS; do
+              echo "::group::$t"
+              if node "scripts/$t.mjs" > "test-$t.log" 2>&1; then
+                tail -3 "test-$t.log"; echo "[ok] $t"
+              else
+                tail -40 "test-$t.log"; echo "[HATA] $t"
+                { echo "TEST HATASI: $t"; tail -15 "test-$t.log"; echo; } >> problem.txt
+                failed=1
+              fi
+              echo "::endgroup::"
+              # Testler çalışma ağacını değiştirmemeli; değiştirdiyse geri al.
+              git checkout -q -- . 2>/dev/null || true
+              git clean -fdq -e problem.txt -e 'test-*.log' -e merge.log -e node_modules 2>/dev/null || true
+            done
+            return $failed
+          }
+
+          if ! git fetch -q --no-tags --depth=200 origin "+refs/heads/main:refs/remotes/origin/main"; then
+            echo "main getirilemedi." >> problem.txt; echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1
+          fi
+          if ! attempt_merge; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
+
+          if [ "$MODE" != "publish" ]; then
+            echo "Ön kontrol: birleştirme çakışmasız, ${TESTS// /, } geçti. Hiçbir şey itilmedi." >> "$GITHUB_STEP_SUMMARY"
+            echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+
+          # main arada ilerlerse (saatlik CI) yeniden birleştir + test et.
+          for try in 1 2 3 4; do
+            if git push origin HEAD:main; then
+              echo "merge_sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+              echo "ok=true" >> "$GITHUB_OUTPUT"
+              echo "Yayımlandı: $(git rev-parse --short HEAD) main'e itildi ($(date -u))." >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            echo "[push] reddedildi (deneme $try); main yeniden alınıp birleştirilecek."
+            sleep $((try * 10))
+            git fetch -q --no-tags --depth=200 origin "+refs/heads/main:refs/remotes/origin/main" || true
+            if ! attempt_merge; then echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1; fi
+          done
+          echo "main'e itme 4 denemede başarısız oldu." >> problem.txt
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Canlı kontrol (Vercel + sayfa)
+        if: steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'publish' && (steps.merge.outputs.ok == 'true' || steps.fetch.outputs.already == 'true')
+        id: live
+        shell: bash
+        env:
+          MERGE_SHA: ${{ steps.merge.outputs.merge_sha }}
+        run: |
+          set -uo pipefail
+          : > live-problem.txt
+          sha="${MERGE_SHA:-$(git rev-parse origin/main)}"
+          # Vercel derlemesi ~20-45 dk sürüyor; 80 dk bekle.
+          for i in $(seq 1 80); do
+            code=$(curl -s -o page.html -w '%{http_code}' -L --max-time 30 -H 'Cache-Control: no-cache' "${LIVE_URL}?v=$(date +%s)" || echo 000)
+            if [ "$code" = "200" ] && grep -qF "${COLUMN_TITLE}" page.html; then
+              echo "[live] ${LIVE_URL} → 200, başlık doğru (${i}. dk)."
+              {
+                echo "CANLI: ${LIVE_URL} açılıyor (HTTP 200, H1 doğru) — $(date -u)."
+              } >> "$GITHUB_STEP_SUMMARY"
+              # Ek kontroller: liste ve takım sayfasında bağlantı (bilgi amaçlı).
+              for extra in https://www.futbolradar.com/kose-yazilari https://www.futbolradar.com/takimlar/trabzonspor; do
+                if curl -s -L --max-time 30 "${extra}?v=$(date +%s)" | grep -q "kose-yazilari/${COLUMN_SLUG}"; then
+                  echo "- ${extra}: yazıya bağlantı VAR" >> "$GITHUB_STEP_SUMMARY"
+                else
+                  echo "- ${extra}: yazıya bağlantı henüz görünmüyor" >> "$GITHUB_STEP_SUMMARY"
+                fi
+              done
+              echo "ok=true" >> "$GITHUB_OUTPUT"; exit 0
+            fi
+            state=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" --jq '[.statuses[] | select(.context=="Vercel")][0].state // "yok"' 2>/dev/null || echo "?")
+            url=$(gh api "repos/${GITHUB_REPOSITORY}/commits/${sha}/status" --jq '[.statuses[] | select(.context=="Vercel")][0].target_url // ""' 2>/dev/null || echo "")
+            echo "[live] dk $i: sayfa HTTP $code, Vercel durumu: $state"
+            if [ "$state" = "failure" ] || [ "$state" = "error" ]; then
+              echo "Vercel production derlemesi BAŞARISIZ (commit ${sha}): ${url}. Yazı main'de ama canlıda değil." >> live-problem.txt
+              echo "ok=false" >> "$GITHUB_OUTPUT"; exit 1
+            fi
+            sleep 60
+          done
+          echo "80 dakika içinde ${LIVE_URL} 200 + doğru başlıkla açılmadı (son HTTP: $code, Vercel: $state ${url})." >> live-problem.txt
+          echo "ok=false" >> "$GITHUB_OUTPUT"
+          exit 1
+
+      - name: Sorunu issue olarak raporla
+        if: failure() && steps.gate.outputs.run == 'true'
+        shell: bash {0}
+        env:
+          MODE: ${{ steps.gate.outputs.mode }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          body_file=$(mktemp)
+          {
+            if [ "$MODE" = "publish" ] && [ -s live-problem.txt ]; then
+              echo "Köşe yazısı main'e birleştirildi ancak canlı kontrol başarısız."
+            elif [ "$MODE" = "publish" ]; then
+              echo "Köşe yazısı **YAYIMLANMADI** (main'e hiçbir şey itilmedi)."
+            else
+              echo "**Ön kontrol başarısız**: 16:30 UTC yayını bu hâliyle yapılamaz (yayın koşusu aynı sorunla durur)."
+            fi
+            echo
+            echo "- Yazı: ${COLUMN_TITLE}"
+            echo "- Dal: \`${COLUMN_BRANCH}\`"
+            echo "- Koşu: ${RUN_URL}"
+            echo
+            echo '```'
+            { cat problem.txt live-problem.txt 2>/dev/null || true; } | head -150
+            echo '```'
+            echo
+            echo "---"
+            echo "_Zamanlanmış iş akışı tarafından otomatik açıldı._"
+          } > "$body_file"
+          title="Zamanlanmış köşe yazısı: $([ "$MODE" = publish ] && echo 'yayın sorunu' || echo 'ön kontrol sorunu') — ${COLUMN_TITLE}"
+          jq -n --arg t "$title" --rawfile b "$body_file" '{title:$t, body:$b}' \
+            | gh api -X POST "repos/${GITHUB_REPOSITORY}/issues" --input - --jq .html_url || true
+
+      - name: Yayın koşusundan sonra iş akışını kapat
+        if: always() && steps.gate.outputs.run == 'true' && steps.gate.outputs.mode == 'publish'
+        run: gh api -X PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${WORKFLOW_FILE}/disable" || true
