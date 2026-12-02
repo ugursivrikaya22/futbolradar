@@ -60,6 +60,9 @@ export const POSTPROCESS_CHAIN = [
   // Resolve English links after match registries and Turkish pages exist.
   // Scheduled postprocessing must refresh these links as well as full builds.
   { id: "en-team-pages", script: "generate-en-team-pages.mjs", args: [], timeoutMinutes: 5 },
+  // İngilizce Türkiye Kupası sayfası `en-pages`ten ÖNCE: o adım rota haritasındaki
+  // (turkishCup) dosyanın üretilmiş olmasını şart koşuyor.
+  { id: "en-turkish-cup-page", script: "generate-en-turkish-cup-page.mjs", args: [], timeoutMinutes: 2 },
   { id: "en-pages", script: "generate-en-pages.mjs", args: [], timeoutMinutes: 5 },
   // İngilizce haber sayfaları (`/en/news/<slug>`). ZİNCİRDE OLMAK ZORUNDA,
   // derleme kuyruğunda değil: sayfa yeni doğuyor ve ortak yerleşim,

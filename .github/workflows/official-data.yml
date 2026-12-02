@@ -60,6 +60,7 @@ jobs:
             /public/data/league-leaders.json
             /data/players.json
             /data/tff-player-aliases.json
+            /data/turkiye-kupasi-tff.json
             /data-refresh.js
 
       - uses: actions/setup-node@v4
@@ -87,6 +88,12 @@ jobs:
         # Fikstür adımından SONRA: golcü toplamları taze maç sonuçlarıyla denetlenir.
         run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=6
 
+      - name: Ziraat Türkiye Kupası fikstür, sonuç, hakem ve maç kâğıdı (TFF)
+        # Yalnızca tff.org; güncel turun maç detayları, bitmiş maç bir kez okunur.
+        # Beklenen yapı yoksa betik yazmaz.
+        continue-on-error: true
+        run: node scripts/sync-turkish-cup-tff.mjs --apply
+
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
@@ -96,4 +103,4 @@ jobs:
 
       - name: Değişiklikleri işle
         run: |
-          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu ve gol krallığı TFF'den"
+          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu, gol krallığı ve Türkiye Kupası TFF'den"

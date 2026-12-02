@@ -235,6 +235,15 @@ const ROUTES = Object.freeze([
     changefreq: "daily",
     priority: "0.8"
   },
+  // ZİRAAT TÜRKİYE KUPASI. TR sayfası generate-keyword-hub-pages.mjs, EN sayfası
+  // generate-en-turkish-cup-page.mjs; ikisi de data/turkiye-kupasi-tff.json'dan.
+  {
+    key: "turkishCup",
+    tr: "turkiye-kupasi-fikstur.html",
+    en: "en/turkish-cup.html",
+    changefreq: "daily",
+    priority: "0.8"
+  },
   // Kalıcı transfer radarı. Dosya adı ASCII: `transfer-radari.html`.
   // İngilizce eş aynı slug: `en/transfer-radari.html`. Menü preferredHref
   // dosya diskteyse bu çifte bağlanır.
@@ -535,7 +544,10 @@ const NAV_KEYS = Object.freeze({
       { href: "en/top-scorers.html", key: "nav.topScorers" },
       { href: "en/news.html", key: "nav.news" },
       { href: "en/polls.html", key: "nav.polls" },
-      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" }
+      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" },
+      // Kupa maçları İngilizce aramada ("where to watch … Turkish Cup") ayrı
+      // bir talep; menüde kendi girişi var. TR menüsü bu sürümde değişmedi.
+      { href: "en/turkish-cup.html", key: "nav.turkishCup" }
     ]
   }
 });
