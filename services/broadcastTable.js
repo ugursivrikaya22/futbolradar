@@ -11,8 +11,8 @@
  *   3. İkisi de yoksa yayın kutusu HİÇ çizilmez. "Bekleniyor" gibi bir
  *      yer tutucu ya da tahmini kanal yazılmaz.
  *
- * Tablo ücretli bir sağlayıcı isteği gerektirmez ve sitede kaynak/bağlantı
- * olarak gösterilmez; yalnızca kanal adı görünür.
+ * Tablo ücretli bir sağlayıcı isteği gerektirmez. Kaynak adı ("beIN SPORTS
+ * resmî yayın hakları duyurusu") maç sayfasının yayın bölümünde görünür.
  *
  * HAKLAR SEZON SEZON DEĞİŞİR — sezon değişince bu tablo güncellenir.
  */
@@ -22,21 +22,30 @@ const SEASON = "2026-2027";
 
 /**
  * Lig kimliği (data/competitions.json `id`) → Türkiye yayıncısı.
- * Kanal listesi " / " ile birleştirilerek tek satırda gösterilir.
+ *
+ * YALNIZCA TÜM MAÇLARI TEK YAYINCIDA OLAN LİG. Trendyol Süper Lig'in
+ * 2026-2027 sezonundaki bütün maçları beIN SPORTS'ta (beIN SPORTS'un resmî
+ * duyurusu: "Trendyol Süper Lig 3 sezon daha sadece beIN SPORTS'ta"). Bu
+ * yüzden maç bazında kanal numarası henüz açıklanmamış bir Süper Lig maçı
+ * için "beIN SPORTS" yazmak tahmin değil, yayın hakkı bilgisidir; numara
+ * (beIN SPORTS 1, 2 …) ancak yayıncının akışından okunduğunda yazılır.
+ *
+ * Diğer liglerde (UEFA kupaları, Premier League, LaLiga …) her maç her
+ * kanalda yayınlanmıyor; orada kanal YALNIZCA maç bazında resmî akıştan
+ * gelir (scripts/scan-broadcast-schedule.mjs). Tabloya lig eklemeden önce
+ * "bu ligin bütün maçları bu yayıncıda mı" sorusunun cevabı resmî kaynakla
+ * evet olmalı.
  */
 const LEAGUE_BROADCASTERS = Object.freeze({
-  "super-lig": Object.freeze(["beIN Sports"]),
-  "1-lig": Object.freeze(["beIN Sports"]),
-  "premier-league": Object.freeze(["beIN Sports"]),
-  "ligue-1": Object.freeze(["beIN Sports"]),
-  "la-liga": Object.freeze(["S Sport"]),
-  "serie-a": Object.freeze(["S Sport"]),
-  bundesliga: Object.freeze(["S Sport"]),
-  "sampiyonlar-ligi": Object.freeze(["TRT", "tabii"]),
-  "avrupa-ligi": Object.freeze(["TRT", "tabii"]),
-  "konferans-ligi": Object.freeze(["TRT", "tabii"]),
-  "uefa-super-kupa": Object.freeze(["TRT", "tabii"]),
-  "fa-cup": Object.freeze(["TRT", "tabii"])
+  "super-lig": Object.freeze(["beIN SPORTS"])
+});
+
+/** Lig tablosu satırının sitede görünen kaynağı. */
+const LEAGUE_SOURCES = Object.freeze({
+  "super-lig": Object.freeze({
+    name: "beIN SPORTS resmî yayın hakları duyurusu",
+    url: "https://beinsports.com.tr/haber/trendyol-super-lig-3-sezon-daha-sadece-bein-sportsta"
+  })
 });
 
 /**
@@ -103,12 +112,20 @@ function tableCompetitionId(match) {
 /** Ligin yayıncı kanalları (dizi). Tabloda yoksa boş dizi. */
 function leagueBroadcastChannels(match) {
   const id = tableCompetitionId(match);
-  return id ? [...LEAGUE_BROADCASTERS[id]] : [];
+  return id && LEAGUE_BROADCASTERS[id] ? [...LEAGUE_BROADCASTERS[id]] : [];
+}
+
+/** Lig tablosu satırının kaynağı ({ name, url }); tabloda yoksa null. */
+function leagueBroadcastSource(match) {
+  const id = tableCompetitionId(match);
+  return id && LEAGUE_SOURCES[id] ? { ...LEAGUE_SOURCES[id] } : null;
 }
 
 module.exports = {
   SEASON,
   LEAGUE_BROADCASTERS,
+  LEAGUE_SOURCES,
   leagueBroadcastChannels,
+  leagueBroadcastSource,
   tableCompetitionId
 };
