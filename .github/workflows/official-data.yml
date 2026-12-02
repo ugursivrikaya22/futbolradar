@@ -5,6 +5,11 @@ name: Official data refresh (TFF)
 # sayfalarını okur (kullanım şartı: kaynak gösterilerek, ticari olmayan
 # kullanım — bkz. services/tffSource.js).
 #
+# YAYIN KANALI. Aynı iş önümüzdeki 7 günün maçlarının kanalını yayıncıların
+# resmî yayın akışlarından (beIN SPORTS, TRT, S Sport) okur
+# (scripts/scan-broadcast-schedule.mjs). Bugün maç varsa her saatlik koşuda,
+# yoksa günde üç kez (09, 15, 21 TSİ) tarar.
+#
 # Site statik; kalıcı veri bu depoda. Veri değişince commit atılır ve Vercel
 # yeni veriden sayfaları üretir. İçerik değişmediyse commit atılmaz; yalnızca
 # son doğrulama 6 saatten eskiyse "son güncelleme" damgası yenilenir.
@@ -30,7 +35,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,6 +65,12 @@ jobs:
             /public/data/league-leaders.json
             /data/players.json
             /data/tff-player-aliases.json
+            /data/competitions.json
+            /data/broadcast-schedule.json
+            /data/broadcast-verifications.json
+            /data/broadcast-match-overrides.json
+            /locales/tr.json
+            /locales/en.json
             /data-refresh.js
 
       - uses: actions/setup-node@v4
@@ -87,13 +98,20 @@ jobs:
         # Fikstür adımından SONRA: golcü toplamları taze maç sonuçlarıyla denetlenir.
         run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=6
 
+      - name: Yayın kanalları (beIN SPORTS / TRT / S Sport resmî yayın akışları)
+        # Fikstür adımından SONRA: maç saati değiştiyse kanal yeni saatle eşleşir.
+        # Betik ağ hatasında 0 ile çıkar ve önceki doğrulamaları korur.
+        continue-on-error: true
+        run: node scripts/scan-broadcast-schedule.mjs --apply --days=7 --cadence
+
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
           node scripts/test-super-lig-fixtures-tff.mjs
           node scripts/test-super-lig-leaders-tff.mjs
           node scripts/test-superlig-standings-guard.mjs
+          node scripts/test-broadcast-feeds.mjs
 
       - name: Değişiklikleri işle
         run: |
-          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu ve gol krallığı TFF'den"
+          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu, gol krallığı (TFF) ve yayın kanalları"
