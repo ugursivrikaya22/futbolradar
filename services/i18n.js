@@ -235,6 +235,15 @@ const ROUTES = Object.freeze([
     changefreq: "daily",
     priority: "0.8"
   },
+  // ZİRAAT TÜRKİYE KUPASI. TR sayfası generate-keyword-hub-pages.mjs, EN sayfası
+  // generate-en-turkish-cup-page.mjs; ikisi de data/turkiye-kupasi-tff.json'dan.
+  {
+    key: "turkishCup",
+    tr: "turkiye-kupasi-fikstur.html",
+    en: "en/turkish-cup.html",
+    changefreq: "daily",
+    priority: "0.8"
+  },
   // Kalıcı transfer radarı. Dosya adı ASCII: `transfer-radari.html`.
   // İngilizce eş aynı slug: `en/transfer-radari.html`. Menü preferredHref
   // dosya diskteyse bu çifte bağlanır.
@@ -439,6 +448,16 @@ const ROUTE_META = Object.freeze({
       description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
     }
   },
+  turkishCup: {
+    tr: {
+      title: "Türkiye Kupası Fikstür 2026-27: Tur Tarihleri ve Sonuçlar | FutbolRadar",
+      description: "Ziraat Türkiye Kupası 2026-27 fikstürü: TFF'nin açıkladığı tur tarihleri, eleme turu sonuçları ve sıradaki kura bilgisi, kaynaklarıyla."
+    },
+    en: {
+      title: "Turkish Cup 2026-27: Fixtures, Results, TV | FutbolRadar",
+      description: "Ziraat Turkish Cup 2026-27: every match with kick-off time in Türkiye time, confirmed TV channel and result, who went through, round dates and when the final is."
+    }
+  },
   nationalTeam: {
     tr: {
       title: "Türkiye A Millî Takım: Maç Programı, Canlı Skor ve Kadro | FutbolRadar",
@@ -535,7 +554,10 @@ const NAV_KEYS = Object.freeze({
       { href: "en/top-scorers.html", key: "nav.topScorers" },
       { href: "en/news.html", key: "nav.news" },
       { href: "en/polls.html", key: "nav.polls" },
-      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" }
+      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" },
+      // Kupa maçları İngilizce aramada ("where to watch … Turkish Cup") ayrı
+      // bir talep; menüde kendi girişi var. TR menüsü bu sürümde değişmedi.
+      { href: "en/turkish-cup.html", key: "nav.turkishCup" }
     ]
   }
 });
