@@ -219,6 +219,8 @@ export const POSTPROCESS_CHAIN = [
   // üretici ve enjektörlerden SONRA (hangi şablon basmış olursa olsun),
   // damgadan ÖNCE. Kurallar: services/providerName.js.
   { id: "provider-name", script: "scrub-provider-name.mjs", args: [], timeoutMinutes: 5 },
+  // Kulüp/lig logoları depoda olanlar için kendi /assets/logos yolumuzdan.
+  { id: "team-logos", script: "localize-team-logos.mjs", args: [], timeoutMinutes: 5 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 

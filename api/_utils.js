@@ -1,4 +1,5 @@
 const { scrubDisplayFields } = require("../services/providerName.js");
+const { localizeLogoUrlsDeep } = require("../services/teamLogos.js");
 const BROWSER_CACHE_CONTROL = "public, max-age=0";
 const CACHE_POLICIES = Object.freeze({
   default: { maxAge: 300, stale: 600 },
@@ -152,7 +153,8 @@ function setCacheHeaders(res) {
 function sendJson(res, statusCode, rawPayload) {
   // Görünen metin alanlarında veri sağlayıcının ticari adı okuyucuya
   // gitmez; kimlik ve mantık alanları korunur (services/providerName.js).
-  const payload = scrubDisplayFields(rawPayload);
+  // Kulüp/lig logoları depoda varsa kendi /assets/logos yolumuzdan (services/teamLogos.js).
+  const payload = localizeLogoUrlsDeep(scrubDisplayFields(rawPayload));
   setCacheHeaders(res);
   res.setHeader("Content-Type", "application/json; charset=utf-8");
 

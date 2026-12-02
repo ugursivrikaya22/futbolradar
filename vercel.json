@@ -4982,6 +4982,10 @@
   ],
   "rewrites": [
     {
+      "source": "/assets/logos/:kind(teams|leagues)/:id(\\d+).png",
+      "destination": "https://media.api-sports.io/football/:kind/:id.png"
+    },
+    {
       "source": "/premier-lig-istatistikleri",
       "destination": "/premier-lig-istatistikleri.html"
     },
