@@ -112,6 +112,13 @@ jobs:
         continue-on-error: true
         run: node scripts/scan-broadcast-schedule.mjs --apply --days=7 --cadence
 
+      - name: Ziraat Türkiye Kupası fikstür, sonuç, hakem ve maç kâğıdı (TFF)
+        # Yalnızca tff.org; güncel turun maç detayları, bitmiş maç bir kez okunur.
+        # Sonuç taramasından ÖNCE: tarama data/turkiye-kupasi-tff.json'u da okur.
+        # Beklenen yapı yoksa betik yazmaz.
+        continue-on-error: true
+        run: node scripts/sync-turkish-cup-tff.mjs --apply
+
       - name: Oynanmış maçların sonuç taraması (TFF — Süper Lig, 1. Lig, Türkiye Kupası)
         # Saati geçmiş ama skorsuz kalan maçları (son 120 gün) her koşuda yeniden
         # tarar; bulunan skor data/match-result-ledger.json defterine yazılır.
