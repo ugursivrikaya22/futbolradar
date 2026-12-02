@@ -58,11 +58,11 @@ const DISPLAY = Object.freeze({
     icon: "📊",
     tr: {
       title: "Sağlayıcı Tahmini",
-      note: "API-Football'un maç öncesi tahmin modelinden alınmıştır."
+      note: "Lisanslı veri sağlayıcının maç öncesi tahmin modelinden alınmıştır."
     },
     en: {
       title: "Provider prediction",
-      note: "Taken from API-Football's own pre-match prediction model."
+      note: "Taken from the licensed data provider's own pre-match prediction model."
     }
   },
   [SOURCES.MARKET]: {
