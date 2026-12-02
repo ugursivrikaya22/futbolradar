@@ -18,6 +18,8 @@ import { EN_PAGE_ORDER, STANDINGS_LEAGUES } from "./lib/standingsCatalog.mjs";
 import { getStandings } from "./lib/standingsData.mjs";
 import { escapeHtml as escapeTeam, importanceNavHtml, standingsTeamHref } from "./lib/standingsTeamLinks.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
+import standingsStampModule from "../services/standingsStamp.js";
+const { standingsStampHtml } = standingsStampModule;
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const siteUrl = "https://www.futbolradar.com";
@@ -161,7 +163,7 @@ function competitionPage(entry) {
     { name: `${entry.nameEn} Standings`, href: `./${entry.slugEn}`, url: `${siteUrl}${canonicalPath}` }
   ];
   const content = hasData
-    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Current standings</h2>${tableHtml(rows, `${entry.nameEn} standings`)}${importanceNavHtml(entry.id, { locale: "en", from: "en" })}</section>${relatedLinksHtml(entry)}`
+    ? `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Current standings</h2>${tableHtml(rows, `${entry.nameEn} standings`)}${standingsStampHtml(updatedAt, "en", entry.id === "super-lig" ? "tff" : "")}${importanceNavHtml(entry.id, { locale: "en", from: "en" })}</section>${relatedLinksHtml(entry)}`
     : `<section class="evergreen-section" aria-labelledby="standings-heading"><h2 id="standings-heading">Current standings</h2>${emptyStateHtml(entry.nameEn)}</section>${relatedLinksHtml(entry)}`;
 
   return pageDocument({

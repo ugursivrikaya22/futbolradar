@@ -220,6 +220,10 @@ export const POSTPROCESS_CHAIN = [
   // enjektörlerinden (organic-growth) SONRA: son sözü bu adım söyler.
   { id: "discover-media", script: "inject-discover-media.mjs", args: [], timeoutMinutes: 3 },
   { id: "served-links", script: "normalize-served-links.mjs", args: [], timeoutMinutes: 2 },
+  // Veri sağlayıcının ticari adı yayımlanan sayfalarda görünmez. Bütün
+  // üretici ve enjektörlerden SONRA (hangi şablon basmış olursa olsun),
+  // damgadan ÖNCE. Kurallar: services/providerName.js.
+  { id: "provider-name", script: "scrub-provider-name.mjs", args: [], timeoutMinutes: 5 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 

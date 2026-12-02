@@ -3,7 +3,7 @@
 node scripts/test-standings-team-links.mjs
 node scripts/test-live-score-widget.mjs
 node scripts/test-league-statistics.mjs
-node --test tests/english-player-profiles.test.mjs tests/match-notifications.test.cjs
+node --test tests/english-player-profiles.test.mjs tests/match-notifications.test.cjs tests/live-push.test.cjs tests/push-preferences.test.cjs
 node scripts/test-home-fixture-visibility.mjs
 node scripts/test-home-freshness.mjs
 node scripts/test-daily-fixture-reliability.mjs
@@ -186,6 +186,7 @@ node scripts/test-minify-served-assets.mjs
 node --test tests/organic-growth.test.mjs
 node --test tests/request-breaker.test.mjs
 node scripts/test-home-ticker.mjs
+node scripts/test-ticker-freshness.mjs
 node scripts/test-transfer-period-page.mjs
 node scripts/test-transfer-radar-page.mjs
 node scripts/test-jsonld-team-event.mjs

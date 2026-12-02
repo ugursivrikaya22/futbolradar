@@ -208,43 +208,30 @@ async function handlePlayerRankings(req, res, query) {
 }
 
 /**
- * Full Süper Lig season, grouped into weeks. Always starts from the
- * curated data/super-lig-fixtures.json (season metadata, team pool,
- * verified venues) and only ever swaps in `rounds` from a live provider —
- * every other editorial field is left untouched. No limit/page parameter
- * is applied; a provider fetch failure or empty result simply keeps the
- * curated rounds instead of guessing.
+ * Full Süper Lig season, grouped into weeks.
+ *
+ * TEK KAYIT: data/super-lig-fixtures.json. Eşleşmeler, tarih/saatler ve
+ * bitmiş maçların skorları bu dosyaya TFF'nin resmî fikstür ve sonuç
+ * listesinden yazılır (scripts/sync-super-lig-fixtures-tff.mjs). Bu uç
+ * HİÇBİR dış sağlayıcıya istek atmaz: eskiden ziyaretçi isteğiyle ücretli
+ * sağlayıcıdan sezon fikstürü çekip dosyadaki haftaların yerine koyuyordu;
+ * sayfa ile uç iki ayrı kaynağı gösterebiliyordu. Tazelik bilgisi
+ * (`freshness`) yanıtta olduğu gibi durur; süresi dolmuşsa istemci
+ * "güncelleniyor" notunu ve son güncelleme zamanını gösterir.
  */
 async function handleSuperLigFixtures(req, res, query) {
   const fixturesData = require("../data/super-lig-fixtures.json");
-  const result = await resolveFromProviders({
-    resource: "super-lig-fixtures",
-    query,
-    run: (provider, providerQuery) => {
-      if (typeof provider.getSeasonFixtures !== "function") {
-        return [];
-      }
-
-      return provider.getSeasonFixtures(providerQuery);
-    },
-    // A live season feed is only usable once it actually groups into weeks;
-    // anything less keeps the curated, editorially verified rounds.
-    isUsable: (data) => Array.isArray(data) && data.length > 0 && groupMatchesIntoWeeks(data).length > 0
-  });
-
-  const liveRounds = Array.isArray(result.data) && result.data.length ? groupMatchesIntoWeeks(result.data) : [];
-  const useLive = liveRounds.length > 0 && result.provider && result.provider !== mockProvider;
-
+  const provider = (fixturesData.freshness && fixturesData.freshness.provider) || "FutbolRadar";
   return sendSuccess(
     res,
     {
       ...fixturesData,
-      rounds: useLive ? liveRounds : getFixtureWeeks(fixturesData),
-      roundsSource: useLive ? "provider" : "curated"
+      rounds: getFixtureWeeks(fixturesData),
+      roundsSource: "official-record"
     },
-    useLive ? result.provider.source : mockProvider.source,
-    undefined,
-    providerMeta(result, { roundsSource: useLive ? "provider" : "curated" })
+    provider,
+    fixturesData.lastVerifiedAt || undefined,
+    { roundsSource: "official-record", provider, cache: "stored", attempts: [] }
   );
 }
 

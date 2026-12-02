@@ -292,9 +292,9 @@ function currentMatchCard(match, team) {
   const statusLabel = live
     ? `${score || "Canlı"}${Number.isFinite(Number(match.minute)) ? ` · ${Number(match.minute)}. dakika` : ""}`
     : finished ? `Maç sonucu ${score}` : `Saat ${clockLabel(match.kickoff)} TSİ`;
-  const channel = match.broadcast && match.broadcast.turkey ? match.broadcast.turkey : "Yayın bilgisi henüz açıklanmadı";
+  const channel = match.broadcast && match.broadcast.turkey ? match.broadcast.turkey : "";
   return `<article class="team-today-callout" data-card="today-match-highlight">
-    <div><span class="eyebrow">${escapeHtml(team.name)} maçı bugün</span><h2>${escapeHtml(match.homeTeam)} – ${escapeHtml(match.awayTeam)}</h2><p><strong>${escapeHtml(statusLabel)}</strong> · ${escapeHtml(channel)}</p></div>
+    <div><span class="eyebrow">${escapeHtml(team.name)} maçı bugün</span><h2>${escapeHtml(match.homeTeam)} – ${escapeHtml(match.awayTeam)}</h2><p><strong>${escapeHtml(statusLabel)}</strong>${channel ? ` · ${escapeHtml(channel)}` : ""}</p></div>
     <a class="button primary" href="${escapeHtml(matchPageHref(match))}">Maç merkezine git</a>
   </article>`;
 }

@@ -103,23 +103,27 @@ check("iptal ve erteleme: sayfa kalır, indekslenmez", () => {
 // ── 4. Dürüst boş durumlar ────────────────────────────────────────────────
 const baseCtx = (locale) => ({ locale, base: "../", state: "pre", playerIndex: { find: () => null }, homeTeam: "Fenerbahçe", awayTeam: "Beşiktaş", homeHref: null, awayHref: null, homeLogo: null, awayLogo: null, competitionName: "Süper Lig", roundLabel: "4. Hafta" });
 
-check("D) yayın kanalı bilinmiyor → 'Henüz açıklanmadı', kanal tahmini yok", () => {
+check("D) yayın: özel kayıt > lig tablosu; bilinmiyorsa kanal satırı HİÇ basılmaz", () => {
   const entry = { homeTeam: "Fenerbahçe", awayTeam: "Beşiktaş", kickoff: "2026-09-05T20:00:00+03:00", venue: "Chobani Stadyumu", referee: null, broadcast: null, score: { home: null, away: null } };
   const hero = heroHtml(entry, baseCtx("tr"));
-  assert.ok(hero.includes("Henüz açıklanmadı"), "kanal ve hakem satırı dürüst boş ifade taşımalı");
+  assert.ok(hero.includes("Henüz açıklanmadı"), "hakem satırı dürüst boş ifade taşımalı");
+  assert.ok(!/<dt>Kanal<\/dt>/.test(hero) && !/<dt>Yayın<\/dt>/.test(hero), "kanal bilinmiyorsa künyede kanal satırı yok");
   const faq = whenSectionHtml(entry, baseCtx("tr"));
-  assert.ok(faq.includes("hangi kanalda?") && faq.includes("yayın kanalı henüz açıklanmadı"));
+  assert.ok(!faq.includes("hangi kanalda?"), "kanal bilinmiyorsa kanal sorusu yok");
+  assert.ok(!/açıklanmadı|bekleniyor/.test(faq), "yer tutucu yok");
   assert.ok(!/beIN|TRT|S Sport|Tivibu/.test(faq), "kanal adı uydurulmamalı");
   const withChannel = whenSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" } }, baseCtx("tr"));
   assert.ok(withChannel.includes("beIN Sports 1 ekranlarından"));
+  const league = whenSectionHtml({ ...entry, competitionId: "super-lig", league: "Süper Lig" }, baseCtx("tr"));
+  assert.ok(league.includes("beIN Sports ekranlarından"), "Süper Lig → lig tablosundan beIN Sports");
   const en = heroHtml(entry, baseCtx("en"));
-  assert.ok(en.includes("Not announced yet"));
-  // "Hangi kanalda izlenir" bölümü: kanal yoksa ya da KAYNAK ADRESİ yoksa basılmaz.
+  assert.ok(!/<dt>TV channel<\/dt>/.test(en), "EN: kanal bilinmiyorsa satır yok");
+  // "Hangi kanalda izlenir" bölümü: kanal yoksa basılmaz; kaynak bilgisi hiç gösterilmez.
   assert.strictEqual(broadcastSectionHtml(entry, { ...baseCtx("tr"), state: "pre" }), "");
-  assert.strictEqual(broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" } }, { ...baseCtx("tr"), state: "pre" }), "", "kaynaksız kanal bölüm açmamalı");
-  const sourced = broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" }, broadcastSourceUrl: "https://example.org/yayin-akisi" }, { ...baseCtx("tr"), state: "pre" });
-  assert.ok(sourced.includes('id="yayin"') && sourced.includes("beIN Sports 1") && sourced.includes("https://example.org/yayin-akisi"));
-  assert.strictEqual(broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" }, broadcastSourceUrl: "https://example.org/x" }, { ...baseCtx("tr"), state: "post" }), "", "bitmiş maçta bölüm yok");
+  const section = broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" }, broadcastSourceUrl: "https://example.org/yayin-akisi" }, { ...baseCtx("tr"), state: "pre" });
+  assert.ok(section.includes('id="yayin"') && section.includes("beIN Sports 1"));
+  assert.ok(!section.includes("example.org") && !/Kaynak|Doğrulama/.test(section), "kaynak görünmez");
+  assert.strictEqual(broadcastSectionHtml({ ...entry, broadcast: { turkey: "beIN Sports 1" } }, { ...baseCtx("tr"), state: "post" }), "", "bitmiş maçta bölüm yok");
 });
 
 check("E) kadro/Muhtemel 11 verisi yok → bölüm HİÇ basılmaz (yer tutucu yok)", () => {

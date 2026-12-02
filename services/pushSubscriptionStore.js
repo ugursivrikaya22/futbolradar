@@ -67,21 +67,50 @@ async function supabaseRequest(pathname, options = {}) {
  * takımını değiştirdiğinde yeni satır açmak yerine mevcut satır güncellenir
  * (bkz. migrasyon dosyasındaki gerekçe).
  */
+/**
+ * Çoklu takım/tür sütunları `20261126093500_push_preferences.sql` ile geldi.
+ * O migrasyon uygulanmamış bir veritabanında PostgREST "column ... does not
+ * exist" (42703 / PGRST204) döner; bu durumda abonelik tek favori takımla
+ * kaydedilir ve gönderim tarafı da eski sütuna düşer — bildirim kesilmez.
+ */
+function isMissingColumnError(error) {
+  const message = String(error && error.message || "");
+  return /favorite_teams|notification_types|PGRST204|42703|column/i.test(message) && /http-(400|404)/.test(message);
+}
+
+/** Kullanıcı aracısından yalnızca kaba platform — teşhis için, kişisel veri değil. */
+function coarsePlatform(userAgent) {
+  const ua = String(userAgent || "");
+  if (!ua) return null;
+  const os = /iPhone|iPad|iPod/i.test(ua) ? "ios" : /Android/i.test(ua) ? "android" : /Mac OS X/i.test(ua) ? "macos" : /Windows/i.test(ua) ? "windows" : /Linux/i.test(ua) ? "linux" : "other";
+  const browser = /Edg\//.test(ua) ? "edge" : /Firefox\//.test(ua) ? "firefox" : /Chrome\//.test(ua) ? "chrome" : /Safari\//.test(ua) ? "safari" : "other";
+  return `${os}/${browser}`;
+}
+
 async function saveSubscription({ endpoint, p256dh, auth, favoriteTeam, favoriteTeams, notificationTypes, userAgent }) {
-  await supabaseRequest(`${TABLE}?on_conflict=endpoint`, {
+  const base = {
+    endpoint,
+    p256dh,
+    auth,
+    favorite_team: favoriteTeam,
+    user_agent: coarsePlatform(userAgent),
+    updated_at: new Date().toISOString()
+  };
+  const request = (row) => supabaseRequest(`${TABLE}?on_conflict=endpoint`, {
     method: "POST",
     headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({
-      endpoint,
-      p256dh,
-      auth,
-      favorite_team: favoriteTeam,
-      favorite_teams: favoriteTeams || [favoriteTeam],
-      notification_types: require("./pushPreferences").normalizeTypes(notificationTypes),
-      user_agent: userAgent ? String(userAgent).slice(0, 300) : null,
-      updated_at: new Date().toISOString()
-    })
+    body: JSON.stringify(row)
   });
+  try {
+    await request({
+      ...base,
+      favorite_teams: favoriteTeams || [favoriteTeam],
+      notification_types: require("./pushPreferences").normalizeTypes(notificationTypes)
+    });
+  } catch (error) {
+    if (!isMissingColumnError(error)) throw error;
+    await request(base);
+  }
 }
 
 /** Abonelik sil — kullanıcı bildirimi kapattığında ya da push servisi 404/410 döndürdüğünde. */
@@ -94,13 +123,23 @@ async function removeSubscription(endpoint) {
 
 /** Bir takımın tüm aboneleri — gol/maç başı bildirimi göndermeden önce okunur. */
 async function listByTeam(favoriteTeam) {
-  const query = `${TABLE}?or=(favorite_team.eq.${encodeURIComponent(favoriteTeam)},favorite_teams.cs.{${encodeURIComponent(favoriteTeam)}})&select=endpoint,p256dh,auth,notification_types`;
-  const rows = [];
-  for (let offset = 0; ; offset += 1000) {
-    const page = await supabaseRequest(`${query}&order=id&limit=1000&offset=${offset}`, {method:"GET"});
-    if (!Array.isArray(page)) throw new Error('Invalid push subscriber response');
-    rows.push(...page);
-    if (page.length < 1000) return rows;
+  const team = encodeURIComponent(favoriteTeam);
+  const query = `${TABLE}?or=(favorite_team.eq.${team},favorite_teams.cs.{${team}})&select=endpoint,p256dh,auth,notification_types`;
+  const legacyQuery = `${TABLE}?favorite_team=eq.${team}&select=endpoint,p256dh,auth`;
+  const readAll = async (base) => {
+    const rows = [];
+    for (let offset = 0; ; offset += 1000) {
+      const page = await supabaseRequest(`${base}&order=id&limit=1000&offset=${offset}`, {method:"GET"});
+      if (!Array.isArray(page)) throw new Error('Invalid push subscriber response');
+      rows.push(...page);
+      if (page.length < 1000) return rows;
+    }
+  };
+  try {
+    return await readAll(query);
+  } catch (error) {
+    if (!isMissingColumnError(error)) throw error;
+    return readAll(legacyQuery);
   }
 }
 

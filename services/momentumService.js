@@ -57,76 +57,114 @@ function inferTrend(form) {
 }
 
 function buildMomentumExplanation(momentum) {
-  return `Son 5 macta ${momentum.formPoints} puan, hucum skoru ${momentum.attackScore} ve savunma skoru ${momentum.defenseScore}.`;
+  const parts = [`Son ${momentum.form.length} macta ${momentum.formPoints} puan`];
+  if (momentum.goalDifference !== null) parts.push(`averaj ${momentum.goalDifference > 0 ? "+" : ""}${momentum.goalDifference}`);
+  if (momentum.attackScore !== null) parts.push(`hucum skoru ${momentum.attackScore}`);
+  if (momentum.defenseScore !== null) parts.push(`savunma skoru ${momentum.defenseScore}`);
+  return `${parts.join(", ")}.`;
 }
 
-function teamMatchImpact(teamName, matches) {
-  const related = (Array.isArray(matches) ? matches : []).filter((match) => {
-    return match.homeTeam === teamName || match.awayTeam === teamName;
-  });
+function measuredNumber(value) {
+  if (value === null || value === undefined || value === "") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
 
-  if (!related.length) {
+/**
+ * Maç kayıtlarından hücum/savunma etkisi — YALNIZCA ölçülmüş alanlarla.
+ *
+ * Eskiden alan yoksa `|| 0` ile sıfır sayılıyordu: momentum alanı taşımayan
+ * maçlarda takım "hücum 0, savunma 100" alıyor ve bu uydurma değer skora
+ * 15 puan ekliyordu. Artık hem kendi hem rakip değeri ölçülmüş maç yoksa
+ * etki hiç hesaplanmaz (null) ve skora katılmaz.
+ */
+function teamMatchImpact(teamName, matches) {
+  const measured = (Array.isArray(matches) ? matches : [])
+    .filter((match) => match.homeTeam === teamName || match.awayTeam === teamName)
+    .map((match) => {
+      const isHome = match.homeTeam === teamName;
+      const own = measuredNumber(isHome ? (match.homeMomentum ?? match.homeForm) : (match.awayMomentum ?? match.awayForm));
+      const rival = measuredNumber(isHome ? (match.awayMomentum ?? match.awayForm) : (match.homeMomentum ?? match.homeForm));
+      return own === null || rival === null ? null : { own, rival, isHome };
+    })
+    .filter(Boolean);
+
+  if (!measured.length) {
     return { attack: null, defense: null, modifier: 0 };
   }
 
-  const attack = related.reduce((sum, match) => {
-    const isHome = match.homeTeam === teamName;
-    return sum + Number(isHome ? match.homeMomentum || match.homeForm || 0 : match.awayMomentum || match.awayForm || 0);
-  }, 0) / related.length;
-  const defense = related.reduce((sum, match) => {
-    const isHome = match.homeTeam === teamName;
-    return sum + Number(isHome ? match.awayMomentum || match.awayForm || 0 : match.homeMomentum || match.homeForm || 0);
-  }, 0) / related.length;
-  const homeCount = related.filter((match) => match.homeTeam === teamName).length;
+  const attack = measured.reduce((sum, item) => sum + item.own, 0) / measured.length;
+  const defense = measured.reduce((sum, item) => sum + item.rival, 0) / measured.length;
 
   return {
     attack: clamp(Math.round(attack), 0, 100),
     defense: clamp(Math.round(100 - defense / 2), 0, 100),
-    modifier: homeCount ? 6 : 0
+    modifier: measured.some((item) => item.isHome) ? 6 : 0
   };
+}
+
+function measuredForm(team) {
+  return (Array.isArray(team && team.form) ? team.form : [])
+    .filter((item) => item !== null && item !== undefined && item !== "")
+    .map(normalizeFormResult)
+    .slice(-5);
 }
 
 /**
  * Momentum hesaplanabilir mi?
  *
- * Hesap, eksik alanları varsayılanlarla dolduruyor: form yoksa beş beraberlik
- * ("D") uyduruluyor, hücum/savunma yoksa 55 kabul ediliyor. Bu varsayılanlar
- * ölçümü olan takımlarda küçük bir yumuşatmayken, HİÇ verisi olmayan bir
- * takımda tamamen üretilmiş bir tablo satırı doğuruyordu: lige yeni eklenen
- * takımlar "5 beraberlik, hücum 55, momentum 39, risk yüksek" ile sıralamaya
- * giriyor ve bu /api/momentum ile ok:true olarak yayımlanıyordu.
- *
- * Ölçülmüş hiçbir girdi yoksa momentum üretilmez; takım tablodan çıkarılır.
+ * Momentum artık YALNIZCA oynanmış maç sonuçlarından (son 5 maç formu)
+ * türetilir. Sezon öncesi `momentum`/`formScore`/`attack`/`defense` alanları
+ * ölçüm değildir; tek başlarına bir takımı tabloya sokamaz. Form yoksa
+ * momentum üretilmez ve arayüz "Veri bekleniyor" gösterir.
  */
 function hasMomentumInputs(team) {
-  if (!team) return false;
-  const form = Array.isArray(team.form) ? team.form.filter(Boolean) : [];
-  if (form.length) return true;
-
-  const numeric = [team.attack, team.attackRating, team.defense, team.defenseRating, team.momentum, team.formScore];
-  return numeric.some((value) => value !== null && value !== undefined && value !== "" && Number.isFinite(Number(value)));
+  return measuredForm(team).length > 0;
 }
 
+/**
+ * Takım momentumu (0-100), yalnızca ölçülmüş bileşenlerden:
+ *   - Form (40): son en fazla 5 maçın puanı / oynanan maç × 3
+ *   - Averaj (20): puan tablosundaki gol farkı (takım maç oynamışsa)
+ *   - Hücum/savunma (15+15) ve iç saha (6): yalnızca maç kayıtlarında
+ *     ölçülmüş momentum alanları varsa
+ * Ölçülmemiş bileşen skora katılmaz; toplam, ölçülen bileşenlerin azami
+ * değerine bölünerek 0-100'e ölçeklenir. Eksik maçlar "beraberlik" diye
+ * doldurulmaz, eksik hücum/savunma 55 ya da sezon öncesi değer sayılmaz.
+ */
 function computeTeamMomentum(team, matches, standings) {
-  const form = (Array.isArray(team.form) ? team.form : []).map(normalizeFormResult).slice(-5);
-  while (form.length < 5) {
-    form.unshift("D");
-  }
+  const form = measuredForm(team);
+  if (!form.length) return null;
 
   const points = formPoints(form);
+  const maxPoints = form.length * 3;
   const standing = (Array.isArray(standings) ? standings : []).find((item) => {
-    return (item.team || item.name) === team.name;
+    return (item.team || item.name) === (team.name || team.team);
   }) || team;
   const matchImpact = teamMatchImpact(team.name || team.team, matches);
-  const goalDiff = numericAverage(standing.goalDifference || standing.average);
-  const formScore = clamp(Math.round((points / 15) * 40), 0, 40);
-  const goalTrendScore = clamp(Math.round((goalDiff + 15) / 30 * 20), 0, 20);
-  const attackScore = clamp(Math.round(matchImpact.attack == null ? team.attack || team.attackRating || 55 : matchImpact.attack), 0, 100);
-  const defenseScore = clamp(Math.round(matchImpact.defense == null ? team.defense || team.defenseRating || 55 : matchImpact.defense), 0, 100);
-  const attackWeighted = Math.round((attackScore / 100) * 15);
-  const defenseWeighted = Math.round((defenseScore / 100) * 15);
-  const homeAwayModifier = matchImpact.modifier;
-  const momentum = clamp(formScore + goalTrendScore + attackWeighted + defenseWeighted + homeAwayModifier, 0, 100);
+
+  const played = measuredNumber(standing.played);
+  const goalDifference = played && played > 0
+    ? measuredNumber(standing.goalDifference ?? numericAverage(standing.average))
+    : null;
+
+  let total = 0;
+  let max = 0;
+  const formComponent = Math.round((points / maxPoints) * 40);
+  total += formComponent;
+  max += 40;
+  if (goalDifference !== null) {
+    total += clamp(Math.round((goalDifference + 15) / 30 * 20), 0, 20);
+    max += 20;
+  }
+  const attackScore = matchImpact.attack;
+  const defenseScore = matchImpact.defense;
+  if (attackScore !== null && defenseScore !== null) {
+    total += Math.round((attackScore / 100) * 15) + Math.round((defenseScore / 100) * 15) + matchImpact.modifier;
+    max += 36;
+  }
+  const momentum = clamp(Math.round((total / max) * 100), 0, 100);
+
   const result = {
     id: team.id || team.name,
     rank: team.rank,
@@ -135,13 +173,15 @@ function computeTeamMomentum(team, matches, standings) {
     score: momentum,
     trend: inferTrend(form),
     form,
-    formScore: Number(((points / 15) * 10).toFixed(1)),
+    formScore: Number(((points / maxPoints) * 10).toFixed(1)),
     formPoints: points,
+    formMatches: form.length,
+    goalDifference,
     attackScore,
     defenseScore,
-    goalSignal: attackScore >= 76 ? "Yuksek" : attackScore >= 62 ? "Orta" : "Dusuk",
-    risk: defenseScore < 60 ? "Yuksek" : defenseScore < 72 ? "Orta" : "Dusuk",
-    homeAwayModifier,
+    goalSignal: attackScore === null ? null : attackScore >= 76 ? "Yuksek" : attackScore >= 62 ? "Orta" : "Dusuk",
+    risk: defenseScore === null ? null : defenseScore < 60 ? "Yuksek" : defenseScore < 72 ? "Orta" : "Dusuk",
+    homeAwayModifier: attackScore === null ? 0 : matchImpact.modifier,
     source: "computed"
   };
 
@@ -157,6 +197,7 @@ function computeLeagueMomentum(teams, matches, standings) {
   return (Array.isArray(teams) ? teams : [])
     .filter(hasMomentumInputs)
     .map((team) => computeTeamMomentum(team, matches, standings))
+    .filter(Boolean)
     .sort((a, b) => Number(b.momentum || 0) - Number(a.momentum || 0))
     .map((item, index) => ({ ...item, rank: index + 1 }));
 }
