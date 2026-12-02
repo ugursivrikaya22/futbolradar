@@ -66,7 +66,8 @@ export function playerPageHref(base, locale, id) {
   // Dosya var; TR bağlantısı 301'siz kanonik (uzantısız) adrese verilir.
   return locale === "en" ? `${base}${relative}` : playerUrls.playerCanonicalHref(id, base);
 }
-const { broadcastChannel } = require("../../services/broadcastSchedule.js");
+const { broadcastChannel, broadcastSource } = require("../../services/broadcastSchedule.js");
+const { sourceLabel: broadcastSourceLabel } = require("../../services/broadcastChannelNames.js");
 const probabilityService = require("../../services/fixtureProbabilityService.js");
 const { competitionLabel } = require("../../services/i18n.js");
 
@@ -1440,9 +1441,11 @@ export function faqEntries(entry, ctx) {
 }
 
 /**
- * "HANGİ KANALDA İZLENİR" — kanal biliniyorsa (maç bazında özel kayıt ya da
- * lig yayıncı tablosu). Kanal yoksa bölüm basılmaz. Kaynak bilgisi sitede
- * gösterilmez. Bitmiş maçta bölüm yok (soru "izlenir", geçmiş değil).
+ * "HANGİ KANALDA İZLENİR" — kanal doğrulanmışsa (resmî yayın akışı, elle
+ * doğrulama ya da Süper Lig yayın hakkı). Kanal yoksa bölüm basılmaz.
+ * Kanalın kaynağı adıyla yazılır ("Kaynak: beIN SPORTS yayın akışı");
+ * kaynak adı yalnızca yayıncı/kurum adıdır, ücretli veri sağlayıcısı hiçbir
+ * zaman kaynak olarak yazılmaz. Bitmiş maçta bölüm yok.
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
@@ -1453,7 +1456,10 @@ export function broadcastSectionHtml(entry, ctx) {
   const body = en
     ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in Türkiye.`
     : `${ctx.homeTeam} - ${ctx.awayTeam} maçı Türkiye'de ${channel} ekranlarından canlı yayınlanacak.`;
-  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p></article></section>`;
+  const source = broadcastSource(entry);
+  const sourceName = source ? broadcastSourceLabel(source.name, ctx.locale) : "";
+  const sourceLine = sourceName ? `<p class="msp-broadcast-source" data-broadcast-source><small>${escapeHtml(en ? "Source" : "Kaynak")}: ${escapeHtml(sourceName)}</small></p>` : "";
+  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p>${sourceLine}</article></section>`;
 }
 
 export function whenSectionHtml(entry, ctx) {

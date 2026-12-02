@@ -1050,11 +1050,10 @@ function pageTitles(entry, state, locale, disambiguate) {
   // açıklamanın BAŞINA yakın duruyor: `normalize-meta` 160 karakterden
   // sonrasını kesiyor, kuyruğa yazılan kanal parçacıkta görünmezdi.
   // `broadcastChannel()` yalnızca DOĞRULANMIŞ kanalı döndürüyor: elle
-  // doğrulama → yayıncının kendi akışının taraması → sağlayıcı alanı.
-  // Lig düzeyindeki hak haritası (`services/broadcastRights.js`) buraya da
-  // hiçbir yere de yazılmıyor; o harita yalnızca hangi akışın taranacağını
-  // söylüyor. Bilinmiyorsa açıklamada kanal hiç geçmiyor — tahmin edilen
-  // bir kanal adı SERP'te doğrulanmış gibi okunurdu.
+  // doğrulama → yayıncının resmî akışının taraması (beIN SPORTS 1 …) →
+  // maç kaydı → Süper Lig yayın hakkı ("beIN SPORTS"). Bilinmiyorsa başlıkta
+  // ve açıklamada kanal hiç geçmiyor — tahmin edilen bir kanal adı SERP'te
+  // doğrulanmış gibi okunurdu.
   const { broadcastChannel } = require("../services/broadcastSchedule.js");
   const channel = state === "pre" ? broadcastChannel(entry) : "";
   // Öne çıkarılan maç (featuredFixtures): açıklama sayfadaki ek bölümleri
@@ -1134,7 +1133,10 @@ function pageTitles(entry, state, locale, disambiguate) {
     h1 = `${home} vs ${away}`;
     description = `${home} vs ${away} (${day}) has been cancelled. FutbolRadar match calendar.`;
   } else {
-    title = `${home} vs ${away}: Kick-off Time, TV Channel & Line-ups`;
+    // Kanal doğrulanmışsa başlık cevabı taşır ("…TV Channel: beIN SPORTS 1").
+    title = channel
+      ? `${home} vs ${away}: Kick-off Time & TV Channel (${channel})`
+      : `${home} vs ${away}: Kick-off Time, TV Channel & Line-ups`;
     h1 = `${home} vs ${away}`;
     description = featured
       ? `${home} vs ${away}: ${day}, ${hour} Türkiye time${channel ? ` on ${channel}` : ""}. Probable line-ups, match analysis, prediction${hasLast10 ? ", last 10 matches" : ""} and live score.`
@@ -1158,7 +1160,8 @@ function pageTitles(entry, state, locale, disambiguate) {
       tbd: "Saat Belirlenmedi",
       interrupted: "Yarıda Kaldı",
       cancelled: "İptal Edildi",
-      pre: "Ne Zaman, Saat Kaçta, Hangi Kanalda?"
+      // Kanal doğrulanmışsa sorunun cevabı başlıkta: "…Hangi Kanalda? beIN SPORTS 1".
+      pre: channel ? `Ne Zaman, Saat Kaçta, Hangi Kanalda? ${channel}` : "Ne Zaman, Saat Kaçta, Hangi Kanalda?"
     }[state] || "";
     const head = `${home} - ${away} | ${[day, leagueText].filter(Boolean).join(" ")}`;
     const full = suffix ? `${head} ${suffix}` : head;
