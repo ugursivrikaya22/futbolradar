@@ -14,7 +14,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
 
-const MEDIA_LOGO = /https?:\/\/media(?:-\d+)?\.api-sports\.io\/football\/(teams|leagues)\/(\d+)\.png/g;
+// Sağlayıcı adresi ya da sitenin görsel vekil yolu (/media/football/…, vercel.json).
+const MEDIA_LOGO = /(?:https?:\/\/media(?:-\d+)?\.api-sports\.io|\/media)\/football\/(teams|leagues)\/(\d+)\.png/g;
 let cache = null;
 
 function localLogos() {
@@ -35,7 +36,7 @@ function localLogos() {
 }
 
 function localizeLogoUrls(value) {
-  if (typeof value !== "string" || value.indexOf("api-sports.io") === -1) return value;
+  if (typeof value !== "string" || value.indexOf("/football/") === -1) return value;
   const local = localLogos();
   return value.replace(MEDIA_LOGO, (all, kind, id) => (local.has(`${kind}/${id}`) ? `/assets/logos/${kind}/${id}.png` : all));
 }

@@ -35,7 +35,7 @@ for (const file of walk(root)) {
   const servedJson = Boolean(process.env.VERCEL) && /^(?:public\/)?data\/[^/]+\.json$/.test(rel);
   if (!html && !servedJson) continue;
   const before = fs.readFileSync(file, "utf8");
-  if (before.indexOf("api-sports.io/football/") === -1) continue;
+  if (before.indexOf("/football/") === -1) continue;
   const after = localizeLogoUrls(before);
   if (after === before) continue;
   fs.writeFileSync(file, after);
