@@ -175,6 +175,14 @@ const editorial = readJson("data/matches.json", []);
 const editorialMatches = Array.isArray(editorial) ? editorial : (editorial.matches || []);
 const archive = readJson("data/historical-match-archive.json", { records: [] });
 const archiveRecords = Array.isArray(archive.records) ? archive.records : [];
+// TFF maç detayları (gol, kart, değişiklik, ilk 11, hakem) — ücretsiz resmî
+// kaynak; scripts/sync-tff-match-details.mjs yazar.
+const tffDetailStore = readJson("data/tff-match-details.json", { matches: {} });
+const tffDetails = Object.values(tffDetailStore.matches || {});
+// Maç sonu köşe yazılarından skor (services/editorialResults.js). Yalnızca
+// sicilde ZATEN olan maçı günceller; yeni adres açmaz.
+const columnStore = readJson("data/columns.json", { columns: [] });
+const columnRecords = Array.isArray(columnStore) ? columnStore : (columnStore.columns || []);
 
 /**
  * TAHMİN KAYNAĞI — depo önce, sonra takvimdeki ham sağlayıcı yükü, en son
@@ -484,7 +492,7 @@ function toCandidate(record, source) {
     providerIds: { ...(record.providerIds || {}) },
     homeTeamLogo: record.homeTeamLogo || null,
     awayTeamLogo: record.awayTeamLogo || null,
-    fetchedAt: record.fetchedAt || record.lastVerifiedAt || record.updatedAt || null
+    fetchedAt: record.fetchedAt || record.resultVerifiedAt || record.lastVerifiedAt || record.updatedAt || null
   };
 }
 
@@ -507,9 +515,19 @@ function collectCandidates() {
   for (const round of fixtures.rounds || []) {
     for (const match of round.matches || []) {
       if (!match || !match.kickoff || !CONFIRMED_FIXTURE_STATUSES.has(match.fixtureStatus)) continue;
-      const candidate = toCandidate({ ...match, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
+      const tffDetail = tffDetails.find((record) => record.id === match.id);
+      const candidate = toCandidate({ ...match, referee: match.referee || (tffDetail && tffDetail.referee) || null, varReferee: match.varReferee || (tffDetail && tffDetail.varReferee) || null, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
       if (candidate) list.push(candidate);
     }
+  }
+  // KÖŞE YAZISI SONUCU: sağlayıcı kapalıyken Avrupa kupası maçının skoru
+  // yalnızca yayımlanmış maç sonu yazısında durur. Bilinen fikstürlere
+  // (sicil + takvim) bağlanır; eşleşme belirsizse hiç kullanılmaz.
+  const { columnResults } = require("../services/editorialResults.js");
+  const known = [...loadRegistry().pages, ...calendarMatches];
+  for (const record of columnResults(columnRecords, known)) {
+    const candidate = toCandidate({ ...record, competitionId: record.competitionId || undefined }, "column");
+    if (candidate) list.push(candidate);
   }
   return list;
 }
@@ -518,7 +536,7 @@ function collectCandidates() {
 /* 2. SİCİL BİRLEŞTİRME                                                 */
 /* ------------------------------------------------------------------ */
 
-const SOURCE_PRIORITY = { calendar: 4, editorial: 3, archive: 2, fixture: 1 };
+const SOURCE_PRIORITY = { calendar: 4, editorial: 3, archive: 2, fixture: 1, column: 0 };
 
 function findEntry(registry, candidate, lookup) {
   const ids = candidate.providerIds || {};
@@ -715,6 +733,8 @@ function mergeRegistry(registry, candidates) {
       if (mergeCandidate(existing, candidate)) indexEntry(existing, lookup);
       continue;
     }
+    // Köşe yazısı sonucu yeni sayfa AÇMAZ: yalnızca var olan maçı tamamlar.
+    if (candidate.source === "column") continue;
     const entry = newEntry(candidate);
     if (!entry) continue;
     // Aynı slug'a ikinci bir maç düşerse (aynı gün, aynı çift, farklı
@@ -839,7 +859,11 @@ function detailFor(entry) {
   const fromCalendar = calendarMatches.find((match) => (ids.apiFootball && match.providerIds && String(match.providerIds.apiFootball) === String(ids.apiFootball)) || sameMatch(entry, match)) || null;
   const fromArchive = archiveRecords.find((record) => sameMatch(entry, record.match)) || null;
   const fromEditorial = editorialMatches.find((match) => sameMatch(entry, match)) || null;
-  const sources = [fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
+  // TFF resmî maç sayfası: gol/kart/değişiklik ve ilk 11 için birinci kaynak.
+  // Skoru sicildeki nihai skorla aynı değilse kullanılmaz.
+  const fromTff = tffDetails.find((record) => sameMatch(entry, record) &&
+    (!hasScore(entry.score) || (record.score.home === entry.score.home && record.score.away === entry.score.away))) || null;
+  const sources = [fromTff, fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
   const pickArray = (key, predicate) => {
     for (const source of sources) {
       const value = source[key];
@@ -852,6 +876,7 @@ function detailFor(entry) {
   const substitutions = pickArray("substitutions");
   return {
     calendar: fromCalendar,
+    tff: fromTff,
     archive: fromArchive,
     editorial: fromEditorial,
     events,
@@ -899,6 +924,9 @@ const finishedPool = (() => {
     seen.add(key);
     pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score });
   };
+  // TFF resmî sonuçları önce: sağlayıcı takvimi donmuşken form bunlardan gelir.
+  for (const round of fixtures.rounds || []) for (const match of round.matches || []) push({ ...match, league: "Süper Lig" });
+  for (const match of editorialMatches) push(match);
   for (const record of archiveRecords) push(record.match);
   for (const match of calendarMatches) push(match);
   return pool.sort((left, right) => String(right.kickoff).localeCompare(String(left.kickoff)));
@@ -1070,7 +1098,9 @@ function leagueLinks(entry, locale, base) {
 /* 5. SAYFA ÜRETİMİ                                                     */
 /* ------------------------------------------------------------------ */
 
-function pageTitles(entry, state, locale, disambiguate) {
+function pageTitles(entry, state, locale, disambiguate, options = {}) {
+  // Gol/kart dökümü yoksa açıklama onları VAAT ETMEZ (yalnızca skoru bilinen maç).
+  const thin = options.hasDetail === false;
   // BAŞLIKTAKİ AD SUNUMDUR. Millî maç kayıtları ülke adlarını Türkçe
   // saklıyor ("İtalya"); İngilizce başlıkta "Türkiye vs İtalya" yazmak, o
   // sayfanın kendi arama niyetiyle ("Turkey Italy live score") çelişirdi.
@@ -1109,7 +1139,9 @@ function pageTitles(entry, state, locale, disambiguate) {
     } else if (state === "post") {
       title = `${home} ${score} ${away} Maç Sonucu, Goller ve İstatistikler`;
       h1 = `${home} ${score} ${away} Maç Sonucu`;
-      description = `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
+      description = thin
+        ? `${home} ${score} ${away} maç sonucu (${day}). Maçın doğrulanmış skoru ve künyesi FutbolRadar'da.`
+        : `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
     } else if (state === "pending") {
       title = `${home} - ${away} Maç Bilgileri`;
       h1 = `${home} - ${away} Maçı`;
@@ -1147,7 +1179,9 @@ function pageTitles(entry, state, locale, disambiguate) {
   } else if (state === "post") {
     title = `${home} ${score} ${away} Result, Goals & Stats`;
     h1 = `${home} ${score} ${away} Result`;
-    description = `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
+    description = thin
+      ? `${home} ${score} ${away} result (${day}). The verified final score and match details on FutbolRadar.`
+      : `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
   } else if (state === "pending") {
     title = `${home} vs ${away} Match Info`;
     h1 = `${home} vs ${away}`;
@@ -1296,7 +1330,7 @@ function pageHtml(entry, locale, options) {
   if (editorial) entry = { ...entry, referee: editorial.referee };
   const base = locale === "en" ? "../../" : "../";
   const text = STR[locale];
-  let titles = pageTitles(entry, state, locale, disambiguate);
+  let titles = pageTitles(entry, state, locale, disambiguate, { hasDetail: Boolean(detail && ((detail.events && detail.events.length) || (detail.lineups && detail.lineups.length) || (detail.statistics && detail.statistics.length))) });
   // Maç dosyası (kind=dossier) maç ÖNCESİNDE kendi başlığını taşıyabilir:
   // genel şablon "Muhtemel 11'ler" diyor, dosyada ise muhtemel 11 yok.
   // Maç başlayınca genel (canlı/sonuç) başlığa dönülür.
