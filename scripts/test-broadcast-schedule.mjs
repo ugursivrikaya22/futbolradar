@@ -54,6 +54,10 @@ console.log("broadcast-schedule");
   const source = leagueBroadcastSource(superLig);
   assert.equal(source.name, "beIN SPORTS resmî yayın hakları duyurusu");
   assert.match(source.url, /^https:\/\/beinsports\.com\.tr\//);
+  // Lig satırı kayda yazıldıktan sonra da (API / sayfa üretimi) kaynak kaybolmaz.
+  const { applyVerifiedBroadcast: apply, broadcastSource } = require("../services/broadcastSchedule.js");
+  assert.equal(broadcastSource(apply(superLig)).name, "beIN SPORTS resmî yayın hakları duyurusu", "kayda yazılmış lig satırı kaynağını korur");
+  assert.equal(broadcastSource(at({ competitionId: "super-lig", league: "Süper Lig", broadcast: { turkey: "beIN SPORTS 2" } })), null, "kaynağı bilinmeyen maç kaydında kaynak satırı yok");
   // Maç bazında doğrulama olmayan diğer liglerde etiket yok — tahmini kanal yok.
   for (const extra of [
     { competitionId: "1-lig", league: "Trendyol 1. Lig" },
