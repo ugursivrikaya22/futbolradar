@@ -381,7 +381,12 @@ function broadcastSource(match) {
     const firstUrl = text(sources[0] && sources[0].url);
     return { name: names.join(", "), url: /^https:\/\//.test(firstUrl) ? firstUrl : "" };
   }
-  if (ownBroadcastChannel(match)) return null;
+  // Lig yayın hakkı satırı (ör. "beIN SPORTS") üretim sırasında
+  // applyVerifiedBroadcast ile kayda yazılmış olabilir; o hâlde kayıttaki
+  // kanal lig satırıyla aynıdır ve kaynağı da lig satırının kaynağıdır.
+  const own = ownBroadcastChannel(match);
+  const league = channelLabel(leagueBroadcastChannels(match));
+  if (own && own !== league) return null;
   return leagueBroadcastSource(match);
 }
 
