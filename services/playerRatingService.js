@@ -55,7 +55,7 @@ function buildTeamMatchIndex(standings) {
  * tablo gerçekten doldurur — üstelik oyuncunun sitedeki kimliğiyle (slug)
  * eşleşmiş hâlde.
  */
-const LEADERBOARD_LABEL = "API-Football lig gol ve asist tablosu";
+const LEADERBOARD_LABEL = "Lisanslı veri sağlayıcının lig gol ve asist tablosu";
 
 function buildLeaderStatIndex(leagueLeaders) {
   const index = new Map();

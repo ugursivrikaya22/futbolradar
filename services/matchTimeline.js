@@ -441,7 +441,7 @@
         label: labelFor(kind, locale)
       };
       if (kind === "sub") {
-        // API-Football "subst" olayında `player` OYUNDAN ÇIKAN, `assist`
+        // Veri sağlayıcının "subst" olayında `player` OYUNDAN ÇIKAN, `assist`
         // OYUNA GİREN oyuncudur (GS–Barcelona 59': Gordon 53'te gol atmış
         // ilk 11 oyuncusu, çıkan; Adeyemi kulübeden giren).
         item.playerIn = names.assist;
