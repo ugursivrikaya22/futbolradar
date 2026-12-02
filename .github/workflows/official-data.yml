@@ -72,6 +72,14 @@ jobs:
             /locales/tr.json
             /locales/en.json
             /data-refresh.js
+            /data/competitions.json
+            /data/match-seo-pages.json
+            /data/match-result-ledger.json
+            /data/turkiye-kupasi-tff.json
+            /data/team-pages/
+            /data/match-hubs/
+            /data/match-hub-extras/
+            /locales/
 
       - uses: actions/setup-node@v4
         with:
@@ -103,6 +111,14 @@ jobs:
         # Betik ağ hatasında 0 ile çıkar ve önceki doğrulamaları korur.
         continue-on-error: true
         run: node scripts/scan-broadcast-schedule.mjs --apply --days=7 --cadence
+
+      - name: Oynanmış maçların sonuç taraması (TFF — Süper Lig, 1. Lig, Türkiye Kupası)
+        # Saati geçmiş ama skorsuz kalan maçları (son 120 gün) her koşuda yeniden
+        # tarar; bulunan skor data/match-result-ledger.json defterine yazılır.
+        # Commit Vercel derlemesini tetikler, maç sayfası sonuç sayfasına döner.
+        # Kaynağa ulaşılamazsa defter korunur, iş kırılmaz.
+        continue-on-error: true
+        run: node scripts/sync-free-match-results.mjs --apply
 
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.

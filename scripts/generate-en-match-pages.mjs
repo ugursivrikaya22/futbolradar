@@ -75,7 +75,7 @@ const squadStatus = JSON.parse(fs.readFileSync(path.join(root, "data", "squad-st
 // Sağlayıcı sonuçları: maç bitince sayfayı önizlemeden sonuca çeviren kaynak.
 const calendarMatches = JSON.parse(fs.readFileSync(path.join(root, "data", "fixture-calendar.json"), "utf8")).matches || [];
 // Oynanmış maçlar takvim penceresinden düşünce sonuç arşivden okunur.
-const resultRows = resultRowsFrom(calendarMatches, (JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records) || []);
+const resultRows = resultRowsFrom(calendarMatches, (JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records) || [], fixtures);
 const players = getPlayers(rawPlayers);
 
 function escapeHtml(value) {
