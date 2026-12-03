@@ -232,6 +232,8 @@
 
       if ((config.api === "matches" || config.api === "match-detail") && params.get("date")) {
         apiParams.set("date", params.get("date"));
+      } else if (config.api === "matches" && document.getElementById("today-matches-page")) {
+        apiParams.set("date", todayInIstanbul());
       }
 
       if (params.get("league")) {
@@ -3758,11 +3760,12 @@
       escapeHtml(matchDetailHref(match)) + '"><i aria-hidden="true"></i>Muhtemel 11</a></div>';
   }
 
-  function renderFixtureCard(match) {
+  function renderFixtureCard(match, dailyPage) {
     var meta = fixtureStatusMeta(match);
     var channel = typeof match.broadcast === "string" ? match.broadcast : match.broadcast && (match.broadcast.turkey || match.broadcast.tr);
-    var metrics = fixtureFormHtml(match) + fixtureProbabilityHtml(match);
-    var chips = fixtureLiveChipsHtml(match) + predictedLineupChipHtml(match);
+    if (dailyPage) channel = dailyListChannel(match);
+    var metrics = dailyPage ? "" : fixtureFormHtml(match) + fixtureProbabilityHtml(match);
+    var chips = fixtureLiveChipsHtml(match) + (dailyPage ? "" : predictedLineupChipHtml(match));
 
     return (
       '<article class="fixture-card' + (meta.live ? " is-live" : "") + (meta.finished ? " is-final" : "") +
@@ -3776,7 +3779,7 @@
       "</div>" +
       '<div class="fixture-card-rows">' + fixtureRowHtml(match, "home") + fixtureRowHtml(match, "away") + "</div>" +
       chips +
-      (channel ? '<p class="fixture-card-meta" data-fixture-broadcast>Yayın: ' + escapeHtml(channel) + '</p>' : '') +
+      (channel || dailyPage ? '<p class="fixture-card-meta" data-fixture-broadcast>' + (channel ? 'Yayın: ' + escapeHtml(channel) : 'Kanal açıklanmadı') + '</p>' : '') +
       (metrics ? '<div class="fixture-card-meta">' + metrics + "</div>" : "") +
       '<a class="fixture-card-action" href="' + escapeHtml(matchDetailHref(match)) + '">Analizi İncele</a>' +
       "</article>"
@@ -5493,10 +5496,10 @@
   }
   // match-list-window:end
 
-  function renderMatchesByLeague(matches, renderer) {
+  function renderMatchesByLeague(matches, renderer, dailyPage) {
     var groups = new Map();
     matches.forEach(function (match) {
-      var league = match.league || "Diğer karşılaşmalar";
+      var league = dailyPage && dailyListRank(match) === 1 ? "Avrupa’da Türk takımları" : match.league || "Diğer karşılaşmalar";
       if (!groups.has(league)) {
         groups.set(league, []);
       }
@@ -5522,7 +5525,8 @@
    * (tek `renderFixtureCard` gövdesi); analiz kapsam rozetleri ve derin
    * bağlantı sadece bu sayfada gövdenin içine eklenir.
    */
-  function renderMatchPageCard(match, analysesIndex) {
+  function renderMatchPageCard(match, analysesIndex, dailyPage) {
+    if (dailyPage) return renderFixtureCard(match, true);
     if (analysesIndex) {
       cardAnalysisIndex = analysesIndex;
     }
@@ -5983,8 +5987,28 @@
   }
   // match-program-order:end
 
+  // Daily-page ranking is stamped by the dated endpoint. Canonical IDs
+  // still keep the major competitions visible on a same-day static fallback.
+  function dailyListRank(row) {
+    if (Number.isInteger(row.dailyPagePriority)) return row.dailyPagePriority;
+    var ids = ['sampiyonlar-ligi', 'avrupa-ligi', 'konferans-ligi', 'premier-league', 'la-liga', 'serie-a', 'bundesliga', 'ligue-1'];
+    var index = ids.indexOf(row.competitionId);
+    return row.competitionId === 'super-lig' ? 0 : index >= 0 ? index + 2 : 10 + (row.fixturePriority == null ? 19 : row.fixturePriority);
+  }
+  function dailyListVerified(row) {
+    return row.needsReview !== true && !/^(unverified|mock|mock_needs_verification)$/i.test(row.dataStatus || '');
+  }
+  function dailyListChannel(row) {
+    var channel = typeof row.broadcast === 'string' ? row.broadcast : row.broadcast && (row.broadcast.turkey || row.broadcast.tr);
+    return typeof channel === 'string' && channel.trim() && /^https:\/\//i.test(row.broadcastSourceUrl || '') &&
+      Number.isFinite(Date.parse(row.broadcastVerifiedAt)) ? channel.trim() : '';
+  }
   function renderMatchesPageSection(matches, analysesIndex) {
-    var filteredMatches = Array.isArray(matches) ? orderMatchProgram(filterMatchesByStatus(filterFallbackData("matches", matches))) : [];
+    var dailyPage = !!document.getElementById("today-matches-page");
+    var rows = Array.isArray(matches) ? matches : [];
+    if (dailyPage) rows = rows.filter(dailyListVerified);
+    var filteredMatches = orderMatchProgram(filterMatchesByStatus(filterFallbackData("matches", rows)));
+    if (dailyPage) filteredMatches.sort(function (a, b) { return dailyListRank(a) - dailyListRank(b); });
     if (!filteredMatches.length) {
       var params = new URLSearchParams(window.location.search);
       var selectedDate = params.get("date") || todayInIstanbul();
@@ -5999,10 +6023,11 @@
     return renderMatchListWindow(
       filteredMatches,
       function (match) {
-        return renderMatchPageCard(match, analysesIndex);
+        return renderMatchPageCard(match, analysesIndex, dailyPage);
       },
       "matches-page",
-      renderMatchesByLeague
+      function (rows, renderer) { return renderMatchesByLeague(rows, renderer, dailyPage); },
+      dailyPage ? Math.max(MATCH_LIST_INITIAL, filteredMatches.filter(function (row) { return dailyListRank(row) < 10; }).length) : undefined
     );
   }
 

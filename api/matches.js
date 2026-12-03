@@ -80,7 +80,12 @@ module.exports = async function handler(req, res) {
     const saved = await require('../services/providers/mockProvider').getMatches(query);
     pool = require('../services/dailyFixtureMerge').mergeDailyMatches(pool, saved);
   }
-  const rawData = pool.map(match => ({ ...require("../services/broadcastSchedule").applyVerifiedBroadcast(match), fixturePriority: require("../services/dailyFixturePriority").fixturePriority(match) }));
+  const { fixturePriority, dailyPagePriority } = require("../services/dailyFixturePriority");
+  const rawData = pool.map(match => ({
+    ...require("../services/broadcastSchedule").applyVerifiedBroadcast(match),
+    fixturePriority: fixturePriority(match),
+    ...(!query.live && query.date ? { dailyPagePriority: dailyPagePriority(match) } : {})
+  }));
   if (!validateOrSend(res, rawData, validateMatches)) {
     return;
   }
