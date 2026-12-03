@@ -206,6 +206,8 @@ export const POSTPROCESS_CHAIN = [
   // `hreflang`tan SONRA: eşi o adım yazıyor.
   { id: "lang-switch", script: "sync-lang-switch.mjs", args: [], timeoutMinutes: 5 },
   { id: "organic-growth", script: "apply-organic-growth.mjs", args: [], timeoutMinutes: 2 },
+  // media.api-sports.io arma/bayrak adresleri → /assets/logos; bkz. services/localLogos.js.
+  { id: "local-logos", script: "localize-logos.mjs", args: [], timeoutMinutes: 3 },
   // Sık kullanılan sayfalar şeridi (düz bağlantılar): `served-links`ten ÖNCE,
   // çünkü yazdığı göreli adresler orada sunulan adrese göre doğrulanıyor.
   { id: "quick-links", script: "inject-quick-links.mjs", args: [], timeoutMinutes: 2 },

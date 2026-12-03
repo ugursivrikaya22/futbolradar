@@ -16,6 +16,11 @@
  *                  kendiliğinden birinci sıraya geçmesin diye kapalı.
  *   theSportsDb  — günlük fikstür yedeği. Ücretsiz anahtarla halka açık bir
  *                  sitede kullanım koşulu doğrulanamadı; doğrulanana kadar kapalı.
+ *   imageCdn     — arma/bayrak görsellerinin herkese açık CDN'i
+ *                  (media.api-sports.io). Veri isteği değildir; yalnızca
+ *                  armaları assets/logos altına bir kez indiren betik
+ *                  (scripts/download-club-logos.mjs) kullanır ve elle
+ *                  açılmadıkça kapalıdır.
  *
  * Kapalıyken uçlar depoda saklanan son doğrulanmış kaydı sunar; tazelik
  * bilgisi yanıtta bildirilir ve arayüz eski veriyi canlı gibi göstermez
@@ -30,13 +35,14 @@ const POLICY = require("../data/operations-policy.json");
 const ENV_NAMES = Object.freeze({
   paidProvider: "FUTBOLRADAR_PAID_PROVIDER_REQUESTS",
   footballData: "FUTBOLRADAR_FOOTBALL_DATA_REQUESTS",
-  theSportsDb: "FUTBOLRADAR_THESPORTSDB_REQUESTS"
+  theSportsDb: "FUTBOLRADAR_THESPORTSDB_REQUESTS",
+  imageCdn: "FUTBOLRADAR_IMAGE_CDN_REQUESTS"
 });
 
 const DISABLED_MESSAGE = "Bu veri kaynağına giden istekler kapalı; saklanan son doğrulanmış veri kullanılıyor.";
 
 /**
- * @param {"paidProvider"|"footballData"|"theSportsDb"} name
+ * @param {"paidProvider"|"footballData"|"theSportsDb"|"imageCdn"} name
  * @param {Object} [env] Test edilebilirlik için; varsayılan process.env.
  */
 function externalSourceEnabled(name, env) {
