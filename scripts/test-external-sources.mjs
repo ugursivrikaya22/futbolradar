@@ -2,9 +2,8 @@
 /**
  * Dış veri kaynağı anahtarı — AĞSIZ test.
  *
- * Ücretli maç verisi servisine (ve kullanım koşulu doğrulanmamış iki yedek
- * kaynağa) giden istekler kapalıdır. Anahtar ortamda DURSA BİLE hiçbir yoldan
- * istek atılmadığını denetler. `fetch` bu testte sayaçlı bir sahteyle
+ * Politikayı ve açıkça kapatılan kaynakların anahtar ortamda olsa bile
+ * hiçbir yoldan istek atmadığını denetler. `fetch` bu testte sayaçlı bir sahteyle
  * değiştirilir; gerçek ağa çıkılmaz.
  */
 import assert from "node:assert/strict";
@@ -23,7 +22,7 @@ async function check(name, fn) {
 // Anahtar ortamda TANIMLI: kapalılık anahtarın yokluğundan gelmemeli.
 process.env.APIFOOTBALL_API_KEY = "0123456789abcdef0123456789abcdef";
 process.env.FOOTBALL_API_KEY = "ornek-anahtar";
-for (const name of ["FUTBOLRADAR_PAID_PROVIDER_REQUESTS", "FUTBOLRADAR_FOOTBALL_DATA_REQUESTS", "FUTBOLRADAR_THESPORTSDB_REQUESTS"]) delete process.env[name];
+for (const name of ["FUTBOLRADAR_PAID_PROVIDER_REQUESTS", "FUTBOLRADAR_FOOTBALL_DATA_REQUESTS", "FUTBOLRADAR_THESPORTSDB_REQUESTS"]) process.env[name] = "disabled";
 
 const calls = [];
 const realFetch = globalThis.fetch;
@@ -34,14 +33,24 @@ const policy = require("../data/operations-policy.json");
 const providers = require("../services/providers");
 const paid = providers.apiFootballProvider;
 
-await check("üç dış kaynak da politika dosyasında kapalı", () => {
-  assert.deepEqual(policy.externalSources, { paidProvider: "disabled", footballData: "disabled", theSportsDb: "disabled" });
-  for (const name of Object.keys(ENV_NAMES)) assert.equal(externalSourceEnabled(name, {}), false);
+await check("canlı sağlayıcı açık, diğer kaynaklar kapalı", () => {
+  assert.deepEqual(policy.externalSources, { paidProvider: "enabled", footballData: "disabled", theSportsDb: "disabled" });
+  assert.equal(externalSourceEnabled("paidProvider", {}), true);
+  assert.equal(externalSourceEnabled("footballData", {}), false);
+  assert.equal(externalSourceEnabled("theSportsDb", {}), false);
 });
 
-await check("ayar eksik ya da bozuksa kaynak AÇIK sayılmaz", () => {
+await check("bilinmeyen kaynak kapalı, geçersiz override politika değerini kullanır", () => {
   assert.equal(externalSourceEnabled("bilinmeyen", {}), false);
-  assert.equal(externalSourceEnabled("paidProvider", { FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "evet" }), false);
+  assert.equal(externalSourceEnabled("paidProvider", { FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "evet" }), true);
+});
+
+await check("varsayılan politikada canlı maçlar sağlayıcıya yönlenir", () => {
+  delete process.env.FUTBOLRADAR_PAID_PROVIDER_REQUESTS;
+  try {
+    assert.equal(paid.hasConfig(), true);
+    assert.equal(providers.getProvider("matches").name, "api-football");
+  } finally { process.env.FUTBOLRADAR_PAID_PROVIDER_REQUESTS = "disabled"; }
 });
 
 await check("anahtar ortamda dursa bile ücretli servis yapılandırılmamış sayılır ve zincire girmez", () => {
@@ -77,7 +86,7 @@ await check("yeniden açma yalnızca açık bir kararla: ortam değişkeni 'enab
   assert.equal(externalSourceEnabled("paidProvider", { FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "enabled" }), true);
   assert.equal(externalSourceEnabled("paidProvider", { FUTBOLRADAR_PAID_PROVIDER_REQUESTS: " Disabled " }), false);
   process.env.FUTBOLRADAR_PAID_PROVIDER_REQUESTS = "enabled";
-  try { assert.equal(paid.hasConfig(), true, "anahtar ve kod yerinde: açılınca çalışır durumda"); } finally { delete process.env.FUTBOLRADAR_PAID_PROVIDER_REQUESTS; }
+  try { assert.equal(paid.hasConfig(), true, "anahtar ve kod yerinde: açılınca çalışır durumda"); } finally { process.env.FUTBOLRADAR_PAID_PROVIDER_REQUESTS = "disabled"; }
   assert.equal(paid.hasConfig(), false);
 });
 

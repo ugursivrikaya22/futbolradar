@@ -2,8 +2,8 @@
  * DIŞ VERİ KAYNAĞI ANAHTARI — "bu kaynağa istek gider mi?"
  *
  * Site ücretsiz ve kullanım koşulu doğrulanmış kaynaklarla çalışır (TFF).
- * Aşağıdaki kaynaklara giden İSTEKLER kapalıdır; kod ve ortam değişkenleri
- * (API anahtarı dahil) YERİNDE DURUR — yalnızca devre dışıdır:
+ * Kaynakların durumu operations-policy.json ve ortam değişkenleriyle belirlenir.
+ * Anahtarlar ve kod, kaynak kapatıldığında da yerinde kalır:
  *
  *   paidProvider — ücretli maç verisi servisi. Zamanlanmış güncellemeler
  *                  durdurulmuştu ama ziyaretçi isteğiyle çalışan uçlar
