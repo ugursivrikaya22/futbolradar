@@ -1669,6 +1669,7 @@ function pageHtml(entry, locale, options) {
   ], ctx);
 
   const related = [
+    ...(entry.slug === "galatasaray-caykur-rizespor-4-aralik-2026" ? [{ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: locale === "en" ? "Galatasaray Took the Three Points but Left the Door Open" : "Galatasaray 3 Puanı Aldı, Kapıyı Açık Bıraktı", href: `${base}${locale === "en" ? "en/columns/galatasaray-rizespor-3-2-column.html" : "kose-yazilari/galatasaray-rizespor-3-2-kose-yazisi.html"}` }] : []),
     home.page ? { kicker: text.teamPage, title: entry.homeTeam, href: home.page } : null,
     away.page ? { kicker: text.teamPage, title: entry.awayTeam, href: away.page } : null,
     home.fixtures && home.fixtures !== home.page ? { kicker: text.teamFixtures, title: entry.homeTeam, href: home.fixtures } : null,
