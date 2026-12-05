@@ -588,6 +588,12 @@ function looksLikeNameWord(word) {
 function extractPersonName(rawTitle) {
   const words = text(rawTitle).split(/\s+/);
   for (let index = 0; index < words.length - 1; index += 1) {
+    /*
+     * AD, NOKTALAMANIN ÖTESİNE GEÇMEZ. "Blatant handball? Foul? Hair pull?"
+     * başlığında "Foul?" ile "Hair" iki ayrı sorudur; büyük harfle başlamaları
+     * onları "Foul Hair" adlı bir kişi yapmaz.
+     */
+    if (/[?!.:;,"“”]$/.test(words[index]) || /^["“‘(]/.test(words[index + 1])) continue;
     const first = words[index].replace(/[^A-Za-zÀ-ÿ'’-]/g, "");
     const second = words[index + 1].replace(/[^A-Za-zÀ-ÿ'’-]/g, "");
     if (!looksLikeNameWord(first) || !looksLikeNameWord(second)) continue;
@@ -595,6 +601,50 @@ function extractPersonName(rawTitle) {
     return `${first} ${second}`;
   }
   return null;
+}
+
+/**
+ * KONUŞAN KİŞİ DOĞRULANMADAN "X speaks on ..." YAZILMAZ.
+ *
+ * Başlıktan çıkarılan iki büyük harfli sözcük bir kişi olmayabilir. Açıklama
+ * kalıbı ancak özgün başlık o kişiyi açıkça konuşturuyorsa kullanılır:
+ *   "Pep Guardiola says ...", "Arteta: '...'", "'...' - Mikel Arteta",
+ *   "... says Pep Guardiola".
+ * Doğrulanmayan adla açıklama haberi üretilmez; kalıp kişisiz sürüme düşer.
+ */
+const SPEECH_VERBS = "(?:says?|said|insists?|admits?|reveals?|speaks?|spoke|told|tells|claims?|warns?|explains?|hails?|praises?|blasts?|slams?|responds?|confirms?|denies|vows?|urges?|believes?|thinks?|feels?|wants?|questions?)";
+
+function escapeForRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isVerifiedSpeaker(rawTitle, person) {
+  const title = text(rawTitle);
+  const name = text(person).trim();
+  if (!title || !name) return false;
+  const who = escapeForRegExp(name);
+  return [
+    new RegExp(`\\b${who}(?:['’]s)?\\s+(?:has\\s+|have\\s+|was\\s+)?${SPEECH_VERBS}\\b`, "i"),
+    new RegExp(`\\b${who}\\s*:\\s*['"‘“]`, "i"),
+    new RegExp(`['"’”]\\s*[-–—]\\s*${who}\\b`, "i"),
+    new RegExp(`\\b${SPEECH_VERBS}\\s+${who}\\b`, "i")
+  ].some((pattern) => pattern.test(title));
+}
+
+/** "X speaks on ..." kalıbıyla yazılmış ama X'i özgün başlık konuşturmuyor mu? */
+function hasUnverifiedSpeaker(article) {
+  if (!article || article.eventType !== "statement" || !text(article.person).trim()) return false;
+  return !isVerifiedSpeaker(originalTitleOf(article), article.person);
+}
+
+/** Kayıttaki özgün başlık: kaynak adı "<yayıncı> — <başlık>" biçimindedir. */
+function originalTitleOf(article) {
+  const source = article && Array.isArray(article.sources) ? article.sources[0] : null;
+  const name = text(source && source.name);
+  const publisher = text(article && article.sourceName);
+  if (publisher && name.startsWith(`${publisher} — `)) return name.slice(publisher.length + 3);
+  const cut = name.indexOf(" — ");
+  return cut >= 0 ? name.slice(cut + 3) : "";
 }
 
 /**
@@ -711,8 +761,10 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
   const publisher = text(item.sourceName || feed.name || feed.id || "The source").trim() || "The source";
   const subject = club || competition;
 
-  const person = extractPersonName(rawTitle);
+  const extracted = extractPersonName(rawTitle);
   const template = EVENT_TEMPLATES[eventType] || EVENT_TEMPLATES.statement;
+  // Açıklama kalıbında kişi yalnızca başlık onu gerçekten konuşturuyorsa yer alır.
+  const person = template === EVENT_TEMPLATES.statement && !isVerifiedSpeaker(rawTitle, extracted) ? null : extracted;
   const title = template.title({ subject, competition, publisher, person });
   const lead = template.lead({ subject, competition, publisher, person });
 
@@ -818,6 +870,8 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
  */
 function isStillAcceptable(article) {
   if (!isPublishableEnglish(article)) return false;
+  // Doğrulanmamış konuşmacıyla üretilmiş eski açıklama haberleri yayından düşer.
+  if (hasUnverifiedSpeaker(article)) return false;
   if (!hasLatinPublisherName(article && article.sourceName)) return false;
   // Yayıncı alan adı bilinmiyorsa kayıt korunur: eksik üstveri, kusur değil.
   const publisherUrl = text(article && article.publisherUrl);
@@ -928,8 +982,41 @@ function maskPublisherNames(value) {
   return text(value).replace(PUBLISHER_NAMES_WITH_FUNCTION_WORDS, " ");
 }
 
+/**
+ * ELLE YAYINDAN KALDIRILAN HABERLER (data/removed-news.json). Aynı kaynak
+ * haber beslemede durdukça her senkronda yeniden üretilmesin diye hem slug
+ * hem özgün kaynak adresi (sorgu dizesi olmadan) eşleştirilir.
+ */
+let removedNewsCache = null;
+function normalizeSourceUrl(value) {
+  return text(value).trim().replace(/[?#].*$/, "").replace(/\/+$/, "").toLowerCase();
+}
+function removedNews() {
+  if (removedNewsCache) return removedNewsCache;
+  const slugs = new Set();
+  const urls = new Set();
+  try {
+    const data = JSON.parse(require("node:fs").readFileSync(require("node:path").join(__dirname, "..", "data", "removed-news.json"), "utf8"));
+    for (const entry of Array.isArray(data && data.removed) ? data.removed : []) {
+      if (entry && entry.slug) slugs.add(String(entry.slug));
+      if (entry && entry.sourceUrl) urls.add(normalizeSourceUrl(entry.sourceUrl));
+    }
+  } catch {
+    // Dosya yoksa kaldırılmış haber de yoktur.
+  }
+  removedNewsCache = { slugs, urls };
+  return removedNewsCache;
+}
+function isRemovedNews(article) {
+  if (!article) return false;
+  const { slugs, urls } = removedNews();
+  if (slugs.has(String(article.slug || ""))) return true;
+  return (Array.isArray(article.sources) ? article.sources : []).some((source) => source && urls.has(normalizeSourceUrl(source.url)));
+}
+
 function isPublishableEnglish(article) {
   if (!article || !article.slug) return false;
+  if (isRemovedNews(article)) return false;
   if (!Array.isArray(article.sources) || !article.sources.length) return false;
   if (!text(article.title).trim() || !text(article.summary).trim()) return false;
   const composed = [article.title, article.summary, ...(article.body || [])].join(" ");
@@ -979,6 +1066,10 @@ function rankEnglishNews(articles, options = {}) {
 }
 
 module.exports = {
+  isVerifiedSpeaker,
+  hasUnverifiedSpeaker,
+  isRemovedNews,
+  extractPersonName,
   CLUB_COMPETITION,
   CLUB_PATTERNS,
   COMPETITION_PATTERNS,
