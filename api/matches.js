@@ -117,3 +117,6 @@ module.exports = async function handler(req, res) {
       : result.attempts.some(a => a.provider === "api-football" && a.status === "empty") ? "empty-confirmed" : "unavailable"
   } }));
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);
