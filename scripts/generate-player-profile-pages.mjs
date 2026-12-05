@@ -590,7 +590,9 @@ function pageHtml(player) {
       ${renderPlayer360Kimdir(model, { locale: "tr" })}
       ${recentTransfer ? transferHeroHtml(player, recentTransfer, age) : ""}
       ${ratingSectionHtml(player)}
-      ${renderPlayer360(model, { locale: "tr" })}
+      ${/* Temel sezon sayıları aşağıdaki "Performans Verisi" bölümünde
+         (profil kartı); 360 yığını yalnızca "süre almadı" cümlesini taşır. */ ""}
+      ${renderPlayer360(model, { locale: "tr", seasonBasics: "note" })}
       ${/* "Doğrulanmış veri bekleniyor" yer tutucusu KALDIRILDI: sayfa yalnızca
          elindeki kaynaklı veriyi (kariyer, maçlar, haber, transfer) gösterir.
          Hiçbiri yoksa sayfa noindex olur ve site haritasından düşer

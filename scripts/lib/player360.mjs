@@ -271,14 +271,71 @@ function cardsCell(row) {
   return parts.join(" ");
 }
 
-function renderMatches(model, locale) {
+/**
+ * SEZON TEMEL KAYDI — "Performans verisi bekleniyor" kutusunun yerine.
+ *
+ * Kaynak services/playerSeasonBasics.js (yalnızca depodaki önbellek). İki
+ * durum çizilir; üçüncüsünde ("bilinmiyor") `null` döner ve çağıran taraf
+ * hiçbir şey eklemez:
+ *
+ *   • "no-minutes" → tek cümle: "Bu sezon henüz resmî maçta süre almadı."
+ *   • "played"     → maç, dakika, gol, asist (kalecide gol yemediği maç).
+ *
+ * İkisi de veri tarihini taşır: iddia o tarihe kadardır. Kart sayısı
+ * önbellekte olmadığı için basılmaz — ölçülmemiş sıfır yazılmaz.
+ *
+ * @returns {{kind: "note"|"stats", html: string} | null}
+ */
+function seasonBasicsBlock(model, locale) {
+  const basics = model.seasonBasics;
+  if (!basics) return null;
+  const asOf = formatDate(basics.asOf, locale);
+  const asOfLine = asOf
+    ? `<p class="p360-source">${escapeHtml(text("player360.basics.asOf", locale, asOf))}</p>`
+    : "";
+
+  if (basics.status === "no-minutes") {
+    return {
+      kind: "note",
+      html: `<p class="p360-note" data-p360="no-minutes">${escapeHtml(text("player360.basics.noMinutes", locale))}</p>${asOfLine}`
+    };
+  }
+  if (basics.status !== "played") return null;
+
+  const cards = ["matches", "minutes", "goals", "assists"]
+    .map((key) => statCard(key === "matches" ? "appearances" : key, basics[key], locale));
+  if (typeof basics.cleanSheets === "number") cards.push(statCard("cleanSheets", basics.cleanSheets, locale));
+  const partial = basics.teamMatches > basics.coveredMatches
+    ? `<p class="p360-source">${escapeHtml(text("player360.basics.coverage", locale, String(basics.coveredMatches), String(basics.teamMatches)))}</p>`
+    : "";
+
+  return {
+    kind: "stats",
+    html: `<div class="p360-stat-grid p360-stat-grid-compact" data-p360="season-basics">${cards.join("")}</div>
+        <p class="p360-source">${escapeHtml(text("player360.basics.scope", locale, basics.season || model.season, basics.club))}</p>
+        ${partial}${asOfLine}`
+  };
+}
+
+/**
+ * @param {"inline"|"note"} basicsMode
+ *   "inline" (EN): temel sezon kaydı bu bölümde basılır — İngilizce sayfada
+ *   bunun için ayrı bir bölüm yok ve yeni bir başlık açılmıyor.
+ *   "note" (TR): sayılar sayfanın altındaki "Performans Verisi" bölümünde
+ *   duruyor; burada yalnızca "süre almadı" cümlesi boş durum metninin
+ *   yerine geçer (aksi hâlde "oynamadığı anlamına gelmez" notu aynı
+ *   sayfada o cümleyle çelişirdi).
+ */
+function renderMatches(model, locale, basicsMode = "inline") {
   const name = model.identity.name;
   const heading = text("player360.matches.heading", locale, name);
+  const block = seasonBasicsBlock(model, locale);
+  const basics = block && (basicsMode === "inline" || block.kind === "note") ? block.html : "";
 
   if (!model.matchLog.available) {
     return `<section class="p360" aria-labelledby="p360-matches-title" data-p360-section="matches">
         <div class="p360-head"><h2 id="p360-matches-title">${escapeHtml(heading)}</h2></div>
-        ${emptyNote(text("player360.matches.empty", locale))}
+        ${basics || emptyNote(text("player360.matches.empty", locale))}
       </section>`;
   }
 
@@ -315,6 +372,7 @@ function renderMatches(model, locale) {
 
   return `<section class="p360" aria-labelledby="p360-matches-title" data-p360-section="matches">
         <div class="p360-head"><h2 id="p360-matches-title">${escapeHtml(heading)}</h2></div>
+        ${block && block.kind === "stats" && basicsMode === "inline" ? block.html : ""}
         <div class="p360-table-wrap">
           <table class="p360-table">
             <caption>${escapeHtml(text("player360.matches.caption", locale))}</caption>
@@ -629,7 +687,7 @@ export function renderPlayer360(model, options = {}) {
     renderIdentity(model, locale),
     renderSeason(model, locale),
     renderRegisteredEvidence(model, locale),
-    renderMatches(model, locale),
+    renderMatches(model, locale, options.seasonBasics === "note" ? "note" : "inline"),
     renderForm(model, locale),
     renderAvailability(model, locale),
     renderTransfers(model, locale),

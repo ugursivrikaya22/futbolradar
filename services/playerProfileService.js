@@ -40,6 +40,7 @@ const {
 } = require("./cardCredibility");
 
 const { createPlayerUrlResolver } = require("./playerUrl");
+const { seasonBasicsFor } = require("./playerSeasonBasics");
 
 /**
  * BENZER OYUNCU BAĞLANTILARI ADRESİ VERİDEN ALIR.
@@ -510,6 +511,12 @@ function buildPlayerProfile(input) {
     credibility: credibilityBlock(credibility),
     identity,
     season: seasonSection(player, metrics),
+    // Puanı olmayan oyuncuda "veri bekleniyor" kutusunun yerine geçen temel
+    // sezon kaydı (önbellekten). Maç ve dakika kısıtlı alanlardır:
+    // doğrulanmamış kayıtta yayımlanmaz.
+    seasonBasics: credibility.verified
+      ? (settings.seasonBasics !== undefined ? settings.seasonBasics : seasonBasicsFor(source.id))
+      : null,
     recent,
     form: formTrend,
     score,
