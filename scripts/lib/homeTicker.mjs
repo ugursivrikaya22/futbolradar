@@ -98,23 +98,52 @@ export function tickerDurationSeconds(items) {
   return Math.max(15, Math.round(chars * 0.11));
 }
 
+/**
+ * AYNI HABER İKİ KEZ BASILMAZ. Aynı metin (büyük/küçük harf ve boşluk farkı
+ * gözetilmeden) ya da aynı kaynak adresi taşıyan ikinci öğe düşer; ilk
+ * gelen (seçim sırasındaki öncelikli) kalır.
+ */
+export function uniqueTickerItems(items) {
+  const seenText = new Set();
+  const seenSource = new Set();
+  const out = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const textKey = String(item && item.text || "").toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
+    const sourceKey = String(item && item.sourceUrl || "").trim().split("#")[0];
+    if (textKey && seenText.has(textKey)) continue;
+    if (sourceKey && seenSource.has(sourceKey)) continue;
+    if (textKey) seenText.add(textKey);
+    if (sourceKey) seenSource.add(sourceKey);
+    out.push(item);
+  }
+  return out;
+}
+
+/**
+ * Bu sayıdan az öğe varsa bant KAYMAZ: sonsuz döngü için basılan ikinci
+ * kopya tek bir haberi yan yana iki kez gösteriyordu ("aynı söylenti iki
+ * kez listeleniyor"). Az öğe sabit liste olarak, kopyasız basılır.
+ */
+export const MIN_SCROLLING_ITEMS = 3;
+
 export function renderHomeTicker(items, options = {}) {
   const locale = options.locale === "en" ? "en" : "tr";
   // EN: yalnızca `en.text` taşıyan öğeler, İngilizce metin ve /en/ bağlantısıyla.
-  const list = locale === "en" ? englishHomeTickerItems(items) : (Array.isArray(items) ? items : []);
+  const list = uniqueTickerItems(locale === "en" ? englishHomeTickerItems(items) : items);
   if (!list.length) return "";
+  const scrolling = list.length >= MIN_SCROLLING_ITEMS;
   const base = options.base || "./";
   const words = copyFor(locale);
   const group = (hidden) => `<ul class="home-ticker__group"${hidden ? ' aria-hidden="true"' : ""}>${list.map((item) => itemHtml(item, { base, hidden, locale })).join("")}</ul>`;
   const localeAttr = locale === "en" ? ' data-home-ticker-locale="en"' : "";
   return `<link rel="stylesheet" href="${base}home-ticker.css" />
-<section class="home-ticker home-ticker--top" data-home-ticker${localeAttr} aria-labelledby="home-ticker-title">
+<section class="home-ticker home-ticker--top${scrolling ? "" : " home-ticker--static"}" data-home-ticker${localeAttr} aria-labelledby="home-ticker-title">
   <div class="container-wide home-ticker__inner">
     <h2 class="home-ticker__label" id="home-ticker-title">${escapeHtml(words.title)}</h2>
     <div class="home-ticker__viewport">
-      <div class="home-ticker__track" style="--home-ticker-duration:${tickerDurationSeconds(list)}s">${group(false)}${group(true)}</div>
-    </div>
-    <button type="button" class="home-ticker__toggle" data-home-ticker-toggle aria-pressed="false" aria-label="${escapeHtml(words.pauseAria)}">${escapeHtml(words.pause)}</button>
+      <div class="home-ticker__track" style="--home-ticker-duration:${tickerDurationSeconds(list)}s">${group(false)}${scrolling ? group(true) : ""}</div>
+    </div>${scrolling ? `
+    <button type="button" class="home-ticker__toggle" data-home-ticker-toggle aria-pressed="false" aria-label="${escapeHtml(words.pauseAria)}">${escapeHtml(words.pause)}</button>` : ""}
   </div>
 </section>
 <script src="${base}home-ticker.js" defer></script>`;
