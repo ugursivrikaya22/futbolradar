@@ -54,7 +54,8 @@ for (const surface of SURFACES) {
   }
 
   const block = (surface.home ? derbyHomeBanner(surface.locale) : derbyPollBlock(surface.locale)).replace(/^\n|\n$/g, "");
-  const wrapped = `\n        <!-- derby-poll:start -->\n${block}\n        <!-- derby-poll:end -->\n`;
+  // Ana sayfa alanı penceresi kapandıysa boş gelir: eski blok sökülür, yenisi basılmaz.
+  const wrapped = block ? `\n        <!-- derby-poll:start -->\n${block}\n        <!-- derby-poll:end -->\n` : "";
 
   for (const file of files) {
     const original = fs.readFileSync(file, "utf8");
@@ -64,8 +65,8 @@ for (const surface of SURFACES) {
       problems.push(`${path.relative(root, file)}: apankor bulunamadı, anket yazılamadı`);
       continue;
     }
-    const next = stripped.replace(anchor, (match) => `${match}${wrapped}`);
-    present += 1;
+    const next = wrapped ? stripped.replace(anchor, (match) => `${match}${wrapped}`) : stripped;
+    if (wrapped) present += 1;
     if (next === original) continue;
     if (CHECK_ONLY) {
       problems.push(`${path.relative(root, file)}: derbi anketi bloğu güncel değil`);
