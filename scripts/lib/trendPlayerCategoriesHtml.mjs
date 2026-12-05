@@ -6,6 +6,7 @@
  * olmadan da çalışır; site.js ok tuşu/Home/End gezinmesini zaten bağlıyor.
  *
  * Eksik değer "–" basılır; 0 yalnızca doğrulanmış sıfırdır.
+ * Üç kategori de boşsa hiçbir şey basılmaz (bkz. renderTrendCategoryTabs).
  */
 import { createRequire } from "node:module";
 
@@ -113,7 +114,18 @@ function cardHtml(card, category, locale, hrefFor) {
  * @param {"tr"|"en"} locale
  * @param {(card)=>string} hrefFor  kartın profil bağlantısı
  */
+export function hasTrendCategoryData(result) {
+  const categories = (result && result.categories) || {};
+  return TREND_CATEGORY_IDS.some((id) => Array.isArray(categories[id]) && categories[id].length > 0);
+}
+
 export function renderTrendCategoryTabs(result, locale, hrefFor) {
+  /*
+   * ÜÇ SEKME DE BOŞSA BÖLÜM HİÇ BASILMAZ. Üç ayrı "Veri bekleniyor" kartı
+   * okura bir şey söylemiyor, yalnızca yer kaplıyordu. En az bir sekmede
+   * oyuncu varsa sekmeler basılır; boş kalan sekme kendi açıklamasını taşır.
+   */
+  if (!hasTrendCategoryData(result)) return "";
   const t = COPY[locale];
   const prefix = "trend-player";
   const radios = TREND_CATEGORY_IDS.map((id, index) =>
