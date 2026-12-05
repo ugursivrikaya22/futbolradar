@@ -18547,33 +18547,6 @@ body,
   .motm-poll__bar-fill { transition: none; }
 }
 
-/* Derbi anketi paylaşım sırası: mevcut .poll-share düğme stilleri,
-   üç kanal (Facebook, X, WhatsApp). Ana sayfa anketinin oya bağlı
-   paylaşım paneline ait data-poll-share kancaları burada yok. */
-.motm-poll .poll-share {
-  margin: 16px 0 0;
-  padding: 14px;
-  background: rgba(255, 255, 255, 0.04);
-}
-
-.motm-poll .poll-share__buttons.is-triple {
-  grid-template-columns: 1fr;
-}
-
-@media (min-width: 640px) {
-  .motm-poll .poll-share__buttons.is-triple {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 639px) {
-  .motm-poll .poll-share__button { width: 100%; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .motm-poll .poll-share__button { transition: none; }
-}
-
 /* ==========================================================================
    ANA SAYFA TAHMİN ANKETİ
    --------------------------------------------------------------------------
@@ -25200,3 +25173,46 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .msp-match-info dt { color: var(--muted); }
 .msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
 .predicted-lineup-estimate { margin: 0 0 12px; }
+
+/* ==========================================================================
+   DERBİ ANKETİ — PAYLAŞIM SATIRI (yalnızca yüzey)
+   Anket kutusunun hemen altında. Kabuk `.poll-share` bileşeninin kendisi
+   (ana sayfa anketinin paylaşım paneli); burada yalnızca düğme ızgarası ve
+   telefondaki tek "Paylaş" düğmesi var. Yalnızca mevcut belirteçler
+   (--sp-*, --surface, --line, --green-*) kullanılır; açık/koyu tema
+   kendiliğinden korunur. Dokunma hedefi 44px'in altına inmez.
+   ========================================================================== */
+.motm-poll .derby-share { margin-top: var(--sp-4); }
+.derby-share .derby-share__buttons {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-2);
+  margin-top: var(--sp-3);
+}
+/* Dar ekranda 2 + 2 + 1: kopyalama düğmesi tek başına yarım satırda kalmaz. */
+.derby-share .derby-share__copy,
+.derby-share .derby-share__native { grid-column: 1 / -1; }
+@media (min-width: 640px) {
+  .derby-share .derby-share__buttons { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .derby-share .derby-share__copy { grid-column: auto; }
+}
+/* Hover kalkışı yalnızca imleçli cihazda; dokunmatikte düğme "yapışmaz". */
+@media (hover: none) {
+  .derby-share .poll-share__button:hover { transform: none; }
+}
+/* Ana sayfanın koyu derbi kartı (`.derby-home__card`) temadan bağımsız
+   koyu kalıyor; içindeki paylaşım satırı açık temada açık zemin + kalıtılan
+   beyaz yazıyla okunmaz oluyordu. Kartın kendi "hayalet" düğme dili
+   (`.derby-home__cta--ghost`) burada da kullanılır. */
+.derby-home .derby-share {
+  border-color: rgba(255, 255, 255, 0.24);
+  background: rgba(255, 255, 255, 0.06);
+  color: #fff;
+}
+.derby-home .derby-share .poll-share__title { color: inherit; }
+.derby-home .derby-share .poll-share__button:not(.is-native) {
+  border: 2px solid rgba(255, 255, 255, 0.7);
+  background: transparent;
+  color: #fff;
+}
+.derby-home .derby-share .poll-share__button:not(.is-native):hover { border-color: #fff; }
+.derby-home .derby-share .poll-share__status { color: rgba(255, 255, 255, 0.85); }

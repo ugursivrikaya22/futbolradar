@@ -140,6 +140,26 @@ const MONTH_DIR_TR = "mac-takvimi";
 const MONTH_DIR_EN = "en/matches";
 const BIG_FOUR = ["galatasaray", "fenerbahce", "besiktas", "trabzonspor"];
 const OG_IMAGE = `${DOMAIN}/assets/og-image.png`;
+/**
+ * Paylaşım önizlemesi: ölçü ve tür AÇIKÇA bildirilir. WhatsApp ve Facebook
+ * görseli ilk taramada ancak ölçüyü bilirse karta koyar; bilmezse bağlantı
+ * ilk paylaşımda görselsiz çıkar. Değerler dosyanın kendisiyle uyuşmalı
+ * (scripts/test-og-image.mjs denetler: 1200×630 PNG).
+ */
+const OG_IMAGE_META = (locale) => {
+  const alt = locale === "en"
+    ? "FutbolRadar — free, ad-free football — share image"
+    : "FutbolRadar — Ücretsiz. Reklamsız. Doğrudan Futbol. — FutbolRadar paylaşım görseli";
+  return {
+    og: `<meta property="og:image" content="${OG_IMAGE}" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="${escapeHtml(alt)}" />`,
+    twitter: `<meta name="twitter:image" content="${OG_IMAGE}" />
+    <meta name="twitter:image:alt" content="${escapeHtml(alt)}" />`
+  };
+};
 
 /**
  * CANLI YOKLAMA ARALIKLARI (saniye) — sayfaya yazılır, koda gömülmez.
@@ -1728,11 +1748,11 @@ function pageHtml(entry, locale, options) {
     <meta property="og:title" content="${escapeHtml(titles.title)}" />
     <meta property="og:description" content="${escapeHtml(titles.description)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
-    <meta property="og:image" content="${OG_IMAGE}" />
+    ${OG_IMAGE_META(locale).og}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(titles.title)}" />
     <meta name="twitter:description" content="${escapeHtml(titles.description)}" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />
+    ${OG_IMAGE_META(locale).twitter}
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
@@ -1816,11 +1836,11 @@ function shellHtml({ locale, title, description, canonical, base, h1, lead, body
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
     <meta property="og:url" content="${escapeHtml(canonical)}" />
-    <meta property="og:image" content="${OG_IMAGE}" />
+    ${OG_IMAGE_META(locale).og}
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <meta name="twitter:image" content="${OG_IMAGE}" />
+    ${OG_IMAGE_META(locale).twitter}
     <script type="application/ld+json">${JSON.stringify(schema)}</script>
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />

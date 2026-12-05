@@ -6,47 +6,66 @@
  * yazılmaz; yalnızca çerçeve metinleri (rozet, düğme, paylaşım) TR/EN
  * sözlükte durur. Davranış `site.js` içindeki "DERBİYİ KİM KAZANIR"
  * bölümündedir.
- *
- * PAYLAŞIM ADRESİ: dört yüzeyde de (TR/EN ana sayfa ve maç sayfası) o
- * dilin maç sayfasının kanonik adresi paylaşılır, `#derby-anket` çapasından
- * sonra. Ana sayfadan paylaşılsa bile alıcı anketin durduğu maç sayfasına
- * iner. Oylama mantığına dokunulmaz: bağlantılar sabit intent adresleridir.
  */
 import { createRequire } from "node:module";
+import { DOMAIN } from "./structuredData.mjs";
 
 const require = createRequire(import.meta.url);
 const { DERBY_POLL } = require("../../server/matchWinnerVoteRoute.js");
 
 export const DERBY_POLL_KEY = "bjk-gs-derby";
 
-export const DERBY_SHARE_PAGES = {
-  tr: "https://www.futbolradar.com/mac/besiktas-galatasaray-30-kasim-2026",
-  en: "https://www.futbolradar.com/en/match/besiktas-galatasaray-november-30-2026"
+/**
+ * PAYLAŞILAN BAĞLANTI DERBİNİN MAÇ SAYFASINA GİDER, ANA SAYFAYA DEĞİL.
+ *
+ * Bağlantı önizlemesini (WhatsApp, X kartı) hedef sayfanın `og:title`/
+ * `og:image` etiketleri çizer. Ana sayfanın başlığı genel bir site başlığı
+ * ("Canlı Skor, Maç Sonuçları…"); maç sayfasınınki derbinin kendisi. Anket
+ * iki sayfada da var, `#derby-anket` okuyucuyu doğrudan oy kutusuna indirir.
+ * Ana sayfadan paylaşılsa da aynı adres kullanılır — hangi yüzeyden
+ * paylaşıldığı `utm_content` ile ayrışır.
+ */
+export const DERBY_SHARE_PATH = {
+  tr: "/mac/besiktas-galatasaray-30-kasim-2026",
+  en: "/en/match/besiktas-galatasaray-november-30-2026"
 };
+export const DERBY_SHARE_ANCHOR = "derby-anket";
 
-const SHARE_ANCHOR = "#derby-anket";
+/** Kampanya etiketi anket kimliğinden türer (site.js#withUtm ile aynı kural). */
+export const DERBY_SHARE_CAMPAIGN = `poll_${DERBY_POLL.id.replace(/-/g, "_")}`;
+
+export function derbyShareUrl(locale = "tr") {
+  return `${DOMAIN}${DERBY_SHARE_PATH[locale === "en" ? "en" : "tr"]}`;
+}
 
 const FRAME = {
-  tr: { badge: "🔮 Okuyucu Tahmini", submit: "Oy Ver", legend: "Derbiyi kim kazanır?" },
-  en: { badge: "🔮 Reader Prediction", submit: "Vote", legend: "Who wins the derby?" }
-};
-
-const SHARE_COPY = {
   tr: {
-    region: "Anketi paylaş",
-    title: "Paylaş",
-    facebook: "Facebook'ta paylaş",
-    x: "X'te paylaş",
-    whatsapp: "WhatsApp'ta paylaş"
+    badge: "🔮 Okuyucu Tahmini",
+    submit: "Oy Ver",
+    legend: "Derbiyi kim kazanır?",
+    shareTitle: "Anketi paylaş",
+    shareText: "Derbiyi kim kazanır? Tahminini yap",
+    shareNative: "Paylaş",
+    shareCopy: "Linki kopyala"
   },
   en: {
-    region: "Share this poll",
-    title: "Share",
-    facebook: "Share on Facebook",
-    x: "Share on X",
-    whatsapp: "Share on WhatsApp"
+    badge: "🔮 Reader Prediction",
+    submit: "Vote",
+    legend: "Who wins the derby?",
+    shareTitle: "Share the poll",
+    shareText: "Who wins the derby? Make your prediction",
+    shareNative: "Share",
+    shareCopy: "Copy link"
   }
 };
+
+// Sıra sabittir; test ve site.js aynı kimlikleri bekler.
+const NETWORKS = [
+  { id: "x", label: "X" },
+  { id: "facebook", label: "Facebook" },
+  { id: "whatsapp", label: "WhatsApp" },
+  { id: "telegram", label: "Telegram" }
+];
 
 function escapeHtml(value) {
   return String(value)
@@ -56,47 +75,34 @@ function escapeHtml(value) {
     .replace(/"/g, "&quot;");
 }
 
-/** RFC 3986: encodeURIComponent kesme işaretini ve !'()* karakterlerini bırakır. */
-function encodeShareParam(value) {
-  return encodeURIComponent(String(value ?? "")).replace(/[!'()*]/g, (char) =>
-    `%${char.charCodeAt(0).toString(16).toUpperCase()}`
-  );
-}
-
-export function derbyPollShareUrl(locale = "tr") {
-  const base = locale === "en" ? DERBY_SHARE_PAGES.en : DERBY_SHARE_PAGES.tr;
-  return `${base}${SHARE_ANCHOR}`;
-}
-
-export function derbyPollShareLinks(locale = "tr") {
-  const en = locale === "en";
-  const title = en ? DERBY_POLL.questionEn : DERBY_POLL.question;
-  const url = derbyPollShareUrl(locale);
-  return {
-    url,
-    title,
-    facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeShareParam(url)}`,
-    x: `https://x.com/intent/post?text=${encodeShareParam(title)}&url=${encodeShareParam(url)}`,
-    whatsapp: `https://wa.me/?text=${encodeShareParam(`${title} ${url}`)}`
-  };
-}
-
-function shareBlockHtml(locale) {
-  const en = locale === "en";
-  const copy = en ? SHARE_COPY.en : SHARE_COPY.tr;
-  const links = derbyPollShareLinks(locale);
-  const button = (platform, href, label, text) =>
-    `<a class="poll-share__button is-${platform}" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-derby-share="${platform}" aria-label="${escapeHtml(label)}">${escapeHtml(text)}</a>`;
-
+/**
+ * PAYLAŞIM SATIRI.
+ *
+ * Bağlantılar `href`SİZ basılır; adresi site.js kurar. İki sebep: (1) her
+ * ağın adresi kendi `utm_source` etiketini taşır ve hangi düğmenin hangi
+ * etiketi aldığı tek yerde (site.js) karar verilir; (2) bölüm zaten
+ * `hidden` doğuyor ve yalnızca JS tarafından açılıyor — JS'siz bir okuyucu
+ * bu düğmeleri hiç görmez. `href`siz `<a>` ayrıca sayfanın bağlantı sayısını
+ * (SEO parmak izi, `compare-html-seo-fingerprint.mjs`) değiştirmez.
+ *
+ * Harici betik YOK: düğmeler ağların düz paylaşım adresleridir
+ * (intent/sharer bağlantıları), SDK yüklenmez.
+ */
+function shareBlock(locale, surface) {
+  const frame = locale === "en" ? FRAME.en : FRAME.tr;
+  const links = NETWORKS.map((network) =>
+    `
+              <a class="poll-share__button derby-share__button" data-derby-share-net="${network.id}" target="_blank" rel="noopener noreferrer">${escapeHtml(network.label)}</a>`
+  ).join("");
   return `
-            <div class="poll-share" data-derby-share-panel aria-label="${escapeHtml(copy.region)}">
-              <p class="poll-share__title">${escapeHtml(copy.title)}</p>
-              <div class="poll-share__buttons is-triple">
-                ${button("facebook", links.facebook, copy.facebook, "Facebook")}
-                ${button("x", links.x, copy.x, "X")}
-                ${button("whatsapp", links.whatsapp, copy.whatsapp, "WhatsApp")}
-              </div>
-            </div>`;
+          <div class="poll-share derby-share" data-derby-share data-derby-share-url="${escapeHtml(derbyShareUrl(locale))}" data-derby-share-anchor="${DERBY_SHARE_ANCHOR}" data-derby-share-campaign="${escapeHtml(DERBY_SHARE_CAMPAIGN)}" data-derby-share-surface="${escapeHtml(surface)}" data-derby-share-text="${escapeHtml(frame.shareText)}" hidden>
+            <p class="poll-share__title" id="derby-share-title-${locale}">${escapeHtml(frame.shareTitle)}</p>
+            <div class="poll-share__buttons derby-share__buttons" role="group" aria-labelledby="derby-share-title-${locale}">
+              <button class="poll-share__button is-native derby-share__native" type="button" data-derby-share-native hidden>${escapeHtml(frame.shareNative)}</button>${links}
+              <button class="poll-share__button derby-share__button derby-share__copy" type="button" data-derby-share-copy>${escapeHtml(frame.shareCopy)}</button>
+            </div>
+            <p class="poll-share__status" data-derby-share-status role="status" aria-live="polite" hidden></p>
+          </div>`;
 }
 
 const HOME = {
@@ -135,11 +141,11 @@ const HOME_LINKS = {
  * Ana sayfanın en üstündeki derbi alanı. Anket bloğunu olduğu gibi taşır.
  * Kapanış: canlı durum "finished" ya da başlama + 2,5 saat (`data-hide-at`).
  */
-export function derbyHomeBanner(locale = "tr") {
+export function derbyHomeBanner(locale = "tr", options = {}) {
   const en = locale === "en";
   const copy = en ? HOME.en : HOME.tr;
   const links = en ? HOME_LINKS.en : HOME_LINKS.tr;
-  const poll = derbyPollBlock(locale).trim();
+  const poll = derbyPollBlock(locale, { surface: options.surface || "home" }).trim();
   return `
 <section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="2026-11-30T23:30:00+03:00" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="${escapeHtml(copy.label)}">
   <div class="derby-home__card">
@@ -155,13 +161,19 @@ export function derbyHomeBanner(locale = "tr") {
 </section>`;
 }
 
-export function derbyPollBlock(locale = "tr") {
+/**
+ * @param {"tr"|"en"} locale
+ * @param {{ surface?: "home"|"match" }} [options] Paylaşımın hangi yüzeyden
+ *   yapıldığı (`utm_content`). Varsayılan "home".
+ */
+export function derbyPollBlock(locale = "tr", options = {}) {
   const en = locale === "en";
   const frame = en ? FRAME.en : FRAME.tr;
   const question = en ? DERBY_POLL.questionEn : DERBY_POLL.question;
   const subtitle = en ? DERBY_POLL.subtitleEn : DERBY_POLL.subtitle;
+  const surface = options.surface === "match" ? "match" : "home";
 
-  const options = DERBY_POLL.options.map((option) => {
+  const options_ = DERBY_POLL.options.map((option) => {
     const id = `derby-${option.id}`;
     const label = en ? option.labelEn : option.label;
     return `
@@ -172,19 +184,19 @@ export function derbyPollBlock(locale = "tr") {
   }).join("");
 
   return `
-        <section class="container section motm-poll" id="derby-anket" aria-labelledby="derby-poll-title" data-derby-poll="${DERBY_POLL_KEY}" data-derby-closes="${escapeHtml(DERBY_POLL.closesAt)}" data-derby-locale="${en ? "en" : "tr"}" hidden>
+        <section class="container section motm-poll" id="${DERBY_SHARE_ANCHOR}" aria-labelledby="derby-poll-title" data-derby-poll="${DERBY_POLL_KEY}" data-derby-closes="${escapeHtml(DERBY_POLL.closesAt)}" data-derby-locale="${en ? "en" : "tr"}" hidden>
           <div class="motm-poll__badge" aria-hidden="true">${frame.badge}</div>
           <h2 class="motm-poll__title" id="derby-poll-title">${escapeHtml(question)}</h2>
           <p class="motm-poll__subtitle">${escapeHtml(subtitle)}</p>
           <form class="motm-poll__form" data-derby-form>
-            <ul class="motm-poll__options">${options}
+            <ul class="motm-poll__options">${options_}
             </ul>
             <button class="motm-poll__submit" type="submit" data-derby-submit>${frame.submit}</button>
           </form>
           <p class="motm-poll__note" data-derby-error role="alert" hidden></p>
           <p class="motm-poll__thanks" data-derby-thanks hidden></p>
           <div class="motm-poll__results" data-derby-results hidden></div>
-          <p class="motm-poll__note" data-derby-note hidden></p>${shareBlockHtml(locale)}
+          <p class="motm-poll__note" data-derby-note hidden></p>${shareBlock(en ? "en" : "tr", surface)}
         </section>
 `;
 }

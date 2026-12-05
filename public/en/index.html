@@ -163,14 +163,18 @@
           <p class="motm-poll__thanks" data-derby-thanks hidden></p>
           <div class="motm-poll__results" data-derby-results hidden></div>
           <p class="motm-poll__note" data-derby-note hidden></p>
-            <div class="poll-share" data-derby-share-panel aria-label="Share this poll">
-              <p class="poll-share__title">Share</p>
-              <div class="poll-share__buttons is-triple">
-                <a class="poll-share__button is-facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.futbolradar.com%2Fen%2Fmatch%2Fbesiktas-galatasaray-november-30-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="facebook" aria-label="Share on Facebook">Facebook</a>
-                <a class="poll-share__button is-x" href="https://x.com/intent/post?text=Who%20wins%20the%20derby%3F&amp;url=https%3A%2F%2Fwww.futbolradar.com%2Fen%2Fmatch%2Fbesiktas-galatasaray-november-30-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="x" aria-label="Share on X">X</a>
-                <a class="poll-share__button is-whatsapp" href="https://wa.me/?text=Who%20wins%20the%20derby%3F%20https%3A%2F%2Fwww.futbolradar.com%2Fen%2Fmatch%2Fbesiktas-galatasaray-november-30-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="whatsapp" aria-label="Share on WhatsApp">WhatsApp</a>
-              </div>
+          <div class="poll-share derby-share" data-derby-share data-derby-share-url="https://www.futbolradar.com/en/match/besiktas-galatasaray-november-30-2026" data-derby-share-anchor="derby-anket" data-derby-share-campaign="poll_bjk_gs_derby_2026_11_30" data-derby-share-surface="home" data-derby-share-text="Who wins the derby? Make your prediction" hidden>
+            <p class="poll-share__title" id="derby-share-title-en">Share the poll</p>
+            <div class="poll-share__buttons derby-share__buttons" role="group" aria-labelledby="derby-share-title-en">
+              <button class="poll-share__button is-native derby-share__native" type="button" data-derby-share-native hidden>Share</button>
+              <a class="poll-share__button derby-share__button" data-derby-share-net="x" target="_blank" rel="noopener noreferrer">X</a>
+              <a class="poll-share__button derby-share__button" data-derby-share-net="facebook" target="_blank" rel="noopener noreferrer">Facebook</a>
+              <a class="poll-share__button derby-share__button" data-derby-share-net="whatsapp" target="_blank" rel="noopener noreferrer">WhatsApp</a>
+              <a class="poll-share__button derby-share__button" data-derby-share-net="telegram" target="_blank" rel="noopener noreferrer">Telegram</a>
+              <button class="poll-share__button derby-share__button derby-share__copy" type="button" data-derby-share-copy>Copy link</button>
             </div>
+            <p class="poll-share__status" data-derby-share-status role="status" aria-live="polite" hidden></p>
+          </div>
         </section>
   </div>
 </section>
