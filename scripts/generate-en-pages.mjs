@@ -2144,7 +2144,13 @@ function statsHubPage() {
             <a class="detail-link" href="${escapeHtml(screen.href)}">Open</a>
           </article>`).join("");
 
-  const body = `      <section class="data-panel" aria-labelledby="en-stats-title">
+  // Leader tables are embedded at build time by scripts/prerender-statistics-hub.mjs
+  // (same data as /istatistik-merkezi.html). The default below is the no-data state.
+  const body = `      <section class="data-panel" data-stats-hub-en aria-labelledby="en-stats-leaders-title">
+        <h2 class="panel-title" id="en-stats-leaders-title">Statistics leaders</h2>
+        <p class="muted-copy">No data available right now.</p>
+      </section>
+      <section class="data-panel" aria-labelledby="en-stats-title">
         <h2 class="panel-title" id="en-stats-title">Statistics screens</h2>
         <div class="grid">${cards}</div>
       </section>
