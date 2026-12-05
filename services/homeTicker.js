@@ -303,6 +303,31 @@ function homeTickerCandidates(options = {}) {
  * Metin İngilizce, bağlantı İngilizce sayfa (`en.url`, yoksa Transfer Radar
  * İngilizce sayfası). Türkçe madde İngilizce şeride geçmez.
  */
+/**
+ * AYNI HABER ŞERİTTE İKİ KEZ GÖRÜNMEZ. Aynı kimlik ya da aynı metin (büyük/küçük
+ * harf, boşluk ve noktalama farkı gözetilmeden) ikinci kez gelirse ilk kayıt
+ * kalır. İngilizce şeritte karşılaştırma İngilizce metin üzerinden yapılır.
+ */
+function tickerTextKey(value) {
+  return String(value || "").toLocaleLowerCase("en").normalize("NFKD").replace(/[\u0300-\u036f]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+}
+
+function dedupeTickerItems(items) {
+  const ids = new Set();
+  const texts = new Set();
+  const out = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    if (!item) continue;
+    const id = String(item.id || "");
+    const key = tickerTextKey(item.text);
+    if ((id && ids.has(id)) || (key && texts.has(key))) continue;
+    if (id) ids.add(id);
+    if (key) texts.add(key);
+    out.push(item);
+  }
+  return out;
+}
+
 function englishHomeTickerItems(items) {
   return (Array.isArray(items) ? items : [])
     .filter((item) => item && item.en && typeof item.en.text === "string" && item.en.text.trim())
@@ -316,6 +341,7 @@ module.exports = {
   RUMOUR_MAX_AGE_MS,
   isExpired,
   englishHomeTickerItems,
+  dedupeTickerItems,
   feedTransferItems,
   homeTickerCandidates,
   isInternalUrl,

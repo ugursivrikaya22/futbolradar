@@ -59,6 +59,19 @@
   animation: home-ticker-scroll var(--home-ticker-duration, 40s) linear infinite;
   will-change: transform;
 }
+/* home-ticker.js: içerik sığıyorsa kayma yok; sığmıyorsa tek grup sağdan
+   girip soldan çıkar (ikinci kopya kullanılmaz, haber bir kez görünür). */
+.home-ticker__track.is-static {
+  animation: none;
+  transform: none;
+}
+.home-ticker__track.is-single {
+  animation-name: home-ticker-single;
+}
+@keyframes home-ticker-single {
+  from { transform: translateX(var(--home-ticker-start, 100vw)); }
+  to { transform: translateX(-100%); }
+}
 .home-ticker__viewport:hover .home-ticker__track,
 .home-ticker__viewport:focus-within .home-ticker__track,
 .home-ticker.is-paused .home-ticker__track {
@@ -166,7 +179,7 @@
 @media (prefers-reduced-motion: reduce) {
   .home-ticker__inner { grid-template-columns: minmax(0, 1fr); padding-block: 8px; }
   .home-ticker__viewport { overflow: visible; mask-image: none; -webkit-mask-image: none; }
-  .home-ticker__track { animation: none; width: auto; display: block; }
+  .home-ticker__track, .home-ticker__track.is-single { animation: none; width: auto; display: block; transform: none; }
   .home-ticker__group { flex-direction: column; align-items: flex-start; gap: 4px; padding: 0; }
   .home-ticker__group[aria-hidden="true"], .home-ticker__toggle { display: none; }
   .home-ticker__item { display: flex; width: 100%; white-space: normal; flex-wrap: wrap; column-gap: 8px; row-gap: 2px; }
