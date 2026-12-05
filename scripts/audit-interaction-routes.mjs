@@ -1,5 +1,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
+import { createBuildGeneratedMatcher } from './lib/buildGeneratedRoutes.mjs';
+
+// Varsayılan: derlemede üretilen (depoda olmayan) sayfalara giden bağlantılar
+// diskte yoksa "pendingBuild" olarak ayrı raporlanır, kapıyı düşürmez.
+// --strict (verify-production derleme içinde böyle çağırır): her hedef diskte olmalı.
+const strict = process.argv.includes('--strict');
+const isBuildGenerated = createBuildGeneratedMatcher();
 
 const root = process.cwd();
 const origin = 'https://www.futbolradar.com';
@@ -41,6 +48,7 @@ function resolves(urlPath, seen = new Set()) {
 }
 const pages = walk(root);
 const missing = new Map();
+const pendingBuild = new Map();
 const invalid = [];
 const brokenAnchors = new Map();
 const anchorCache = new Map();
@@ -75,15 +83,22 @@ for (const file of pages) {
       }
     }
     if (targets.has(url.pathname)) {
-      if (missing.has(url.pathname)) missing.get(url.pathname).count++;
+      const known = missing.get(url.pathname) || pendingBuild.get(url.pathname);
+      if (known) known.count++;
       continue;
     }
     targets.add(url.pathname);
-    if (!resolves(url.pathname)) missing.set(url.pathname, { target: url.pathname, page, href, count: 1 });
+    if (!resolves(url.pathname)) {
+      const bucket = !strict && isBuildGenerated(url.pathname) ? pendingBuild : missing;
+      bucket.set(url.pathname, { target: url.pathname, page, href, count: 1 });
+    }
   }
 }
-const report = { pages: pages.length, links: count, uniqueTargets: targets.size, missing: [...missing.values()], invalid, brokenAnchors: [...brokenAnchors.values()] };
+const report = { strict, pages: pages.length, links: count, uniqueTargets: targets.size, missing: [...missing.values()], pendingBuild: [...pendingBuild.values()], invalid, brokenAnchors: [...brokenAnchors.values()] };
 fs.mkdirSync('outputs', { recursive: true });
 fs.writeFileSync('outputs/interaction-routes.json', JSON.stringify(report, null, 2));
-console.log(JSON.stringify({ ...report, missing: report.missing.slice(0, 40), invalid: invalid.slice(0, 20) }, null, 2));
+console.log(JSON.stringify({ ...report, missing: report.missing.slice(0, 40), pendingBuild: report.pendingBuild.length, invalid: invalid.slice(0, 20) }, null, 2));
+if (report.pendingBuild.length) {
+  console.log(`${report.pendingBuild.length} bağlantı derlemede üretilen sayfalara gidiyor (bu checkout derlenmemiş); ayrıntı: outputs/interaction-routes.json → pendingBuild. Derleme sonrası doğrulama için: --strict`);
+}
 if (report.missing.length || invalid.length || brokenAnchors.size) process.exitCode = 1;

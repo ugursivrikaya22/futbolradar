@@ -49,7 +49,8 @@ for (const args of [
   ['scripts/test-broadcast-feeds.mjs'],
   ['scripts/test-source-links.mjs'],
   [compiler, '--noEmit'],
-  ['scripts/audit-interaction-routes.mjs'],
+  // --strict: derlemede üretilen sayfalar da diskte olmak zorunda (atlama yok).
+  ['scripts/audit-interaction-routes.mjs', '--strict'],
   // Canlı puan durumu: gerçek sayfa + gerçek istemci, sahte skor akışıyla
   // 1-0 / 1-1 / 1-2 senaryosu. Tarayıcı denetiminden ÖNCE koşuyor çünkü
   // daha dar ve daha hızlı: tablo mantığı bozulduysa 170 senaryoluk geniş
