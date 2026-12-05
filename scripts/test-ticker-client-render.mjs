@@ -186,7 +186,15 @@ try {
   test("uçtan uca: haber değişince iç sayfalar DEĞİŞMEZ, yalnızca veri + tam bant sayfaları", () => {
     const file = path.join(tmp, "data", "news-ticker.json");
     const payload = JSON.parse(fs.readFileSync(file, "utf8"));
-    payload.items[0].text = `${payload.items[0].text} (simüle haber değişikliği)`;
+    // Dosya sırası bant sırası DEĞİLDİR: bant son dakika → editoryal rütbe →
+    // kategori → tazelik sırasıyla dizilir (services/newsTicker.js) ve paylaşılan
+    // dosya yalnızca ilk COMPACT_TICKER_MAX_ITEMS öğeyi taşır. `items[0]` o üçün
+    // içinde olmayabilir (ör. üç resmî açıklamanın ardındaki maç sonu maddesi);
+    // simüle değişiklik bantta GERÇEKTEN görünen küratörlü kayda yapılır.
+    const shown = new Set(JSON.parse(before[TICKER_FEED_PATH]).tr.items.map((item) => item.fullText || item.text));
+    const target = payload.items.find((item) => shown.has(String(item.text || "").trim()));
+    assert.ok(target, "kompakt bantta news-ticker.json kaynaklı en az bir öğe olmalı");
+    target.text = `${target.text} (simüle haber değişikliği)`;
     fs.writeFileSync(file, `${JSON.stringify(payload, null, 2)}\n`);
     runLayout(tmp);
     const after = snapshot(tmp);
@@ -205,7 +213,15 @@ try {
 const siteSource = fs.readFileSync(path.join(repo, "site.js"), "utf8");
 const marker = siteSource.indexOf("İÇ SAYFALARIN HABER BANDI");
 assert.ok(marker > 0, "site.js istemci bandı bulunamadı");
-const clientCode = siteSource.slice(siteSource.indexOf("(function", marker));
+// Yalnızca bandın kendi IIFE'si: site.js'te bu bloğun ardına başka bloklar
+// (haftalık tahminciler, derbi anketi) eklendi; dosya sonuna kadar kesmek
+// onları da sahte DOM'da çalıştırıyordu (`document.querySelector` yok).
+const clientStart = siteSource.indexOf("(function", marker);
+const clientClose = "\n})();";
+const clientEnd = siteSource.indexOf(clientClose, clientStart);
+assert.ok(clientStart > marker && clientEnd > clientStart, "site.js istemci bandı bloğunun sınırları bulunamadı");
+const clientCode = siteSource.slice(clientStart, clientEnd + clientClose.length);
+assert.ok(clientCode.includes('data-ticker-render="client"') && clientCode.includes("data-ticker-src"), "kesilen blok bandın istemci kodu olmalı");
 
 class FakeNode {
   constructor(tag) {

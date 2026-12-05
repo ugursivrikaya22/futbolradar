@@ -243,8 +243,15 @@ function scoreboardFrom(providerMatch, fixture) {
  */
 function markStaleFixtureStatus(scoreboard, phase) {
   if (phase !== "final") return scoreboard;
-  if (scoreboard.live || scoreboard.finished) return scoreboard;
-  return { ...scoreboard, status: "UNKNOWN", providerStatus: null, unknown: true };
+  if (scoreboard.finished) return scoreboard;
+  // DONMUŞ "CANLI" KAYDI. Pencere kapandıktan sonra sağlayıcıya gidilmiyor;
+  // "canlı" iddiası fikstür kaydından geliyor. Skoru da okunamıyorsa kayıt
+  // doğrulanamaz: sağlayıcı maçı hiç güncellememiş (ör. haftalar önce "1H"de
+  // kalmış, skoru boş bir satır). Onu canlı diye sunmak "bayat canlı"
+  // hatasının aynısıdır; skoru bilinen canlı kayda dokunulmaz.
+  const hasScore = Number.isFinite(scoreboard.home) && Number.isFinite(scoreboard.away);
+  if (scoreboard.live && hasScore) return scoreboard;
+  return { ...scoreboard, status: "UNKNOWN", providerStatus: null, live: false, minute: null, unknown: true };
 }
 
 async function readProviderFixture(fixtureId) {

@@ -25,6 +25,40 @@ const fixturesById = new Map(
     .map((row) => [row.id, row])
 );
 
+/**
+ * TAKVİM KAYAN BİR PENCERE; OYNANMIŞ MAÇ KALICI SİCİLDEN DOĞRULANIR.
+ *
+ * data/fixture-calendar.json yalnızca yakın pencereyi tutar
+ * (scripts/sync-fixture-calendar.mjs: PAST_WINDOW_DAYS). Bu dosyadaki
+ * 9-10 Eylül maçları oynandı, pencerenin gerisine düştü ve test, veride
+ * hiçbir şey bozulmadığı hâlde "fikstür takviminde bulunamadı" diye
+ * kırılıyordu (aynı sorun ve çözüm: scripts/test-match-special.mjs).
+ *
+ * Pencerenin gerisindeki maç için fikstür kaydı, o maçın kalıcı sayfa
+ * sicilinden (data/match-seo-pages.json) okunur: sicil satırı takvimden
+ * doğar, silinmez ve aynı üç alanı taşır — kimlik (`ev|dep|gün`, takvim
+ * kimliğinin aynısı), başlama saati ve sağlayıcı kimliği. Kural GEVŞEMEZ:
+ *   • Takvim satırı varsa o kazanır; sicile hiç bakılmaz.
+ *   • Sicil yalnızca pencerenin GERİSİNDEKİ maça izin verir. Penceredeki ya
+ *     da gelecekteki bir maç takvimde yoksa bu hâlâ hatadır.
+ *   • Bulunan kayıtla başlama saati ve sağlayıcı kimliği yine birebir
+ *     karşılaştırılır.
+ */
+const calendarKickoffs = [...fixturesById.values()].map((row) => Date.parse(row.kickoff)).filter(Number.isFinite);
+const calendarWindowStart = calendarKickoffs.length ? Math.min(...calendarKickoffs) : Infinity;
+const registryByFixtureId = new Map(
+  (readJson("data/match-seo-pages.json").pages || [])
+    .filter((page) => page && typeof page.identity === "string" && page.identity.split("|").length === 3)
+    .map((page) => [page.identity.split("|").join("-"), page])
+);
+function fixtureFor(match) {
+  const live = fixturesById.get(match.matchId);
+  if (live) return live;
+  const kickoff = Date.parse(match.kickoff);
+  if (!Number.isFinite(kickoff) || !(kickoff < calendarWindowStart)) return null;
+  return registryByFixtureId.get(match.matchId) || null;
+}
+
 assert.ok(Array.isArray(predicted.matches) && predicted.matches.length > 0, "en az bir maç kaydı olmalı");
 assert.equal(predicted.lineupStatus, "predicted", "lineupStatus 'predicted' olmalı — resmî statüyle karışmamalı");
 assert.ok(predicted.sources && typeof predicted.sources === "object", "kaynak (sources) haritası olmalı");
@@ -40,8 +74,8 @@ for (const match of predicted.matches) {
   assert.ok(!seenMatchIds.has(id), `matchId yinelenmiş: ${id}`);
   seenMatchIds.add(id);
 
-  const fixture = fixturesById.get(id);
-  assert.ok(fixture, `${id}: fikstür takviminde bulunamadı (data/fixture-calendar.json)`);
+  const fixture = fixtureFor(match);
+  assert.ok(fixture, `${id}: fikstür ne takvimde (data/fixture-calendar.json) ne de pencerenin gerisindeki maçlar için kalıcı sicilde (data/match-seo-pages.json)`);
 
   if (fixture && match.kickoff) {
     assert.equal(

@@ -212,11 +212,27 @@ async function testTickerCarriesAConfirmedTransfer() {
   // Hattın banda gerçekten bağlandığının kanıtı. Daha önce sıralama önceliği
   // doğru ama sonuç tek sesliydi: altı maç sonucu bütün yerleri dolduruyor,
   // doğrulanmış transferler banda hiç girmiyordu.
+  //
+  // SAAT VERİDEN GELİR. Bant doğrulanmış transferi yedi gün taşır
+  // (tickerFeed.mjs TRANSFER_MAX_AGE_HOURS); transfer dönemi kapalıyken son
+  // bir haftada doğrulanmış hareket olmaması olağandır ve hattın koptuğu
+  // anlamına gelmez. Test duvar saatiyle koştuğunda dönem dışında her gün
+  // kırılıyordu. Bağlantı, depodaki en yeni Süper Lig transferinden bir gün
+  // sonraki anda sınanır: o an bantta en az o transfer olmak ZORUNDADIR.
   const { buildTickerFeed } = await import("./lib/tickerFeed.mjs");
-  const feed = buildTickerFeed();
+  const newest = service.publishableTransfers().transfers
+    .filter((item) => service.involvesSuperLigTeam(item) && Number.isFinite(Date.parse(item.date)))
+    .sort((left, right) => Date.parse(right.date) - Date.parse(left.date))[0];
+  assert.ok(newest, "depoda yayımlanabilir en az bir Süper Lig transferi olmalı");
+  const feed = buildTickerFeed({ now: new Date(Date.parse(newest.date) + 24 * 3600000) });
 
   const transferItems = feed.items.filter((item) => item.label === "Transfer");
   assert.ok(transferItems.length, "bantta en az bir doğrulanmış transfer olmalı");
+  assert.ok(transferItems.some((item) => item.text.includes(newest.playerName)), "en yeni doğrulanmış transfer bantta olmalı");
+
+  // Bugünün bandı: transfer öğesi varsa aynı kurallara uyar (aşağıdaki döngü
+  // iki bandı da gezer); yoksa bu bir hata değildir.
+  transferItems.push(...buildTickerFeed().items.filter((item) => item.label === "Transfer"));
 
   for (const item of transferItems) {
     assert.match(

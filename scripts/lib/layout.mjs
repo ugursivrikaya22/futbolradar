@@ -307,9 +307,22 @@ const TR_MONTHS_TO_EN = {
   ocak: "January", şubat: "February", mart: "March", nisan: "April", mayıs: "May", haziran: "June",
   temmuz: "July", ağustos: "August", eylül: "September", ekim: "October", kasım: "November", aralık: "December"
 };
+/**
+ * Kaynak adı yerine yazılan GENEL künyeler de dile uyar. Sağlayıcı adı sitede
+ * gizlendikten sonra (6da2fd940) künye "API-Football" gibi dilden bağımsız bir
+ * ad yerine Türkçe "Lisanslı veri sağlayıcı" oldu ve İngilizce bantta olduğu
+ * gibi basıldı (test-en-language-purity). Kurum adları çevrilmez; yalnızca
+ * services/tickerFreshness.js#sourceNameForMatch'in ürettiği genel etiketler.
+ */
+const GENERIC_ATTRIBUTION_EN = {
+  "Lisanslı veri sağlayıcı": "Licensed data provider",
+  "Kulüp resmî sitesi": "Official club website",
+  "FutbolRadar maç kaydı": "FutbolRadar match record"
+};
 function localizeAttribution(value, locale) {
   const raw = String(value || "");
   if (locale !== "en" || !raw) return raw;
+  if (GENERIC_ATTRIBUTION_EN[raw]) return GENERIC_ATTRIBUTION_EN[raw];
   return raw.replace(
     /(\d{1,2}) (Ocak|Şubat|Mart|Nisan|Mayıs|Haziran|Temmuz|Ağustos|Eylül|Ekim|Kasım|Aralık) (\d{4})/g,
     (match, day, month, year) => `${day} ${TR_MONTHS_TO_EN[month.toLocaleLowerCase("tr-TR")]} ${year}`

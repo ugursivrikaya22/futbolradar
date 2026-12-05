@@ -21454,6 +21454,10 @@ a.motm-week__card:focus-visible {
 .standings-tabs__cta { align-self: flex-start; }
 
 .leaders-list { display: flex; flex-direction: column; gap: 6px; }
+/* Krallık kartındaki "… güncelleniyor. Son güncelleme: …" notu uzun bir cümle:
+   genel .data-stamp kuralındaki nowrap ile 1280-1366 px genişlikte kartın
+   dışına taşıp sayfayı yatay kaydırıyordu. Kart içinde satır kırabilir. */
+.leaders-tabs__panel-body .data-stamp { white-space: normal; max-width: 100%; padding-block: 8px; border-radius: 14px; }
 
 .leaders-row {
   display: flex;

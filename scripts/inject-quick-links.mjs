@@ -64,8 +64,22 @@ export function quickLinksBlock(page, exists = (file) => fs.existsSync(path.join
 }
 
 export function injectQuickLinks(html, page, exists) {
-  const stripped = html.replace(new RegExp(`${START}[\\s\\S]*?${END}\\n?`, "g"), "");
+  const blockRe = new RegExp(`${START}[\\s\\S]*?${END}\\n?`, "g");
   const block = quickLinksBlock(page, exists);
+  // ŞERİT VARSA YERİNDE YENİLENİR. Eskiden blok sökülüp altbilginin hemen
+  // önüne yeniden yazılıyordu. Zincirde bu adımdan SONRA "ilgili sayfalar"
+  // bloğu da altbilginin önüne giriyor; ikinci koşuda şerit onun arkasına
+  // geçiyor, yani aynı girdiyle iki koşu iki farklı sıra üretiyordu
+  // (test-quick-links: "yeniden çalıştırmak çıktıyı değiştirmiyor").
+  if (block && blockRe.test(html)) {
+    let first = true;
+    return html.replace(blockRe, () => {
+      if (!first) return "";
+      first = false;
+      return block;
+    });
+  }
+  const stripped = html.replace(blockRe, "");
   if (!block) return stripped;
   const footer = /<footer\b[^>]*data-shared-layout="footer"/.exec(stripped) || /<footer\b/.exec(stripped);
   if (!footer) return stripped;

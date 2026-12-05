@@ -95,11 +95,16 @@ const EXTRA_PAGES = [
 const items = [];
 const seen = new Set();
 
-function push(entry) {
+/**
+ * @param {object} entry     dizin kaydı; `href` okuyucunun gideceği ADRES
+ * @param {string} [filePath] adres bir dosya yolu değilse (uzantısız kanonik
+ *   oyuncu adresi gibi) varlığı denetlenecek sayfa dosyası
+ */
+function push(entry, filePath) {
   if (!entry || !entry.href || seen.has(entry.href)) {
     return;
   }
-  if (!fs.existsSync(path.join(root, entry.href.split("?")[0].split("#")[0]))) {
+  if (!fs.existsSync(path.join(root, filePath || entry.href.split("?")[0].split("#")[0]))) {
     return;
   }
   seen.add(entry.href);
@@ -249,7 +254,12 @@ for (const player of asArray(readJson("players.json"), "players")) {
     enHref: existingHref(playerUrls.enPlayerPagePath(player.id)),
     title: player.name,
     subtitle: [club, position].filter(Boolean).join(" · ") || "Oyuncu profili"
-  });
+    // ADRES UZANTISIZ, DOSYA UZANTILI. Tam isimli adrese taşınan oyuncunun
+    // kanonik adresi `futbolcu/victor-osimhen`, sayfası ise
+    // `futbolcu/victor-osimhen.html`. Varlık denetimi adresin kendisine
+    // bakınca "böyle bir dosya yok" deyip taşınan HER oyuncuyu dizinden
+    // düşürüyordu (725 kanonik kayıttan yalnızca taşınmamış 155'i kalmıştı).
+  }, playerUrls.playerPagePath(player.id));
 }
 
 const payload = JSON.stringify(items);

@@ -199,7 +199,15 @@ export function leaguePageHtml(competition, { upcoming, results, standingsEntry,
   const url = view === "overview" ? `${DOMAIN}/lig/${competition.id}.html` : `${DOMAIN}/lig/${competition.id}/${view}.html`;
   const label = {fikstur:"Fikstür", "canli-skor":"Canlı Skor", "puan-durumu":"Puan Durumu"}[view] || "Fikstür, Sonuçlar ve Puan Durumu";
   const title = `${competition.name} — ${label} | FutbolRadar`;
-  const description = `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+  // HER GÖRÜNÜM KENDİ AÇIKLAMASINI TAŞIR. Fikstür, canlı skor ve puan durumu
+  // sayfaları genel lig sayfasının açıklamasını birebir kopyalıyordu; aynı
+  // ligin dört sayfası arama sonucunda aynı cümleyle görünüyordu
+  // (scripts/test-seo-integrity.mjs: yinelenen açıklama).
+  const description = {
+    fikstur: `${competition.name} fikstürü: yaklaşan maçların tarihi ve saati, son oynanan maçların sonuçları. Doğrulanmış veriler FutbolRadar'da.`,
+    "canli-skor": `${competition.name} canlı skor: oynanan maçların anlık skoru ve dakikası, günün biten maçları. Doğrulanmış veriler FutbolRadar'da.`,
+    "puan-durumu": `${competition.name} puan durumu: güncel sıralama, oynanan maç, galibiyet, averaj ve puanlar. Doğrulanmış veriler FutbolRadar'da.`
+  }[view] || `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
 
   const jsonLd = {
     "@context": "https://schema.org",

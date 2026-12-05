@@ -202,7 +202,15 @@ const umraniye = {
   const calendar = JSON.parse(fs.readFileSync(path.join(root, "data/fixture-calendar.json"), "utf8")).matches;
   const FINAL = new Set(["FT", "AET", "PEN", "AWD", "WO", "FINISHED"]);
   const readable = (score) => score && score.home !== null && score.home !== undefined && score.away !== null && score.away !== undefined;
-  const bad = calendar.filter((row) => ["FINISHED", "AWARDED"].includes(row.status) && (!FINAL.has(String(row.providerStatus || "").toUpperCase()) || !readable(row.score)));
+  // HÜKMEN SONUÇ (AWD/WO) SKORSUZ GELEBİLİR. Sağlayıcı kararı bildirir ama
+  // skoru her zaman yayımlamaz (ör. qiziriq-fardu-2026-11-07: AWD, skor null).
+  // O satırda atanmış bir SONUÇ yoktur; uydurma skor yazmak ya da sağlayıcının
+  // doğruladığı durumu silmek yanlış olurdu. Kural: FINISHED her zaman okunur
+  // skor taşır; AWARDED ya okunur skor taşır ya da skoru TAMAMEN boştur
+  // (yarım skor hâlâ hata). Bitiş kodu iki durumda da sağlayıcıdan gelmelidir.
+  const blank = (score) => !score || [score.home, score.away].every((value) => value === null || value === undefined);
+  const scoreOk = (row) => readable(row.score) || (row.status === "AWARDED" && blank(row.score));
+  const bad = calendar.filter((row) => ["FINISHED", "AWARDED"].includes(row.status) && (!FINAL.has(String(row.providerStatus || "").toUpperCase()) || !scoreOk(row)));
   assert.deepEqual(bad.map((row) => row.id), [], "takvimde sağlayıcı bitiş kodu / skoru olmayan BİTMİŞ maç var");
 
   // Bitmemiş durumdaki maçın nihai rapor/arşiv kaydı olmamalı.

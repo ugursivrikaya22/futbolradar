@@ -12,13 +12,20 @@
  * `site.js`te). Anketi sayfalardan kaldırmak için aşağıdaki `SURFACES`
  * listesini boşaltmak yeterlidir; betik kalan blokları siler.
  *
+ * ANA SAYFA ALANININ SÜRESİ VAR. Ana sayfadaki derbi alanı istemcide
+ * `data-hide-at` anında (başlama + 2,5 saat) zaten gizleniyor; ama işaretleme
+ * sayfada kalıyor ve dünkü maçın `data-kickoff` değerini taşımaya devam
+ * ediyordu ("ana sayfada geçmiş maç kartı kalamaz": test-hero-freshness).
+ * O andan sonraki derlemede blok ana sayfalara YAZILMAZ, varsa silinir.
+ * Maç sayfalarındaki anket (sonuç yüzdeleri) kalıcıdır.
+ *
  * `--check` yalnızca doğrular. Sayfa ya da apankor bulunamazsa SESSİZCE
  * atlanmaz, hata verilir (mevcut maç sayfası dosyası yoksa atlanır: o sayfa
  * bu derlemede üretilmemiş demektir).
  */
 import fs from "node:fs";
 import path from "node:path";
-import { derbyHomeBanner, derbyPollBlock } from "./lib/derbyPoll.mjs";
+import { DERBY_HOME_HIDE_AT, derbyHomeBanner, derbyPollBlock } from "./lib/derbyPoll.mjs";
 
 const root = process.cwd();
 const CHECK_ONLY = process.argv.includes("--check");
@@ -42,6 +49,8 @@ function targetsFor(relativePath) {
     .filter((file) => fs.existsSync(file));
 }
 
+const HOME_EXPIRED = Date.now() > Date.parse(DERBY_HOME_HIDE_AT);
+
 const problems = [];
 let updated = 0;
 let present = 0;
@@ -50,6 +59,21 @@ for (const surface of SURFACES) {
   const files = targetsFor(surface.file);
   if (!files.length) {
     if (surface.required) problems.push(`${surface.file}: dosya yok`);
+    continue;
+  }
+
+  if (surface.home && HOME_EXPIRED) {
+    for (const file of files) {
+      const original = fs.readFileSync(file, "utf8");
+      const stripped = original.replace(BLOCK_RE, "");
+      if (stripped === original) continue;
+      if (CHECK_ONLY) {
+        problems.push(`${path.relative(root, file)}: süresi dolan derbi alanı hâlâ ana sayfada`);
+        continue;
+      }
+      fs.writeFileSync(file, stripped, "utf8");
+      updated += 1;
+    }
     continue;
   }
 
