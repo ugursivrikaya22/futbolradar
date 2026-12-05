@@ -936,7 +936,7 @@ function columnsSection() {
   }).join("");
 
   return `<section class="container section section-columns" id="radar-yorumu" aria-labelledby="radar-yorumu-title">
-          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", `${BASE}kose-yazilari.html`, "All columns")}
+          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", "./columns.html", "All columns")}
           <div class="column-grid column-grid-home">${cards}</div>
         </section>`;
 }
@@ -1262,12 +1262,12 @@ ${cards}
 function quickNavSection() {
   const routes = [
     { kicker: "League", label: t("nav.standings", LOCALE), href: "./standings.html", tr: false },
-    { kicker: "Form", label: "Momentum table", href: `${BASE}momentum.html`, tr: true },
+    { kicker: "Form", label: "Momentum table", href: "./momentum.html", tr: false },
     { kicker: "Clubs", label: t("nav.teams", LOCALE), href: "./teams.html", tr: false },
-    { kicker: "Stats", label: "Stats hub", href: `${BASE}istatistik-merkezi.html`, tr: true },
-    { kicker: "Goals", label: "Top scorers", href: `${BASE}gol-kralligi.html`, tr: true },
-    { kicker: "Compare", label: "Player comparisons", href: `${BASE}oyuncu-karsilastirmalari.html`, tr: true },
-    { kicker: "Fixtures", label: "Süper Lig fixtures", href: `${BASE}super-lig-fikstur.html`, tr: true },
+    { kicker: "Stats", label: "Stats hub", href: "./stats-hub.html", tr: false },
+    { kicker: "Goals", label: "Top scorers", href: "./top-scorers.html", tr: false },
+    { kicker: "Compare", label: "Player comparisons", href: "./player-comparisons.html", tr: false },
+    { kicker: "Fixtures", label: "Süper Lig fixtures", href: "./fixtures.html", tr: false },
     { kicker: "Analysis", label: t("nav.analysis", LOCALE), href: "./analysis.html", tr: false }
   ];
   const tiles = routes.map((route) =>
@@ -1512,18 +1512,17 @@ function motmWeekSection() {
 
 function bigClubsSection() {
   const links = [
-    ["Galatasaray standings", "../galatasaray-puan-durumu"],
-    ["Galatasaray matches", "../galatasaray-maclari.html"],
-    ["Fenerbahçe standings", "../fenerbahce-puan-durumu"],
-    ["Fenerbahçe matches", "../fenerbahce-maclari.html"],
-    ["Beşiktaş standings", "../besiktas-puan-durumu"],
-    ["Beşiktaş matches", "../besiktas-maclari.html"],
-    ["Trabzonspor standings", "../trabzonspor-puan-durumu"],
-    ["Trabzonspor matches", "../trabzonspor-maclari.html"]
+    ["Galatasaray standings", "./galatasaray-standings.html"],
+    ["Galatasaray matches", "./team/galatasaray.html"],
+    ["Fenerbahçe standings", "./fenerbahce-standings.html"],
+    ["Fenerbahçe matches", "./team/fenerbahce.html"],
+    ["Beşiktaş standings", "./besiktas-standings.html"],
+    ["Beşiktaş matches", "./team/besiktas.html"],
+    ["Trabzonspor standings", "./trabzonspor-standings.html"],
+    ["Trabzonspor matches", "./team/trabzonspor.html"]
   ];
-  // Prefer English team hubs when the generator has published them; the
-  // dedicated standings/matches pages still live on the Turkish URLs, so
-  // the labels are English and the destinations are the same sourced pages.
+  // İngilizce sayfa İngilizce karşılığa bağlanır (data/en-route-map.json):
+  // takım puan sayfası en/<kulüp>-standings, maç/fikstür merkezi en/team/<kulüp>.
   return `<section class="container section big-clubs-links" id="buyuk-takimlar" aria-labelledby="buyuk-takimlar-title">
           ${sectionHead("The Big 4", "buyuk-takimlar-title", "Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor", "Each club's standings and fixture page — one tap away.", "", "")}
           <div class="popular-links" aria-label="Big 4 club pages">${links.map(([label, href]) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join("")}</div>
@@ -1557,7 +1556,7 @@ function evergreenSection() {
   const links = [
     ["./todays-matches.html", "Today's matches"],
     ["./super-lig-standings.html", "Süper Lig standings"],
-    ["../form-tablosu/super-lig", "Süper Lig form table"],
+    ["./super-lig-form-table.html", "Süper Lig form table"],
     ["./teams.html", "All teams"],
     ["./standings.html", "Standings"],
     ["./stats-hub.html", "Stats hub"],
