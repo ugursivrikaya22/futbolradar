@@ -395,6 +395,13 @@ module.exports = async function handler(req, res) {
     return handleLiveScoreStream(req, res);
   }
 
+  // Canlı anlatım kendi önbellek politikasını seçer (canlıda no-store,
+  // bitmiş kayıt CDN'de). Ayrı api/commentary.js dosyası Hobby'nin 12
+  // işlev sınırını aştığı için yakalanmış yola bağlı.
+  if (routeName(req) === "commentary") {
+    return require("../server/liveCommentaryRoute").handleLiveCommentary(req, res);
+  }
+
   // Push abonelik uç noktası: POST/DELETE yazma taşır, alttaki genel kapı
   // yalnızca okuma yöntemlerine (GET/HEAD) izin veriyor.
   if (routeName(req) === "push-subscribe") {
