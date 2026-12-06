@@ -66,6 +66,10 @@ jobs:
             /data/players.json
             /data/tff-player-aliases.json
             /data/competitions.json
+            /data/european-team-names.json
+            /data/operations-policy.json
+            /public/data/fixture-calendar.json
+            /public/data/competitions.json
             /data/broadcast-schedule.json
             /data/broadcast-verifications.json
             /data/broadcast-match-overrides.json
@@ -136,6 +140,25 @@ jobs:
         continue-on-error: true
         run: node scripts/sync-free-match-results.mjs --apply
 
+      - name: Avrupa fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi)
+        # Birincil: football-data.org ücretsiz plan (yarışma başına tek sezon
+        # isteği, kesin saat). Anahtar yoksa ya da yanıt yoksa yedek:
+        # openfootball (CC0), saati kesinleşmemiş olarak. Yazılan takvim maç
+        # sayfalarını ve maç önü analizlerini besler (docs/match-previews.md).
+        continue-on-error: true
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: node scripts/sync-european-fixtures.mjs --apply
+
+      - name: Avrupa Ligi ve Konferans Ligi fikstürü (ücretli sağlayıcı, 12 saatte bir)
+        # Ücretsiz kaynağı olmayan iki kupa: lig başına tek sezon isteği (toplam
+        # 2). Kapı `paidProvider`; anahtar yoksa istek atılmaz, takvim korunur.
+        continue-on-error: true
+        env:
+          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
+          APIFOOTBALL_API_BASE_URL: ${{ secrets.APIFOOTBALL_API_BASE_URL }}
+        run: node scripts/sync-uefa-cup-fixtures.mjs --apply --min-refresh-hours=12
+
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
@@ -143,6 +166,8 @@ jobs:
           node scripts/test-super-lig-leaders-tff.mjs
           node scripts/test-superlig-standings-guard.mjs
           node scripts/test-broadcast-feeds.mjs
+          node scripts/test-european-fixtures.mjs
+          node scripts/test-uefa-cup-fixtures.mjs
 
       - name: Değişiklikleri işle
         run: |

@@ -931,6 +931,17 @@ async function main() {
     if (spec.id === "match-archive" && result.status === "failed") archiveFailed = true;
   }
 
+  // MAÇ ÖNÜ ANALİZİ DENETİMİ — HER KOŞUDA, VERİ DEĞİŞMESE DE.
+  //
+  // Kural: kapsamdaki her maçın analizi yayında olur ve maça 3 saat kala
+  // güncellenir. Önümüzdeki 48 saatte analizi olmayan, sicile girmemiş ya da
+  // aşaması eskimiş (3 saat kuralı) bir maç varsa betik
+  // data/match-preview-audit.json'a `pending` yazar; dosya anlamca değiştiği
+  // için aşağıdaki `shouldBuild` doğru olur ve analiz BU koşuda üretilip
+  // yayınlanır. Sorun yoksa dosya anlamca aynı kalır ve gereksiz derleme
+  // tetiklenmez. Sağlayıcıya istek atmaz.
+  await runStep(nodeStep("match-preview-audit", "audit-match-previews.mjs", ["--apply"], { kind: "transform", timeoutMs: 2 * 60 * 1000 }), steps);
+
   const transformedData = retainUnchangedData(dataBefore);
   const afterTransforms = collectionSnapshot();
   const preBuildDiff = snapshotDiff(before, afterTransforms);
@@ -963,6 +974,9 @@ async function main() {
       }
     }
     if (!criticalFailure) {
+      // Derleme analizleri üretti mi? Üretemediği maç günlük rapora ve loga
+      // yazılır (data/match-preview-audit.json → failures/log). Bloklamaz.
+      await runStep(nodeStep("match-preview-verify", "audit-match-previews.mjs", ["--verify", "--apply"], { kind: "validation", required: false, timeoutMs: 2 * 60 * 1000 }), steps);
       // QA (scripts/qa.mjs) BLOKLAMAZ — RAPORLAR.
       //
       // QA sayfa düzeyinde SEO/bütünlük denetimidir (başlık tekilliği,
