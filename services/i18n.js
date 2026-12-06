@@ -253,6 +253,15 @@ const ROUTES = Object.freeze([
     en: "en/transfer-radari.html",
     changefreq: "daily",
     priority: "0.8"
+  },
+  // Dünya Yıldızları merkezi: 50 oyuncunun kalıcı analiz sayfalarına giriş.
+  // İki dil de scripts/generate-world-stars-pages.mjs içinde doğar.
+  {
+    key: "worldStars",
+    tr: "dunya-yildizlari.html",
+    en: "en/world-stars.html",
+    changefreq: "daily",
+    priority: "0.8"
   }
 ]);
 
@@ -438,6 +447,16 @@ const ROUTE_META = Object.freeze({
       description: "Verified Turkish football news, each story published with the source it was confirmed against."
     }
   },
+  worldStars: {
+    tr: {
+      title: "Dünya Yıldızları: İstatistik ve Analiz 2026-27 | FutbolRadar",
+      description: "Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1 ve Süper Lig'in en etkili 50 oyuncusu: sezon istatistikleri, son maçlar, analiz, sıradaki maç ve karşılaştırma."
+    },
+    en: {
+      title: "World Stars: Soccer Stats and Analysis 2026-27 | FutbolRadar",
+      description: "50 of the most influential soccer players in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Süper Lig: season stats, recent form, analysis and next match."
+    }
+  },
   transferRadar: {
     tr: {
       title: "Günün transfer radarı | FutbolRadar",
@@ -499,6 +518,8 @@ const NAV_KEYS = Object.freeze({
       { route: null, href: "kose-yazilari.html", key: "nav.columns" },
       { route: null, href: "puan-durumu.html", key: "nav.standings" },
       { route: null, href: "istatistik-merkezi.html", key: "nav.stats" },
+      // DÜNYA YILDIZLARI: sayfa derleme anında diskteyse çizilir (href yok).
+      { route: null, href: null, preferredHref: "dunya-yildizlari.html", key: "nav.worldStars", shortKey: "nav.worldStarsShort" },
       // TRANSFER RADAR: kalıcı sayfa `transfer-radari.html` (ASCII). Derleme
       // anında dosya varsa menü ona bağlanır (`preferredHref`); yoksa yayında
       // olan Süper Lig transfer merkezine düşer.
@@ -541,6 +562,7 @@ const NAV_KEYS = Object.freeze({
       { href: "en/columns.html", key: "nav.columns" },
       { href: "en/standings.html", key: "nav.standings" },
       { href: "en/stats-hub.html", key: "nav.stats" },
+      { href: null, preferredHref: "en/world-stars.html", key: "nav.worldStars", shortKey: "nav.worldStarsShort" },
       // İngilizce transfer sayfası henüz yok ve Türkçe transfer sayfasına
       // sessizce göndermek dil kuralını bozar: `href: null` → öğe yalnızca
       // `en/transfer-radari.html` derleme anında varsa çizilir.
