@@ -127,8 +127,14 @@ Kurallar `scripts/lib/europeanFixtures.mjs` içinde:
 - Kaynak anahtarları `data/operations-policy.json#externalSources`:
   `footballDataFixtures`, `openfootballFixtures`. Ziyaretçi isteğiyle çalışan
   uçlar `footballData` anahtarına bağlıdır ve kapalıdır.
-- **Avrupa Ligi ve Konferans Ligi** iki kaynakta da yok; bu yarışmalar kapsam
-  boşluğu olarak raporlanmaya devam eder.
+- **Avrupa Ligi ve Konferans Ligi** ücretsiz kaynaklarda yok. Site sahibinin
+  onayıyla bu iki kupa depoda bağlı olan ücretli sağlayıcıdan (API-Football)
+  gelir: `scripts/sync-uefa-cup-fixtures.mjs`, lig başına tek sezon isteği,
+  12 saatte bir (TFF iş akışında). Kapı `paidProvider`; anahtar yoksa istek
+  atılmaz ve takvim korunur. Sağlayıcı lig kimliği (3 / 848) katalogla
+  doğrulanır; saat belirsizse sağlayıcının "TBD" durumu taşınır.
+- Yayıncı akışı (TRT/tabii) fikstür kaynağı olarak **kullanılmaz**: tekrar ve
+  arşiv yayınları canlı maçtan ayırt edilemiyor (Aralık 2026'da denendi).
 
 ### Ana güncelleme koşusu (`match-analysis.yml`, şu an elle kapatılmış)
 

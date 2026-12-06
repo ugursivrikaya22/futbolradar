@@ -150,6 +150,15 @@ jobs:
           FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
         run: node scripts/sync-european-fixtures.mjs --apply
 
+      - name: Avrupa Ligi ve Konferans Ligi fikstürü (ücretli sağlayıcı, 12 saatte bir)
+        # Ücretsiz kaynağı olmayan iki kupa: lig başına tek sezon isteği (toplam
+        # 2). Kapı `paidProvider`; anahtar yoksa istek atılmaz, takvim korunur.
+        continue-on-error: true
+        env:
+          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
+          APIFOOTBALL_API_BASE_URL: ${{ secrets.APIFOOTBALL_API_BASE_URL }}
+        run: node scripts/sync-uefa-cup-fixtures.mjs --apply --min-refresh-hours=12
+
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
@@ -158,6 +167,7 @@ jobs:
           node scripts/test-superlig-standings-guard.mjs
           node scripts/test-broadcast-feeds.mjs
           node scripts/test-european-fixtures.mjs
+          node scripts/test-uefa-cup-fixtures.mjs
 
       - name: Değişiklikleri işle
         run: |
