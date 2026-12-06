@@ -57,6 +57,8 @@ function navList(locale, group) {
     // (etiketinde "(TR)", işaretlemede `hreflang="tr"`). Gerekçe
     // services/i18n.js içindeki NAV_KEYS.en yorumunda.
     trOnly: Boolean(item.trOnly),
+    // Geniş masaüstü satırında kısa etiket (bkz. page.css → NAV KISA ETİKET).
+    shortLabel: item.shortKey ? t(item.shortKey, locale) : null,
     key: item.key
   }));
 }
@@ -156,6 +158,12 @@ function linkList(items, base, locale, options = {}) {
       // Geniş masaüstü satırına sığmayan öğe (bkz. page.css → DESKTOP_DRAWER)
       // yalnızca üst menüde işaretlenir; çekmece ve alt bilgide görünür kalır.
       const drawerOnly = options.showBadges && DESKTOP_DRAWER_KEYS.has(item.key) ? " data-nav-drawer-only" : "";
+      // KISA ETİKET: tek satırlık masaüstü çubuğu (≥1366 px) on iki bağlantıyı
+      // tam adlarla taşıyamıyor. Yalnızca üst menüde iki etiket basılır, CSS
+      // birini gösterir; erişilebilir ad her zaman tam etikettir (aria-label).
+      if (options.showBadges && item.shortLabel && item.shortLabel !== item.label) {
+        return `<a href="${base}${item.href}"${attributes}${drawerOnly} aria-label="${escapeHtml(item.label)}${suffix}"><span class="nav-label-full">${escapeHtml(item.label)}${suffix}</span><span class="nav-label-short">${escapeHtml(item.shortLabel)}</span>${badge}</a>`;
+      }
       return `<a href="${base}${item.href}"${attributes}${drawerOnly}>${escapeHtml(item.label)}${suffix}${badge}</a>`;
     })
     .join("");
