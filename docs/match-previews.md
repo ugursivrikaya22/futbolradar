@@ -104,10 +104,31 @@ tek başına commit sebebi değildir.
 
 Denetim kaynağında hiç olmayan maçı göremez. Kapsamdaki bir yarışmanın önümüzdeki
 7 gününde hiçbir kaynakta maç yoksa `coverage` listesine girer ve uyarı basılır
-(ara dönem de olabilir). **Not (Aralık 2026):** ücretli sağlayıcı kapalı ve
-fikstür takvimi yalnızca Süper Lig sezonunu çekiyor; Premier Lig, La Liga,
-Serie A, Bundesliga, Ligue 1 ve UEFA kupalarının yeni maçları bir fikstür
-kaynağı eklenene kadar sicile giremez ve analizleri üretilemez.
+(ara dönem de olabilir).
+
+## Avrupa fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi)
+
+`scripts/sync-european-fixtures.mjs` (TFF iş akışında, saatlik) maçları
+`data/fixture-calendar.json` takvimine yazar; sicil ve analizler oradan beslenir.
+Kurallar `scripts/lib/europeanFixtures.mjs` içinde:
+
+| Kaynak | Rol | Saat |
+|---|---|---|
+| football-data.org ücretsiz plan (`FOOTBALL_DATA_API_KEY`) | birincil; yarışma başına tek sezon isteği | kesin (`TIMED`); `SCHEDULED` → saat kesinleşmedi |
+| openfootball/football.json (CC0) | yedek; yalnızca birincilin vermediği gelecek maçlar | her zaman kesinleşmedi |
+
+- Saati kesinleşmemiş maç (`providerStatus: "TBD"`) sicile girer, analizi yayımlanır;
+  sayfada **saat basılmaz**, yalnızca tarih; site haritasına alınmaz. Saat
+  kesinleşince aynı adreste güncellenir.
+- Lig maçı `providerIds.leaguePair` (`lig:sezon:ev|deplasman`) taşır: sezonda tek
+  maç olduğu için tarih değişse de sicil kaydı yeni adres açmaz.
+- Kulüp adları `data/european-team-names.json` ile sitenin kanonik adına çevrilir;
+  eşlenemeyen lig kulübü yazılmaz ve iş akışı uyarısı basılır.
+- Kaynak anahtarları `data/operations-policy.json#externalSources`:
+  `footballDataFixtures`, `openfootballFixtures`. Ziyaretçi isteğiyle çalışan
+  uçlar `footballData` anahtarına bağlıdır ve kapalıdır.
+- **Avrupa Ligi ve Konferans Ligi** iki kaynakta da yok; bu yarışmalar kapsam
+  boşluğu olarak raporlanmaya devam eder.
 
 ### Ana güncelleme koşusu (`match-analysis.yml`, şu an elle kapatılmış)
 

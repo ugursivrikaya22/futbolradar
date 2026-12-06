@@ -60,4 +60,5 @@ jobs:
         run: node scripts/audit-match-previews.mjs --live --apply --check-deployment
       - name: Sorun varsa denetim dosyasını işle (Vercel derlemesini tetikler)
         if: steps.audit.outputs.changed == 'true'
-        run: node scripts/ci-commit-push.mjs "ci(match-previews): eksik/eskimiş maç önü analizi — yeniden üretim"
+        run: |
+          node scripts/ci-commit-push.mjs "ci(match-previews): eksik/eskimiş maç önü analizi — yeniden üretim"

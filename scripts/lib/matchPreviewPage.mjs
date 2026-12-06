@@ -82,6 +82,8 @@ export const previewUrlEn = (enSlug) => `${DOMAIN}/${PREVIEW_DIR_EN}/${enSlug}`;
  */
 export function previewPhase(entry, state, nowMs) {
   if (state !== "pre" && state !== "tbd") return "frozen";
+  // Saat kesinleşmedi: kayıttaki saat yer tutucu, "3 saat kala" sayılamaz.
+  if (state === "tbd") return "early";
   const kickoff = Date.parse(entry && entry.kickoff);
   if (!Number.isFinite(kickoff)) return "early";
   return kickoff - nowMs <= FINAL_UPDATE_MS ? "final" : "early";
@@ -110,6 +112,8 @@ function fmt(value, locale, options) {
 const longDate = (value, locale) => fmt(value, locale, { weekday: "long", day: "numeric", month: "long", year: "numeric" });
 const shortDate = (value, locale) => fmt(value, locale, { day: "numeric", month: "long", year: "numeric" });
 const clock = (value) => fmt(value, "tr", { hour: "2-digit", minute: "2-digit", hour12: false });
+/** Saat yalnızca kesinleşmişse basılır (`timeConfirmed: false` → yer tutucu). */
+const hasTime = (model) => Boolean(model.kickoff) && model.timeConfirmed !== false;
 
 /* ------------------------------------------------------------------ */
 /* BAŞLIKLAR                                                            */
@@ -121,7 +125,7 @@ export function previewTitles(model, locale, disambiguate = false) {
   const suffix = disambiguate ? ` (${shortDate(model.kickoff, locale)})` : "";
   if (locale === "en") {
     const title = `${home} vs ${away} preview: kick-off time, where to watch${suffix}`;
-    const when = model.kickoff ? `${longDate(model.kickoff, "en")}, ${clock(model.kickoff)} Turkey time` : "";
+    const when = model.kickoff ? `${longDate(model.kickoff, "en")}${hasTime(model) ? `, ${clock(model.kickoff)} Turkey time` : ""}` : "";
     const description = [
       `${home} vs ${away} preview${model.competitionName.en ? ` (${model.competitionName.en})` : ""}.`,
       when ? `Kick-off: ${when}${model.channel ? `, live on ${model.channel}` : ""}.` : "",
@@ -130,7 +134,7 @@ export function previewTitles(model, locale, disambiguate = false) {
     return { title, h1: `${home} vs ${away} preview`, description };
   }
   const title = `${home} – ${away} maç önü analizi: saat kaçta, hangi kanalda?${suffix}`;
-  const when = model.kickoff ? `${longDate(model.kickoff, "tr")}, saat ${clock(model.kickoff).replace(":", ".")} (TSİ)` : "";
+  const when = model.kickoff ? `${longDate(model.kickoff, "tr")}${hasTime(model) ? `, saat ${clock(model.kickoff).replace(":", ".")} (TSİ)` : ""}` : "";
   const description = [
     `${home} – ${away} maç önü analizi${model.competitionName.tr ? ` (${model.competitionName.tr})` : ""}.`,
     when ? `Maç ${when}${model.channel ? `, yayın: ${model.channel}` : ""}.` : "",
@@ -178,7 +182,7 @@ function infoSection(model, locale) {
   const t = T[locale];
   const rows = [
     model.kickoff ? [t.date, longDate(model.kickoff, locale)] : null,
-    model.kickoff ? [t.kickoff, clock(model.kickoff)] : null,
+    hasTime(model) ? [t.kickoff, clock(model.kickoff)] : null,
     model.competitionName[locale] ? [t.competition, model.competitionName[locale] + (model.roundLabel[locale] ? ` · ${model.roundLabel[locale]}` : "")] : null,
     model.venue[locale] ? [t.venue, model.venue[locale]] : null
   ].filter(Boolean);
@@ -321,10 +325,10 @@ export function storyParagraph(model, locale) {
   const parts = [];
   const comp = model.competitionName[locale];
   if (locale === "en") {
-    parts.push(`${names.home} host ${names.away}${comp ? ` in the ${comp}` : ""}${model.kickoff ? ` on ${shortDate(model.kickoff, "en")} at ${clock(model.kickoff)} Turkey time` : ""}.`);
+    parts.push(`${names.home} host ${names.away}${comp ? ` in the ${comp}` : ""}${model.kickoff ? ` on ${shortDate(model.kickoff, "en")}${hasTime(model) ? ` at ${clock(model.kickoff)} Turkey time` : ""}` : ""}.`);
   } else {
     const where = COMPETITION_LOCATIVE_TR[model.competitionId] || "";
-    parts.push(`${where ? `${where} ` : ""}${names.home} ile ${names.away} karşı karşıya geliyor.${model.kickoff ? ` Maç ${longDate(model.kickoff, "tr")} oynanacak; başlama saati ${clock(model.kickoff).replace(":", ".")} (TSİ).` : ""}`);
+    parts.push(`${where ? `${where} ` : ""}${names.home} ile ${names.away} karşı karşıya geliyor.${model.kickoff ? ` Maç ${longDate(model.kickoff, "tr")} oynanacak${hasTime(model) ? `; başlama saati ${clock(model.kickoff).replace(":", ".")} (TSİ)` : ""}.` : ""}`);
   }
   const s = model.standings;
   if (s && s.home && s.away) {

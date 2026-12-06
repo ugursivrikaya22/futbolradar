@@ -585,6 +585,10 @@ function findEntry(registry, candidate, lookup) {
   }
   if (ids.apiFootball && lookup.byApiFootball.has(String(ids.apiFootball))) return lookup.byApiFootball.get(String(ids.apiFootball));
   if (ids.theSportsDb && lookup.byTheSportsDb.has(String(ids.theSportsDb))) return lookup.byTheSportsDb.get(String(ids.theSportsDb));
+  if (ids.footballData && lookup.byFootballData && lookup.byFootballData.has(String(ids.footballData))) return lookup.byFootballData.get(String(ids.footballData));
+  // LİG EŞLEŞMESİ (lig + sezon + ev|deplasman): sezonda tek maç. Tarih
+  // sonradan değişse de (erteleme, TV seçimi) kayıt aynı adreste güncellenir.
+  if (ids.leaguePair && lookup.byLeaguePair && lookup.byLeaguePair.has(String(ids.leaguePair))) return lookup.byLeaguePair.get(String(ids.leaguePair));
   const identity = identityOf(candidate);
   if (identity && lookup.byIdentity.has(identity)) return lookup.byIdentity.get(identity);
   // Yazım farkı (Rizespor / Çaykur Rizespor): kulüp çifti + gün eşleşmesi.
@@ -597,6 +601,8 @@ function indexEntry(entry, lookup) {
   if (ids.tff && lookup.byTff) lookup.byTff.set(String(ids.tff), entry);
   if (ids.apiFootball) lookup.byApiFootball.set(String(ids.apiFootball), entry);
   if (ids.theSportsDb) lookup.byTheSportsDb.set(String(ids.theSportsDb), entry);
+  if (ids.footballData && lookup.byFootballData) lookup.byFootballData.set(String(ids.footballData), entry);
+  if (ids.leaguePair && lookup.byLeaguePair) lookup.byLeaguePair.set(String(ids.leaguePair), entry);
   if (entry.identity) lookup.byIdentity.set(entry.identity, entry);
 }
 
@@ -768,7 +774,7 @@ function collapseDuplicateEntries(registry) {
 
 function mergeRegistry(registry, candidates) {
   collapseDuplicateEntries(registry);
-  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byIdentity: new Map(), byTff: new Map() };
+  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byFootballData: new Map(), byLeaguePair: new Map(), byIdentity: new Map(), byTff: new Map() };
   const slugs = new Set();
   for (const entry of registry.pages) {
     indexEntry(entry, lookup);
@@ -2208,7 +2214,9 @@ function previewModelFor(entry, state) {
     enSlug: entry.enSlug,
     competitionId: entry.competitionId,
     kickoff: entry.kickoff,
-    kickoffIso: istanbulIso(entry.kickoff),
+    // Saat kesinleşmediyse (TBD) kayıttaki saat yer tutucudur: sayfada basılmaz.
+    timeConfirmed: state !== "tbd",
+    kickoffIso: state === "tbd" ? istanbulDay(entry.kickoff) : istanbulIso(entry.kickoff),
     phase,
     names,
     competitionName: { tr: competitionLabel(competitionName, "tr"), en: competitionLabel(competitionName, "en") },
