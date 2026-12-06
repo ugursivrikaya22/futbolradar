@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { NAV_PRIMARY, NAV_SECONDARY } from "./lib/layout.mjs";
+import { WATCH_PAGE, COMPETITION_NAMES_EN, collectWatchMatches, matchAnchor, tvRows } from "./lib/whereToWatch.mjs";
 import { STANDINGS_LEAGUES, TR_PAGE_ORDER, EN_PAGE_ORDER } from "./lib/standingsCatalog.mjs";
 
 const root = process.cwd();
@@ -129,6 +130,39 @@ for (const page of EXTRA_PAGES) {
 // dilini tıklamadan önce söyler.
 for (const page of EN_PAGES) {
   push({ type: "enPage", badge: "EN", href: page.href, title: page.title, subtitle: page.subtitle, locale: "en" });
+}
+
+// WHERE TO WATCH — yalnızca İngilizce aramada gösterilir (`type: "watch"`,
+// site.js#scoreEntry). "where to watch", takım adı ya da maç adı yazılınca
+// ilk sonuç o maçın kanal bilgisini taşır ve Where to Watch sayfasındaki
+// satırına iner; sayfanın kendisi de "where to watch / tv channel / live
+// stream" sorgularında öne çıkar.
+{
+  const { kickoffTimes } = require("../services/intlBroadcast.js");
+  push({
+    type: "watch",
+    badge: "TV",
+    href: WATCH_PAGE,
+    title: "Where to Watch",
+    subtitle: "TV channels & kick-off times (ET/UK) for today's matches",
+    keywords: "where to watch tv channel channels live stream what channel kick-off time soccer football on tv today",
+    locale: "en"
+  });
+  const { rows } = collectWatchMatches({ root });
+  for (const row of rows.slice(0, 120)) {
+    const tv = tvRows(row.match).map((item) => `${item.label}: ${item.text.replace(/^Available on /, "").replace(/ \(check local listings\)$/, "")}`);
+    const times = kickoffTimes(row.match.kickoff);
+    push({
+      type: "watch",
+      badge: "TV",
+      href: `${WATCH_PAGE}#${matchAnchor(row.match)}`,
+      title: `${row.match.homeTeam} vs ${row.match.awayTeam}`,
+      subtitle: [times ? `${times.et} / ${times.uk}` : "", tv.join(" · ")].filter(Boolean).join(" — "),
+      keywords: `where to watch tv channel live stream ${row.match.homeTeam} ${row.match.awayTeam} ${COMPETITION_NAMES_EN[row.competitionId] || ""}`,
+      kickoff: row.match.kickoff,
+      locale: "en"
+    });
+  }
 }
 
 // Lig sayfaları da katalogdan türer (bucket'ı dolu her kayıt bir sayfa

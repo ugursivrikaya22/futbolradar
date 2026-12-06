@@ -156,11 +156,13 @@ await check("istek katmanı: yarışma başına tek istek, hata o yarışmayı k
     return { matches: url.includes("/PL/") ? [fdMatch()] : [fdMatch({ id: 1, homeTeam: { name: "Uydurma FC" } })] };
   };
   const result = await fetchFootballData({ apiKey: "k", season: 2026, resolveTeam, fetchedAt, fetcher, gapMs: 0 });
-  assert.equal(urls.length, 6);
+  // 5 lig; Şampiyonlar Ligi ücretli sağlayıcıdan gelir, buradan istenmez.
+  assert.equal(urls.length, 5);
+  assert.ok(!urls.some((url) => url.includes("/CL/")));
   assert.ok(urls.every((url) => url.endsWith("?season=2026")));
   assert.ok(!result.covered.includes("ligue-1"));
-  assert.equal(result.covered.length, 5);
-  assert.equal(result.rows.length, 2, "PL satırı + kupadaki kısa adlı satır; lig maçında bilinmeyen kulüp atlanır");
+  assert.equal(result.covered.length, 4);
+  assert.equal(result.rows.length, 1, "PL satırı; lig maçında bilinmeyen kulüp atlanır");
   assert.ok(result.skipped.length >= 3);
 
   const ofUrls = [];

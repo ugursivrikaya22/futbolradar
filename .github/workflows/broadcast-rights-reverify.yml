@@ -1,0 +1,26 @@
+# ABD / İNGİLTERE YAYIN HAKLARI TABLOSU — AYLIK YENİDEN DOĞRULAMA.
+#
+# data/broadcast-rights-intl.json satırlarının kaynaklarını açar ve son
+# doğrulama tarihini denetler. 31 günü aşan satır varsa iş başarısız olur
+# (--strict): bir insan kaynakları yeniden açıp tabloyu ve verifiedAt
+# tarihlerini günceller. 45 günü aşan satır sitede kendiliğinden gizlenir.
+name: broadcast-rights-reverify
+
+on:
+  schedule:
+    - cron: "17 6 1 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Yayın hakları tablosunu doğrula
+        run: node scripts/check-broadcast-rights-intl.mjs --fetch --strict

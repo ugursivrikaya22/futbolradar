@@ -2410,7 +2410,8 @@ const PAGE_BUILDERS = {
 const EXTERNAL_PAGE_OWNERS = {
   nationalTeam: "scripts/generate-national-team-pages.mjs",
   transferRadar: "scripts/generate-transfer-radar-page.mjs",
-  turkishCup: "scripts/generate-en-turkish-cup-page.mjs"
+  turkishCup: "scripts/generate-en-turkish-cup-page.mjs",
+  worldStars: "scripts/generate-world-stars-pages.mjs"
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
