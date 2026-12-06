@@ -13272,6 +13272,34 @@
     });
   }
 
+  /**
+   * Analiz kaydı yoksa "bulunamadı" GÖSTERİLMEZ: kapsamdaki her maçın kalıcı
+   * maç önü analizi sayfası var (/mac-onu-analiz/<slug>). Kimlik
+   * data/match-preview-index.json'dan çözülür; kapsam dışı maçta kalıcı maç
+   * sayfasına, hiç kayıt yoksa bölüm gizlenir.
+   */
+  function renderMatchPreviewFallback(target, fixtureId) {
+    var key = String(fixtureId || "");
+    fetch("/data/match-preview-index.json", { credentials: "same-origin" }).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).catch(function () {
+      return null;
+    }).then(function (index) {
+      var value = index && (index["af:" + key] || index["nat:" + key] || index["id:" + key] || index["tsdb:" + key]);
+      if (!value) {
+        target.innerHTML = "";
+        target.hidden = true;
+        return;
+      }
+      var isPreview = value.indexOf("p:") === 0;
+      var slug = value.slice(2);
+      var href = isPreview ? "/mac-onu-analiz/" + encodeURIComponent(slug) : "/mac/" + encodeURIComponent(slug);
+      setContent(target, '<a class="match-related-card" href="' + escapeHtml(href) + '" data-match-preview-fallback>' +
+        "<span>" + (isPreview ? "Maç önü analizi" : "Maç sayfası") + "</span>" +
+        "<strong>" + (isPreview ? "Maç saati, kanal, puan durumu, form, aralarındaki maçlar, sakat-cezalılar ve muhtemel 11'ler" : "Maç saati, kanal, kadrolar ve sonuç") + "</strong></a>");
+    });
+  }
+
   function initMatchAnalysis(target) {
     if (!target) {
       return;
@@ -13305,7 +13333,7 @@
           target.dataset.state = "fallback";
           return;
         }
-        setEmpty(target, "Maç öncesi analiz bulunamadı", "Bu maç için henüz doğrulanmış analiz oluşturulmadı.");
+        renderMatchPreviewFallback(target, fixtureId);
         return;
       }
 
