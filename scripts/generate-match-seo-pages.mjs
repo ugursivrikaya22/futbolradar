@@ -45,6 +45,18 @@ import { loadTeamSources } from "./lib/teamRichResults.mjs";
 import { venueAddressFor } from "./lib/eventVenueAddress.mjs";
 import { buildPostMatchSummary, postMatchSummarySectionHtml } from "./lib/postMatchSummary.mjs";
 import {
+  isPreviewEntry,
+  matchPagePreviewLinkHtml,
+  previewPageHtml,
+  previewPathEn,
+  previewPathTr,
+  previewPhase,
+  previewTitles,
+  PREVIEW_DIR_EN,
+  PREVIEW_DIR_TR,
+  UEFA_LEAGUE_PHASE
+} from "./lib/matchPreviewPage.mjs";
+import {
   STR,
   absencesSectionHtml,
   absenceStatus,
@@ -178,6 +190,14 @@ const editorial = readJson("data/matches.json", []);
 const editorialMatches = Array.isArray(editorial) ? editorial : (editorial.matches || []);
 const archive = readJson("data/historical-match-archive.json", { records: [] });
 const archiveRecords = Array.isArray(archive.records) ? archive.records : [];
+// TFF maç detayları (gol, kart, değişiklik, ilk 11, hakem) — ücretsiz resmî
+// kaynak; scripts/sync-tff-match-details.mjs yazar.
+const tffDetailStore = readJson("data/tff-match-details.json", { matches: {} });
+const tffDetails = Object.values(tffDetailStore.matches || {});
+// Maç sonu köşe yazılarından skor (services/editorialResults.js). Yalnızca
+// sicilde ZATEN olan maçı günceller; yeni adres açmaz.
+const columnStore = readJson("data/columns.json", { columns: [] });
+const columnRecords = Array.isArray(columnStore) ? columnStore : (columnStore.columns || []);
 // ZİRAAT TÜRKİYE KUPASI — TFF resmî fikstür + maç detayı (scripts/sync-turkish-cup-tff.mjs).
 // Kupa maçında saat, stat, hakem, skor, gol ve kartın birincil kaynağı.
 const cupTff = readJson("data/turkiye-kupasi-tff.json", null);
@@ -491,7 +511,7 @@ function toCandidate(record, source) {
     providerIds: { ...(record.providerIds || {}) },
     homeTeamLogo: record.homeTeamLogo || null,
     awayTeamLogo: record.awayTeamLogo || null,
-    fetchedAt: record.fetchedAt || record.lastVerifiedAt || record.updatedAt || null
+    fetchedAt: record.fetchedAt || record.resultVerifiedAt || record.lastVerifiedAt || record.updatedAt || null
   };
 }
 
@@ -514,9 +534,19 @@ function collectCandidates() {
   for (const round of fixtures.rounds || []) {
     for (const match of round.matches || []) {
       if (!match || !match.kickoff || !CONFIRMED_FIXTURE_STATUSES.has(match.fixtureStatus)) continue;
-      const candidate = toCandidate({ ...match, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
+      const tffDetail = tffDetails.find((record) => record.id === match.id);
+      const candidate = toCandidate({ ...match, referee: match.referee || (tffDetail && tffDetail.referee) || null, varReferee: match.varReferee || (tffDetail && tffDetail.varReferee) || null, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
       if (candidate) list.push(candidate);
     }
+  }
+  // KÖŞE YAZISI SONUCU: sağlayıcı kapalıyken Avrupa kupası maçının skoru
+  // yalnızca yayımlanmış maç sonu yazısında durur. Bilinen fikstürlere
+  // (sicil + takvim) bağlanır; eşleşme belirsizse hiç kullanılmaz.
+  const { columnResults } = require("../services/editorialResults.js");
+  const known = [...loadRegistry().pages, ...calendarMatches];
+  for (const record of columnResults(columnRecords, known)) {
+    const candidate = toCandidate({ ...record, competitionId: record.competitionId || undefined }, "column");
+    if (candidate) list.push(candidate);
   }
   // TFF kupa kayıtları EN YÜKSEK öncelikle girer: sağlayıcı takvimindeki
   // saat/rakip hataları (ör. Balıkesirspor - İstanbulspor 19:00 → TFF 15:00)
@@ -537,7 +567,7 @@ function collectCandidates() {
 /* 2. SİCİL BİRLEŞTİRME                                                 */
 /* ------------------------------------------------------------------ */
 
-const SOURCE_PRIORITY = { tff: 5, calendar: 4, editorial: 3, archive: 2, fixture: 1 };
+const SOURCE_PRIORITY = { tff: 5, calendar: 4, editorial: 3, archive: 2, fixture: 1, column: 0 };
 
 function findEntry(registry, candidate, lookup) {
   const ids = candidate.providerIds || {};
@@ -555,6 +585,10 @@ function findEntry(registry, candidate, lookup) {
   }
   if (ids.apiFootball && lookup.byApiFootball.has(String(ids.apiFootball))) return lookup.byApiFootball.get(String(ids.apiFootball));
   if (ids.theSportsDb && lookup.byTheSportsDb.has(String(ids.theSportsDb))) return lookup.byTheSportsDb.get(String(ids.theSportsDb));
+  if (ids.footballData && lookup.byFootballData && lookup.byFootballData.has(String(ids.footballData))) return lookup.byFootballData.get(String(ids.footballData));
+  // LİG EŞLEŞMESİ (lig + sezon + ev|deplasman): sezonda tek maç. Tarih
+  // sonradan değişse de (erteleme, TV seçimi) kayıt aynı adreste güncellenir.
+  if (ids.leaguePair && lookup.byLeaguePair && lookup.byLeaguePair.has(String(ids.leaguePair))) return lookup.byLeaguePair.get(String(ids.leaguePair));
   const identity = identityOf(candidate);
   if (identity && lookup.byIdentity.has(identity)) return lookup.byIdentity.get(identity);
   // Yazım farkı (Rizespor / Çaykur Rizespor): kulüp çifti + gün eşleşmesi.
@@ -567,6 +601,8 @@ function indexEntry(entry, lookup) {
   if (ids.tff && lookup.byTff) lookup.byTff.set(String(ids.tff), entry);
   if (ids.apiFootball) lookup.byApiFootball.set(String(ids.apiFootball), entry);
   if (ids.theSportsDb) lookup.byTheSportsDb.set(String(ids.theSportsDb), entry);
+  if (ids.footballData && lookup.byFootballData) lookup.byFootballData.set(String(ids.footballData), entry);
+  if (ids.leaguePair && lookup.byLeaguePair) lookup.byLeaguePair.set(String(ids.leaguePair), entry);
   if (entry.identity) lookup.byIdentity.set(entry.identity, entry);
 }
 
@@ -738,7 +774,7 @@ function collapseDuplicateEntries(registry) {
 
 function mergeRegistry(registry, candidates) {
   collapseDuplicateEntries(registry);
-  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byIdentity: new Map(), byTff: new Map() };
+  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byFootballData: new Map(), byLeaguePair: new Map(), byIdentity: new Map(), byTff: new Map() };
   const slugs = new Set();
   for (const entry of registry.pages) {
     indexEntry(entry, lookup);
@@ -757,6 +793,8 @@ function mergeRegistry(registry, candidates) {
       if (mergeCandidate(existing, candidate)) indexEntry(existing, lookup);
       continue;
     }
+    // Köşe yazısı sonucu yeni sayfa AÇMAZ: yalnızca var olan maçı tamamlar.
+    if (candidate.source === "column") continue;
     if (candidate.source === "tff" && !candidate.createIfMissing) continue;
     const entry = newEntry(candidate);
     if (!entry) continue;
@@ -883,7 +921,11 @@ function detailFor(entry) {
   const fromCalendar = calendarMatches.find((match) => (ids.apiFootball && match.providerIds && String(match.providerIds.apiFootball) === String(ids.apiFootball)) || sameMatch(entry, match)) || null;
   const fromArchive = archiveRecords.find((record) => sameMatch(entry, record.match)) || null;
   const fromEditorial = editorialMatches.find((match) => sameMatch(entry, match)) || null;
-  const sources = [fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
+  // TFF resmî maç sayfası: gol/kart/değişiklik ve ilk 11 için birinci kaynak.
+  // Skoru sicildeki nihai skorla aynı değilse kullanılmaz.
+  const fromTff = tffDetails.find((record) => sameMatch(entry, record) &&
+    (!hasScore(entry.score) || (record.score.home === entry.score.home && record.score.away === entry.score.away))) || null;
+  const sources = [fromTff, fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
   const pickArray = (key, predicate) => {
     for (const source of sources) {
       const value = source[key];
@@ -898,6 +940,7 @@ function detailFor(entry) {
   const substitutions = pickArray("substitutions");
   return {
     calendar: fromCalendar,
+    tff: fromTff,
     archive: fromArchive,
     editorial: fromEditorial,
     events,
@@ -945,6 +988,9 @@ const finishedPool = (() => {
     seen.add(key);
     pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score });
   };
+  // TFF resmî sonuçları önce: sağlayıcı takvimi donmuşken form bunlardan gelir.
+  for (const round of fixtures.rounds || []) for (const match of round.matches || []) push({ ...match, league: "Süper Lig" });
+  for (const match of editorialMatches) push(match);
   for (const record of archiveRecords) push(record.match);
   for (const match of calendarMatches) push(match);
   return pool.sort((left, right) => String(right.kickoff).localeCompare(String(left.kickoff)));
@@ -1118,7 +1164,9 @@ function leagueLinks(entry, locale, base) {
 /* 5. SAYFA ÜRETİMİ                                                     */
 /* ------------------------------------------------------------------ */
 
-function pageTitles(entry, state, locale, disambiguate) {
+function pageTitles(entry, state, locale, disambiguate, options = {}) {
+  // Gol/kart dökümü yoksa açıklama onları VAAT ETMEZ (yalnızca skoru bilinen maç).
+  const thin = options.hasDetail === false;
   // BAŞLIKTAKİ AD SUNUMDUR. Millî maç kayıtları ülke adlarını Türkçe
   // saklıyor ("İtalya"); İngilizce başlıkta "Türkiye vs İtalya" yazmak, o
   // sayfanın kendi arama niyetiyle ("Turkey Italy live score") çelişirdi.
@@ -1157,7 +1205,9 @@ function pageTitles(entry, state, locale, disambiguate) {
     } else if (state === "post") {
       title = `${home} ${score} ${away} Maç Sonucu, Goller ve İstatistikler`;
       h1 = `${home} ${score} ${away} Maç Sonucu`;
-      description = `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
+      description = thin
+        ? `${home} ${score} ${away} maç sonucu (${day}). Maçın doğrulanmış skoru ve künyesi FutbolRadar'da.`
+        : `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
     } else if (state === "pending") {
       title = `${home} - ${away} Maç Bilgileri`;
       h1 = `${home} - ${away} Maçı`;
@@ -1195,7 +1245,9 @@ function pageTitles(entry, state, locale, disambiguate) {
   } else if (state === "post") {
     title = `${home} ${score} ${away} Result, Goals & Stats`;
     h1 = `${home} ${score} ${away} Result`;
-    description = `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
+    description = thin
+      ? `${home} ${score} ${away} result (${day}). The verified final score and match details on FutbolRadar.`
+      : `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
   } else if (state === "pending") {
     title = `${home} vs ${away} Match Info`;
     h1 = `${home} vs ${away}`;
@@ -1344,7 +1396,7 @@ function pageHtml(entry, locale, options) {
   if (editorial) entry = { ...entry, referee: editorial.referee };
   const base = locale === "en" ? "../../" : "../";
   const text = STR[locale];
-  let titles = pageTitles(entry, state, locale, disambiguate);
+  let titles = pageTitles(entry, state, locale, disambiguate, { hasDetail: Boolean(detail && ((detail.events && detail.events.length) || (detail.lineups && detail.lineups.length) || (detail.statistics && detail.statistics.length))) });
   // Maç dosyası (kind=dossier) maç ÖNCESİNDE kendi başlığını taşıyabilir:
   // genel şablon "Muhtemel 11'ler" diyor, dosyada ise muhtemel 11 yok.
   // Maç başlayınca genel (canlı/sonuç) başlığa dönülür.
@@ -1635,6 +1687,7 @@ function pageHtml(entry, locale, options) {
   ], ctx);
 
   const related = [
+    ...(entry.slug === "galatasaray-caykur-rizespor-4-aralik-2026" ? [{ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: locale === "en" ? "Galatasaray Took the Three Points but Left the Door Open" : "Galatasaray 3 Puanı Aldı, Kapıyı Açık Bıraktı", href: `${base}${locale === "en" ? "en/columns/galatasaray-rizespor-3-2-column.html" : "kose-yazilari/galatasaray-rizespor-3-2-kose-yazisi.html"}` }] : []),
     home.page ? { kicker: text.teamPage, title: entry.homeTeam, href: home.page } : null,
     away.page ? { kicker: text.teamPage, title: entry.awayTeam, href: away.page } : null,
     home.fixtures && home.fixtures !== home.page ? { kicker: text.teamFixtures, title: entry.homeTeam, href: home.fixtures } : null,
@@ -1711,6 +1764,7 @@ function pageHtml(entry, locale, options) {
       ${matchFollowHtml(ctx)}
       ${countdownHtml(entry, ctx)}
       ${heroHtml(entry, ctx)}
+      ${matchPagePreviewLinkHtml(entry, locale)}
         ${matchDiscoveryHtml(entry, ctx, { players, next, now: NOW, related: [...forms.home, ...forms.away].map((row) => ({ match: row.match, href: hrefForMatch(row.match) })) })}
       ${matchTabs}
       ${relatedLinksHtml(related, locale)}
@@ -1894,6 +1948,8 @@ function isOwnSitemapEntry(entry) {
   if (/^\/en\/match\/[^/]+$/.test(relative) && !relative.endsWith(".html")) return true;
   if (relative === `/${HUB_TR.replace(/\.html$/, "")}` || relative === `/${HUB_EN.replace(/\.html$/, "")}`) return true;
   if (relative.startsWith(`/${MONTH_DIR_TR}/`) || relative.startsWith(`/${MONTH_DIR_EN}/`)) return true;
+  if (/^\/mac-onu-analiz\/[^/]+$/.test(relative) && !relative.endsWith(".html")) return true;
+  if (/^\/en\/match-preview\/[^/]+$/.test(relative) && !relative.endsWith(".html")) return true;
   return false;
 }
 
@@ -1972,6 +2028,9 @@ const plans = registry.pages.map((entry) => {
 });
 
 const freshness = createFreshnessTracker(root);
+const naturalIdBySlug = new Map();
+// Analiz üretimi maç detayını ana döngüden yeniden kullanır (ikinci tarama yok).
+const detailBySlug = new Map();
 const sitemapEntries = [];
 const pairs = [];
 let written = 0;
@@ -1983,6 +2042,8 @@ for (const plan of plans) {
   if (ONLY_SLUG && entry.slug !== ONLY_SLUG) continue;
   stateCounts[state] = (stateCounts[state] || 0) + 1;
   const detail = detailFor(entry);
+  if (detail.naturalId) naturalIdBySlug.set(entry.slug, String(detail.naturalId));
+  if (isPreviewEntry(entry)) detailBySlug.set(entry.slug, detail);
   // Bu maç için basından derlenmiş editoryal Muhtemel 11 varsa, site içi
   // modelin muhtemel 11 tahmini sayfada (Maç ve AI sekmeleri) KULLANILMAZ:
   // aynı sayfada iki farklı muhtemel 11 çelişirdi. Resmî 11 her zaman önde.
@@ -2012,6 +2073,276 @@ for (const plan of plans) {
     sitemapEntries.push(sitemapEntry(enPage.canonical, alt, enLastmod, changefreq, state === "live" ? "0.7" : "0.6"));
   }
 }
+
+/* ------------------------------------------------------------------ */
+/* 7b. MAÇ ÖNÜ ANALİZİ — kapsamdaki HER maç (scripts/lib/matchPreviewPage.mjs) */
+/* ------------------------------------------------------------------ */
+//
+// Analiz, maç sayfasıyla AYNI veri yardımcılarından beslenir (form, ikili
+// rekabet, puan durumu, sakat-cezalı, muhtemel 11, kanal); veri yoksa bölüm
+// gizlenir. Maç başladıktan sonra sayfa DONAR: diskte varsa yeniden
+// yazılmaz (son maç öncesi hâli kalır). Hiç üretilmemiş geçmiş bir maç için
+// ise yalnızca maç öncesine ait güvenli veri (saat, stat, kanal, maç öncesi
+// form ve ikili rekabet) basılır; bugünkü puan durumu / sakatlık listesi
+// geçmiş maça uydurulmaz.
+function previewLineupSide(detail, analysis, predicted, side, teamName) {
+  const official = (Array.isArray(detail && detail.lineups) ? detail.lineups : [])
+    .find((row) => row && Array.isArray(row.players) && row.players.length >= 7 && sameClub(row.team, teamName));
+  const nameOf = (player) => (typeof player === "string" ? player : player && (player.name || player.playerName)) || "";
+  if (official) return { status: "official", formation: official.formation || "", players: official.players.map(nameOf).filter(Boolean).slice(0, 11) };
+  const probable = analysis && analysis.probableLineups && analysis.probableLineups[side];
+  if (probable && probable.predictionStatus === "available" && Array.isArray(probable.starters) && probable.starters.length >= 7) {
+    return { status: "predicted", formation: probable.formation || "", players: probable.starters.map(nameOf).filter(Boolean) };
+  }
+  const editorialSide = predicted && predicted[side];
+  if (editorialSide && Array.isArray(editorialSide.rows)) {
+    const names = editorialSide.rows.flat().map(nameOf).filter(Boolean);
+    if (names.length >= 7) return { status: "predicted", formation: editorialSide.formation || "", players: names };
+  }
+  return null;
+}
+
+// Sicildeki bitmiş maçlar, en yeniden eskiye (form için; yarışması doğrulanmış).
+const registryFinished = registry.pages
+  .filter((row) => row && row.identity && ["FINISHED", "AWARDED"].includes(canonicalStatus(row.status || row.providerStatus)) && hasScore(row.score))
+  .sort((left, right) => String(right.kickoff).localeCompare(String(left.kickoff)));
+
+function registryFormFor(teamKey, beforeKickoff) {
+  if (!teamKey) return [];
+  const rows = [];
+  for (const row of registryFinished) {
+    if (String(row.kickoff) >= String(beforeKickoff)) continue;
+    const [home, away] = row.identity.split("|");
+    if (home !== teamKey && away !== teamKey) continue;
+    const isHome = home === teamKey;
+    const goalsFor = Number(isHome ? row.score.home : row.score.away);
+    const goalsAgainst = Number(isHome ? row.score.away : row.score.home);
+    rows.push({
+      result: goalsFor > goalsAgainst ? "W" : goalsFor < goalsAgainst ? "L" : "D",
+      label: `${row.homeTeam} ${row.score.home}-${row.score.away} ${row.awayTeam}`,
+      date: row.kickoff,
+      goalsFor,
+      goalsAgainst
+    });
+    if (rows.length === 5) break;
+  }
+  return rows;
+}
+
+function previewModelFor(entry, state) {
+  const phase = previewPhase(entry, state, NOW);
+  const frozen = phase === "frozen";
+  const detail = detailBySlug.get(entry.slug) || detailFor(entry);
+  const editorialRecord = readMatchEditorial(root, entry);
+  const { broadcastChannel } = require("../services/broadcastSchedule.js");
+  const channel = String((editorialRecord && editorialRecord.broadcast) || broadcastChannel(entry) || "").trim();
+  const names = {
+    tr: { home: nationLabel(entry.homeTeam, "tr"), away: nationLabel(entry.awayTeam, "tr") },
+    en: { home: nationLabel(entry.homeTeam, "en"), away: nationLabel(entry.awayTeam, "en") }
+  };
+  const competitionName = competitionNameFor(entry.competitionId, entry.league) || entry.league || "";
+  const venueRaw = realVenue(entry.venue || "");
+
+  // FORM — yalnızca başlama vuruşundan ÖNCEKİ maçlar (geçmiş maçta da güvenli).
+  //
+  // Kaynak: sağlayıcının takım kimlikli son-10 kaydı (öne çıkan maç) ya da
+  // KALICI SİCİLDEKİ bitmiş maçlar. Sicil yarışması doğrulanmış kayıtlardan
+  // oluşur ve takım, kimlik anahtarıyla (slug parçası) BİREBİR eşleşir. Ham
+  // arşiv bilerek kullanılmaz: orada aynı adlı başka bir kulübün maçı
+  // ("Arsenal" — Belarus Premier Ligi) aynı lig adıyla durabiliyor.
+  const focus = featuredContext.contextForEntry(featuredContextStore, entry);
+  const focusForms = focus && focus.last10 && (focus.last10.home.length || focus.last10.away.length)
+    ? { home: providerFormRows(focus.last10.home, focus.homeTeamId), away: providerFormRows(focus.last10.away, focus.awayTeamId) }
+    : null;
+  const focusRows = (rows, teamName) => (rows || [])
+    .filter((row) => row && row.match && row.match.score && String(row.match.kickoff || "") < String(entry.kickoff))
+    .map((row) => {
+      const isHome = sameClub(row.match.homeTeam, teamName);
+      return { result: row.result, label: row.label, date: row.match.kickoff, goalsFor: isHome ? row.match.score.home : row.match.score.away, goalsAgainst: isHome ? row.match.score.away : row.match.score.home };
+    })
+    .filter((row) => ["W", "D", "L"].includes(row.result))
+    .slice(0, 5);
+  const [homeKey, awayKey] = String(entry.identity || identityOf(entry) || "").split("|");
+  const forms = focusForms
+    ? { home: focusRows(focusForms.home, entry.homeTeam), away: focusRows(focusForms.away, entry.awayTeam) }
+    : { home: registryFormFor(homeKey, entry.kickoff), away: registryFormFor(awayKey, entry.kickoff) };
+
+  // ARALARINDAKİ SON MAÇLAR — maçın kendisi ve sonrası hariç.
+  const kickoffDay = istanbulDay(entry.kickoff);
+  const focusH2h = focus && Array.isArray(focus.h2h) && focus.h2h.length
+    ? focus.h2h.map((row) => ({ date: row.date, homeTeam: row.homeTeam, awayTeam: row.awayTeam, homeGoals: row.homeGoals, awayGoals: row.awayGoals, competition: row.competition }))
+    : null;
+  const h2h = (focusH2h || buildH2hEntries({ archiveRecords, calendarRec: detail.calendar, homeName: entry.homeTeam, awayName: entry.awayTeam, sameClub, limit: 8 }))
+    .filter((row) => row && row.date && istanbulDay(row.date) && istanbulDay(row.date) < kickoffDay && Number.isFinite(Number(row.homeGoals)) && Number.isFinite(Number(row.awayGoals)))
+    .slice(0, 5)
+    .map((row) => ({ ...row, homeGoals: Number(row.homeGoals), awayGoals: Number(row.awayGoals), homeSide: sameClub(row.homeTeam, entry.homeTeam) ? "home" : "away" }));
+
+  // PUAN DURUMU — yalnızca maç öncesi (bugünkü tablo geçmiş maça uydurulmaz).
+  let standingsModel = null;
+  if (!frozen) {
+    const table = standingsFor(entry);
+    if (table && table.status === "ok" && Array.isArray(table.table) && table.table.length) {
+      const rowFor = (teamName) => {
+        const raw = table.table.find((row) => sameClub(row.team || row.name, teamName));
+        if (!raw || !Number.isFinite(Number(raw.rank)) || !Number.isFinite(Number(raw.points))) return null;
+        return { raw, rank: Number(raw.rank), points: Number(raw.points), played: Number(raw.played) || 0, goalDifference: Number(raw.goalDifference) || 0 };
+      };
+      const home = rowFor(entry.homeTeam);
+      const away = rowFor(entry.awayTeam);
+      if (home || away) standingsModel = { home, away, table: table.table, uefaLeaguePhase: UEFA_LEAGUE_PHASE.has(entry.competitionId) };
+    }
+  }
+
+  // SAKAT-CEZALI ve MUHTEMEL 11 — yalnızca maç öncesi.
+  let absences = null;
+  let lineups = null;
+  if (!frozen && !editorialRecord) {
+    const raw = aiAbsencesFor(entry.homeTeam, entry.awayTeam, competitionLeagueIdFor(entry));
+    const list = (side) => (side ? side.players.map((player) => ({ name: player.name, status: player.status })) : null);
+    if (raw.home || raw.away) absences = { home: list(raw.home), away: list(raw.away) };
+    const rawAnalysis = analysisFor(entry);
+    const predicted = predictedLineupFor(detail.naturalId);
+    const home = previewLineupSide(detail, predicted ? null : rawAnalysis, predicted, "home", entry.homeTeam);
+    const away = previewLineupSide(detail, predicted ? null : rawAnalysis, predicted, "away", entry.awayTeam);
+    if (home || away) lineups = { home, away };
+  }
+
+  const roundTr = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `${entry.round}. Hafta` : "";
+  const roundEn = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `Matchweek ${entry.round}` : "";
+  return {
+    slug: entry.slug,
+    enSlug: entry.enSlug,
+    competitionId: entry.competitionId,
+    kickoff: entry.kickoff,
+    // Saat kesinleşmediyse (TBD) kayıttaki saat yer tutucudur: sayfada basılmaz.
+    timeConfirmed: state !== "tbd",
+    kickoffIso: state === "tbd" ? istanbulDay(entry.kickoff) : istanbulIso(entry.kickoff),
+    phase,
+    names,
+    competitionName: { tr: competitionLabel(competitionName, "tr"), en: competitionLabel(competitionName, "en") },
+    roundLabel: { tr: roundTr, en: roundEn },
+    venue: { tr: venueRaw ? venueLabel(venueRaw, "tr") : "", en: venueRaw ? venueLabel(venueRaw, "en") : "" },
+    channel,
+    standings: standingsModel,
+    forms,
+    h2h,
+    absences,
+    lineups,
+    links: null
+  };
+}
+
+function previewLinksFor(entry, locale) {
+  const base = locale === "en" ? "../../" : "../";
+  const league = leagueLinks(entry, locale, base);
+  return {
+    matchTr: `../${trPagePath(entry.slug).replace(/\.html$/, "")}`,
+    matchEn: `../../${enPagePath(entry.enSlug).replace(/\.html$/, "")}`,
+    matchCanonical: locale === "en" ? enPageUrl(entry.enSlug) : trPageUrl(entry.slug),
+    home: teamLinks(entry.homeTeam, locale, base).page,
+    away: teamLinks(entry.awayTeam, locale, base).page,
+    standings: league.standings
+  };
+}
+
+const previewStartedAt = Date.now();
+const previewEntries = ONLY_SLUG ? registry.pages.filter((entry) => entry.slug === ONLY_SLUG && isPreviewEntry(entry)) : registry.pages.filter(isPreviewEntry);
+const previewTitleCounts = new Map();
+for (const entry of previewEntries) {
+  for (const locale of ["tr", "en"]) {
+    const key = `${locale}|${previewTitles({ names: { [locale]: { home: nationLabel(entry.homeTeam, locale), away: nationLabel(entry.awayTeam, locale) } }, kickoff: entry.kickoff, competitionName: { tr: "", en: "" } }, locale).title}`;
+    previewTitleCounts.set(key, (previewTitleCounts.get(key) || 0) + 1);
+  }
+}
+const previewPairs = [];
+const previewStats = { written: 0, unchanged: 0, frozenKept: 0, failed: [] };
+const previewLayout = (indexable) => ({ siteHeader, siteFooter, robots: indexable ? ROBOTS_INDEX : ROBOTS_NOINDEX_FOLLOW });
+for (const entry of previewEntries) {
+  const state = pageStateOf(entry, NOW);
+  const trRelative = previewPathTr(entry.slug);
+  const enRelative = previewPathEn(entry.enSlug);
+  const indexable = isIndexableEntry(entry, NOW);
+  const pagesOut = [];
+  try {
+    let baseModel = null;
+    for (const locale of ["tr", "en"]) {
+      const relative = locale === "en" ? enRelative : trRelative;
+      const phase = previewPhase(entry, state, NOW);
+      // DONMA: maç başladıysa ve sayfa zaten varsa dokunulmaz.
+      if (phase === "frozen" && fs.existsSync(path.join(root, relative))) {
+        previewStats.frozenKept += 1;
+        pagesOut.push({ relative, html: fs.readFileSync(path.join(root, relative), "utf8"), canonical: null });
+        continue;
+      }
+      if (!baseModel) baseModel = previewModelFor(entry, state);
+      const model = { ...baseModel, links: previewLinksFor(entry, locale) };
+      const names = model.names[locale];
+      const titleKey = `${locale}|${previewTitles({ names: { [locale]: names }, kickoff: entry.kickoff, competitionName: { tr: "", en: "" } }, locale).title}`;
+      const page = previewPageHtml(model, locale, { layout: previewLayout(indexable), disambiguate: previewTitleCounts.get(titleKey) > 1 });
+      if (writeIfChanged(relative, page.html)) previewStats.written += 1; else previewStats.unchanged += 1;
+      pagesOut.push({ relative, html: page.html, canonical: page.canonical });
+    }
+  } catch (error) {
+    // Tek maçın hatası diğer analizleri durdurmaz; denetim bunu raporlar.
+    previewStats.failed.push({ slug: entry.slug, error: String(error && error.message || error) });
+    continue;
+  }
+  const trUrl = `${DOMAIN}/${PREVIEW_DIR_TR}/${entry.slug}`;
+  const enUrl = `${DOMAIN}/${PREVIEW_DIR_EN}/${entry.enSlug}`;
+  previewPairs.push({ tr: trRelative, en: enRelative, trUrl, enUrl });
+  if (indexable) {
+    const daysToKickoff = (kickoffMs(entry) - NOW) / 86400000;
+    const changefreq = state === "pre" && daysToKickoff <= 3 ? "hourly" : state === "pre" ? "daily" : "monthly";
+    const priority = state === "pre" && daysToKickoff <= 3 ? "0.8" : state === "pre" ? "0.7" : "0.5";
+    const alt = { tr: trUrl, en: enUrl };
+    sitemapEntries.push(sitemapEntry(trUrl, alt, freshness.lastmodFor(pagesOut[0].relative, pagesOut[0].html), changefreq, priority));
+    sitemapEntries.push(sitemapEntry(enUrl, alt, freshness.lastmodFor(pagesOut[1].relative, pagesOut[1].html), changefreq, priority === "0.8" ? "0.7" : "0.5"));
+  }
+}
+
+function pruneStalePreviews() {
+  const expectedTr = new Set(registry.pages.filter(isPreviewEntry).map((entry) => `${entry.slug}.html`));
+  const expectedEn = new Set(registry.pages.filter(isPreviewEntry).map((entry) => `${entry.enSlug}.html`));
+  let removed = 0;
+  for (const [dir, expected] of [[PREVIEW_DIR_TR, expectedTr], [PREVIEW_DIR_EN, expectedEn], [path.join("public", PREVIEW_DIR_TR), expectedTr], [path.join("public", PREVIEW_DIR_EN), expectedEn]]) {
+    const full = path.join(root, dir);
+    if (!fs.existsSync(full)) continue;
+    for (const file of fs.readdirSync(full)) {
+      if (!file.endsWith(".html") || expected.has(file)) continue;
+      if (!CHECK_ONLY) fs.unlinkSync(path.join(full, file));
+      removed += 1;
+    }
+  }
+  return removed;
+}
+const previewsPruned = ONLY_SLUG ? 0 : pruneStalePreviews();
+
+/**
+ * İSTEMCİ DİZİNİ — data/match-preview-index.json.
+ *
+ * `mac-detay.html?id=<kimlik>` gibi dinamik bağlantılar analiz kaydı
+ * bulamadığında "bulunamadı" demek yerine bu dizinden maçın kalıcı analiz
+ * (p:<slug>) ya da maç sayfasını (m:<slug>) bulur (app.js#initMatchAnalysis).
+ */
+function writePreviewIndex() {
+  const index = {};
+  const failedSlugs = new Set(previewStats.failed.map((row) => row.slug));
+  for (const entry of registry.pages) {
+    if (!entry || !entry.slug) continue;
+    const value = isPreviewEntry(entry) && !failedSlugs.has(entry.slug) ? `p:${entry.slug}` : `m:${entry.slug}`;
+    const ids = entry.providerIds || {};
+    if (ids.apiFootball) index[`af:${ids.apiFootball}`] = value;
+    if (ids.theSportsDb) index[`tsdb:${ids.theSportsDb}`] = value;
+    if (entry.identity) index[`id:${entry.identity}`] = value;
+    const natural = naturalIdBySlug.get(entry.slug);
+    if (natural) index[`nat:${natural}`] = value;
+  }
+  const target = path.join(root, "data", "match-preview-index.json");
+  const payload = `${JSON.stringify(index)}\n`;
+  const previous = fs.existsSync(target) ? fs.readFileSync(target, "utf8") : null;
+  if (previous !== payload) fs.writeFileSync(target, payload, "utf8");
+}
+if (!CHECK_ONLY && !ONLY_SLUG) writePreviewIndex();
 
 // SİCİL DIŞI DOSYA KALMAZ: kural değişip bir kayıt sicilden düştüğünde
 // (ör. çok anlamlı lig adı düzeltmesi) eski tarih slug'lı sayfa silinir.
@@ -2048,6 +2379,7 @@ if (!CHECK_ONLY && !ONLY_SLUG) {
   freshness.save();
   writeDynamicRoutePairs("match-seo", pairs);
   writeDynamicRoutePairs("match-seo-hub", [...hubPairs.values()]);
+  writeDynamicRoutePairs("match-preview", previewPairs);
   updateSitemap(sitemapEntries);
   saveRegistry(registry);
   saveIndex(registry);
@@ -2062,3 +2394,7 @@ if (probabilityGaps.length) {
   console.log(`[match-seo-pages] tahmin üretilemeyen maçlar: ${Object.entries(reasons).map(([key, value]) => `${key}=${value}`).join(" ")}`);
 }
 console.log(`[match-seo-pages] sayfalar: ${written} yazıldı, ${unchanged} değişmedi (TR+EN maç sayfaları + ${hubs.length} hub/ay sayfası); site haritası ${sitemapEntries.length} girdi.`);
+console.log(`[match-previews] maç önü analizi: ${previewEntries.length} maç; ${previewStats.written} sayfa yazıldı, ${previewStats.unchanged} değişmedi, ${previewStats.frozenKept} donmuş sayfa korundu, ${previewsPruned} eski sayfa silindi (${Math.round((Date.now() - previewStartedAt) / 1000)} sn).`);
+if (previewStats.failed.length) {
+  console.error(`[match-previews] ÜRETİLEMEYEN ANALİZ: ${previewStats.failed.map((row) => `${row.slug} (${row.error})`).join("; ")}`);
+}

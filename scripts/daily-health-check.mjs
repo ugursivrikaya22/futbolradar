@@ -159,12 +159,38 @@ async function fetchRemoteHealthReport() {
   }
 }
 
+/**
+ * MAÇ ÖNÜ ANALİZİ — saatlik denetimin (scripts/audit-match-previews.mjs)
+ * üretemediği maçlar. Çözülmemiş kayıt varsa rapor "degraded" olur; son 24
+ * saatteki olaylar (üretilemedi / düzeldi) ayrıca listelenir.
+ */
+function matchPreviewAudit() {
+  try {
+    const audit = JSON.parse(fs.readFileSync(path.join(root, "data", "match-preview-audit.json"), "utf8"));
+    const since = Date.now() - 24 * 60 * 60 * 1000;
+    const failures = Array.isArray(audit.failures) ? audit.failures : [];
+    const last24h = (Array.isArray(audit.log) ? audit.log : []).filter((row) => Date.parse(row.at) >= since);
+    for (const row of failures) log(`maç önü analizi üretilemedi: ${row.key} (${row.reason}) — ilk ${row.firstSeenAt}, deneme ${row.attempts}`);
+    return {
+      ok: failures.length === 0,
+      checkedAt: audit.checkedAt || null,
+      windowHours: audit.windowHours || 48,
+      upcoming: Array.isArray(audit.matches) ? audit.matches.length : 0,
+      unresolved: failures,
+      last24h
+    };
+  } catch (error) {
+    return { ok: true, note: "data/match-preview-audit.json henüz yok (ilk saatlik denetimden sonra oluşur)" };
+  }
+}
+
 const matchCards = cleanStaleMatchCards();
 const ticker = cleanStaleTickerItems();
 const remote = await fetchRemoteHealthReport();
+const matchPreviews = matchPreviewAudit();
 
 const generatedAt = new Date().toISOString();
-const overallOk = matchCards.ok && ticker.ok && (!remote.attempted || remote.ok);
+const overallOk = matchCards.ok && ticker.ok && matchPreviews.ok && (!remote.attempted || remote.ok);
 
 const finalReport = {
   generatedAt,
@@ -174,11 +200,13 @@ const finalReport = {
     matchCards,
     ticker
   },
+  matchPreviews,
   remote
 };
 
 log(
   `özet: maç kartı bayat=${matchCards.staleFound ?? "?"} · ticker bayat=${ticker.staleFound ?? "?"} · ` +
+  `maç önü analizi eksik=${matchPreviews.unresolved ? matchPreviews.unresolved.length : 0} · ` +
   `uzak kontrol=${remote.attempted ? (remote.ok ? "ok" : "başarısız") : "atlandı"}`
 );
 
