@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-06T06:33:54.046Z",
-  "updatedAt": "2026-12-06T06:33:54.046Z",
+  "generatedAt": "2026-12-06T08:28:09.857Z",
+  "updatedAt": "2026-12-06T08:28:09.857Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-06T09:33:54+03:00",
-    "verifiedAt": "2026-12-06T09:33:54+03:00",
-    "validUntil": "2026-12-07T09:33:54+03:00",
+    "fetchedAt": "2026-12-06T11:28:09+03:00",
+    "verifiedAt": "2026-12-06T11:28:09+03:00",
+    "validUntil": "2026-12-07T11:28:09+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -75,6 +75,19 @@
     },
     {
       "rank": 5,
+      "tffPlayerId": "2935081",
+      "providerId": "897",
+      "slug": "m-greenwood-fenerbahce",
+      "name": "M. Greenwood",
+      "officialName": "MASON WILL JOHN GREENWOOD",
+      "photo": "https://media.api-sports.io/football/players/897.png",
+      "team": "Fenerbahçe",
+      "teamLogo": "https://media.api-sports.io/football/teams/611.png",
+      "goals": 9,
+      "source": "tff"
+    },
+    {
+      "rank": 6,
       "tffPlayerId": "2935154",
       "providerId": "306",
       "slug": "mohamed-salah",
@@ -87,7 +100,7 @@
       "source": "tff"
     },
     {
-      "rank": 6,
+      "rank": 7,
       "tffPlayerId": "2690888",
       "providerId": "2780",
       "slug": "v-osimhen-galatasaray",
@@ -97,19 +110,6 @@
       "team": "Galatasaray",
       "teamLogo": "https://media.api-sports.io/football/teams/645.png",
       "goals": 9,
-      "source": "tff"
-    },
-    {
-      "rank": 7,
-      "tffPlayerId": "2935081",
-      "providerId": "897",
-      "slug": "m-greenwood-fenerbahce",
-      "name": "M. Greenwood",
-      "officialName": "MASON WILL JOHN GREENWOOD",
-      "photo": "https://media.api-sports.io/football/players/897.png",
-      "team": "Fenerbahçe",
-      "teamLogo": "https://media.api-sports.io/football/teams/611.png",
-      "goals": 8,
       "source": "tff"
     },
     {
@@ -602,16 +602,24 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-06T06:33:54.046Z",
+    "checkedAt": "2026-12-06T08:28:09.857Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 18,
+      "ownGoalsImplied": 15,
       "violations": []
     },
     "previousRecord": {
       "compared": 24,
-      "differences": []
+      "differences": [
+        {
+          "player": "M. Greenwood",
+          "team": "Fenerbahçe",
+          "tff": 9,
+          "previous": 8,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
