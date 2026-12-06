@@ -34,7 +34,7 @@ const providers = require("../services/providers");
 const paid = providers.apiFootballProvider;
 
 await check("canlı sağlayıcı açık, diğer kaynaklar kapalı", () => {
-  assert.deepEqual(policy.externalSources, { paidProvider: "enabled", footballData: "disabled", theSportsDb: "disabled" });
+  assert.deepEqual(policy.externalSources, { paidProvider: "enabled", footballData: "disabled", theSportsDb: "disabled", footballDataFixtures: "enabled", openfootballFixtures: "enabled" });
   assert.equal(externalSourceEnabled("paidProvider", {}), true);
   assert.equal(externalSourceEnabled("footballData", {}), false);
   assert.equal(externalSourceEnabled("theSportsDb", {}), false);
