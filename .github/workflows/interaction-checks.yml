@@ -98,6 +98,13 @@ jobs:
       # bedava olmayan bir kapsam kaybı. Tekrar denenecekse önce derleme
       # süresi ele alınmalı, denetim değil.
       - run: npm run build
+      # Maç önü analizi sözleşmesi temiz derleme çıktısında: kapsamdaki her
+      # maçın TR+EN analizi var, maç sayfasıyla çift yönlü bağlı, sitemap'te,
+      # kaynak adı yok (docs/match-previews.md).
+      - name: Maç önü analizi — her maç için var mı
+        env:
+          REQUIRE_PREVIEW_TREE: "1"
+        run: node scripts/test-match-previews.mjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
