@@ -10,7 +10,9 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
+import fs from "node:fs";
 import { mergeUefaCups } from "./sync-uefa-cup-fixtures.mjs";
+import { EUROPEAN_COMPETITIONS, coverageSummary } from "./lib/europeanFixtures.mjs";
 
 const require = createRequire(import.meta.url);
 const { evaluateEligibility, pageStateOf } = require("../services/matchSeoPages.js");
@@ -79,6 +81,26 @@ check("pencereden düşmüş eski kupa satırı budanır, başka lige dokunulmaz
   const { matches } = mergeUefaCups([old, oldOther], { "avrupa-ligi": [row(1001, "3", "2026-12-10T20:45:00+03:00", "Fenerbahçe", "Lyon")] }, today);
   assert.ok(!matches.some((m) => m.id === "9"));
   assert.ok(matches.some((m) => m.id === "10"));
+});
+
+check("Şampiyonlar Ligi de ücretli eşitlemede; football-data eşitlemesi onu atlar (çift satır yok)", () => {
+  const cl = { ...row(4001, "2", "2026-12-09T23:00:00+03:00", "Galatasaray", "Bayern München"), league: "UEFA Champions League", competitionId: "sampiyonlar-ligi" };
+  const { matches, report } = mergeUefaCups([], { "sampiyonlar-ligi": [cl, row(4002, "3", "2026-12-09T23:00:00+03:00", "Yanlış", "Lig")] }, today);
+  assert.equal(report["sampiyonlar-ligi"].incoming, 1);
+  assert.equal(evaluateEligibility(matches[0]).competitionId, "sampiyonlar-ligi");
+  assert.equal(EUROPEAN_COMPETITIONS["sampiyonlar-ligi"].paidProvider, true);
+  assert.ok(!("sampiyonlar-ligi" in coverageSummary([], today)));
+});
+
+check("anahtar kullanan adımlar TFF işinde değil, kendi iş akışında", () => {
+  const official = fs.readFileSync(".github/workflows/official-data.yml", "utf8");
+  const european = fs.readFileSync(".github/workflows/european-fixtures.yml", "utf8");
+  assert.doesNotMatch(official, /secrets\.|sync-uefa-cup-fixtures|sync-european-fixtures/);
+  assert.match(european, /node scripts\/sync-uefa-cup-fixtures\.mjs --apply --min-refresh-hours=12/);
+  assert.match(european, /node scripts\/test-uefa-cup-fixtures\.mjs/);
+  for (const file of ["/data/fixture-calendar.json", "/public/data/fixture-calendar.json", "/data/european-team-names.json", "/data/operations-policy.json"]) {
+    assert.ok(european.includes(`${file}\n`), `${file} seyrek checkout listesinde yok`);
+  }
 });
 
 check("kapı kapalıyken istek atılmaz, takvim korunur", () => {
