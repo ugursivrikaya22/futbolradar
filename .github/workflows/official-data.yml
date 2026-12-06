@@ -5,6 +5,11 @@ name: Official data refresh (TFF)
 # sayfalarını okur (kullanım şartı: kaynak gösterilerek, ticari olmayan
 # kullanım — bkz. services/tffSource.js).
 #
+# YAYIN KANALI. Aynı iş önümüzdeki 7 günün maçlarının kanalını yayıncıların
+# resmî yayın akışlarından (beIN SPORTS, TRT, S Sport) okur
+# (scripts/scan-broadcast-schedule.mjs). Bugün maç varsa her saatlik koşuda,
+# yoksa günde üç kez (09, 15, 21 TSİ) tarar.
+#
 # Site statik; kalıcı veri bu depoda. Veri değişince commit atılır ve Vercel
 # yeni veriden sayfaları üretir. İçerik değişmediyse commit atılmaz; yalnızca
 # son doğrulama 6 saatten eskiyse "son güncelleme" damgası yenilenir.
@@ -30,7 +35,7 @@ permissions:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with:
@@ -60,7 +65,26 @@ jobs:
             /public/data/league-leaders.json
             /data/players.json
             /data/tff-player-aliases.json
+            /data/competitions.json
+            /data/european-team-names.json
+            /data/operations-policy.json
+            /public/data/fixture-calendar.json
+            /public/data/competitions.json
+            /data/broadcast-schedule.json
+            /data/broadcast-verifications.json
+            /data/broadcast-match-overrides.json
+            /locales/tr.json
+            /locales/en.json
             /data-refresh.js
+            /data/competitions.json
+            /data/match-seo-pages.json
+            /data/match-result-ledger.json
+            /data/tff-match-details.json
+            /data/turkiye-kupasi-tff.json
+            /data/team-pages/
+            /data/match-hubs/
+            /data/match-hub-extras/
+            /locales/
 
       - uses: actions/setup-node@v4
         with:
@@ -71,6 +95,14 @@ jobs:
         # betikler eksik/çelişkili veriyle dosya yazmaz.
         continue-on-error: true
         run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=6
+
+      - name: Süper Lig maç detayları — gol, kart, değişiklik, ilk 11 (TFF)
+        # Fikstür adımından SONRA: yeni biten maçlar burada detaylanır. Sayfa
+        # skoru fikstürdeki skorla tutmayan maç yazılmaz; doğrulanmış kayıt
+        # yeniden indirilmez. Maç ve takım sayfaları bu dosyayı okur;
+        # commit sonrası Vercel derlemesi sayfaları kendiliğinden yeniler.
+        continue-on-error: true
+        run: node scripts/sync-tff-match-details.mjs --apply --max=40
 
       - name: Süper Lig puan durumu (TFF)
         # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
@@ -87,13 +119,56 @@ jobs:
         # Fikstür adımından SONRA: golcü toplamları taze maç sonuçlarıyla denetlenir.
         run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=6
 
+      - name: Yayın kanalları (beIN SPORTS / TRT / S Sport resmî yayın akışları)
+        # Fikstür adımından SONRA: maç saati değiştiyse kanal yeni saatle eşleşir.
+        # Betik ağ hatasında 0 ile çıkar ve önceki doğrulamaları korur.
+        continue-on-error: true
+        run: node scripts/scan-broadcast-schedule.mjs --apply --days=7 --cadence
+
+      - name: Ziraat Türkiye Kupası fikstür, sonuç, hakem ve maç kâğıdı (TFF)
+        # Yalnızca tff.org; güncel turun maç detayları, bitmiş maç bir kez okunur.
+        # Sonuç taramasından ÖNCE: tarama data/turkiye-kupasi-tff.json'u da okur.
+        # Beklenen yapı yoksa betik yazmaz.
+        continue-on-error: true
+        run: node scripts/sync-turkish-cup-tff.mjs --apply
+
+      - name: Oynanmış maçların sonuç taraması (TFF — Süper Lig, 1. Lig, Türkiye Kupası)
+        # Saati geçmiş ama skorsuz kalan maçları (son 120 gün) her koşuda yeniden
+        # tarar; bulunan skor data/match-result-ledger.json defterine yazılır.
+        # Commit Vercel derlemesini tetikler, maç sayfası sonuç sayfasına döner.
+        # Kaynağa ulaşılamazsa defter korunur, iş kırılmaz.
+        continue-on-error: true
+        run: node scripts/sync-free-match-results.mjs --apply
+
+      - name: Avrupa fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi)
+        # Birincil: football-data.org ücretsiz plan (yarışma başına tek sezon
+        # isteği, kesin saat). Anahtar yoksa ya da yanıt yoksa yedek:
+        # openfootball (CC0), saati kesinleşmemiş olarak. Yazılan takvim maç
+        # sayfalarını ve maç önü analizlerini besler (docs/match-previews.md).
+        continue-on-error: true
+        env:
+          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
+        run: node scripts/sync-european-fixtures.mjs --apply
+
+      - name: Avrupa Ligi ve Konferans Ligi fikstürü (ücretli sağlayıcı, 12 saatte bir)
+        # Ücretsiz kaynağı olmayan iki kupa: lig başına tek sezon isteği (toplam
+        # 2). Kapı `paidProvider`; anahtar yoksa istek atılmaz, takvim korunur.
+        continue-on-error: true
+        env:
+          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
+          APIFOOTBALL_API_BASE_URL: ${{ secrets.APIFOOTBALL_API_BASE_URL }}
+        run: node scripts/sync-uefa-cup-fixtures.mjs --apply --min-refresh-hours=12
+
       - name: Sözleşme denetimi
         # Yazılan dosya bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
           node scripts/test-super-lig-fixtures-tff.mjs
           node scripts/test-super-lig-leaders-tff.mjs
           node scripts/test-superlig-standings-guard.mjs
+          node scripts/test-broadcast-feeds.mjs
+          node scripts/test-european-fixtures.mjs
+          node scripts/test-uefa-cup-fixtures.mjs
 
       - name: Değişiklikleri işle
         run: |
-          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu ve gol krallığı TFF'den"
+          node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu, gol krallığı (TFF) ve yayın kanalları"

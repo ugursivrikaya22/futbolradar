@@ -60,6 +60,9 @@ export const POSTPROCESS_CHAIN = [
   // Resolve English links after match registries and Turkish pages exist.
   // Scheduled postprocessing must refresh these links as well as full builds.
   { id: "en-team-pages", script: "generate-en-team-pages.mjs", args: [], timeoutMinutes: 5 },
+  // İngilizce Türkiye Kupası sayfası `en-pages`ten ÖNCE: o adım rota haritasındaki
+  // (turkishCup) dosyanın üretilmiş olmasını şart koşuyor.
+  { id: "en-turkish-cup-page", script: "generate-en-turkish-cup-page.mjs", args: [], timeoutMinutes: 2 },
   { id: "en-pages", script: "generate-en-pages.mjs", args: [], timeoutMinutes: 5 },
   // İngilizce haber sayfaları (`/en/news/<slug>`). ZİNCİRDE OLMAK ZORUNDA,
   // derleme kuyruğunda değil: sayfa yeni doğuyor ve ortak yerleşim,
@@ -75,6 +78,11 @@ export const POSTPROCESS_CHAIN = [
   // İngilizce oyuncu karşılaştırmaları ve arşiv sayfaları: Türkçe eşleri
   // diskten okunur, bu yüzden Türkçe üreticilerden SONRA koşar. Arşiv,
   // maç raporu bağlantıları için bir üstteki adımın çıktısına bakar.
+  // Dünya Yıldızları (TR + EN): istatistik/son maç/sıradaki maç her koşuda
+  // tazelenir. İngilizce maç raporlarından SONRA (rapor bağlantısı diskteki
+  // dosyaya bakar), `en-pages`ten ÖNCE (rota sahibi denetimi dosyayı arar),
+  // ortak yerleşim ve hreflang adımlarından ÖNCE.
+  { id: "world-stars-pages", script: "generate-world-stars-pages.mjs", args: [], timeoutMinutes: 3 },
   { id: "en-comparison-pages", script: "generate-en-player-comparison-pages.mjs", args: [], timeoutMinutes: 5 },
   { id: "en-archive-pages", script: "generate-en-archive-pages.mjs", args: [], timeoutMinutes: 5 },
   { id: "match-focus-pages", script: "generate-match-focus.mjs", args: [], timeoutMinutes: 5 },
@@ -174,6 +182,11 @@ export const POSTPROCESS_CHAIN = [
   // koşuda yeniden basılmalı; aksi hâlde ilk saatlik koşu onu siler. Yalnızca
   // `generated.matchId` taşıyan YAYIMLANMIŞ yazılar için iş yapar, yoksa no-op.
   { id: "match-column-link", script: "inject-match-column-link.mjs", args: [], timeoutMinutes: 3 },
+  // Maç raporu / maç sayfası / köşe yazısı gövdesinde Dünya Yıldızı adı
+  // geçince ilk geçiş oyuncu sayfasına bağlanır. Sayfalar her derlemede
+  // yeniden üretildiği için bağlantı da her koşuda basılır; `<head>`,
+  // başlıklar ve JSON-LD'ye dokunmaz. İdempotent.
+  { id: "world-star-links", script: "inject-world-star-links.mjs", args: [], timeoutMinutes: 6 },
   // Ana sayfa anketi: canlı skor kahramanının hemen ardına, vitrin kartları
   // maç/transfer bölümlerinin arasına, sabit kutu altlığın ardına.
   // `shared-layout`ten SONRA koşar (blok gövdeye yazılıyor, `<head>`e değil)
