@@ -30,7 +30,8 @@ import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { newsSlug, readVerifiedTeamNews, renderTeamNewsSection } from "./lib/newsCards.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
-import { lastFiveMatches, lastFiveSummary, allFromApiFootball } from "./lib/teamLastFive.mjs";
+import { lastFiveMatches, lastFiveSummary } from "./lib/teamLastFive.mjs";
+import { buildResultPool, teamResults, resultFor, isLeagueRow } from "./lib/teamResultLedger.mjs";
 import { faqItems, faqSchemaNode, faqSectionHtml, genitive, lastMatchAnswer, loadTeamSources, sportsEventNode, sportsTeamNode } from "./lib/teamRichResults.mjs";
 
 const root = process.cwd();
@@ -81,6 +82,10 @@ const leaders = JSON.parse(fs.readFileSync(path.join(root, "data", "league-leade
 const playerStore = JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8"));
 const newsStore = JSON.parse(fs.readFileSync(path.join(root, "data", "news.json"), "utf8"));
 const richSources = loadTeamSources(root);
+// TEK SONUÇ DEFTERİ: son maç, son 5, lig formu, ilgili analizler ve SSS aynı
+// listeden okur (scripts/lib/teamResultLedger.mjs). Sağlayıcı takvimi donsa
+// bile TFF, editoryal kayıt ve maç sonu yazıları defteri güncel tutar.
+const resultPool = buildResultPool(root);
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -154,11 +159,16 @@ function todayMatch(team, today) {
 }
 
 function lastCompletedMatch(team) {
-  const fromCalendar = calendar
-    .filter((match) => isTeamMatch(match, team) && canonicalStatus(match.status || match.providerStatus) === "FINISHED" && hasFinalScore(match))
-    .sort((left, right) => String(right.kickoff || "").localeCompare(String(left.kickoff || "")))[0];
-  if (fromCalendar) return fromCalendar;
-  return recentReports(team)[0] || null;
+  return teamResults(resultPool, team.name)[0] || null;
+}
+
+/** Defter satırının bağlantısı: maç raporu → köşe yazısı → kalıcı maç sayfası. */
+function ledgerHref(row) {
+  if (row.reportPath) return { href: `./${row.reportPath}`, label: "Maç raporunu oku" };
+  const seoSlug = slugForMatch(row);
+  if (seoSlug) return { href: `./${trPagePath(seoSlug).replace(/\.html$/, "")}`, label: "Maç sonucu ve istatistikler" };
+  if (row.columnPaths && row.columnPaths.length) return { href: `./${row.columnPaths[0]}`, label: "Maç sonu yazısını oku" };
+  return null;
 }
 
 function standingFor(team) {
@@ -292,20 +302,21 @@ function currentMatchCard(match, team) {
   const statusLabel = live
     ? `${score || "Canlı"}${Number.isFinite(Number(match.minute)) ? ` · ${Number(match.minute)}. dakika` : ""}`
     : finished ? `Maç sonucu ${score}` : `Saat ${clockLabel(match.kickoff)} TSİ`;
-  const channel = match.broadcast && match.broadcast.turkey ? match.broadcast.turkey : "Yayın bilgisi henüz açıklanmadı";
+  const channel = match.broadcast && match.broadcast.turkey ? match.broadcast.turkey : "";
   return `<article class="team-today-callout" data-card="today-match-highlight">
-    <div><span class="eyebrow">${escapeHtml(team.name)} maçı bugün</span><h2>${escapeHtml(match.homeTeam)} – ${escapeHtml(match.awayTeam)}</h2><p><strong>${escapeHtml(statusLabel)}</strong> · ${escapeHtml(channel)}</p></div>
+    <div><span class="eyebrow">${escapeHtml(team.name)} maçı bugün</span><h2>${escapeHtml(match.homeTeam)} – ${escapeHtml(match.awayTeam)}</h2><p><strong>${escapeHtml(statusLabel)}</strong>${channel ? ` · ${escapeHtml(channel)}` : ""}</p></div>
     <a class="button primary" href="${escapeHtml(matchPageHref(match))}">Maç merkezine git</a>
   </article>`;
 }
 
 function lastMatchCard(match) {
-  if (!match) return `<article class="data-empty compact"><strong>Doğrulanmış son maç yok</strong><span>Sonuç sağlayıcıdan doğrulandığında burada gösterilir.</span></article>`;
+  if (!match) return `<article class="data-empty compact"><strong>Doğrulanmış son maç yok</strong><span>Sonuç doğrulandığında burada gösterilir.</span></article>`;
+  const link = ledgerHref(match);
   const score = hasFinalScore(match) ? `${match.score.home} - ${match.score.away}` : "";
   return `<article class="glass-card team-last-match" data-card="last-match">
     <span class="card-kicker">Son maç</span><h3>${escapeHtml(match.homeTeam)} <b>${escapeHtml(score)}</b> ${escapeHtml(match.awayTeam)}</h3>
     <p><time datetime="${escapeHtml(match.kickoff || "")}">${escapeHtml(longDate(match.kickoff))}</time>${match.league ? ` · ${escapeHtml(match.league)}` : ""}</p>
-    <a class="detail-link" href="${escapeHtml(matchPageHref(match))}">Maç sonucu ve analiz</a>
+    <a class="detail-link" href="${escapeHtml(link ? link.href : matchPageHref(match))}">Maç sonucu ve analiz</a>
   </article>`;
 }
 
@@ -324,6 +335,7 @@ function upcomingRows(matches, team) {
 }
 
 function resultRows(rows, team) {
+  rows = rows.filter((row) => ledgerHref(row));
   if (!rows.length) {
     return `<article class="data-empty" data-card="empty-state"><strong>Yayımlanmış maç raporu yok</strong><span>Maç sonu raporu, olay akışı ve istatistik doğrulandığında üretilir.</span></article>`;
   }
@@ -334,7 +346,7 @@ function resultRows(rows, team) {
     return `<article class="glass-card team-match-result" data-card="match-report">
       <div class="team-match-result-head"><time datetime="${escapeHtml(report.kickoff || "")}">${escapeHtml(longDate(report.kickoff) || "Tarih bekleniyor")}</time><span>${escapeHtml(report.league || report.competition || "")}</span></div>
       <h3>${escapeHtml(report.homeTeam)} <b>${escapeHtml(score)}</b> ${escapeHtml(report.awayTeam)}</h3>
-      <a class="detail-link" href="./${escapeHtml(report.seo.path.replace(/^\//, ""))}">Maç raporunu oku</a>
+      <a class="detail-link" href="${escapeHtml(ledgerHref(report).href)}">${escapeHtml(ledgerHref(report).label)}</a>${(report.columnPaths || []).filter((columnPath) => `./${columnPath}` !== ledgerHref(report).href).slice(0, 1).map((columnPath) => ` <a class="detail-link" href="./${escapeHtml(columnPath)}">Maç sonu yazısı</a>`).join("")}
     </article>`;
   }).join("")}</div>`;
 }
@@ -350,8 +362,8 @@ function resultRows(rows, team) {
 function lastFiveRowsFor(team) {
   return lastFiveMatches({
     team,
-    calendar,
-    reports: dedupeReports(reports.filter((report) => isTeamMatch(report, team))),
+    calendar: teamResults(resultPool, team.name),
+    reports: [],
     sameClub,
     canonicalStatus,
     istanbulDay
@@ -363,21 +375,19 @@ function lastFiveSection(team, rows) {
   const summary = lastFiveSummary(rows, team.name);
   const resultClass = { G: "win", B: "draw", M: "loss" };
   const resultLabel = { G: "Galibiyet", B: "Beraberlik", M: "Mağlubiyet" };
-  const credit = allFromApiFootball(rows) ? "Veri: API-Football" : "Veri: API-Football ve FutbolRadar maç sonu raporları";
   const body = rows.length
     ? `<p class="team-last-five-summary" data-card="last-five-summary">${escapeHtml(summary.sentence)}</p>
     <div class="form-dots" aria-label="${escapeHtml(heading)}: en yeni maç solda">${rows.map((row) => `<span class="${resultClass[row.result]}" title="${resultLabel[row.result]}">${row.result}</span>`).join("")}</div>
     <div class="trend-transfer-grid team-last-five">${rows.map((row) => {
-        const href = row.origin === "report" && row.match.seo && row.match.seo.path
-          ? `./${String(row.match.seo.path).replace(/^\//, "")}`
-          : matchPageHref(row.match);
+        const link = ledgerHref(row.match);
+        const href = link ? link.href : matchPageHref(row.match);
         return `<article class="glass-card team-match-result" data-card="last-five-match" data-result="${row.result}">
         <div class="team-match-result-head"><time datetime="${escapeHtml(row.kickoff)}">${escapeHtml(longDate(row.kickoff))}</time><span>${escapeHtml(row.league)} · ${escapeHtml(row.venue)}</span></div>
         <h3>${escapeHtml(row.homeTeam)} <b>${escapeHtml(row.score.home)} - ${escapeHtml(row.score.away)}</b> ${escapeHtml(row.awayTeam)}</h3>
         <p><strong>${resultLabel[row.result]}</strong> · <a class="detail-link" href="${escapeHtml(href)}">Maç sonucu ve rapor</a></p>
       </article>`;
       }).join("")}</div>
-    <p class="muted team-last-five-credit">${escapeHtml(credit)} · Hazırlık maçları dahil edilmez; sonuç tabeladaki skordan hesaplanır. <a href="./hangi-takim-formda.html">Tüm Süper Lig takımlarının son 5 maç form sıralaması</a></p>`
+    <p class="muted team-last-five-credit">Hazırlık maçları dahil edilmez; sonuç tabeladaki skordan hesaplanır. <a href="./hangi-takim-formda.html">Tüm Süper Lig takımlarının son 5 maç form sıralaması</a></p>`
     : `<article class="data-empty" data-card="empty-state"><strong>Güncelleniyor</strong><span>${escapeHtml(team.name)} için skoru doğrulanmış resmî maç kaydı henüz yok.</span></article>`;
   return `<section class="trend-section" id="son-5-mac" aria-labelledby="son-5-mac-title">
     <div class="section-head"><div class="section-title"><span class="section-kicker">Form</span><h2 id="son-5-mac-title">${escapeHtml(heading)}</h2><p>Tüm resmî turnuvalarda skoru doğrulanmış son maçlar.</p></div></div>
@@ -412,7 +422,10 @@ function transferRows(rows) {
 // erzurumspor): addan türetmek yeni takımlarda var olmayan adrese gidiyordu.
 function standingCard(row, season, team) {
   if (!row) return "";
-  const form = (row.form || []).slice(-5);
+  // Lig formu da defterden: "son maç" kutusuyla aynı maçları sayar. En yeni
+  // solda ("son 5 maç" noktalarıyla aynı sıra).
+  const form = teamResults(resultPool, team.name).filter(isLeagueRow).slice(0, 5)
+    .map((match) => ({ G: "W", B: "D", M: "L" })[resultFor(match, team.name)]);
   const labels = { W: "G", D: "B", L: "M" };
   const classes = { W: "win", D: "draw", L: "loss" };
   return `<article class="glass-card team-standing-card" data-card="team-standing" data-source="league-standings">
@@ -443,7 +456,7 @@ function squadSection(team, squad, manager) {
     const name = href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name);
     return `<li>${name}${player.age ? `<span>${escapeHtml(player.age)} yaş</span>` : ""}</li>`;
   }).join("")}</ul></div>`).join("");
-  return `${managerHtml}<div class="team-squad-grid" data-card="current-squad" data-source="api-football-squad">${playersHtml}</div>`;
+  return `${managerHtml}<div class="team-squad-grid" data-card="current-squad" data-source="squad">${playersHtml}</div>`;
 }
 
 function leaderCards(team) {
@@ -452,7 +465,7 @@ function leaderCards(team) {
     const name = href ? `<a href="${escapeHtml(href)}">${escapeHtml(row.name)}</a>` : escapeHtml(row.name);
     return `<li><span>${escapeHtml(row.rank)}.</span><strong>${name}</strong><b>${escapeHtml(row[stat])}</b></li>`;
   }).join("")}</ol>` : `<p class="muted">Sağlayıcının ilk 20 listesinde bu takım için doğrulanmış oyuncu yok.</p>`;
-  return `<div class="team-leaders-grid" data-source="api-football-leaders">
+  return `<div class="team-leaders-grid" data-source="league-leaders">
     <article class="glass-card"><span class="card-kicker">Takımın en golcüleri</span><h3>${escapeHtml(team.name)} gol liderleri</h3>${render(leadersFor(team, "topScorers"), "goals")}<a class="detail-link" href="./gol-kralligi.html">Süper Lig gol krallığı</a></article>
     <article class="glass-card"><span class="card-kicker">Takımın asist liderleri</span><h3>${escapeHtml(team.name)} asist liderleri</h3>${render(leadersFor(team, "topAssists"), "assists")}<a class="detail-link" href="./asist-kralligi.html">Süper Lig asist krallığı</a></article>
   </div>`;
@@ -571,7 +584,7 @@ function relatedLinks(team) {
 
 function buildPage(team, today) {
   const upcoming = upcomingMatches(team, today);
-  const results = recentReports(team);
+  const results = teamResults(resultPool, team.name).slice(0, 6);
   const season = seasonFixtures(team);
   const moves = teamTransfers(team);
   const todayGame = todayMatch(team, today);
@@ -656,7 +669,7 @@ function buildPage(team, today) {
       ${section("İlgili maç analizleri", "Yalnızca doğrulanmış sonuçtan üretilmiş maç raporları ve analizler listelenir.", resultRows(results, team), "Analiz")}
       ${section(`${team.name} Süper Lig fikstürü`, `${fixtures.season || ""} sezonu eşleşmeleri. Tarihi atanmamış haftalar için gün uydurulmaz.`, seasonRows(season, team), "Sezon")}
       ${section(`${team.name} gol ve asist liderleri`, "Süper Lig sağlayıcısının güncel gol ve asist listelerinde yer alan takım oyuncuları.", leaderCards(team), "Oyuncu performansı")}
-      ${section(`${team.name} güncel kadrosu`, squad ? `${seasonLabel} sezonu sağlayıcı kadrosu; son senkron ${timestampLabel(squad.syncedAt)}.` : "", squadSection(team, squad, manager), "Kadro ve teknik ekip")}
+      ${section(`${team.name} güncel kadrosu`, squad ? `${seasonLabel} sezonu kadro listesi; son güncelleme ${timestampLabel(squad.syncedAt)}. Otomatik kadro güncellemesi şu an durduruldu; liste bu tarihteki kayıttır.` : "", squadSection(team, squad, manager), "Kadro ve teknik ekip")}
       ${section("Son transfer hareketleri", "Yalnızca resmî açıklamayla doğrulanmış kayıtlar.", transferRows(moves), "Kadro")}
       ${renderTeamNewsSection(teamNews, { team: team.name, base: "./" })}
       ${faqSectionHtml(faq, { heading: `${team.name} hakkında sık sorulan sorular` })}

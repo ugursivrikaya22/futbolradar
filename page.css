@@ -1793,6 +1793,14 @@ p {
         white-space: nowrap;
       }
 
+      /* Lider paneli dar: "Son güncelleme: … · Kaynak: TFF" damgası tek
+         satırda kalınca 1366 px'de paneli aşıp sayfaya yatay kaydırma
+         ekliyordu (test-clickable-browser: horizontal page overflow). */
+      .leaders-tabs__panel-body .data-stamp {
+        max-width: 100%;
+        white-space: normal;
+      }
+
       
 
       
@@ -17020,7 +17028,7 @@ body,
 
 /* ---------------------------------------------------------------------------
    OYUNCU FOTOĞRAFLARI
-   Görsel yalnızca lisanslı kaynaktan (API-Football medya sunucusu) gelir.
+   Görsel yalnızca lisanslı kaynaktan (veri sağlayıcı medya sunucusu) gelir.
    Kimliği olmayan oyuncuda uydurma görsel yüklenmez; baş harfler gösterilir.
    Yer tutucu ile fotoğraf AYNI ölçüde durur, böylece görsel yüklendiğinde
    ya da düştüğünde satır zıplamaz.
@@ -24757,6 +24765,19 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
     padding: 0 10px;
     font-size: 0.78125rem;
   }
+}
+
+/* NAV KISA ETİKET — "Dünya Yıldızları" üst menüye girdi (12. bağlantı).
+   Tek satırlık masaüstü çubuğunda (≥1366 px) kısa etiket ("Yıldızlar")
+   gösterilir, bağlantı dolgusu 3 → 2 px ve yazı 12 → 11.6 px iner; ölçülen
+   taşma ~71 px idi, bu üçü ~85 px açar. Çekmece (≤1365 px), mobil ve alt
+   bilgi tam etiketi gösterir. Erişilebilir ad her yerde tam etikettir. */
+.nav-label-short { display: none; }
+@media (min-width: 1366px) {
+  .topbar-premium .nav-links a { font-size: 0.725rem; padding-left: 2px; padding-right: 2px; }
+  .topbar-premium .nav-links a:nth-child(-n+3) { padding: 0 2px; }
+  .topbar-premium .nav-links .nav-label-full { display: none; }
+  .topbar-premium .nav-links .nav-label-short { display: inline; }
 }
 
 /* SON KÖŞE YAZILARI — ANA SAYFADA EN ÜSTTE

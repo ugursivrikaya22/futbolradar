@@ -652,7 +652,7 @@ function staticFixtureCard(match, meta) {
     // başına hiçbir tarama yolu yok. JavaScript yüklendiğinde bağlantı zaten
     // maç ayrıntısına dönüyordu, yani statik hâl istemciyle çelişiyordu.
     actionHref: matchDetailPath(match),
-    // Yayın satırı: doğrulandıysa kanal, doğrulanmadıysa "bekleniyor".
+    // Yayın satırı: kanal biliniyorsa (özel kayıt / lig tablosu) çizilir, yoksa hiç.
     // Oynanmış maçta hiç çizilmez (services/broadcastSchedule.js).
     broadcast: cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
