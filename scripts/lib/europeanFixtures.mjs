@@ -34,7 +34,10 @@ export const EUROPEAN_COMPETITIONS = Object.freeze({
   bundesliga: { footballData: "BL1", openfootball: "de.1", league: "Bundesliga", domestic: true },
   "serie-a": { footballData: "SA", openfootball: "it.1", league: "Serie A", domestic: true },
   "ligue-1": { footballData: "FL1", openfootball: "fr.1", league: "Ligue 1", domestic: true },
-  "sampiyonlar-ligi": { footballData: "CL", openfootball: null, league: "UEFA Champions League", domestic: false }
+  // Şampiyonlar Ligi ücretli sağlayıcıdan gelir (scripts/sync-uefa-cup-fixtures.mjs):
+  // football-data'dan da çekilirse aynı maç takvime iki kez girerdi. Kod,
+  // satır dönüştürücüsü ve eşleme testleri için kalır; eşitleme bu ligi atlar.
+  "sampiyonlar-ligi": { footballData: "CL", openfootball: null, league: "UEFA Champions League", domestic: false, paidProvider: true }
 });
 
 export const SOURCE_FOOTBALL_DATA = "football-data";
@@ -315,7 +318,9 @@ export function mergeEuropeanCalendar(previousMatches, { fdRows = [], ofRows = [
 export function coverageSummary(matches, today) {
   const { start, end } = windowBounds(today);
   const summary = {};
-  for (const competitionId of Object.keys(EUROPEAN_COMPETITIONS)) summary[competitionId] = { rows: 0, timed: 0, fallback: 0 };
+  for (const [competitionId, meta] of Object.entries(EUROPEAN_COMPETITIONS)) {
+    if (!meta.paidProvider) summary[competitionId] = { rows: 0, timed: 0, fallback: 0 };
+  }
   for (const row of matches || []) {
     const bucket = summary[row && row.competitionId];
     if (!bucket || !OWN_SOURCES.has(row.source)) continue;
