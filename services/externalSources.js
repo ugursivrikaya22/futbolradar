@@ -25,6 +25,11 @@
  *                  sınırı ziyaretçi trafiğini taşımaz.
  *   openfootballFixtures — openfootball/football.json (CC0, kamu malı), aynı
  *                  eşitlemenin yedek kaynağı. Anahtarsız.
+ *   imageCdn     — arma/bayrak görsellerinin herkese açık CDN'i
+ *                  (media.api-sports.io). Veri isteği değildir; yalnızca
+ *                  armaları assets/logos altına bir kez indiren betik
+ *                  (scripts/download-club-logos.mjs) kullanır ve elle
+ *                  açılmadıkça kapalıdır.
  *
  * Kapalıyken uçlar depoda saklanan son doğrulanmış kaydı sunar; tazelik
  * bilgisi yanıtta bildirilir ve arayüz eski veriyi canlı gibi göstermez
@@ -41,13 +46,14 @@ const ENV_NAMES = Object.freeze({
   footballData: "FUTBOLRADAR_FOOTBALL_DATA_REQUESTS",
   theSportsDb: "FUTBOLRADAR_THESPORTSDB_REQUESTS",
   footballDataFixtures: "FUTBOLRADAR_FOOTBALL_DATA_FIXTURES",
-  openfootballFixtures: "FUTBOLRADAR_OPENFOOTBALL_FIXTURES"
+  openfootballFixtures: "FUTBOLRADAR_OPENFOOTBALL_FIXTURES",
+  imageCdn: "FUTBOLRADAR_IMAGE_CDN_REQUESTS"
 });
 
 const DISABLED_MESSAGE = "Bu veri kaynağına giden istekler kapalı; saklanan son doğrulanmış veri kullanılıyor.";
 
 /**
- * @param {"paidProvider"|"footballData"|"theSportsDb"|"footballDataFixtures"|"openfootballFixtures"} name
+ * @param {"paidProvider"|"footballData"|"theSportsDb"|"footballDataFixtures"|"openfootballFixtures"|"imageCdn"} name
  * @param {Object} [env] Test edilebilirlik için; varsayılan process.env.
  */
 function externalSourceEnabled(name, env) {
