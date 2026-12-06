@@ -123,6 +123,9 @@ const { normalizeText } = require("../api/_utils.js");
 const { resolveStandingsForMatch } = require("../services/standingsResolver.js");
 const { buildAiMatchCenter } = require("../services/aiMatchCenter.js");
 const { writeDynamicRoutePairs, competitionLabel } = require("../services/i18n.js");
+const { venueLabelFromTff } = require("../services/turkishCupTff.js");
+const { cupDescriptionEn, cupMatchSectionsHtml, cupTitlesEn, roundNameEn, roundNameTr } = require("../services/turkishCupPage.js");
+const { broadcastLabel: broadcastLabelFor } = require("../services/displayLabels.js");
 const { CONFIRMED_FIXTURE_STATUSES } = require("../services/superLigFixtureService.js");
 const freeResults = require("../services/freeMatchResults.js");
 
@@ -175,6 +178,18 @@ const editorial = readJson("data/matches.json", []);
 const editorialMatches = Array.isArray(editorial) ? editorial : (editorial.matches || []);
 const archive = readJson("data/historical-match-archive.json", { records: [] });
 const archiveRecords = Array.isArray(archive.records) ? archive.records : [];
+// TFF maç detayları (gol, kart, değişiklik, ilk 11, hakem) — ücretsiz resmî
+// kaynak; scripts/sync-tff-match-details.mjs yazar.
+const tffDetailStore = readJson("data/tff-match-details.json", { matches: {} });
+const tffDetails = Object.values(tffDetailStore.matches || {});
+// Maç sonu köşe yazılarından skor (services/editorialResults.js). Yalnızca
+// sicilde ZATEN olan maçı günceller; yeni adres açmaz.
+const columnStore = readJson("data/columns.json", { columns: [] });
+const columnRecords = Array.isArray(columnStore) ? columnStore : (columnStore.columns || []);
+// ZİRAAT TÜRKİYE KUPASI — TFF resmî fikstür + maç detayı (scripts/sync-turkish-cup-tff.mjs).
+// Kupa maçında saat, stat, hakem, skor, gol ve kartın birincil kaynağı.
+const cupTff = readJson("data/turkiye-kupasi-tff.json", null);
+const cupTffContext = require("../services/turkishCupPage.js").createCupContext(cupTff);
 
 /**
  * TAHMİN KAYNAĞI — depo önce, sonra takvimdeki ham sağlayıcı yükü, en son
@@ -484,7 +499,7 @@ function toCandidate(record, source) {
     providerIds: { ...(record.providerIds || {}) },
     homeTeamLogo: record.homeTeamLogo || null,
     awayTeamLogo: record.awayTeamLogo || null,
-    fetchedAt: record.fetchedAt || record.lastVerifiedAt || record.updatedAt || null
+    fetchedAt: record.fetchedAt || record.resultVerifiedAt || record.lastVerifiedAt || record.updatedAt || null
   };
 }
 
@@ -507,9 +522,31 @@ function collectCandidates() {
   for (const round of fixtures.rounds || []) {
     for (const match of round.matches || []) {
       if (!match || !match.kickoff || !CONFIRMED_FIXTURE_STATUSES.has(match.fixtureStatus)) continue;
-      const candidate = toCandidate({ ...match, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
+      const tffDetail = tffDetails.find((record) => record.id === match.id);
+      const candidate = toCandidate({ ...match, referee: match.referee || (tffDetail && tffDetail.referee) || null, varReferee: match.varReferee || (tffDetail && tffDetail.varReferee) || null, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
       if (candidate) list.push(candidate);
     }
+  }
+  // KÖŞE YAZISI SONUCU: sağlayıcı kapalıyken Avrupa kupası maçının skoru
+  // yalnızca yayımlanmış maç sonu yazısında durur. Bilinen fikstürlere
+  // (sicil + takvim) bağlanır; eşleşme belirsizse hiç kullanılmaz.
+  const { columnResults } = require("../services/editorialResults.js");
+  const known = [...loadRegistry().pages, ...calendarMatches];
+  for (const record of columnResults(columnRecords, known)) {
+    const candidate = toCandidate({ ...record, competitionId: record.competitionId || undefined }, "column");
+    if (candidate) list.push(candidate);
+  }
+  // TFF kupa kayıtları EN YÜKSEK öncelikle girer: sağlayıcı takvimindeki
+  // saat/rakip hataları (ör. Balıkesirspor - İstanbulspor 19:00 → TFF 15:00)
+  // burada düzelir. Yeni sayfa yalnızca GÜNCEL tur için açılır; önceki
+  // turların kaydı varsa düzeltilir, yoksa sayfa üretilmez.
+  for (const record of cupTffContext.registryRecords()) {
+    const candidate = toCandidate(record, "tff");
+    if (!candidate) continue;
+    candidate.cupRound = record.cupRound;
+    candidate.createIfMissing = record.createIfMissing;
+    candidate.curatedNames = record.curatedNames;
+    list.push(candidate);
   }
   return list;
 }
@@ -518,10 +555,22 @@ function collectCandidates() {
 /* 2. SİCİL BİRLEŞTİRME                                                 */
 /* ------------------------------------------------------------------ */
 
-const SOURCE_PRIORITY = { calendar: 4, editorial: 3, archive: 2, fixture: 1 };
+const SOURCE_PRIORITY = { tff: 5, calendar: 4, editorial: 3, archive: 2, fixture: 1, column: 0 };
 
 function findEntry(registry, candidate, lookup) {
   const ids = candidate.providerIds || {};
+  if (candidate.source === "tff" || candidate.competitionId === "turkiye-kupasi") {
+    if (ids.tff && lookup.byTff.has(String(ids.tff))) return lookup.byTff.get(String(ids.tff));
+    // Aynı TSİ günü, aynı kupa, taraflardan biri aynı kulüp: kulüp günde tek
+    // maç oynar. Sağlayıcı rakibi yanlış yazmışsa (Nilüfer Belediye ↔ TFF:
+    // Gemlik Sümerbey) kayıt yine bulunur ve adresi korunarak düzeltilir.
+    // Sağlayıcı/arşiv adayları da aynı yoldan eşleşir: TFF adıyla yeniden
+    // adlandırılmış kayıt, eski adla gelen arşiv satırı için yinelenmez.
+    const day = istanbulDay(candidate.kickoff);
+    const hit = registry.pages.find((entry) => entry.competitionId === "turkiye-kupasi" && istanbulDay(entry.kickoff) === day &&
+      (sameClub(entry.homeTeam, candidate.homeTeam) || sameClub(entry.awayTeam, candidate.awayTeam)));
+    if (hit) return hit;
+  }
   if (ids.apiFootball && lookup.byApiFootball.has(String(ids.apiFootball))) return lookup.byApiFootball.get(String(ids.apiFootball));
   if (ids.theSportsDb && lookup.byTheSportsDb.has(String(ids.theSportsDb))) return lookup.byTheSportsDb.get(String(ids.theSportsDb));
   const identity = identityOf(candidate);
@@ -533,6 +582,7 @@ function findEntry(registry, candidate, lookup) {
 
 function indexEntry(entry, lookup) {
   const ids = entry.providerIds || {};
+  if (ids.tff && lookup.byTff) lookup.byTff.set(String(ids.tff), entry);
   if (ids.apiFootball) lookup.byApiFootball.set(String(ids.apiFootball), entry);
   if (ids.theSportsDb) lookup.byTheSportsDb.set(String(ids.theSportsDb), entry);
   if (entry.identity) lookup.byIdentity.set(entry.identity, entry);
@@ -542,6 +592,16 @@ function mergeCandidate(entry, candidate) {
   const before = JSON.stringify(entry);
   const priority = SOURCE_PRIORITY[candidate.source] || 0;
   const entryPriority = SOURCE_PRIORITY[entry.primarySource] || 0;
+
+  // TFF kupa kaydı: takım adları resmî eşleşmeden (adres/slug DEĞİŞMEZ),
+  // tur numarası kupa bölümünden.
+  if (candidate.source === "tff") {
+    if (candidate.curatedNames && candidate.curatedNames.home) entry.homeTeam = candidate.homeTeam;
+    if (candidate.curatedNames && candidate.curatedNames.away) entry.awayTeam = candidate.awayTeam;
+    if (candidate.cupRound) entry.cupRound = candidate.cupRound;
+  }
+  // TFF'nin yazdığı durum ve skor, daha düşük öncelikli bir kaynakla ezilmez.
+  const statusLocked = entry.primarySource === "tff" && candidate.source !== "tff";
 
   // Kimlik alanları: en güvenilir kaynak kazanır, diğerleri boşluğu doldurur.
   if (priority >= entryPriority) {
@@ -568,7 +628,7 @@ function mergeCandidate(entry, candidate) {
   const candidateRank = STATE_RANK[candidate.status] ?? 0;
   const entryRank = STATE_RANK[entry.status] ?? 0;
   const fresher = String(candidate.fetchedAt || "") >= String(entry.statusFetchedAt || "");
-  if (candidateRank > entryRank || (candidateRank === entryRank && fresher && candidateRank > 0)) {
+  if (!statusLocked && (candidateRank > entryRank || (candidateRank === entryRank && fresher && candidateRank > 0))) {
     entry.status = candidate.status;
     entry.providerStatus = candidate.providerStatus;
     entry.minute = candidate.minute;
@@ -578,7 +638,7 @@ function mergeCandidate(entry, candidate) {
       entry.score.away = candidate.score.away;
     }
   }
-  if (candidate.score.halftimeHome !== null && candidate.score.halftimeAway !== null && (entry.score.halftimeHome === null || candidateRank >= entryRank)) {
+  if (!statusLocked && candidate.score.halftimeHome !== null && candidate.score.halftimeAway !== null && (entry.score.halftimeHome === null || candidateRank >= entryRank)) {
     entry.score.halftimeHome = candidate.score.halftimeHome;
     entry.score.halftimeAway = candidate.score.halftimeAway;
   }
@@ -696,7 +756,7 @@ function collapseDuplicateEntries(registry) {
 
 function mergeRegistry(registry, candidates) {
   collapseDuplicateEntries(registry);
-  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byIdentity: new Map() };
+  const lookup = { byApiFootball: new Map(), byTheSportsDb: new Map(), byIdentity: new Map(), byTff: new Map() };
   const slugs = new Set();
   for (const entry of registry.pages) {
     indexEntry(entry, lookup);
@@ -715,8 +775,12 @@ function mergeRegistry(registry, candidates) {
       if (mergeCandidate(existing, candidate)) indexEntry(existing, lookup);
       continue;
     }
+    // Köşe yazısı sonucu yeni sayfa AÇMAZ: yalnızca var olan maçı tamamlar.
+    if (candidate.source === "column") continue;
+    if (candidate.source === "tff" && !candidate.createIfMissing) continue;
     const entry = newEntry(candidate);
     if (!entry) continue;
+    if (candidate.cupRound) entry.cupRound = candidate.cupRound;
     // Aynı slug'a ikinci bir maç düşerse (aynı gün, aynı çift, farklı
     // yarışma) kısa yarışma eki alır; ilk sayfa adresini korur.
     if (slugs.has(entry.slug)) {
@@ -839,7 +903,11 @@ function detailFor(entry) {
   const fromCalendar = calendarMatches.find((match) => (ids.apiFootball && match.providerIds && String(match.providerIds.apiFootball) === String(ids.apiFootball)) || sameMatch(entry, match)) || null;
   const fromArchive = archiveRecords.find((record) => sameMatch(entry, record.match)) || null;
   const fromEditorial = editorialMatches.find((match) => sameMatch(entry, match)) || null;
-  const sources = [fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
+  // TFF resmî maç sayfası: gol/kart/değişiklik ve ilk 11 için birinci kaynak.
+  // Skoru sicildeki nihai skorla aynı değilse kullanılmaz.
+  const fromTff = tffDetails.find((record) => sameMatch(entry, record) &&
+    (!hasScore(entry.score) || (record.score.home === entry.score.home && record.score.away === entry.score.away))) || null;
+  const sources = [fromTff, fromCalendar, fromArchive && fromArchive.match, fromEditorial].filter(Boolean);
   const pickArray = (key, predicate) => {
     for (const source of sources) {
       const value = source[key];
@@ -848,10 +916,13 @@ function detailFor(entry) {
     return [];
   };
   const twoSided = (rows) => rows.some((row) => row && row.home !== undefined && row.away !== undefined);
-  const events = pickArray("events");
+  // Kupa maçında sağlayıcı olayı yoksa gol ve kartlar TFF maç kâğıdından.
+  const providerEvents = pickArray("events");
+  const events = providerEvents.length ? providerEvents : cupTffContext.eventsFor(entry, entry.homeTeam, entry.awayTeam);
   const substitutions = pickArray("substitutions");
   return {
     calendar: fromCalendar,
+    tff: fromTff,
     archive: fromArchive,
     editorial: fromEditorial,
     events,
@@ -899,6 +970,9 @@ const finishedPool = (() => {
     seen.add(key);
     pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score });
   };
+  // TFF resmî sonuçları önce: sağlayıcı takvimi donmuşken form bunlardan gelir.
+  for (const round of fixtures.rounds || []) for (const match of round.matches || []) push({ ...match, league: "Süper Lig" });
+  for (const match of editorialMatches) push(match);
   for (const record of archiveRecords) push(record.match);
   for (const match of calendarMatches) push(match);
   return pool.sort((left, right) => String(right.kickoff).localeCompare(String(left.kickoff)));
@@ -1056,7 +1130,9 @@ function leagueLinks(entry, locale, base) {
     // Varlık denetimi diskteki dosyaya, bağlantı ise kanonik (uzantısız)
     // adrese bakar.
     const enPage = catalog ? `en/${catalog.slugEn}.html` : null;
-    return { standings: enPage && fileExists(enPage) ? `${base}en/${catalog.slugEn}` : null, league: null, leaders };
+    // Kupa maçının üst sayfası İngilizce kupa ana sayfası (fikstür, sonuç, kanal).
+    const league = entry.competitionId === "turkiye-kupasi" ? `${base}en/turkish-cup.html` : null;
+    return { standings: enPage && fileExists(enPage) ? `${base}en/${catalog.slugEn}` : null, league, leaders };
   }
   const trPage = catalog ? `${catalog.slugTr}.html` : null;
   return {
@@ -1070,7 +1146,9 @@ function leagueLinks(entry, locale, base) {
 /* 5. SAYFA ÜRETİMİ                                                     */
 /* ------------------------------------------------------------------ */
 
-function pageTitles(entry, state, locale, disambiguate) {
+function pageTitles(entry, state, locale, disambiguate, options = {}) {
+  // Gol/kart dökümü yoksa açıklama onları VAAT ETMEZ (yalnızca skoru bilinen maç).
+  const thin = options.hasDetail === false;
   // BAŞLIKTAKİ AD SUNUMDUR. Millî maç kayıtları ülke adlarını Türkçe
   // saklıyor ("İtalya"); İngilizce başlıkta "Türkiye vs İtalya" yazmak, o
   // sayfanın kendi arama niyetiyle ("Turkey Italy live score") çelişirdi.
@@ -1109,7 +1187,9 @@ function pageTitles(entry, state, locale, disambiguate) {
     } else if (state === "post") {
       title = `${home} ${score} ${away} Maç Sonucu, Goller ve İstatistikler`;
       h1 = `${home} ${score} ${away} Maç Sonucu`;
-      description = `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
+      description = thin
+        ? `${home} ${score} ${away} maç sonucu (${day}). Maçın doğrulanmış skoru ve künyesi FutbolRadar'da.`
+        : `${home} ${score} ${away} maç sonucu (${day}): goller, kartlar, oyuncu değişiklikleri, ilk 11'ler ve maç istatistikleri FutbolRadar'da.`;
     } else if (state === "pending") {
       title = `${home} - ${away} Maç Bilgileri`;
       h1 = `${home} - ${away} Maçı`;
@@ -1147,7 +1227,9 @@ function pageTitles(entry, state, locale, disambiguate) {
   } else if (state === "post") {
     title = `${home} ${score} ${away} Result, Goals & Stats`;
     h1 = `${home} ${score} ${away} Result`;
-    description = `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
+    description = thin
+      ? `${home} ${score} ${away} result (${day}). The verified final score and match details on FutbolRadar.`
+      : `${home} ${score} ${away} result (${day}): goalscorers, cards, substitutions, line-ups and match statistics on FutbolRadar.`;
   } else if (state === "pending") {
     title = `${home} vs ${away} Match Info`;
     h1 = `${home} vs ${away}`;
@@ -1248,7 +1330,7 @@ function schemaFor(entry, state, locale, ctx, urls) {
       // Adres yalnızca maçın statı ev sahibinin doğrulanmış iç saha kaydıyla
       // (data/super-lig-fixtures.json → teams) örtüştüğünde yazılır; tarafsız
       // sahada ya da eşleşme yoksa şehir uydurulmaz.
-      ...(entry.venue ? { location: { "@type": "Place", name: venueLabel(entry.venue, locale), ...venueAddressFor(venueSources, entry.homeTeam, entry.venue) } } : {}),
+      ...(entry.venue ? { location: { "@type": "Place", name: venueLabel(entry.venue, locale), ...(ctx.venueAddress ? { address: ctx.venueAddress } : venueAddressFor(venueSources, entry.homeTeam, entry.venue)) } } : {}),
       homeTeam: team(homeName, ctx.homeAbsolute),
       awayTeam: team(awayName, ctx.awayAbsolute),
       competitor: [team(homeName, ctx.homeAbsolute), team(awayName, ctx.awayAbsolute)],
@@ -1296,12 +1378,24 @@ function pageHtml(entry, locale, options) {
   if (editorial) entry = { ...entry, referee: editorial.referee };
   const base = locale === "en" ? "../../" : "../";
   const text = STR[locale];
-  let titles = pageTitles(entry, state, locale, disambiguate);
+  let titles = pageTitles(entry, state, locale, disambiguate, { hasDetail: Boolean(detail && ((detail.events && detail.events.length) || (detail.lineups && detail.lineups.length) || (detail.statistics && detail.statistics.length))) });
   // Maç dosyası (kind=dossier) maç ÖNCESİNDE kendi başlığını taşıyabilir:
   // genel şablon "Muhtemel 11'ler" diyor, dosyada ise muhtemel 11 yok.
   // Maç başlayınca genel (canlı/sonuç) başlığa dönülür.
   if (editorial && editorial.kind === "dossier" && editorial.seo && locale === "tr" && state === "pre") {
     titles = { ...titles, ...Object.fromEntries(["title", "description", "h1"].filter((k) => editorial.seo[k]).map((k) => [k, editorial.seo[k]])) };
+  }
+  // KUPA MAÇI (TFF kaydı). İngilizce sayfa kendi başlık kalıbını, kupa
+  // bölümlerini ve İngilizce stat adını alır; Türkçe sayfa yalnızca düzeltilmiş
+  // veriyi (saat, stat, hakem, skor, olaylar) sicilden okur.
+  const cupInfo = entry.competitionId === "turkiye-kupasi" ? cupTffContext.forEntry(entry) : null;
+  const cupVenue = cupInfo && cupInfo.detail && cupInfo.detail.venueRaw ? venueLabelFromTff(cupInfo.detail.venueRaw) : null;
+  if (cupInfo && locale === "en") {
+    if (cupVenue) entry = { ...entry, venue: cupVenue.name };
+    const { broadcastChannel: cupChannelOf } = require("../services/broadcastSchedule.js");
+    const cupNames = { home: nationLabel(entry.homeTeam, locale), away: nationLabel(entry.awayTeam, locale) };
+    const cupTitles = cupTitlesEn(entry, state, cupNames, cupInfo);
+    titles = { ...titles, ...cupTitles, description: cupDescriptionEn(entry, state, cupNames, cupInfo, state === "post" ? "" : cupChannelOf(entry)) };
   }
   const slugValue = locale === "en" ? entry.enSlug : entry.slug;
   const canonical = locale === "en" ? enPageUrl(slugValue) : trPageUrl(slugValue);
@@ -1355,7 +1449,11 @@ function pageHtml(entry, locale, options) {
     homeLogo: logoFor(entry.homeTeam, entry.homeTeamLogo),
     awayLogo: logoFor(entry.awayTeam, entry.awayTeamLogo),
     competitionName,
-    roundLabel: entry.round ? (locale === "en" ? `Matchweek ${entry.round}` : `${entry.round}. Hafta`) : "",
+    // Kupada "hafta" yok; tur adı TFF kaydından. Turu bilinmeyen kupa maçında etiket basılmaz.
+    roundLabel: entry.competitionId === "turkiye-kupasi"
+      ? (entry.cupRound ? (locale === "en" ? roundNameEn(entry.cupRound).replace(/^./, (c) => c.toUpperCase()) : roundNameTr(entry.cupRound)) : "")
+      : entry.round ? (locale === "en" ? `Matchweek ${entry.round}` : `${entry.round}. Hafta`) : "",
+    venueAddress: cupVenue && cupVenue.city ? { "@type": "PostalAddress", addressLocality: cupVenue.city, addressCountry: "TR" } : null,
     channel,
     channels,
     description: titles.description,
@@ -1537,6 +1635,23 @@ function pageHtml(entry, locale, options) {
    * Sekme kabuğu yalnızca onları sarar; hiçbir bölüm taşınmaz ya da
    * silinmez, böylece eski derin bağlantılar çalışmaya devam eder.
    */
+  if (cupInfo && locale === "en") {
+    const cupSections = cupMatchSectionsHtml(cupTffContext, {
+      entry,
+      info: cupInfo,
+      names: { home: ctx.homeTeam, away: ctx.awayTeam },
+      channel: channel ? broadcastLabelFor(channel, "en") : "",
+      base,
+      homeHref: home.page,
+      awayHref: away.page,
+      state,
+      hrefForTffMatch: (tffId) => {
+        const target = registryPagesByTff.get(String(tffId));
+        return target ? `${base}${enPagePath(target.enSlug).replace(/\.html$/, "")}` : null;
+      }
+    });
+    sections.unshift(...cupSections);
+  }
   const preMatchData = require('../prematch-stats.js').build(entry, finishedPool);
   sections.push(require('../prematch-stats.js').html(preMatchData, locale));
   const aiCtx = { ...ctx, shortDate, sourceLabel: aiSourceDisplay ? `${aiSourceDisplay.icon} ${aiSourceDisplay.title}` : null };
@@ -1554,6 +1669,7 @@ function pageHtml(entry, locale, options) {
   ], ctx);
 
   const related = [
+    ...(entry.slug === "galatasaray-caykur-rizespor-4-aralik-2026" ? [{ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: locale === "en" ? "Galatasaray Took the Three Points but Left the Door Open" : "Galatasaray 3 Puanı Aldı, Kapıyı Açık Bıraktı", href: `${base}${locale === "en" ? "en/columns/galatasaray-rizespor-3-2-column.html" : "kose-yazilari/galatasaray-rizespor-3-2-kose-yazisi.html"}` }] : []),
     home.page ? { kicker: text.teamPage, title: entry.homeTeam, href: home.page } : null,
     away.page ? { kicker: text.teamPage, title: entry.awayTeam, href: away.page } : null,
     home.fixtures && home.fixtures !== home.page ? { kicker: text.teamFixtures, title: entry.homeTeam, href: home.fixtures } : null,
@@ -1569,7 +1685,7 @@ function pageHtml(entry, locale, options) {
         .slice(0, 2)
         .map((column) => ({ kicker: "Köşe yazısı", title: column.title, href: `${base}${column.path}` }))
       : []),
-    league.league ? { kicker: locale === "en" ? "League" : "Lig", title: competitionLabel(competitionName, locale), href: league.league } : null,
+    league.league ? { kicker: locale === "en" ? (entry.competitionId === "turkiye-kupasi" ? "Cup" : "League") : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
     // Süper Lig maçından Tahmin Ligi'ne iç bağlantı (yalnızca Türkçe sayfa var).
     locale === "tr" && entry.competitionId === "super-lig"
       ? { kicker: "Tahmin Ligi", title: state === "pre" ? "Bu maçın skorunu tahmin et" : "Tahmin Ligi sıralaması", href: `${base}tahmin-ligi` }
@@ -1584,7 +1700,10 @@ function pageHtml(entry, locale, options) {
   const detailQuery = entry.providerIds && entry.providerIds.apiFootball
     ? `fixtureId=${encodeURIComponent(entry.providerIds.apiFootball)}&date=${encodeURIComponent(istanbulDay(entry.kickoff))}`
     : detail.naturalId ? `id=${encodeURIComponent(detail.naturalId)}&date=${encodeURIComponent(istanbulDay(entry.kickoff))}` : "";
-  const liveTitles = {
+  const liveTitles = cupInfo && locale === "en" ? {
+    live: "{home} {hs}-{as} {away}: Live Score | Turkish Cup",
+    post: "{home} {hs}-{as} {away} Result | Turkish Cup"
+  } : {
     live: locale === "en" ? "{home} {hs}-{as} {away} Live Score & Commentary | FutbolRadar" : "{home} {hs} - {as} {away} Canlı Skor ve Maç Anlatımı | FutbolRadar",
     post: locale === "en" ? "{home} {hs}-{as} {away} Result, Goals & Stats | FutbolRadar" : "{home} {hs}-{as} {away} Maç Sonucu, Goller ve İstatistikler | FutbolRadar"
   };
@@ -1849,6 +1968,8 @@ const { added, updated } = mergeRegistry(registry, candidates);
 const freeResultsApplied = applyFreeResults(registry);
 
 const bySlug = new Map(registry.pages.map((entry) => [entry.slug, entry]));
+// Kupa maç sayfaları arası iç bağlantı (aynı turun diğer maçları) TFF kimliğiyle.
+const registryPagesByTff = new Map(registry.pages.filter((entry) => entry.providerIds && entry.providerIds.tff).map((entry) => [String(entry.providerIds.tff), entry]));
 if (ONLY_SLUG && !bySlug.has(ONLY_SLUG)) throw new Error(`Unknown match slug: ${ONLY_SLUG}`);
 const lookupIndex = (() => {
   const table = { byApiFootball: new Map(), byIdentity: new Map() };

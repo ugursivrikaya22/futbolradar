@@ -768,7 +768,7 @@ function predictedLineupSectionHtml(ctx, text) {
   const intro = predictedText(predicted, "intro", ctx.locale);
   const estimate = rich ? `<p class="muted-copy predicted-lineup-estimate"><strong>${escapeHtml(text.predictedBadge)}.</strong> ${escapeHtml(text.predictedEstimateNote)}</p>` : "";
   const stamp = rich && !links && asOf ? `<p class="predicted-lineup-sources">${escapeHtml(text.lastUpdated)}: ${escapeHtml(asOf)}</p>` : "";
-  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(title)}</h2>${intro ? `<p class="msp-lead">${escapeHtml(intro)}</p>` : ""}${estimate}<div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div><p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>${footer}${stamp}</section>`;
+  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(title)}</h2>${intro ? `<p class="msp-lead">${escapeHtml(intro)}</p>` : ""}${estimate}<div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div>${predicted.hideSourceNote ? "" : `<p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>`}${footer}${stamp}</section>`;
 }
 
 /* ------------------------------------------------------------------ */

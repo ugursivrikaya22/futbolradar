@@ -75,6 +75,7 @@ jobs:
             /data/competitions.json
             /data/match-seo-pages.json
             /data/match-result-ledger.json
+            /data/tff-match-details.json
             /data/turkiye-kupasi-tff.json
             /data/team-pages/
             /data/match-hubs/
@@ -90,6 +91,14 @@ jobs:
         # betikler eksik/çelişkili veriyle dosya yazmaz.
         continue-on-error: true
         run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=6
+
+      - name: Süper Lig maç detayları — gol, kart, değişiklik, ilk 11 (TFF)
+        # Fikstür adımından SONRA: yeni biten maçlar burada detaylanır. Sayfa
+        # skoru fikstürdeki skorla tutmayan maç yazılmaz; doğrulanmış kayıt
+        # yeniden indirilmez. Maç ve takım sayfaları bu dosyayı okur;
+        # commit sonrası Vercel derlemesi sayfaları kendiliğinden yeniler.
+        continue-on-error: true
+        run: node scripts/sync-tff-match-details.mjs --apply --max=40
 
       - name: Süper Lig puan durumu (TFF)
         # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
@@ -111,6 +120,13 @@ jobs:
         # Betik ağ hatasında 0 ile çıkar ve önceki doğrulamaları korur.
         continue-on-error: true
         run: node scripts/scan-broadcast-schedule.mjs --apply --days=7 --cadence
+
+      - name: Ziraat Türkiye Kupası fikstür, sonuç, hakem ve maç kâğıdı (TFF)
+        # Yalnızca tff.org; güncel turun maç detayları, bitmiş maç bir kez okunur.
+        # Sonuç taramasından ÖNCE: tarama data/turkiye-kupasi-tff.json'u da okur.
+        # Beklenen yapı yoksa betik yazmaz.
+        continue-on-error: true
+        run: node scripts/sync-turkish-cup-tff.mjs --apply
 
       - name: Oynanmış maçların sonuç taraması (TFF — Süper Lig, 1. Lig, Türkiye Kupası)
         # Saati geçmiş ama skorsuz kalan maçları (son 120 gün) her koşuda yeniden

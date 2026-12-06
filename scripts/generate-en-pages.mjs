@@ -1018,6 +1018,47 @@ function dailyHeadlinesSection() {
  * ana sayfada bulunamıyordu. Artık pencere derleme sırasında kuruluyor;
  * düğmeyi `site.js` çeviriyor (app.js yoksa).
  */
+/**
+ * TÜRKİYE KUPASI ŞERİDİ (EN ana sayfa). Veri yalnızca TFF kaydından
+ * (data/turkiye-kupasi-tff.json); kanal yalnızca doğrulanmış kayıttan.
+ * Bugün kupa maçı varsa bugünün maçları, yoksa güncel turun sıradaki
+ * maçları, o da yoksa son sonuçlar. Her satır kalıcı EN maç sayfasına gider.
+ */
+function turkishCupSection() {
+  let cup = null;
+  try {
+    cup = JSON.parse(fs.readFileSync(path.join(root, "data", "turkiye-kupasi-tff.json"), "utf8"));
+  } catch {
+    return "";
+  }
+  const cupPage = require("../services/turkishCupPage.js");
+  const { broadcastChannel } = require("../services/broadcastSchedule.js");
+  const ctx = cupPage.createCupContext(cup);
+  const list = ctx.currentRoundMatches().slice().sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)));
+  if (!list.length || !fs.existsSync(path.join(root, "en", "turkish-cup.html"))) return "";
+  const byTff = new Map(seoRegistryPages.filter((entry) => entry.providerIds && entry.providerIds.tff).map((entry) => [String(entry.providerIds.tff), entry]));
+  const today = list.filter((match) => cupPage.istanbulDay(match.kickoff) === TODAY);
+  const upcoming = list.filter((match) => !match.score && cupPage.istanbulDay(match.kickoff) > TODAY);
+  const recent = list.filter((match) => match.score).reverse();
+  const [heading, rows] = today.length
+    ? ["Turkish Cup today", today]
+    : upcoming.length ? ["Next Turkish Cup matches", upcoming.slice(0, 8)] : ["Latest Turkish Cup results", recent.slice(0, 8)];
+  const roundName = cupPage.roundNameEn(ctx.currentRound);
+  const items = rows.map((match) => {
+    const entry = byTff.get(String(match.tffMatchId));
+    const channel = broadcastChannel({ homeTeam: match.home.name, awayTeam: match.away.name, kickoff: match.kickoff, providerIds: {} });
+    const when = match.score
+      ? ctx.scoreLine(match)
+      : `${today.length ? "" : `${cupPage.kickoffDateEn(match.kickoff, { weekday: false })}, `}${cupPage.kickoffTime(match.kickoff)}${channel ? ` · ${channel}` : ""}`;
+    const text = `${match.home.name} vs ${match.away.name} — ${when}`;
+    return `<li>${entry ? `<a href="./match/${escapeHtml(entry.enSlug)}">${escapeHtml(text)}</a>` : escapeHtml(text)}</li>`;
+  }).join("");
+  return `<section class="container section" id="turkish-cup" aria-labelledby="turkish-cup-title">
+          ${sectionHead("Turkish Cup", "turkish-cup-title", heading, `Ziraat Turkish Cup ${roundName}: kick-off times in Türkiye time, confirmed TV channels and results from the TFF fixture list.`, "./turkish-cup.html", "All Turkish Cup fixtures")}
+          <ul class="msp-link-list">${items}</ul>
+        </section>`;
+}
+
 function todaySection() {
   const list = todaysMatches.filter(match => isHomeFixture(match));
   const remaining = list.filter((match) => !isSuperLig(match));
@@ -1590,6 +1631,7 @@ function homePage() {
       ${motmWeekSection()}
       ${dailyHeadlinesSection()}
       ${todaySection()}
+      ${turkishCupSection()}
       ${bigClubsSection()}
       ${radarMatchSection()}
       ${playerRadarSection()}
@@ -2367,7 +2409,8 @@ const PAGE_BUILDERS = {
  */
 const EXTERNAL_PAGE_OWNERS = {
   nationalTeam: "scripts/generate-national-team-pages.mjs",
-  transferRadar: "scripts/generate-transfer-radar-page.mjs"
+  transferRadar: "scripts/generate-transfer-radar-page.mjs",
+  turkishCup: "scripts/generate-en-turkish-cup-page.mjs"
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });
