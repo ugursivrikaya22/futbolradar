@@ -342,6 +342,7 @@ function presentColumn(entry, locale) {
     pullQuote: presentPullQuote(source.pullQuote),
     stats: presentStats(source.stats),
     matchCard: presentMatchCard(source.matchCard),
+    matchSummary: text(source.matchSummary),
     keywords: presentKeywords(source.keywords),
     body: Array.isArray(source.body) ? source.body.map(text).filter(Boolean) : [],
     // GÜNCELLEME NOTLARI — süren bir gündemi izleyen yazılar için.

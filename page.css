@@ -1793,6 +1793,14 @@ p {
         white-space: nowrap;
       }
 
+      /* Lider paneli dar: "Son güncelleme: … · Kaynak: TFF" damgası tek
+         satırda kalınca 1366 px'de paneli aşıp sayfaya yatay kaydırma
+         ekliyordu (test-clickable-browser: horizontal page overflow). */
+      .leaders-tabs__panel-body .data-stamp {
+        max-width: 100%;
+        white-space: normal;
+      }
+
       
 
       
@@ -24732,6 +24740,19 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   }
 }
 
+/* NAV KISA ETİKET — "Dünya Yıldızları" üst menüye girdi (12. bağlantı).
+   Tek satırlık masaüstü çubuğunda (≥1366 px) kısa etiket ("Yıldızlar")
+   gösterilir, bağlantı dolgusu 3 → 2 px ve yazı 12 → 11.6 px iner; ölçülen
+   taşma ~71 px idi, bu üçü ~85 px açar. Çekmece (≤1365 px), mobil ve alt
+   bilgi tam etiketi gösterir. Erişilebilir ad her yerde tam etikettir. */
+.nav-label-short { display: none; }
+@media (min-width: 1366px) {
+  .topbar-premium .nav-links a { font-size: 0.725rem; padding-left: 2px; padding-right: 2px; }
+  .topbar-premium .nav-links a:nth-child(-n+3) { padding: 0 2px; }
+  .topbar-premium .nav-links .nav-label-full { display: none; }
+  .topbar-premium .nav-links .nav-label-short { display: inline; }
+}
+
 /* SON KÖŞE YAZILARI — ANA SAYFADA EN ÜSTTE
    #radar-yorumu belgede canlı skor kahramanının (#hero-canli-skor) ÖNÜNDE
    duruyor. Mobilde `.home-main` flex sütun ve kahraman `order: -2`
@@ -25208,3 +25229,37 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 }
 .derby-home .derby-share .poll-share__button:not(.is-native):hover { border-color: #fff; }
 .derby-home .derby-share .poll-share__status { color: rgba(255, 255, 255, 0.85); }
+
+/* WHERE TO WATCH — scripts/lib/whereToWatch.mjs (şerit, kartlar, maç sayfası TV bloğu). */
+.wtw-strip { position: relative; z-index: 3; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+.wtw-strip-inner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: var(--fs-sm); }
+.wtw-strip-inner a { font-weight: 700; color: var(--green-text); text-decoration: none; }
+.wtw-strip-inner a:hover, .wtw-strip-inner a:focus-visible { text-decoration: underline; }
+.wtw-strip-note { color: var(--muted); font-size: var(--fs-xs); }
+.wtw-day { margin: 28px 0; }
+.wtw-day h2 { font-size: var(--fs-md); margin: 0 0 12px; }
+.wtw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.wtw-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; scroll-margin-top: 90px; }
+.wtw-card:target { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.wtw-card-comp { margin: 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.wtw-card-teams { margin: 4px 0 6px; font-size: var(--fs-md); line-height: 1.3; }
+.wtw-card-teams a { color: var(--text); }
+.wtw-times { margin: 0 0 8px; color: var(--text-soft); font-size: var(--fs-sm); }
+.wtw-times span { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.wtw-tv-rows { display: grid; gap: 4px; margin: 0; }
+.wtw-tv-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline; font-size: var(--fs-sm); }
+.wtw-tv-row dt { color: var(--muted); font-weight: 700; font-size: var(--fs-xs); text-transform: uppercase; }
+.wtw-tv-row dd { margin: 0; color: var(--text); font-weight: 600; }
+.wtw-empty { color: var(--muted); }
+.wtw-match-tv { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); text-align: left; }
+.wtw-match-tv-title { margin: 0 0 6px; font-weight: 800; font-size: var(--fs-sm); }
+.wtw-match-tv .wtw-times { margin: 8px 0 0; }
+.wtw-match-tv-more { margin: 8px 0 0; font-size: var(--fs-sm); }
+.wtw-match-tv-more a { color: var(--green-text); font-weight: 700; }
+.nav-watch { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; display: inline-flex; align-items: center; gap: 4px; margin: 0 6px 0 0; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; color: var(--green-text); text-decoration: none; background: var(--surface); }
+.nav-watch:hover, .nav-watch:focus-visible { border-color: var(--green); }
+/* Düğme marka hücresini paylaşır; marka da açıkça o hücreye yerleşir ki alt satıra itilmesin. */
+.nav:has(> .nav-watch) > .brand { grid-row: 1; grid-column: 1; }
+@media (max-width: 520px) { .nav-watch { padding: 5px 8px; font-size: 11px; letter-spacing: -.01em; } .nav-watch-icon { display: none; } }
+/* 1366 px ve üstünde menü tek satır açık: "Where to Watch" menü listesinde görünür, düğme gerekmez. */
+@media (min-width: 1366px) { .nav-watch { display: none; } }
