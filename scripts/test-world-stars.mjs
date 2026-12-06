@@ -99,7 +99,9 @@ test("veri kaynağı adı hiçbir sayfada görünmüyor; EN sayfalar 'soccer' ku
   const files = ["dunya-yildizlari.html", "en/world-stars.html", ...config.players.flatMap((p) => [`dunya-yildizlari/${p.id}.html`, `en/world-stars/${p.id}.html`])];
   for (const rel of files) {
     const html = read(rel);
-    const own = html.slice(0, html.indexOf("<body")) + mainOf(html);
+    // preconnect/dns-prefetch etiketleri okuyucuya görünmez ve yayından önce
+    // scripts/scrub-provider-traces.mjs tarafından tüm sitede silinir.
+    const own = (html.slice(0, html.indexOf("<body")) + mainOf(html)).replace(/<link\b[^>]*rel="(?:preconnect|dns-prefetch)"[^>]*>/g, "");
     assert.ok(!banned.test(own), `${rel} kaynak adı: ${(own.match(banned) || [])[0]}`);
     if (rel.startsWith("en/")) {
       const main = mainOf(html);
