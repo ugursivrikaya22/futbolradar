@@ -235,6 +235,15 @@ const ROUTES = Object.freeze([
     changefreq: "daily",
     priority: "0.8"
   },
+  // ZİRAAT TÜRKİYE KUPASI. TR sayfası generate-keyword-hub-pages.mjs, EN sayfası
+  // generate-en-turkish-cup-page.mjs; ikisi de data/turkiye-kupasi-tff.json'dan.
+  {
+    key: "turkishCup",
+    tr: "turkiye-kupasi-fikstur.html",
+    en: "en/turkish-cup.html",
+    changefreq: "daily",
+    priority: "0.8"
+  },
   // Kalıcı transfer radarı. Dosya adı ASCII: `transfer-radari.html`.
   // İngilizce eş aynı slug: `en/transfer-radari.html`. Menü preferredHref
   // dosya diskteyse bu çifte bağlanır.
@@ -242,6 +251,15 @@ const ROUTES = Object.freeze([
     key: "transferRadar",
     tr: "transfer-radari.html",
     en: "en/transfer-radari.html",
+    changefreq: "daily",
+    priority: "0.8"
+  },
+  // Dünya Yıldızları merkezi: 50 oyuncunun kalıcı analiz sayfalarına giriş.
+  // İki dil de scripts/generate-world-stars-pages.mjs içinde doğar.
+  {
+    key: "worldStars",
+    tr: "dunya-yildizlari.html",
+    en: "en/world-stars.html",
     changefreq: "daily",
     priority: "0.8"
   }
@@ -429,6 +447,16 @@ const ROUTE_META = Object.freeze({
       description: "Verified Turkish football news, each story published with the source it was confirmed against."
     }
   },
+  worldStars: {
+    tr: {
+      title: "Dünya Yıldızları: İstatistik ve Analiz 2026-27 | FutbolRadar",
+      description: "Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1 ve Süper Lig'in en etkili 50 oyuncusu: sezon istatistikleri, son maçlar, analiz, sıradaki maç ve karşılaştırma."
+    },
+    en: {
+      title: "World Stars: Soccer Stats and Analysis 2026-27 | FutbolRadar",
+      description: "50 of the most influential soccer players in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Süper Lig: season stats, recent form, analysis and next match."
+    }
+  },
   transferRadar: {
     tr: {
       title: "Günün transfer radarı | FutbolRadar",
@@ -437,6 +465,16 @@ const ROUTE_META = Object.freeze({
     en: {
       title: "Transfer radar | six leagues | FutbolRadar",
       description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
+    }
+  },
+  turkishCup: {
+    tr: {
+      title: "Türkiye Kupası Fikstür 2026-27: Tur Tarihleri ve Sonuçlar | FutbolRadar",
+      description: "Ziraat Türkiye Kupası 2026-27 fikstürü: TFF'nin açıkladığı tur tarihleri, eleme turu sonuçları ve sıradaki kura bilgisi, kaynaklarıyla."
+    },
+    en: {
+      title: "Turkish Cup 2026-27: Fixtures, Results, TV | FutbolRadar",
+      description: "Ziraat Turkish Cup 2026-27: every match with kick-off time in Türkiye time, confirmed TV channel and result, who went through, round dates and when the final is."
     }
   },
   nationalTeam: {
@@ -480,6 +518,8 @@ const NAV_KEYS = Object.freeze({
       { route: null, href: "kose-yazilari.html", key: "nav.columns" },
       { route: null, href: "puan-durumu.html", key: "nav.standings" },
       { route: null, href: "istatistik-merkezi.html", key: "nav.stats" },
+      // DÜNYA YILDIZLARI: sayfa derleme anında diskteyse çizilir (href yok).
+      { route: null, href: null, preferredHref: "dunya-yildizlari.html", key: "nav.worldStars", shortKey: "nav.worldStarsShort" },
       // TRANSFER RADAR: kalıcı sayfa `transfer-radari.html` (ASCII). Derleme
       // anında dosya varsa menü ona bağlanır (`preferredHref`); yoksa yayında
       // olan Süper Lig transfer merkezine düşer.
@@ -522,10 +562,15 @@ const NAV_KEYS = Object.freeze({
       { href: "en/columns.html", key: "nav.columns" },
       { href: "en/standings.html", key: "nav.standings" },
       { href: "en/stats-hub.html", key: "nav.stats" },
+      { href: null, preferredHref: "en/world-stars.html", key: "nav.worldStars", shortKey: "nav.worldStarsShort" },
       // İngilizce transfer sayfası henüz yok ve Türkçe transfer sayfasına
       // sessizce göndermek dil kuralını bozar: `href: null` → öğe yalnızca
       // `en/transfer-radari.html` derleme anında varsa çizilir.
       { href: null, preferredHref: "en/transfer-radari.html", key: "nav.transferRadar" },
+      // WHERE TO WATCH: ABD / İngiltere / Türkiye kanalı ve ET-PT-UK saatleriyle
+      // kalıcı yayın rehberi (scripts/generate-en-where-to-watch-page.mjs).
+      // Columns ve Transfer Radar'ın yanında, her İngilizce sayfada görünür.
+      { href: "en/where-to-watch.html", key: "nav.whereToWatch" },
       { href: "en/archive.html", key: "nav.archive" }
     ],
     secondary: [
@@ -535,7 +580,10 @@ const NAV_KEYS = Object.freeze({
       { href: "en/top-scorers.html", key: "nav.topScorers" },
       { href: "en/news.html", key: "nav.news" },
       { href: "en/polls.html", key: "nav.polls" },
-      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" }
+      { href: "en/turkey-national-team.html", key: "nav.nationalTeam" },
+      // Kupa maçları İngilizce aramada ("where to watch … Turkish Cup") ayrı
+      // bir talep; menüde kendi girişi var. TR menüsü bu sürümde değişmedi.
+      { href: "en/turkish-cup.html", key: "nav.turkishCup" }
     ]
   }
 });
