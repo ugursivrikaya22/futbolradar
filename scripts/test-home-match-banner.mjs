@@ -34,6 +34,9 @@ assert.deepEqual(ids(sched), [
   "galatasaray-samsunspor-2026-11-21-bugun",
   "fenerbahce-erzurumspor-2026-11-29-bugun",
   "besiktas-galatasaray-2026-11-30-bugun",
+  "besiktas-samsunspor-2026-12-06-bugun",
+  "trabzonspor-corum-fk-2026-12-06-aksam",
+  "kasimpasa-goztepe-2026-12-07-bugun",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -83,7 +86,8 @@ assert.match(gsHtml, /href="https:\/\/www\.aa\.com\.tr\/tr\/spor\/super-ligde-12
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(gsFullTime))), ["galatasaray-samsunspor-2026-11-21-bugun"]);
 const gsLiveHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gsMatchDay)), { base: "./", now: at(gsMatchDay) });
 assert.match(gsLiveHtml, /data-lsw data-lsw-fixture="1584469"/);
-assert.match(gsLiveHtml, /Veri: API-Football/);
+assert.match(gsLiveHtml, /Veri: lisanslı veri sağlayıcı/);
+assert.doesNotMatch(gsLiveHtml, /API-Football/);
 assert.match(gsLiveHtml, /<script src="\/live-score-widget\.js" defer><\/script>/);
 assert.equal((gsLiveHtml.match(/data-home-match-banner[ >]/g) || []).length, 1, "ana sayfada maç tek bantta görünür");
 // Satır içi geçiş betiği gerçekten derlenmeli (eskiden `/^//` yüzünden SyntaxError veriyordu).
@@ -117,6 +121,23 @@ assert.match(derbyHtml, /Bugün Beşiktaş – Galatasaray/);
 assert.match(derbyHtml, /21\.00 TSİ · Hakem: Oğuzhan Çakır/);
 assert.match(derbyHtml, /data-lsw data-lsw-fixture="1584476"/);
 assert.doesNotMatch(derbyHtml, /Veri: API-Football/);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(afterDerby)), { now: at(afterDerby) }), "");
+const afterDerbyHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(afterDerby)), { now: at(afterDerby) });
+assert.match(afterDerbyHtml, /hidden/);
+assert.match(afterDerbyHtml, /Bugün Beşiktaş – Samsunspor/);
+
+// 6 Aralık 2026 09:00 TSİ: günün beIN 1 maçı Beşiktaş–Samsunspor. 19:00'da Trabzonspor'a, 7 Aralık'ta Kasımpaşa–Göztepe'ye geçer.
+const sundayMorning = "2026-12-06T09:00:00+03:00";
+const sundayEvening = "2026-12-06T19:30:00+03:00";
+const monday = "2026-12-07T12:00:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(sundayMorning))), ["besiktas-samsunspor-2026-12-06-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(sundayEvening))), ["trabzonspor-corum-fk-2026-12-06-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(monday))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
+const sundayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(sundayMorning)), { base: "./", now: at(sundayMorning) });
+assert.match(sundayHtml, /Bugün Beşiktaş – Samsunspor/);
+assert.match(sundayHtml, /16\.00 TSİ · Beşiktaş Park · Hakem: Cihan Aydın/);
+assert.match(sundayHtml, /data-lsw data-lsw-fixture="1584486"/);
+assert.match(sundayHtml, /Veri: lisanslı veri sağlayıcı/);
+assert.doesNotMatch(sundayHtml, /API-Football/);
+assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=29&amp;macId=317908"[^>]*rel="nofollow noopener noreferrer"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
