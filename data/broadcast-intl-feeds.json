@@ -1,0 +1,21 @@
+{
+  "_comment": "MAÇ HAFTASI YAYIN PROGRAMI KAYNAKLARI — scripts/scan-intl-broadcast-schedule.mjs okur. Yalnızca ligin ya da yayıncının RESMÎ sayfaları (https). format: broadcast-selections (bkz. scripts/lib/intlScheduleParser.mjs). Her hafta yayıncı programı açıklanınca ilgili duyuru adresi 'pages' listesine eklenir; sayfa okunamazsa önceki kayıtlar korunur, kanal tahmin edilmez.",
+  "feeds": [
+    {
+      "id": "pl-uk-broadcast-selections",
+      "region": "uk",
+      "competition": "premier-league",
+      "format": "broadcast-selections",
+      "sourceName": "Premier League — fixture amendments / broadcast selections",
+      "pages": ["https://www.premierleague.com/en/news/4725574"]
+    },
+    {
+      "id": "pl-us-nbc-pressbox",
+      "region": "us",
+      "competition": "premier-league",
+      "format": "broadcast-selections",
+      "sourceName": "NBC Sports Pressbox — Premier League weekly schedule",
+      "pages": []
+    }
+  ]
+}

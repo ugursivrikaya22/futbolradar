@@ -249,6 +249,14 @@ export function siteHeader(options = {}) {
     desktop: `<button class="nav-search-toggle nav-search-toggle-desktop" type="button" data-search-open aria-label="${escapeHtml(t("nav.search", locale))}" aria-expanded="false" title="${escapeHtml(t("nav.search", locale))}">${ICONS.search}</button>`
   };
 
+  // WHERE TO WATCH — İngilizce üst çubukta KATLANMAYAN düğme. Menü dar
+  // ekranda ve 1366 px altındaki masaüstünde hamburgere katlanıyor; yayın
+  // rehberi ise her sayfada her zaman görünmeli. Bu yüzden düğme dil kutusu
+  // gibi doğrudan `.nav` altında durur (menü listesinde de ayrıca yer alır).
+  const watchButton = locale === "en"
+    ? `<a class="nav-watch" href="${base}en/where-to-watch.html" data-nav-watch><span class="nav-watch-icon" aria-hidden="true">📺</span><span class="nav-watch-label">${escapeHtml(t("nav.whereToWatch", locale))}</span></a>`
+    : "";
+
   return `<header class="topbar topbar-premium" data-shared-layout="header">
       <div class="topbar-inner">
         <nav class="container-wide nav" aria-label="${escapeHtml(t("nav.ariaLabel", locale))}">
@@ -256,7 +264,7 @@ export function siteHeader(options = {}) {
             <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12 17 8"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span>
             <span class="brand-text"><b>Futbol</b>Radar</span>
           </a>
-          ${searchToggles.mobile}${languageSwitch(base, locale, options.altHref)}
+          ${watchButton}${searchToggles.mobile}${languageSwitch(base, locale, options.altHref)}
           <button class="nav-toggle" type="button" aria-label="${escapeHtml(t("nav.openMenu", locale))}" aria-expanded="false" aria-controls="primary-menu"><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span></button>
           <div class="nav-menu" id="primary-menu">
             <div class="nav-links">${primary}</div>

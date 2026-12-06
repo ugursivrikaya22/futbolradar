@@ -63,6 +63,10 @@ export const POSTPROCESS_CHAIN = [
   // İngilizce Türkiye Kupası sayfası `en-pages`ten ÖNCE: o adım rota haritasındaki
   // (turkishCup) dosyanın üretilmiş olmasını şart koşuyor.
   { id: "en-turkish-cup-page", script: "generate-en-turkish-cup-page.mjs", args: [], timeoutMinutes: 2 },
+  // İngilizce "Where to Watch" yayın rehberi (ABD / İngiltere / Türkiye kanalı).
+  // Arama dizininden ve ortak yerleşimden ÖNCE: dizin bu sayfanın maç
+  // satırlarını, şerit ve menü ise dosyanın varlığını kullanıyor.
+  { id: "en-where-to-watch-page", script: "generate-en-where-to-watch-page.mjs", args: [], timeoutMinutes: 2 },
   { id: "en-pages", script: "generate-en-pages.mjs", args: [], timeoutMinutes: 5 },
   // İngilizce haber sayfaları (`/en/news/<slug>`). ZİNCİRDE OLMAK ZORUNDA,
   // derleme kuyruğunda değil: sayfa yeni doğuyor ve ortak yerleşim,
