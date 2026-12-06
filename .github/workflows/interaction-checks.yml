@@ -9,12 +9,13 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-# Yalnızca okuyan doğrulama işi: siteye yazan iş akışlarının ortak `site-yuku`
-# kuyruğunda durursa (tek bekleme yeri) her yeni push sıradaki koşuyu iptal
-# ediyordu. Her PR/dal kendi grubunda; aynı PR'ın eski koşusu iptal edilir.
+# PR koşuları kendi kuyruğunda: ortak `site-yuku` kuyruğunda bekleyen tek yeri
+# en son gelen iş aldığından, yoğun saatlerde PR testleri hiç başlamadan
+# iptal oluyordu. Aynı PR'a yeni push eski koşuyu iptal eder. `main` push'u ve
+# elle tetikleme ortak kuyrukta kalır (yayın işleriyle sıralı).
 concurrency:
-  group: interactions-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
+  group: ${{ github.event_name == 'pull_request' && format('interaction-pr-{0}', github.event.pull_request.number) || 'site-yuku' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
   # KAPI. `production` ~48 dakikalık tam build; özel depoda dakikası faturalanır.
   # Taslak PR ve yalnızca operasyonel dosya (docs/, .github/ ...) değiştiren PR

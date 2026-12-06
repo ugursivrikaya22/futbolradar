@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { matchTvChannelHtml } from "./whereToWatch.mjs";
 
 const require = createRequire(import.meta.url);
 const { normalizeText } = require("../../api/_utils.js");
@@ -1843,6 +1844,7 @@ export function heroHtml(entry, ctx) {
           </div>
           ${teamHtml(awayTeam, awayHref, awayLogo, "away")}
         </div>
+        ${locale === "en" && (state === "pre" || state === "live") ? matchTvChannelHtml(entry) : ""}
         <dl class="msp-facts">
           <div><dt>${escapeHtml(text.date)}</dt><dd><time datetime="${escapeHtml(kickoffIso || "")}">${escapeHtml(longDate(entry.kickoff, locale))}</time></dd></div>
           <div><dt>${escapeHtml(text.time)}</dt><dd>${state === "tbd" || state === "postponed" ? escapeHtml(text.timeTbd) : `${escapeHtml(clock(entry.kickoff))} ${escapeHtml(text.tsi)}`}</dd></div>

@@ -1254,6 +1254,24 @@
    * gizlemek aramayı işe yaramaz kılardı.
    */
   function scoreEntry(entry, needle, locale) {
+    // "Where to Watch" kayıtları (maç kanalı + yayın rehberi) yalnızca
+    // İngilizce aramada; orada takım/maç adı ya da "where to watch" yazılınca
+    // İLK sonuç olarak gelir; maçlar dizinde başlama saatine göre sıralı.
+    if (entry.type === "watch" && locale !== "en") {
+      return -1;
+    }
+    if (entry.type === "watch") {
+      // Sayfanın kendisi (çapasız) maç satırlarının önünde; maç satırları
+      // arasında uzunluk değil dizin sırası (başlama saati) belirleyicidir.
+      var isPage = String(entry.href || "").indexOf("#") === -1;
+      if (foldTurkish(entry.title).indexOf(needle) > -1) return isPage ? 150 : 130;
+      if (entry.keywords && foldTurkish(entry.keywords).indexOf(needle) > -1) return isPage ? 140 : 100;
+      return -1;
+    }
+    return scoreText(entry, needle, locale);
+  }
+
+  function scoreText(entry, needle, locale) {
     var name = foldTurkish(entry.title);
     var extra = foldTurkish(entry.subtitle);
     var localeBonus = locale && entry.locale === locale ? 12 : 0;
