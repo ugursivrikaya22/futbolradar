@@ -26,6 +26,8 @@ const { vapidConfig } = pushNotifier;
  */
 
 const SOURCE = "push-subscribe";
+// Takımlar + maç sayfasından abone olunan maçlar (`match:<id>`) tek satırda.
+const MAX_FOLLOW_KEYS = 12;
 
 function loadTeamIds() {
   try {
@@ -175,7 +177,7 @@ async function handlePushSubscription(req, res) {
 
   const favoriteTeams = body.favoriteTeams === undefined ? [favoriteTeam] : body.favoriteTeams;
   const types = require("../services/pushPreferences").TYPES;
-  if (!Array.isArray(favoriteTeams) || !favoriteTeams.length || favoriteTeams.length > 5 || !favoriteTeams.every(isFollowKey) ||
+  if (!Array.isArray(favoriteTeams) || !favoriteTeams.length || favoriteTeams.length > MAX_FOLLOW_KEYS || !favoriteTeams.every(isFollowKey) ||
       (body.notificationTypes !== undefined && (!Array.isArray(body.notificationTypes) || !body.notificationTypes.every(t => types.includes(t))))) {
     return sendError(res, 400, "Gecerli takimlar ve bildirim turleri gerekli.", "INVALID_PREFERENCES", SOURCE);
   }
@@ -202,18 +204,23 @@ async function handlePushSubscription(req, res) {
   if (body.welcome === true) {
     const names = loadTeamNames();
     const teamNames = [...new Set(favoriteTeams)].map((key) => names.get(key)).filter(Boolean);
-    const delivered = await pushNotifier.sendToSubscriber(
-      { endpoint, p256dh, auth },
-      {
+    const english = body.locale === "en";
+    const message = english
+      ? {
+        title: "🔔 Notifications on",
+        body: "You will get goal, half-time and full-time alerts for the matches you follow.",
+        tag: "fr-push-welcome",
+        url: "/en/live-football-scores.html"
+      }
+      : {
         title: "🔔 Bildirimler açık",
         body: teamNames.length
-          ? `${teamNames.join(", ")} maçlarında gol, ilk yarı ve maç sonu bildirimi alacaksın.`
-          : "Takip ettiğin maçlarda gol, ilk yarı ve maç sonu bildirimi alacaksın.",
+          ? `${teamNames.join(", ")} maçlarında${favoriteTeams.some((key) => String(key).startsWith("match:")) ? " ve takip ettiğin maçlarda" : ""} gol, devre arası ve maç sonu bildirimi alacaksın.`
+          : "Takip ettiğin maçlarda gol, devre arası ve maç sonu bildirimi alacaksın.",
         tag: "fr-push-welcome",
         url: "/canli-skor.html"
-      },
-      vapidConfig()
-    );
+      };
+    const delivered = await pushNotifier.sendToSubscriber({ endpoint, p256dh, auth }, message, vapidConfig());
     welcome = delivered ? "sent" : "failed";
   }
   return sendSuccess(res, { saved: true, favoriteTeam, welcome }, SOURCE);

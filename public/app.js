@@ -5604,7 +5604,7 @@
     var homeTeam = matchTeam(match, "home");
     var awayTeam = matchTeam(match, "away");
 
-    return (
+    var card = (
       '<a class="live-compact-card' + (meta.live ? " is-live" : "") + (meta.finished ? " is-final" : "") +
       '" data-card="live-match" data-match="' + escapeHtml(stableMatchId(match)) + '"' +
       (meta.live ? ' data-match-live="true"' : "") +
@@ -5618,6 +5618,23 @@
       '<span class="live-compact-team is-away">' + escapeHtml(getTeamName(awayTeam)) + "</span>" +
       "</a>"
     );
+    if (!meta.live) return card;
+    // Canlı kart paylaşılabilir: bağlantının içine düğme konamaz, kart bir
+    // sarmalayıcıya alınır ve çubuk share-bar.js tarafından yuvaya basılır.
+    var scoreParts = String(matchScoreDisplay(match) || "").match(/(\d+)\s*[-–]\s*(\d+)/);
+    var minuteMatch = String(meta.label || "").match(/(\d+(?:\+\d+)?)\s*'/);
+    var halftime = /^(HT|HALFTIME|BREAK)$/.test(String(match.status || match.providerStatus || "").toUpperCase());
+    var homeName = getTeamName(homeTeam);
+    var awayName = getTeamName(awayTeam);
+    if (typeof window !== "undefined" && window.FutbolRadarShareEnsure) window.setTimeout(window.FutbolRadarShareEnsure, 0);
+    return '<div class="live-compact-item" data-share-card' +
+      ' data-share-url="' + escapeHtml(matchDetailHref(match)) + '"' +
+      ' data-share-title="' + escapeHtml(homeName + " - " + awayName) + '"' +
+      ' data-share-home="' + escapeHtml(homeName) + '" data-share-away="' + escapeHtml(awayName) + '"' +
+      ' data-share-live="' + (scoreParts ? "1" : "0") + '"' +
+      ' data-share-hs="' + escapeHtml(scoreParts ? scoreParts[1] : "") + '" data-share-as="' + escapeHtml(scoreParts ? scoreParts[2] : "") + '"' +
+      ' data-share-minute="' + escapeHtml(minuteMatch ? minuteMatch[1] : "") + '" data-share-halftime="' + (halftime ? "1" : "0") + '">' +
+      card + '<div class="live-compact-share" data-share-slot></div></div>';
   }
 
   /**

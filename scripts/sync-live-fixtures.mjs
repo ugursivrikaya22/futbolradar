@@ -588,6 +588,29 @@ function reserveBackfillSlot(ordered, limit, nowMs, isForced = () => false, slot
   return ordered.filter((match) => secilen.has(match)).slice(0, limit);
 }
 
+/**
+ * İLERİ TAKVİM: SÜPER LİG VE AVRUPA'NIN BÜYÜK YARIŞMALARI.
+ *
+ * Saatlik koşu yalnızca dünü, bugünü ve yarını soruyor. Avrupa kupa haftası
+ * (salı-perşembe) ya da beş büyük ligin hafta sonu bu üç günün dışına
+ * düşünce maç takvime ve kalıcı maç sayfası siciline ancak maç günü
+ * giriyordu; çoğu maçın sayfası hiç açılmıyordu. Bu liste için ileri
+ * günler de sorulur ve o günlerden YALNIZCA bu yarışmaların satırları
+ * tutulur (günün küresel listesi takvimi şişirmesin).
+ */
+export const LOOKAHEAD_LEAGUE_IDS = Object.freeze(["203", "2", "3", "848", "39", "140", "135", "78", "61"]);
+export const LOOKAHEAD_DAYS = 7;
+
+/** Koşu tipine göre sorulacak ileri günler: tam koşu hepsi, saatlik koşu sırayla bir gün. */
+export function lookaheadDates(mode, today, now = new Date()) {
+  if (mode === "live") return [];
+  const days = [];
+  for (let offset = 2; offset < 2 + LOOKAHEAD_DAYS; offset += 1) days.push(addDays(today, offset));
+  if (mode === "full") return days;
+  const hour = Number(new Intl.DateTimeFormat("en-GB", { timeZone: ISTANBUL_TIME_ZONE, hour: "2-digit", hourCycle: "h23" }).format(now));
+  return [days[(Number.isFinite(hour) ? hour : 0) % days.length]];
+}
+
 async function fetchFixtures(provider, mode, now, options = {}) {
   const today = options.date || istanbulDate(now);
   const dates = mode === "live" ? [today] : mode === "full"
@@ -600,6 +623,9 @@ async function fetchFixtures(provider, mode, now, options = {}) {
   for (const extra of (options.dates || [])) {
     if (extra && !dates.includes(extra)) dates.push(extra);
   }
+  const lookahead = new Set((options.lookahead || []).filter((day) => day && !dates.includes(day)));
+  for (const day of lookahead) dates.push(day);
+  const lookaheadLeagues = new Set(LOOKAHEAD_LEAGUE_IDS);
   const byProviderId = new Map();
   const errors = [];
   let successfulRequests = 0;
@@ -614,13 +640,16 @@ async function fetchFixtures(provider, mode, now, options = {}) {
       if (!Array.isArray(matches)) throw new Error("Invalid fixture response");
       requests.push({ ...query, count: matches.length, status: "ok", httpStatus: provider.getProviderRateLimit?.().httpStatus ?? null });
       successfulRequests += 1;
-      for (const match of matches || []) byProviderId.set(String(match.providerId || match.id), match);
+      for (const match of matches || []) {
+        if (query.date && lookahead.has(query.date) && !lookaheadLeagues.has(String(match.providerLeagueId))) continue;
+        byProviderId.set(String(match.providerId || match.id), match);
+      }
     } catch (error) {
       if (error.code !== "PROVIDER_DISABLED") errors.push({ query, message: error.message, code: error.code || null });
       requests.push({ ...query, status: error.code === "PROVIDER_DISABLED" ? "skipped" : "error", httpStatus: ["PROVIDER_DISABLED", "PROVIDER_CONFIG_MISSING"].includes(error.code) ? null : error.statusCode || null, code: error.code || null });
       if (["PROVIDER_RATE_LIMIT", "PROVIDER_AUTH_ERROR", "PROVIDER_PLAN_ERROR", "PROVIDER_CONFIG_MISSING"].includes(error.code)) blocked = true;
     }
-    if (query.date && ![...byProviderId.values()].some(match => dateOnly(match) === query.date)) {
+    if (query.date && !lookahead.has(query.date) && ![...byProviderId.values()].some(match => dateOnly(match) === query.date)) {
       try {
         const rows = await (options.backupProvider || require('../services/providers/sportsDbDailyProvider')).getMatches(query);
         backupMatches.push(...rows);
@@ -730,6 +759,7 @@ export async function synchronizeLiveFixtures(options = {}) {
   const fetched = await fetchFixtures(provider, mode, now, {
     backupProvider: options.backupProvider,
     date: options.date,
+    lookahead: options.lookahead === false ? [] : lookaheadDates(mode, options.date || istanbulDate(now), now),
     dates: [
       ...datesForTarget(previous, options.match),
       // Birikmiş eksik döküm sırası: her koşu en eski birkaç günü de soruyor.

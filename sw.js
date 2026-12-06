@@ -37,7 +37,11 @@ const HTML_CACHE = `fr-pages-${SW_VERSION}`;
 const ASSET_CACHE = `fr-assets-${SW_VERSION}`;
 const API_CACHE = `fr-api-${SW_VERSION}`;
 const META_CACHE = `fr-meta-${SW_VERSION}`;
-const KNOWN_CACHES = new Set([HTML_CACHE, ASSET_CACHE, API_CACHE, META_CACHE]);
+// Bildirim dili sürümden bağımsız tutulur: SW güncellenince İngilizce
+// abonelik Türkçeye dönmesin.
+const PREFS_CACHE = "fr-prefs";
+const PUSH_LOCALE_KEY = new Request("/__fr-pwa-meta/push-locale");
+const KNOWN_CACHES = new Set([HTML_CACHE, ASSET_CACHE, API_CACHE, META_CACHE, PREFS_CACHE]);
 
 const META_KEY = new Request("/__fr-pwa-meta/favorite-team-paths");
 
@@ -64,6 +68,21 @@ async function setFavoriteTeamPaths(paths) {
   await cache.put(META_KEY, new Response(JSON.stringify(paths), {
     headers: { "Content-Type": "application/json" }
   }));
+}
+
+async function getPushLocale() {
+  try {
+    const stored = await (await caches.open(PREFS_CACHE)).match(PUSH_LOCALE_KEY);
+    const value = stored ? await stored.text() : "";
+    return value === "en" ? "en" : "tr";
+  } catch (error) {
+    return "tr";
+  }
+}
+
+async function setPushLocale(locale) {
+  const cache = await caches.open(PREFS_CACHE);
+  await cache.put(PUSH_LOCALE_KEY, new Response(locale === "en" ? "en" : "tr", { headers: { "Content-Type": "text/plain" } }));
 }
 
 /** Bir isteği zaman aşımlı ağdan çeker; süre dolarsa ağ hâlâ arkada devam eder ama biz beklemeyiz. */
@@ -123,6 +142,10 @@ self.addEventListener("message", (event) => {
   const data = event.data || {};
   if (data.type === "SKIP_WAITING") {
     self.skipWaiting();
+    return;
+  }
+  if (data.type === "SET_PUSH_LOCALE") {
+    event.waitUntil(setPushLocale(data.locale));
     return;
   }
   if (data.type === "SET_FAVORITE_TEAM" && Array.isArray(data.paths)) {
@@ -195,12 +218,17 @@ self.addEventListener("push", (event) => {
   }
   if (!payload || !payload.title) return;
 
-  event.waitUntil(self.registration.showNotification(payload.title, {
-    body: payload.body || "",
-    tag: payload.tag || undefined,
-    icon: "/favicon-192x192.png",
-    badge: "/favicon-96x96.png",
-    data: { url: payload.url || "/canli-skor.html" }
+  // İngilizce sayfadan abone olan okura sunucunun gönderdiği İngilizce metin
+  // (`payload.en`) gösterilir; yoksa Türkçe metin kalır.
+  event.waitUntil(getPushLocale().then((locale) => {
+    const text = locale === "en" && payload.en && payload.en.title ? payload.en : payload;
+    return self.registration.showNotification(text.title, {
+      body: text.body || "",
+      tag: payload.tag || undefined,
+      icon: "/favicon-192x192.png",
+      badge: "/favicon-96x96.png",
+      data: { url: text.url || payload.url || "/canli-skor.html" }
+    });
   }));
 });
 

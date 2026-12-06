@@ -12797,6 +12797,104 @@ a.column-author:focus-visible {
   }
 }
 
+/* Birleşik paylaşım çubuğu: Telegram, linki kopyala, yerel paylaşım. */
+.column-share-telegram .column-share-symbol {
+  color: #3fb4ec;
+}
+
+.column-share-copy,
+.column-share-native {
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.column-share-native {
+  border-color: rgba(11, 143, 90, 0.6);
+  background: rgba(11, 143, 90, 0.14);
+  color: var(--green-text);
+}
+
+.column-share [hidden] {
+  display: none !important;
+}
+
+.column-share-status {
+  margin: 0;
+  color: var(--green-text);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+}
+
+.column-share-status:empty {
+  display: none;
+}
+
+.column-share-fallback {
+  display: block;
+  width: 100%;
+  color: var(--muted);
+  font-size: var(--fs-sm);
+}
+
+.column-share-fallback input {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 6px;
+  padding: 0 10px;
+  border: 1px solid var(--glass-border);
+  border-radius: 7px;
+  background: rgba(var(--surface-rgb), 0.35);
+  color: var(--text);
+  font: inherit;
+}
+
+/* Canlı skor kartlarındaki küçük paylaşım çubuğu. */
+.column-share.is-card {
+  max-width: none;
+  margin: 8px 0 0;
+  padding: 8px 0 0;
+  gap: 6px;
+}
+
+.column-share.is-card .column-share-label {
+  font-size: 0.75rem;
+}
+
+.column-share.is-card .column-share-actions {
+  flex-direction: row;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.column-share.is-card .column-share-button {
+  width: 44px;
+  padding: 0;
+}
+
+.column-share.is-card .column-share-button > span:not(.column-share-symbol) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.column-share.is-card .column-share-native {
+  width: auto;
+  padding: 0 12px;
+}
+
+.column-share.is-card .column-share-native > span:not(.column-share-symbol) {
+  position: static;
+  width: auto;
+  height: auto;
+  overflow: visible;
+  clip: auto;
+}
+
 .column-author-hero {
   max-width: 72ch;
 }
@@ -25200,3 +25298,29 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .msp-match-info dt { color: var(--muted); }
 .msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
 .predicted-lineup-estimate { margin: 0 0 12px; }
+
+/* Canlı skor listesinde paylaşılabilir canlı kart. */
+.live-compact-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  min-width: 0;
+}
+
+.live-compact-item[hidden] {
+  display: none;
+}
+
+.live-compact-item .column-share.is-card {
+  margin: 4px 0 2px;
+  padding: 4px 0 0;
+  border-top: 0;
+}
+
+.live-compact-item .column-share.is-card .column-share-label {
+  display: none;
+}
+
+.lsw-card .column-share.is-card {
+  border-top-color: var(--line, rgba(255, 255, 255, 0.12));
+}

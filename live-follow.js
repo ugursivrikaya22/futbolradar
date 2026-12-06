@@ -9,7 +9,7 @@
 
   var EN = document.documentElement.lang.toLowerCase().indexOf('en') === 0;
   function tr(a, b) { return EN ? b : a; }
-  var EXPLANATION = tr('Bu maçın gol ve önemli gelişmeleri, site açıkken ekranın altında gösterilecek.', 'Goals and important events for this match will appear at the bottom while the site is open.');
+  var EXPLANATION = tr('Bu maçın golleri, devre arası ve maç sonu bildirilir: site açıkken ekranın altında, bildirim izni verirsen sayfa kapalıyken de.', 'Goals, half-time and full-time for this match are announced: at the bottom while the site is open and, if you allow notifications, even when the page is closed.');
   var enabled = false, polling = false, queue = [], baselines = new Map(), freshMatches = new Set();
   var moduleBase = new URL('.', document.currentScript.src);
   var identityAliases = {}, identitiesLoaded = false;
@@ -766,6 +766,44 @@
       setConnectionState(freshMatches.size === followed.size ? 'live' : 'stale');
     });
   }
+  // MAÇ SAYFASI → TARAYICI BİLDİRİMİ. Kalıcı maç sayfasında (data-msp-query
+  // içinde fixtureId) düğme site içi takibe ek olarak push aboneliği açar:
+  // sayfa kapalıyken de gol, devre arası ve maç sonu bildirimi gelir
+  // (pwa.js → /api/push-subscribe, anahtar `match:<fixtureId>`).
+  var PUSH_STATUS = {
+    ok: tr('Gol, devre arası ve maç sonu bildirimleri açık. Sayfa kapalıyken de gelir.', 'Goal, half-time and full-time alerts are on, even when the page is closed.'),
+    denied: tr('Bildirim izni verilmedi; uyarılar yalnızca site açıkken görünecek. Tarayıcı ayarlarından izin verebilirsin.', 'Notification permission was not granted; alerts will only show while the site is open. You can allow it in your browser settings.'),
+    'ios-install': tr('iPhone/iPad\'de bildirim için siteyi Safari\'de Paylaş → "Ana Ekrana Ekle" ile ekleyip oradan aç. Şimdilik uyarılar site açıkken görünecek.', 'On iPhone/iPad, add the site to your Home Screen from Safari (Share → "Add to Home Screen") to get notifications. For now, alerts show while the site is open.'),
+    unsupported: tr('Bu tarayıcı bildirimi desteklemiyor; uyarılar site açıkken görünecek.', 'This browser does not support notifications; alerts will show while the site is open.'),
+    server: tr('Bildirim sunucusuna şu anda ulaşılamıyor; uyarılar site açıkken görünecek.', 'The notification server is unavailable right now; alerts will show while the site is open.'),
+    failed: tr('Bildirim aboneliği açılamadı; uyarılar site açıkken görünecek.', 'Could not turn on notifications; alerts will show while the site is open.'),
+    off: tr('Bu maçın bildirimleri kapatıldı.', 'Notifications for this match are off.')
+  };
+  function matchPushContext(button) {
+    var root = button.closest('[data-msp-query]');
+    if (!root) return null;
+    var match = String(root.getAttribute('data-msp-query') || '').match(/(?:^|&|&amp;)fixtureId=([A-Za-z0-9_-]{1,40})/);
+    if (!match) return null;
+    return { fixtureId: match[1], kickoff: root.getAttribute('data-msp-kickoff') || '', locale: EN ? 'en' : 'tr' };
+  }
+  function pushHelp(button, text) {
+    var help = button.parentElement && button.parentElement.querySelector('.follow-selection-help');
+    if (!help) { help = document.createElement('p'); help.className = 'follow-selection-help follow-explanation'; help.setAttribute('role', 'status'); button.after(help); }
+    help.textContent = text;
+  }
+  function syncMatchPush(button, on) {
+    var context = matchPushContext(button);
+    var push = window.FutbolRadarPush;
+    if (!context || !push) return;
+    if (!on) {
+      push.unfollowMatch(context.fixtureId).then(function () { pushHelp(button, PUSH_STATUS.off); });
+      return;
+    }
+    push.followMatch(context).then(function (result) {
+      pushHelp(button, PUSH_STATUS[result && result.ok ? 'ok' : (result && result.reason) || 'failed'] || PUSH_STATUS.failed);
+    });
+  }
+
   function bindEvents() {
     document.addEventListener('futbolradar:score-snapshot', function (event) { var p = event.detail || {}; consumeShared(p.matches, p.timing && (p.timing.backend_receive_time || p.timing.serverReceivedAt)); });
     document.addEventListener('futbolradar:match-detail', function (event) { var m = event.detail; if (m) consumeShared([m]); syncMatchControls(document); });
@@ -775,7 +813,12 @@
         event.preventDefault();
         var record = readNodeRecord(followButton);
         if (!record) return;
-        if (followed.has(subscriptionId(record.id))) unfollow(subscriptionId(record.id)); else follow(record);
+        if (followed.has(subscriptionId(record.id))) {
+          unfollow(subscriptionId(record.id));
+          syncMatchPush(followButton, false);
+        } else if (follow(record)) {
+          syncMatchPush(followButton, true);
+        }
         return;
       }
 

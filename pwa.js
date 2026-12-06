@@ -38,6 +38,36 @@
     var teams = store ? store.getState().teams : [];
     return teams.length ? teams : (slug ? [slug] : []);
   }
+
+  // MAÇ ABONELİKLERİ. Maç sayfasındaki bildirim düğmesi `match:<sağlayıcı
+  // kimliği>` anahtarını aynı push aboneliğine ekler; sunucu (pushNotifier)
+  // bu anahtarla gol, devre arası ve maç sonu bildirimi gönderir. Tek bir
+  // tarayıcı aboneliği tek satırdır: takımlar ve maçlar her kayıtta birlikte
+  // gönderilir, biri diğerini silmesin. Maç bitiminden sonra anahtar düşer.
+  var LS_PUSH_MATCHES = 'fr_push_matches';
+  var MAX_FOLLOW_KEYS = 12;
+  var MATCH_KEEP_MS = 6 * 60 * 60 * 1000;
+  function pushMatches() {
+    var list = [];
+    try { list = JSON.parse(readLocal(LS_PUSH_MATCHES) || '[]'); } catch (error) { list = []; }
+    var now = Date.now();
+    return (Array.isArray(list) ? list : []).filter(function (item) {
+      return item && /^match:[A-Za-z0-9_-]{1,40}$/.test(item.key) && !(Number(item.until) < now);
+    });
+  }
+  function savePushMatches(list) { writeLocal(LS_PUSH_MATCHES, JSON.stringify(list)); }
+  function followKeys(teams) {
+    var keys = [];
+    (teams || []).concat(pushMatches().map(function (item) { return item.key; })).forEach(function (key) {
+      if (key && keys.indexOf(key) < 0) keys.push(key);
+    });
+    return keys.slice(0, MAX_FOLLOW_KEYS);
+  }
+  function pushTypes() {
+    var types = preferences();
+    if (pushMatches().length) ['goal', 'fulltime'].forEach(function (type) { if (types.indexOf(type) < 0) types.push(type); });
+    return types;
+  }
   
   var TEAMS_WITH_DEDICATED_PAGES = ["besiktas", "fenerbahce", "galatasaray", "trabzonspor"];
 
@@ -408,7 +438,7 @@
           return fetch("/api/push-subscribe", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subscription: result.subscription.toJSON(), favoriteTeam: slug, favoriteTeams: favoriteTeams(slug), notificationTypes: preferences(), welcome: fresh || !readLocal(LS_PUSH_SUBSCRIBED_TEAM) })
+            body: JSON.stringify({ subscription: result.subscription.toJSON(), favoriteTeam: slug, favoriteTeams: followKeys(favoriteTeams(slug)), notificationTypes: pushTypes(), welcome: fresh || !readLocal(LS_PUSH_SUBSCRIBED_TEAM) })
           });
         })
         .then(function (response) {
@@ -441,6 +471,7 @@
       });
     }).then(function () {
       writeLocal(LS_PUSH_SUBSCRIBED_TEAM, "");
+      savePushMatches([]);
       setPanelNote(panel, "Bildirimler kapatıldı.");
     }).catch(function () {
       setPanelNote(panel, "Bildirim kapatılamadı.");
@@ -567,11 +598,97 @@
       } else if (readLocal(LS_PUSH_SUBSCRIBED_TEAM) && 'serviceWorker' in navigator) {
         navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
           if (!sub) return;
-          return fetch('/api/push-subscribe', {method:next.length?'POST':'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(next.length?{subscription:sub.toJSON(),favoriteTeam:next[0],favoriteTeams:next,notificationTypes:preferences()}:{endpoint:sub.endpoint})}).then(function(response){if(response.ok)writeLocal(LS_PUSH_SUBSCRIBED_TEAM,next[0]||'');});
+          var keys = followKeys(next);
+          return fetch('/api/push-subscribe', {method:keys.length?'POST':'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(keys.length?{subscription:sub.toJSON(),favoriteTeam:keys[0],favoriteTeams:keys,notificationTypes:pushTypes()}:{endpoint:sub.endpoint})}).then(function(response){if(response.ok)writeLocal(LS_PUSH_SUBSCRIBED_TEAM,next[0]||'');});
         }).catch(function(){});
       }
     });
   }
+
+  /**
+   * Maç sayfası bildirim düğmesi için genel API.
+   *   followMatch({ fixtureId, kickoff, locale }) → Promise<{ ok, reason }>
+   *   unfollowMatch(fixtureId) → Promise<{ ok }>
+   * İzin isteği tıklamanın hemen ardından ve eşzamanlı başlar (Safari/Firefox
+   * kullanıcı hareketi dışındaki isteği reddeder).
+   */
+  function notifyServiceWorkerOfLocale(locale) {
+    if (!("serviceWorker" in navigator)) return;
+    navigator.serviceWorker.ready.then(function (registration) {
+      if (registration.active) registration.active.postMessage({ type: "SET_PUSH_LOCALE", locale: locale === "en" ? "en" : "tr" });
+    }).catch(function () {});
+  }
+
+  function pushSupport() {
+    if (isIos() && !isStandalone()) return "ios-install";
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") return "unsupported";
+    if (Notification.permission === "denied") return "denied";
+    return "ok";
+  }
+
+  function postFollowKeys(subscription, welcome, locale) {
+    var keys = followKeys(favoriteTeams(""));
+    if (!keys.length) {
+      return fetch("/api/push-subscribe", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: subscription.endpoint }) });
+    }
+    return fetch("/api/push-subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ subscription: subscription.toJSON(), favoriteTeam: keys[0], favoriteTeams: keys, notificationTypes: pushTypes(), welcome: Boolean(welcome), locale: locale === "en" ? "en" : "tr" })
+    });
+  }
+
+  function followMatch(options) {
+    var opts = options || {};
+    var id = String(opts.fixtureId || "").trim();
+    if (!/^[A-Za-z0-9_-]{1,40}$/.test(id)) return Promise.resolve({ ok: false, reason: "invalid" });
+    var support = pushSupport();
+    if (support !== "ok") return Promise.resolve({ ok: false, reason: support });
+    var permissionRequest = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+    var key = "match:" + id;
+    var kickoff = Date.parse(opts.kickoff || "");
+    var until = (Number.isFinite(kickoff) ? kickoff : Date.now()) + MATCH_KEEP_MS;
+    return Promise.all([permissionRequest, pushServerStatus()]).then(function (results) {
+      if (results[0] !== "granted") return { ok: false, reason: "denied" };
+      if (!results[1].configured || !results[1].publicKey) return { ok: false, reason: "server" };
+      var list = pushMatches().filter(function (item) { return item.key !== key; });
+      list.push({ key: key, until: until });
+      while (list.length > MAX_FOLLOW_KEYS) list.shift();
+      savePushMatches(list);
+      notifyServiceWorkerOfLocale(opts.locale);
+      return navigator.serviceWorker.ready
+        .then(function (registration) { return ensureSubscription(registration, results[1].publicKey); })
+        .then(function (result) { return postFollowKeys(result.subscription, true, opts.locale); })
+        .then(function (response) {
+          if (!response.ok) throw new Error("push-subscribe-failed");
+          return { ok: true };
+        });
+    }).catch(function () {
+      savePushMatches(pushMatches().filter(function (item) { return item.key !== key; }));
+      return { ok: false, reason: "failed" };
+    });
+  }
+
+  function unfollowMatch(fixtureId) {
+    var key = "match:" + String(fixtureId || "").trim();
+    var before = pushMatches();
+    var after = before.filter(function (item) { return item.key !== key; });
+    if (after.length === before.length) return Promise.resolve({ ok: true });
+    savePushMatches(after);
+    if (!("serviceWorker" in navigator)) return Promise.resolve({ ok: true });
+    return navigator.serviceWorker.ready
+      .then(function (registration) { return registration.pushManager.getSubscription(); })
+      .then(function (subscription) { return subscription ? postFollowKeys(subscription, false) : null; })
+      .then(function () { return { ok: true }; })
+      .catch(function () { return { ok: false, reason: "failed" }; });
+  }
+
+  window.FutbolRadarPush = {
+    followMatch: followMatch,
+    unfollowMatch: unfollowMatch,
+    isFollowingMatch: function (fixtureId) { return pushMatches().some(function (item) { return item.key === "match:" + String(fixtureId || ""); }); },
+    support: pushSupport
+  };
 
   function boot() {
     watchFavorites();

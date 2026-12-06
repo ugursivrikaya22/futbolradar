@@ -269,7 +269,7 @@ ok("İngilizce paylaşım İngilizce", () => {
 
 ok("paylaşım hedefleri istenen dört kanalı kapsar", () => {
   const targets = fan.shareTargets("mesaj", "https://www.futbolradar.com/mac/x");
-  assert.deepEqual(targets.map((target) => target.id), ["x", "whatsapp", "facebook"]);
+  assert.deepEqual(targets.map((target) => target.id), ["x", "whatsapp", "telegram", "facebook"]);
   for (const target of targets) {
     assert.match(target.href, /^https:\/\//, "hedef https olmalı");
     assert.ok(target.href.includes(encodeURIComponent("https://www.futbolradar.com/mac/x")) ||

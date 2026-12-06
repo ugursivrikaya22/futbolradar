@@ -5631,3 +5631,26 @@
     setupDerbyPolls();
   }
 })();
+
+// Birleşik paylaşım çubuğu (X, WhatsApp, Telegram, Facebook, linki kopyala).
+// Yalnızca sayfada çubuk varsa ya da canlı kartlar çubuk çizdiğinde yüklenir.
+(function () {
+  if (window.FutbolRadarShareEnsure) return;
+  var requested = false;
+  function ensure() {
+    if (requested || window.FutbolRadarShare) {
+      if (window.FutbolRadarShare) window.FutbolRadarShare.scan();
+      return;
+    }
+    requested = true;
+    var script = document.createElement("script");
+    script.src = "/share-bar.js?v=20261206";
+    script.defer = true;
+    script.setAttribute("data-share-bar-module", "");
+    document.head.appendChild(script);
+  }
+  window.FutbolRadarShareEnsure = ensure;
+  function check() { if (document.querySelector("[data-share-bar]")) ensure(); }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", check);
+  else check();
+})();

@@ -124,7 +124,14 @@
     }
     var href = m.matchPage ? base + String(m.matchPage).replace(/^\//, "") : "";
     var meta = [m.league || "", m.round ? m.round + ". hafta" : "", dayLabel(m.kickoff)].filter(Boolean).join(" · ");
-    return '<article class="lsw-card lsw-card--' + state + (featured ? " lsw-card--featured" : "") + '">' +
+    var shareAttrs = href
+      ? ' data-share-card data-share-url="' + esc(href) + '" data-share-title="' + esc(m.homeTeam + " - " + m.awayTeam + (meta ? " · " + meta : "")) + '"' +
+        ' data-share-home="' + esc(m.homeTeam) + '" data-share-away="' + esc(m.awayTeam) + '"' +
+        ' data-share-live="' + ((state === "live" || state === "break") && hs != null && as != null ? "1" : "0") + '"' +
+        ' data-share-hs="' + esc(hs == null ? "" : hs) + '" data-share-as="' + esc(as == null ? "" : as) + '"' +
+        ' data-share-minute="' + esc(state === "live" ? (num(m.minute) != null ? num(m.minute) : (num(m.elapsed) != null ? num(m.elapsed) : "")) : "") + '" data-share-halftime="' + (state === "break" ? "1" : "0") + '"'
+      : "";
+    return '<article class="lsw-card lsw-card--' + state + (featured ? " lsw-card--featured" : "") + '"' + shareAttrs + '>' +
       '<p class="lsw-card__meta">' + esc(meta) + "</p>" +
       '<div class="lsw-card__row"><span class="lsw-team lsw-team--home">' + esc(m.homeTeam) + '</span>' +
       '<b class="lsw-card__score">' + esc(center) + '</b>' +
@@ -206,13 +213,14 @@
     body.innerHTML = list.map(function (m) {
       return cardHtml(m, base, featuredId && String(m.providerId || m.id) === featuredId);
     }).join("");
+    if (window.FutbolRadarShareEnsure && body.querySelector("[data-share-card]")) window.FutbolRadarShareEnsure();
     return list;
   }
 
   function start(el) {
     if (el.__lswStarted) return;
     el.__lswStarted = true;
-    var endpoint = el.getAttribute("data-lsw-endpoint") || "/api/matches?league=203";
+    var endpoint = el.getAttribute("data-lsw-endpoint") || "/api/matches";
     var poll = Math.max(30, Number(el.getAttribute("data-lsw-poll")) || 60) * 1000;
     var timer = null;
     var key = el.getAttribute("data-lsw-fixture") ? '[data-lsw][data-lsw-fixture="' + el.getAttribute("data-lsw-fixture") + '"]'
