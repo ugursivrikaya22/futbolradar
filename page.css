@@ -25324,3 +25324,29 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .lsw-card .column-share.is-card {
   border-top-color: var(--line, rgba(255, 255, 255, 0.12));
 }
+
+/* Maç, rapor ve analiz sayfalarında çubuk içerik genişliğinde, sola hizalı;
+   köşe yazısındaki (yazı sütunu, 72ch) yerleşim değişmez. */
+.column-share[aria-label="Bu sayfayı paylaş"],
+.column-share[aria-label="Share this page"] {
+  max-width: none;
+  margin: var(--sp-4, 24px) 0 0;
+}
+
+@media (min-width: 521px) {
+  .column-share[data-share-bar]:not(.is-card) {
+    justify-content: flex-start;
+  }
+
+  .column-share[data-share-bar]:not(.is-card) > .column-share-label {
+    flex-basis: 100%;
+  }
+
+  .column-share[data-share-bar]:not(.is-card) .column-share-native {
+    width: auto;
+  }
+}
+
+.column-share.is-native > .column-share-label {
+  display: none;
+}
