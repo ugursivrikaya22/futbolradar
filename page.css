@@ -22721,8 +22721,6 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 }
 
 .p360-source { margin: var(--sp-3, 12px) 0 0; color: var(--muted); font-size: var(--fs-xs); }
-/* Kutu değil, düz cümle: "Bu sezon henüz resmî maçta süre almadı." */
-.p360-note { margin: 0; color: var(--text-soft); font-size: var(--fs-sm); }
 
 /* Kimlik kartı. `dt/dd` çifti satır içinde kalır; uzun değerler sarar. */
 .p360-id-grid { display: grid; gap: 1px; margin: 0; background: var(--line); border-radius: 10px; overflow: hidden; }
@@ -25249,14 +25247,3 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 @media (max-width: 520px) { .nav-watch { padding: 5px 8px; font-size: 11px; letter-spacing: -.01em; } .nav-watch-icon { display: none; } }
 /* 1366 px ve üstünde menü tek satır açık: "Where to Watch" menü listesinde görünür, düğme gerekmez. */
 @media (min-width: 1366px) { .nav-watch { display: none; } }
-
-/* DAR RAYDA GÜNCELLEME DAMGASI SATIR KIRAR. Ana sayfa istatistik rayı ~270px;
-   "Son güncelleme: … TSİ · Kaynak: TFF" damgası tek satıra sığmıyor ve
-   1280–1366px genişlikte SAYFAYI yatay taşırıyordu (damga 358px). */
-.home-stats-rail .data-stamp {
-  max-width: 100%;
-  min-height: 0;
-  padding: 6px 13px;
-  border-radius: 14px;
-  white-space: normal;
-}

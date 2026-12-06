@@ -647,8 +647,6 @@ function validationSteps() {
 function hourlyBuildSteps(diff) {
   const steps = [];
   if (diff.playersUpdated) {
-    // Profil sayfası temel sezon kaydını bu dizinden okur (yalnızca önbellek, ağ yok).
-    steps.push(nodeStep("build-player-season-basics", "build-player-season-basics.mjs", [], { kind: "build", required: true, timeoutMs: 5 * 60 * 1000 }));
     steps.push(nodeStep("render-player-pages", "generate-player-profile-pages.mjs", [], { kind: "build", required: true, timeoutMs: 10 * 60 * 1000 }));
     // Oyuncu profili tek başına YAYINA HAZIR DEĞİL: tam derleme bu üretimden
     // sonra karşılaştırma sayfalarını (profilin bağlandığı

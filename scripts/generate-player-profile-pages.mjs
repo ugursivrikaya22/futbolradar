@@ -1,6 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { execFileSync } from "node:child_process";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import {
   player360Description,
@@ -21,6 +22,13 @@ import { playerPageIsIndexable } from "./lib/playerIndexing.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
+
+// SEZON TEMEL İSTATİSTİK DİZİNİ sayfalardan ÖNCE yenilenir: bu üretici,
+// İngilizce üretici ve profil kartı ön-renderi aynı dosyayı okur
+// (data/player-season-basics.json). Ayrı bir derleme adımı yerine burada
+// çağrılıyor ki oyuncu sayfasını üreten HER yol (tam derleme, saatlik hat,
+// transfer güncellemesi) dizini kendiliğinden tazelesin. Ağa çıkmaz.
+execFileSync(process.execPath, [path.join(root, "scripts", "build-player-season-basics.mjs")], { cwd: root, stdio: "inherit" });
 const { getPlayers } = require("../services/playerService.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");

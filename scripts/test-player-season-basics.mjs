@@ -244,6 +244,16 @@ check("kaynakta 'Performans verisi bekleniyor' metni kalmadı", () => {
   assert.equal(fs.readFileSync(path.join(root, "player-profile.js"), "utf8"), fs.readFileSync(path.join(root, "public", "player-profile.js"), "utf8"));
 });
 
+check("oyuncu sayfası üreticisi dizini sayfalardan önce yeniler; ağ çağrısı yok", () => {
+  const generator = fs.readFileSync(path.join(root, "scripts", "generate-player-profile-pages.mjs"), "utf8");
+  const call = generator.indexOf('"build-player-season-basics.mjs"');
+  assert.ok(call > 0, "üretici dizin betiğini çağırmıyor");
+  assert.ok(call < generator.indexOf("function pageHtml("), "dizin, sayfa üretiminden önce yenilenmeli");
+  for (const file of ["scripts/build-player-season-basics.mjs", "services/playerSeasonBasics.js"]) {
+    assert.ok(!/\bfetch\(|https?\.request|node:https/.test(fs.readFileSync(path.join(root, file), "utf8")), `${file} ağa çıkmamalı`);
+  }
+});
+
 if (failures) {
   console.error(`\nplayer-season-basics: ${failures} denetim düştü.`);
   process.exit(1);
