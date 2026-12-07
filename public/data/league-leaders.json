@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-06T21:35:59.880Z",
-  "updatedAt": "2026-12-06T21:35:59.880Z",
+  "generatedAt": "2026-12-07T01:27:39.231Z",
+  "updatedAt": "2026-12-07T01:27:39.231Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-07T00:35:59+03:00",
-    "verifiedAt": "2026-12-07T00:35:59+03:00",
-    "validUntil": "2026-12-08T00:35:59+03:00",
+    "fetchedAt": "2026-12-07T04:27:39+03:00",
+    "verifiedAt": "2026-12-07T04:27:39+03:00",
+    "validUntil": "2026-12-08T04:27:39+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -31,7 +31,7 @@
       "photo": "https://media.api-sports.io/football/players/30415.png",
       "team": "Beşiktaş",
       "teamLogo": "https://media.api-sports.io/football/teams/549.png",
-      "goals": 12,
+      "goals": 13,
       "source": "tff"
     },
     {
@@ -348,6 +348,19 @@
     },
     {
       "rank": 26,
+      "tffPlayerId": "2824819",
+      "providerId": "24288",
+      "slug": "m-bayo-samsunspor",
+      "name": "M. Bayo",
+      "officialName": "MOHAMED LAMINE BAYO",
+      "photo": "https://media.api-sports.io/football/players/24288.png",
+      "team": "Samsunspor",
+      "teamLogo": null,
+      "goals": 4,
+      "source": "tff"
+    },
+    {
+      "rank": 27,
       "tffPlayerId": "1884156",
       "providerId": "134590",
       "slug": "o-aydin-fenerbahce",
@@ -360,7 +373,7 @@
       "source": "tff"
     },
     {
-      "rank": 27,
+      "rank": 28,
       "tffPlayerId": "2820768",
       "providerId": "20953",
       "slug": "q-laci-rizespor",
@@ -373,7 +386,7 @@
       "source": "tff"
     },
     {
-      "rank": 28,
+      "rank": 29,
       "tffPlayerId": "2824222",
       "providerId": "113581",
       "slug": "t-coulibaly-samsunspor",
@@ -654,16 +667,24 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-06T21:35:59.880Z",
+    "checkedAt": "2026-12-07T01:27:39.231Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 19,
+      "ownGoalsImplied": 11,
       "violations": []
     },
     "previousRecord": {
       "compared": 28,
-      "differences": []
+      "differences": [
+        {
+          "player": "D. Vlahović",
+          "team": "Beşiktaş",
+          "tff": 13,
+          "previous": 12,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
