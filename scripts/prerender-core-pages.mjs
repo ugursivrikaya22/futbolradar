@@ -17,7 +17,7 @@ import {
 } from "./lib/matchCards.mjs";
 import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
-import { homeBroadcastBoxHtml } from "./lib/broadcastBoxes.mjs";
+import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
@@ -2285,7 +2285,12 @@ writePage("index.html", {
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
   // yayın bağlantısı/oynatıcı yoktur. Gün her derlemede yeniden hesaplanır.
-  "home-broadcast-box": homeBroadcastBoxHtml(selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) }))
+  // Biten maç (durum "bitti" ya da kickoff + 150 dk geçti) kutuda kalmaz.
+  "home-broadcast-box": (() => {
+    const todays = selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) });
+    const upcoming = dropFinishedMatches(todays);
+    return homeBroadcastBoxHtml(upcoming, { playedCount: todays.length - upcoming.length });
+  })()
 });
 
 writePage("analizler.html", {
