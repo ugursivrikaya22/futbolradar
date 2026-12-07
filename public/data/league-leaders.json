@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-07T16:28:08.206Z",
-  "updatedAt": "2026-12-07T16:28:08.206Z",
+  "generatedAt": "2026-12-07T20:26:20.175Z",
+  "updatedAt": "2026-12-07T20:26:20.175Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-07T19:28:08+03:00",
-    "verifiedAt": "2026-12-07T19:28:08+03:00",
-    "validUntil": "2026-12-08T19:28:08+03:00",
+    "fetchedAt": "2026-12-07T23:26:20+03:00",
+    "verifiedAt": "2026-12-07T23:26:20+03:00",
+    "validUntil": "2026-12-08T23:26:20+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -192,6 +192,19 @@
     },
     {
       "rank": 14,
+      "tffPlayerId": "2935003",
+      "providerId": "237847",
+      "slug": "andre-henrique-goztepe",
+      "name": "André Henrique",
+      "officialName": "ANDRE HENRIQUE DA SILVA MARTINS",
+      "photo": "https://media.api-sports.io/football/players/237847.png",
+      "team": "Göztepe",
+      "teamLogo": null,
+      "goals": 5,
+      "source": "tff"
+    },
+    {
+      "rank": 15,
       "tffPlayerId": "1462850",
       "providerId": "63274",
       "slug": "b-yilmaz-galatasaray",
@@ -204,7 +217,7 @@
       "source": "tff"
     },
     {
-      "rank": 15,
+      "rank": 16,
       "tffPlayerId": "942622",
       "providerId": "49857",
       "slug": "i-kahveci-fenerbahce",
@@ -217,7 +230,7 @@
       "source": "tff"
     },
     {
-      "rank": 16,
+      "rank": 17,
       "tffPlayerId": "2828089",
       "providerId": "152609",
       "slug": "s-ballet-amed",
@@ -230,7 +243,7 @@
       "source": "tff"
     },
     {
-      "rank": 17,
+      "rank": 18,
       "tffPlayerId": "2935208",
       "providerId": "68213",
       "slug": "a-kyziridis-corum-fk",
@@ -239,19 +252,6 @@
       "photo": "https://media.api-sports.io/football/players/68213.png",
       "team": "Çorum FK",
       "teamLogo": "https://media.api-sports.io/football/teams/6343.png",
-      "goals": 4,
-      "source": "tff"
-    },
-    {
-      "rank": 18,
-      "tffPlayerId": "2935003",
-      "providerId": "237847",
-      "slug": "andre-henrique-goztepe",
-      "name": "André Henrique",
-      "officialName": "ANDRE HENRIQUE DA SILVA MARTINS",
-      "photo": "https://media.api-sports.io/football/players/237847.png",
-      "team": "Göztepe",
-      "teamLogo": null,
       "goals": 4,
       "source": "tff"
     },
@@ -667,7 +667,7 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-07T16:28:08.206Z",
+    "checkedAt": "2026-12-07T20:26:20.175Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
@@ -676,7 +676,15 @@
     },
     "previousRecord": {
       "compared": 29,
-      "differences": []
+      "differences": [
+        {
+          "player": "André Henrique",
+          "team": "Göztepe",
+          "tff": 5,
+          "previous": 4,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
