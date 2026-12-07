@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-06T21:35:59.880Z",
-  "updatedAt": "2026-12-06T21:35:59.880Z",
+  "generatedAt": "2026-12-07T09:30:47.582Z",
+  "updatedAt": "2026-12-07T09:30:47.582Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-07T00:35:59+03:00",
-    "verifiedAt": "2026-12-07T00:35:59+03:00",
-    "validUntil": "2026-12-08T00:35:59+03:00",
+    "fetchedAt": "2026-12-07T12:30:47+03:00",
+    "verifiedAt": "2026-12-07T12:30:47+03:00",
+    "validUntil": "2026-12-08T12:30:47+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -31,7 +31,7 @@
       "photo": "https://media.api-sports.io/football/players/30415.png",
       "team": "Beşiktaş",
       "teamLogo": "https://media.api-sports.io/football/teams/549.png",
-      "goals": 12,
+      "goals": 13,
       "source": "tff"
     },
     {
@@ -49,6 +49,19 @@
     },
     {
       "rank": 3,
+      "tffPlayerId": "2935154",
+      "providerId": "306",
+      "slug": "mohamed-salah",
+      "name": "Mohamed Salah",
+      "officialName": "MOHAMED SALAH HAMED MAHROUS GHALY",
+      "photo": "https://media.api-sports.io/football/players/306.png",
+      "team": "Trabzonspor",
+      "teamLogo": "https://media.api-sports.io/football/teams/998.png",
+      "goals": 10,
+      "source": "tff"
+    },
+    {
+      "rank": 4,
       "tffPlayerId": "2885423",
       "providerId": "40592",
       "slug": "a-benedyczak-kasimpasa",
@@ -61,7 +74,7 @@
       "source": "tff"
     },
     {
-      "rank": 4,
+      "rank": 5,
       "tffPlayerId": "2820747",
       "providerId": "53535",
       "slug": "e-shomurodov-basaksehir",
@@ -74,7 +87,7 @@
       "source": "tff"
     },
     {
-      "rank": 5,
+      "rank": 6,
       "tffPlayerId": "2935081",
       "providerId": "897",
       "slug": "m-greenwood-fenerbahce",
@@ -83,19 +96,6 @@
       "photo": "https://media.api-sports.io/football/players/897.png",
       "team": "Fenerbahçe",
       "teamLogo": "https://media.api-sports.io/football/teams/611.png",
-      "goals": 9,
-      "source": "tff"
-    },
-    {
-      "rank": 6,
-      "tffPlayerId": "2935154",
-      "providerId": "306",
-      "slug": "mohamed-salah",
-      "name": "Mohamed Salah",
-      "officialName": "MOHAMED SALAH HAMED MAHROUS GHALY",
-      "photo": "https://media.api-sports.io/football/players/306.png",
-      "team": "Trabzonspor",
-      "teamLogo": "https://media.api-sports.io/football/teams/998.png",
       "goals": 9,
       "source": "tff"
     },
@@ -348,6 +348,19 @@
     },
     {
       "rank": 26,
+      "tffPlayerId": "2824819",
+      "providerId": "24288",
+      "slug": "m-bayo-samsunspor",
+      "name": "M. Bayo",
+      "officialName": "MOHAMED LAMINE BAYO",
+      "photo": "https://media.api-sports.io/football/players/24288.png",
+      "team": "Samsunspor",
+      "teamLogo": null,
+      "goals": 4,
+      "source": "tff"
+    },
+    {
+      "rank": 27,
       "tffPlayerId": "1884156",
       "providerId": "134590",
       "slug": "o-aydin-fenerbahce",
@@ -360,7 +373,7 @@
       "source": "tff"
     },
     {
-      "rank": 27,
+      "rank": 28,
       "tffPlayerId": "2820768",
       "providerId": "20953",
       "slug": "q-laci-rizespor",
@@ -373,7 +386,7 @@
       "source": "tff"
     },
     {
-      "rank": 28,
+      "rank": 29,
       "tffPlayerId": "2824222",
       "providerId": "113581",
       "slug": "t-coulibaly-samsunspor",
@@ -654,16 +667,24 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-06T21:35:59.880Z",
+    "checkedAt": "2026-12-07T09:30:47.582Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 19,
+      "ownGoalsImplied": 8,
       "violations": []
     },
     "previousRecord": {
-      "compared": 28,
-      "differences": []
+      "compared": 29,
+      "differences": [
+        {
+          "player": "Mohamed Salah",
+          "team": "Trabzonspor",
+          "tff": 10,
+          "previous": 9,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
