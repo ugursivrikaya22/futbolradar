@@ -2,35 +2,20 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2026-12-07T03:43:04.333Z",
+  "checkedAt": "2026-12-07T15:40:52.472Z",
   "matches": [
     {
       "key": "kasimpasa-goztepe-7-aralik-2026",
       "slug": "kasimpasa-goztepe-7-aralik-2026",
       "kickoff": "2026-12-07T20:00:00+03:00",
       "competitionId": "super-lig",
-      "expectedPhase": "early",
-      "status": "missing",
+      "expectedPhase": "final",
+      "status": "ok",
       "inRegistry": true
     }
   ],
   "pending": [],
-  "failures": [
-    {
-      "key": "kasimpasa-goztepe-7-aralik-2026",
-      "slug": "kasimpasa-goztepe-7-aralik-2026",
-      "kickoff": "2026-12-07T20:00:00+03:00",
-      "competitionId": "super-lig",
-      "reason": "missing",
-      "problems": [
-        "missing:tr",
-        "missing:en"
-      ],
-      "firstSeenAt": "2026-12-07T00:53:42.817Z",
-      "lastSeenAt": "2026-12-07T03:43:04.333Z",
-      "attempts": 3
-    }
-  ],
+  "failures": [],
   "log": [
     {
       "at": "2026-12-07T00:53:42.817Z",
@@ -41,6 +26,11 @@
         "missing:tr",
         "missing:en"
       ]
+    },
+    {
+      "at": "2026-12-07T15:40:52.472Z",
+      "key": "kasimpasa-goztepe-7-aralik-2026",
+      "event": "resolved"
     }
   ],
   "coverage": [
