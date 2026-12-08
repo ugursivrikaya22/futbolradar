@@ -141,6 +141,8 @@ const TEAM_ALIASES = Object.freeze({
   "atletico": "atletico-madrid", "dortmund": "borussia-dortmund", "tottenham-hotspur": "tottenham", "spurs": "tottenham"
 });
 const NATIONAL = new Set(["turkiye", "turkey", "a-milli-takim", "turkiye-milli-takimi"]);
+/** İngilizce sayfada Türkçe ad görünmesin: Türkçe yazılmış takım adlarının İngilizcesi. */
+const EN_LABELS = Object.freeze({ "bayern-munchen": "Bayern Munich", "ac-milan": "AC Milan", "inter": "Inter", "turkiye": "Türkiye" });
 
 export function createLinkResolver(exists = (rel) => fs.existsSync(path.join(root, rel))) {
   return function resolve(name, locale = "tr") {
@@ -151,7 +153,8 @@ export function createLinkResolver(exists = (rel) => fs.existsSync(path.join(roo
       ? [locale === "en" ? "en/turkey-national-team.html" : "milli-takim.html"]
       : (locale === "en" ? [`en/team/${slug}.html`, `en/club/${slug}.html`] : [`takimlar/${slug}.html`]);
     const hit = candidates.find((rel) => exists(rel));
-    return hit ? { href: hit, label: String(name) } : null;
+    const label = locale === "en" ? (EN_LABELS[NATIONAL.has(slug) ? "turkiye" : slug] || String(name)) : String(name);
+    return hit ? { href: hit, label } : null;
   };
 }
 
