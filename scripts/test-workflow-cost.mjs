@@ -45,10 +45,14 @@ expect(/\n  production:\n    needs: gate\n/.test(ci), "production işi kapıya b
 expect(/if: \$\{\{ !cancelled\(\) && \(needs\.gate\.result != 'success' \|\| needs\.gate\.outputs\.run == 'true'\) \}\}/.test(ci), "kapı işi başarısız olursa production çalışır (kapalı-hata)");
 expect(/sparse-checkout:/.test(ci) && /scripts\/lib\/ciGate\.mjs/.test(ci) && /scripts\/lib\/buildDecision\.mjs/.test(ci), "kapı yalnızca gereken dosyaları çeker");
 expect(/push:\n    branches: \[main\]/.test(ci) && /workflow_dispatch:/.test(ci), "main push'u ve elle tetikleme korunuyor");
-// 3f482d669: tüm iş akışları ortak `site-yuku` kuyruğunda, koşu iptal edilmez
-// (eski PR-başına `interactions-…` + cancel-in-progress: true grubu bilinçli kaldırıldı).
-expect(/\nconcurrency:\n  group: site-yuku\n  cancel-in-progress: false\n/.test(ci), "CI ortak site-yuku kuyruğunda ve süren koşu iptal edilmiyor");
-expect(!/group: interactions-/.test(ci) && (ci.match(/^concurrency:/gm) || []).length === 1, "tek concurrency bloğu var; eski PR-başına grup geri gelmemiş");
+// Eşzamanlılık iki kez değişti: önce bütün koşular ortak `site-yuku` kuyruğuna
+// alındı (3f482d669), sonra PR koşuları kendi gruplarına ayrıldı (#977/#978).
+// Güncel, bilinçli durum: PR koşusu PR başına gruplanır ve aynı PR'ın eski
+// koşusu iptal edilir; `main` push'u ve elle tetikleme ortak `site-yuku`
+// kuyruğunda kalır ve iptal EDİLMEZ (main'e yazan işler birbirini ezmesin).
+expect(ci.includes("\nconcurrency:\n  group: ${{ github.event_name == 'pull_request' && format('interaction-pr-{0}', github.event.pull_request.number) || 'site-yuku' }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"),
+  "PR koşusu PR başına gruplanıp iptal edilir; main koşusu site-yuku kuyruğunda iptal edilmez");
+expect((ci.match(/^concurrency:/gm) || []).length === 1, "tek concurrency bloğu var");
 expect(/timeout-minutes: 90/.test(ci), "production işinin süre sınırı korunuyor");
 expect(!/\n  production:[\s\S]*?\n  gate:/.test(ci), "gate, production'dan önce tanımlı");
 // İzleyici yalnızca main koşularını okur; kapı main'i hiçbir koşulda atlamaz.
