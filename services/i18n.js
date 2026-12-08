@@ -528,6 +528,8 @@ const NAV_KEYS = Object.freeze({
     ],
     secondary: [
       { href: "mac-takvimi.html", key: "nav.matchCalendar" },
+      // PUAN DURUMU SİMÜLATÖRÜ: yalnızca Türkçe (scripts/generate-league-simulator-pages.mjs).
+      { href: "super-lig-puan-durumu-simulatoru.html", key: "nav.standingsSimulator" },
       // HANGİ KANALDA: kalıcı yayın rehberi (scripts/generate-broadcast-schedule-page.mjs).
       // İngilizce karşılığı yok → yalnızca TR menüsünde (tarihte-bugun gibi);
       // sessizce Türkçe sayfaya yönlendiren bir EN öğesi eklenmez.
