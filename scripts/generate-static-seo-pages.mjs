@@ -518,6 +518,21 @@ function handWrittenTransferPages() {
   return fs.readdirSync(dir).filter((name) => name.endsWith(".html")).sort().map((name) => `transfer/${name}`);
 }
 
+function handWrittenEditorialPages() {
+  // data/en-route-map.json içindeki "editorial" TR/EN çiftleri (ör. Arsenal-Dortmund,
+  // Barcelona-Manchester City rehberleri). Üreticisi olmayan elle yazılmış sayfalar;
+  // harita burada baştan kurulduğu için listede olmayan sayfa her derlemede düşüyordu.
+  try {
+    const rows = JSON.parse(fs.readFileSync(path.join(root, "data", "en-route-map.json"), "utf8"));
+    return (Array.isArray(rows) ? rows : [])
+      .filter((row) => row && row.kind === "editorial")
+      .flatMap((row) => [row.tr, row.en])
+      .filter((file) => typeof file === "string" && file.endsWith(".html") && fs.existsSync(path.join(root, file)));
+  } catch {
+    return [];
+  }
+}
+
 function sitemapXml(files) {
   const comparisonPages = generatedComparisonPages();
   const playerPages = generatedPlayerPages();
@@ -575,6 +590,7 @@ function sitemapXml(files) {
     // (transfer/arda-guler-psg-iddiasi yayındaki haritada yoktu).
     // `noindex` olan sayfa sonradan `sync-sitemap-indexability` ile çıkar.
     ...handWrittenTransferPages(),
+    ...handWrittenEditorialPages(),
     ...files,
     // İKİ DİLLİ ÇİFTİN İKİ YÜZÜ DE HARİTADA OLMAK ZORUNDA. İngilizce sayfa
     // Türkçe eşini alternate gösterirken Türkçe eşin kendi `<loc>` kaydı yoksa
