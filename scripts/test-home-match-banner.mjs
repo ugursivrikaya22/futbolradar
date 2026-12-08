@@ -37,6 +37,7 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "aek-atina-galatasaray-2026-12-08-bugun",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,8 +145,18 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), ["aek-atina-galatasaray-2026-12-08-bugun"]);
+const beforeAek = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") });
+assert.match(beforeAek, /hidden/);
+assert.match(beforeAek, /Bu akşam AEK Atina – Galatasaray/);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-08T09:00:00+03:00"))), ["aek-atina-galatasaray-2026-12-08-bugun"]);
+const aekHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-08T09:00:00+03:00")), { base: "./", now: at("2026-12-08T09:00:00+03:00") });
+assert.match(aekHtml, /Bu akşam AEK Atina – Galatasaray/);
+assert.match(aekHtml, /23\.00 TSİ · AEK Arena · Hakem: Sandro Scharer · TRT 1/);
+assert.match(aekHtml, /href="\.\/takimlar\/galatasaray\/fikstur\.html"/);
+assert.match(aekHtml, /href="https:\/\/www\.galatasaray\.org\/haber\/futbol\/sampiyonlar-ligi\/maca-dogru-aek-galatasaray\/61569"[^>]*rel="nofollow noopener noreferrer"/);
+assert.doesNotMatch(aekHtml, /data-lsw-fixture="/);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-09T01:30:00+03:00"))), []);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);

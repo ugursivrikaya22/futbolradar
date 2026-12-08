@@ -74,7 +74,7 @@ function fixtureList(data, items, label) {
     const title = `${m.home} - ${m.away}`;
     const titleHtml = m.href ? `<a class="tp-match-link" href="${esc(m.href)}">${esc(title)}</a>` : `<strong>${esc(title)}</strong>`;
     const when = m.date ? `<time datetime="${m.date}${m.time ? `T${m.time}:00+03:00` : ""}">${esc(trDate(m.date))}${m.time ? ` · ${esc(m.time)} TSİ` : ""}</time>` : `<span>${esc(trDate(null))}</span>`;
-    return `<li class="tp-fixture"><span class="tp-comp">${esc(m.competition)}</span>${titleHtml}<span class="tp-when">${when}</span>${m.venue ? `<span class="tp-venue">${esc(m.venue)}</span>` : ""}<span class="tp-sources">Kaynak: ${srcLinks(data, m.source)}</span></li>`;
+    return `<li class="tp-fixture"><span class="tp-comp">${esc(m.competition)}</span>${titleHtml}<span class="tp-when">${when}</span>${m.venue ? `<span class="tp-venue">${esc(m.venue)}</span>` : ""}${m.referee ? `<span class="tp-referee">Hakem: ${esc(m.referee)}</span>` : ""}${m.broadcast ? `<span class="tp-broadcast">Yayın: ${esc(m.broadcast)}</span>` : ""}<span class="tp-sources">Kaynak: ${srcLinks(data, m.source)}</span></li>`;
   }).join("")}</ol>`;
 }
 
