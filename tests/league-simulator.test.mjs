@@ -252,6 +252,9 @@ test("sayfa: tek H1, JSON-LD, kanonik, gömülü veri; sağlayıcı izi ve ağ i
   assert.ok(data.teams.every((t) => /^[a-z0-9-]+$/.test(t[0])), "takım kimliği sayfa adresi (slug) olmalı");
   assert.doesNotMatch(html, /api-?football|api-sports|apisports|sağlayıcı/i);
   assert.doesNotMatch(html, /fetch\(|XMLHttpRequest/);
+  assert.doesNotMatch(html, /href="#"/, "yer tutucu bağlantı yok (audit-interaction-routes)");
+  assert.deepEqual(html.match(/<a\b(?![^>]*\b(?:href|id|name)\s*=)[^>]*>/gi) || [], [], "hedefsiz <a> yok (audit-interaction-routes)");
+  assert.doesNotMatch(html, /href="https:\/\/(?:twitter\.com\/intent|www\.facebook\.com\/sharer|wa\.me)/, "dış paylaşım adresleri istemcide yazılır (kaynak izin listesi)");
 });
 
 test("gerçek veri: TFF kuralıyla hesaplanan güncel tablo resmî sırayla aynı", async () => {

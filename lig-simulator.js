@@ -268,6 +268,7 @@
 
   var shareFile = null;
   var imageUrl = null;
+  var socialUrls = {};
   function openShare() {
     var out = S.simulate(payload, active());
     var url = shareUrl();
@@ -275,9 +276,12 @@
     var link = $("[data-ls-link]");
     link.value = url;
     var enc = encodeURIComponent;
-    $('[data-ls-social="x"]').href = "https://twitter.com/intent/tweet?text=" + enc(text) + "&url=" + enc(url);
-    $('[data-ls-social="facebook"]').href = "https://www.facebook.com/sharer/sharer.php?u=" + enc(url);
-    $('[data-ls-social="whatsapp"]').href = "https://wa.me/?text=" + enc(text + " " + url);
+    socialUrls = {
+      x: "https://twitter.com/intent/tweet?text=" + enc(text) + "&url=" + enc(url),
+      facebook: "https://www.facebook.com/sharer/sharer.php?u=" + enc(url),
+      whatsapp: "https://wa.me/?text=" + enc(text + " " + url)
+    };
+    $("[data-ls-download]").disabled = true;
     $("[data-ls-share-status]").textContent = "Linki açan kişi aynı tahminleri ve aynı tabloyu görür.";
     var preview = $("[data-ls-preview]");
     preview.innerHTML = '<p class="ls-note">Görsel hazırlanıyor…</p>';
@@ -288,7 +292,7 @@
       if (imageUrl) URL.revokeObjectURL(imageUrl);
       imageUrl = URL.createObjectURL(blob);
       preview.innerHTML = '<img src="' + imageUrl + '" width="1080" height="1350" alt="' + P.name + ' tahmini puan durumu görseli">';
-      $("[data-ls-download]").href = imageUrl;
+      $("[data-ls-download]").disabled = false;
       try { shareFile = new File([blob], "futbolradar-" + P.lg + "-tahminim.png", { type: "image/png" }); } catch (e) { shareFile = null; }
       var native = $("[data-ls-native]");
       native.hidden = !(navigator.share && (!shareFile || !navigator.canShare || navigator.canShare({ files: [shareFile] }) || navigator.canShare({ url: url })));
@@ -301,6 +305,21 @@
   }
 
   $("[data-ls-share]").addEventListener("click", openShare);
+  els.dialog.addEventListener("click", function (event) {
+    var social = event.target.closest("[data-ls-social]");
+    if (social && socialUrls[social.getAttribute("data-ls-social")]) {
+      window.open(socialUrls[social.getAttribute("data-ls-social")], "_blank", "noopener");
+      return;
+    }
+    if (event.target.closest("[data-ls-download]") && imageUrl) {
+      var a = document.createElement("a");
+      a.href = imageUrl;
+      a.download = "futbolradar-" + P.lg + "-tahminim.png";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+  });
   $("[data-ls-close]").addEventListener("click", function () { if (els.dialog.close) els.dialog.close(); else els.dialog.removeAttribute("open"); });
   els.dialog.addEventListener("click", function (event) { if (event.target === els.dialog && els.dialog.close) els.dialog.close(); });
   $("[data-ls-copy]").addEventListener("click", function () {

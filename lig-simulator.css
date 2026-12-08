@@ -80,7 +80,7 @@
 .ls-share-actions > * { flex: 1; }
 .ls-share-actions [hidden] { display: none; }
 .ls-social { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
-.ls-social-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap, 40px); border-radius: var(--radius, 8px); color: #fff; font-size: var(--fs-sm, .875rem); font-weight: 700; text-decoration: none; }
+.ls-social-btn { display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap, 40px); border: 0; border-radius: var(--radius, 8px); color: #fff; font: inherit; font-size: var(--fs-sm, .875rem); font-weight: 700; cursor: pointer; }
 .ls-social-btn.is-x { background: #0f1419; }
 .ls-social-btn.is-fb { background: #1877f2; }
 .ls-social-btn.is-wa { background: #128c4b; }

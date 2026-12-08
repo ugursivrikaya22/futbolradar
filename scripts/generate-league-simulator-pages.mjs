@@ -171,12 +171,12 @@ export function renderPage(league, result) {
             <div class="ls-preview" data-ls-preview><p class="ls-note">Görsel hazırlanıyor…</p></div>
             <div class="ls-share-actions">
               <button type="button" class="ls-btn primary" data-ls-native hidden>${ICON.share}<span>Paylaş…</span></button>
-              <a class="ls-btn" data-ls-download download="futbolradar-${league.id}-tahminim.png" href="#">Görseli indir</a>
+              <button type="button" class="ls-btn" data-ls-download disabled>Görseli indir</button>
             </div>
             <div class="ls-social" aria-label="Sosyal ağda paylaş">
-              <a class="ls-social-btn is-x" data-ls-social="x" target="_blank" rel="noopener" href="#">X'te paylaş</a>
-              <a class="ls-social-btn is-fb" data-ls-social="facebook" target="_blank" rel="noopener" href="#">Facebook</a>
-              <a class="ls-social-btn is-wa" data-ls-social="whatsapp" target="_blank" rel="noopener" href="#">WhatsApp</a>
+              <button type="button" class="ls-social-btn is-x" data-ls-social="x">X'te paylaş</button>
+              <button type="button" class="ls-social-btn is-fb" data-ls-social="facebook">Facebook</button>
+              <button type="button" class="ls-social-btn is-wa" data-ls-social="whatsapp">WhatsApp</button>
             </div>
             <label class="ls-label" for="ls-link">Tahmin linkin</label>
             <div class="ls-linkrow"><input id="ls-link" data-ls-link readonly><button type="button" class="ls-btn" data-ls-copy>Kopyala</button></div>
