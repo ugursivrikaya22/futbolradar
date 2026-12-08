@@ -398,7 +398,28 @@ console.log("broadcast-schedule");
   assert.match(home, /<a class="section-link" href="\.\/bugun-hangi-mac-hangi-kanalda\.html">/, "kutu yeni sayfaya bağlanır");
   assert.ok(home.includes("<!-- prerender:home-broadcast-box:start -->") && home.includes("<!-- prerender:home-broadcast-box:end -->"), "kutu gövdesi derlemede doldurulur (slot)");
   const prerender = fs.readFileSync(path.join(root, "scripts", "prerender-core-pages.mjs"), "utf8");
-  assert.ok(prerender.includes('"home-broadcast-box": homeBroadcastBoxHtml('), "ön işleyici kutuyu her derlemede yazar");
+  assert.match(prerender, /"home-broadcast-box": \(\(\) => \{[\s\S]{0,400}?homeBroadcastBoxHtml\(/, "ön işleyici kutuyu her derlemede yazar");
+  assert.match(prerender, /dropFinishedMatches\(todays\)/, "biten maç ana sayfa kutusundan düşer");
+
+  // Biten ya da başlama saati üzerinden 150 dk geçmiş maç ana sayfa kutusunda kalmaz.
+  {
+    const { dropFinishedMatches, isMatchOver } = await import("./lib/broadcastBoxes.mjs");
+    const kg = { id: "kg", homeTeam: "Kasımpaşa", awayTeam: "Göztepe", league: "Süper Lig", kickoff: "2026-12-07T20:00:00+03:00", time: "20:00" };
+    const at = (iso) => Date.parse(iso);
+    assert.equal(isMatchOver(kg, at("2026-12-07T21:30:00+03:00")), false, "maç sürerken kutuda");
+    assert.equal(isMatchOver(kg, at("2026-12-07T22:30:00+03:00")), true, "kickoff + 150 dk'da düşer");
+    assert.equal(isMatchOver({ ...kg, status: "FINISHED" }, at("2026-12-07T21:55:00+03:00")), true, "durum 'bitti' ise hemen düşer");
+    assert.equal(isMatchOver({ ...kg, providerStatus: "FT" }, at("2026-12-07T21:55:00+03:00")), true, "sağlayıcı FT ise düşer");
+    assert.deepEqual(dropFinishedMatches([kg, { ...kg, id: "late", kickoff: "2026-12-07T22:45:00+03:00" }], at("2026-12-07T22:44:00+03:00")).map((m) => m.id), ["late"]);
+    const played = homeBroadcastBoxHtml([], { playedCount: 1 });
+    assert.match(played, /tamamlandı/, "günün maçları bitince 'tamamlandı' yazar");
+    assert.doesNotMatch(played, /maç bulunmuyor/);
+    const live = homeBroadcastBoxHtml([kg]);
+    assert.match(live, /data-ends="2026-12-07T19:30:00\.000Z"/, "satır tarayıcıda düşmesi için bitiş saati taşır");
+    const inline = live.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(inline, "satır içi bekçi betiği var");
+    assert.doesNotThrow(() => new Function(inline[1]), "bekçi betiği derlenir");
+  }
 
   // Kayıtlar: yönlendirme kuralı, site haritaları, tarama/sitemap üreticileri.
   const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));

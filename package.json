@@ -87,6 +87,8 @@
     "test": "node scripts/run-tests.mjs",
     "test:standings-simulator": "node scripts/test-standings-simulator.mjs",
     "test:standings-simulator-browser": "node scripts/test-standings-simulator-browser.mjs",
+    "test:league-simulator": "node --test tests/league-simulator.test.mjs",
+    "generate:league-simulator": "node scripts/generate-league-simulator-pages.mjs",
     "test:match-hub": "node scripts/test-match-hub.mjs",
     "test:match-timeline": "node scripts/test-match-timeline.mjs",
     "test:match-lineup-pitch": "node scripts/test-match-lineup-pitch.mjs",

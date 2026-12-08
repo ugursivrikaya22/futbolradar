@@ -17,7 +17,7 @@ import {
 } from "./lib/matchCards.mjs";
 import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
-import { homeBroadcastBoxHtml } from "./lib/broadcastBoxes.mjs";
+import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
@@ -537,7 +537,7 @@ function matchProgramPageCards() {
  * Soru yoksa BÖLÜM DE YOK: başlığını yazıp altını boş bırakmak, bölümü hiç
  * göstermemekten kötü.
  */
-function faqSectionHtml(entries, heading) {
+function faqSectionHtml(entries, heading, day) {
   const list = Array.isArray(entries) ? entries : [];
   if (!list.length) return "";
 
@@ -545,7 +545,10 @@ function faqSectionHtml(entries, heading) {
     .map((entry) => `<details class="card"><summary><b>${escapeHtml(entry.question)}</b></summary><p>${escapeHtml(entry.answer)}</p></details>`)
     .join("\n        ");
 
-  return `      <section class="demand-faq" aria-labelledby="today-faq-title">
+  // Gün koruyucu (site.js): SSS belirli bir günün maçlarını anlatır; sayfa
+  // ertesi gün önbellekten gelirse dünün cümleleri gösterilmez.
+  const dayAttrs = day ? ` data-day-guard="hide" data-matches-day="${escapeHtml(day)}"` : "";
+  return `      <section class="demand-faq" aria-labelledby="today-faq-title"${dayAttrs}>
         <h2 id="today-faq-title">${escapeHtml(heading || "Sık sorulanlar")}</h2>
         ${items}
       </section>`;
@@ -2159,6 +2162,13 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   html = updateSourceStripFreshness(html, freshness);
   html = html.replace(/(<[^>]+data-api-target="(?:featured-match|today-matches|today-superlig-matches|matches-page|live-score|daily-headlines|matchday-summary)"[^>]*?)(?: data-matches-day="[^"]*")?>/g,
     (tag) => tag.replace(/ data-matches-day="[^"]*"/g, "").replace(/>$/, ` data-matches-day="${istanbulDay(new Date().toISOString())}">`));
+  // Gün koruyucu kaplar (site.js `data-day-guard`): API hedefi olmayan statik
+  // kutular da (ör. ana sayfa "Bugünün Maç Yayınları") hangi güne ait
+  // olduklarını taşır; tarayıcı TSİ gününe göre eskiyi gizler.
+  html = html.replace(/<(?:div|section)\b[^>]*\sdata-day-guard="[^"]*"[^>]*>/g,
+    (tag) => /data-api-target=/.test(tag)
+      ? tag
+      : tag.replace(/ data-matches-day="[^"]*"/g, "").replace(/>$/, ` data-matches-day="${istanbulDay(new Date().toISOString())}">`));
   html = updateRobotsDirective(html, file);
   if (file === "puan-durumu.html") html = applyStandingsDocumentMeta(html);
   if (["gol-kralligi.html", "asist-kralligi.html", "istatistik-merkezi.html"].includes(file)) html = installContentShareFromDocument(html);
@@ -2275,7 +2285,12 @@ writePage("index.html", {
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
   // yayın bağlantısı/oynatıcı yoktur. Gün her derlemede yeniden hesaplanır.
-  "home-broadcast-box": homeBroadcastBoxHtml(selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) }))
+  // Biten maç (durum "bitti" ya da kickoff + 150 dk geçti) kutuda kalmaz.
+  "home-broadcast-box": (() => {
+    const todays = selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) });
+    const upcoming = dropFinishedMatches(todays);
+    return homeBroadcastBoxHtml(upcoming, { playedCount: todays.length - upcoming.length });
+  })()
 });
 
 writePage("analizler.html", {
@@ -2438,7 +2453,8 @@ writePage("bugunun-maclari.html", {
 }, fixtureFreshness, {
   "today-faq": faqSectionHtml(
     matchProgramFaqEntries,
-    matchProgramDateLabel ? `${matchProgramDateLabel} maçları hakkında sık sorulanlar` : "Sık sorulanlar"
+    matchProgramDateLabel ? `${matchProgramDateLabel} maçları hakkında sık sorulanlar` : "Sık sorulanlar",
+    matchProgramPage.day
   ),
   "today-schema": [
     matchListSchema(matchProgramPage.matches, {

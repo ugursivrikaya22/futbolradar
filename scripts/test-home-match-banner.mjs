@@ -81,9 +81,10 @@ assert.match(gsHtml, /href="\.\/mac\/galatasaray-samsunspor-21-kasim-2026"/);
 assert.match(gsHtml, /16\.00 TSİ · Hakem: Ali Şansalan/);
 assert.match(gsHtml, /href="https:\/\/www\.aa\.com\.tr\/tr\/spor\/super-ligde-12-hafta-maclarini-yonetecek-hakemler-aciklandi\/4130531"[^>]*rel="nofollow noopener noreferrer"/);
 
-// Maç sonucu ana sayfada görünsün diye "Bugün" penceresi gün sonuna kadar açık;
-// bant canlı skor yuvası taşır (skor/dakika/golcüler /api/matches'ten, API-Football).
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(gsFullTime))), ["galatasaray-samsunspor-2026-11-21-bugun"]);
+// Maç bitince bant düşer: kickoff + 150 dk'da pencere kapanır (expiresAt gece yarısı olsa bile).
+// Maç sırasında bant canlı skor yuvası taşır (skor/dakika/golcüler /api/matches'ten).
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-11-21T18:00:00+03:00"))), ["galatasaray-samsunspor-2026-11-21-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(gsFullTime))), []);
 const gsLiveHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gsMatchDay)), { base: "./", now: at(gsMatchDay) });
 assert.match(gsLiveHtml, /data-lsw data-lsw-fixture="1584469"/);
 assert.match(gsLiveHtml, /Veri: lisanslı veri sağlayıcı/);
@@ -139,5 +140,15 @@ assert.match(sundayHtml, /data-lsw data-lsw-fixture="1584486"/);
 assert.match(sundayHtml, /Veri: lisanslı veri sağlayıcı/);
 assert.doesNotMatch(sundayHtml, /API-Football/);
 assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=29&amp;macId=317908"[^>]*rel="nofollow noopener noreferrer"/);
+
+// 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
+assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+// İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
+const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
+assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
+assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");

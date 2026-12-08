@@ -5649,3 +5649,200 @@
     setupDerbyPolls();
   }
 })();
+
+// day-guard:start
+/**
+ * GÜN KORUYUCU — "BUGÜN" İÇERİĞİ YALNIZCA BUGÜN GÖRÜNÜR.
+ * ----------------------------------------------------------------------------
+ * "Bugünün Maçları", "Bugünün Maç Yayınları" ve "Bugün hangi maç hangi
+ * kanalda" gövdeleri derlemede statik basılır. Bir sonraki derleme gelene
+ * kadar (ya da CDN önbelleği tazelenene kadar) sayfa DÜNÜN maçlarını
+ * "bugün" diye gösteriyordu: 7 Aralık'ta ana sayfada 6 Aralık'taki
+ * Beşiktaş – Samsunspor duruyordu.
+ *
+ * Kural: `data-day-guard` taşıyan kap, `data-matches-day` (içeriğin ait
+ * olduğu gün, YYYY-AA-GG) Türkiye saatine (Europe/Istanbul) göre bugünle
+ * (`data-day-offset="1"` ise yarınla) tutmuyorsa eski içeriği GÖSTERMEZ:
+ *   • data-day-guard="empty" → gövde "Bugün maç yok" kutusuyla değişir
+ *     (`data-day-guard-keep` taşıyan çocuklar, ör. çapraz bağlantı, kalır);
+ *   • data-day-guard="hide"  → gövde silinir, kap (ya da onu saran
+ *     `data-empty-hide` bölümü) gizlenir.
+ * `data-day-label` taşıyan öğenin metni günün uzun tarihine çevrilir.
+ *
+ * Gün gece yarısı (TSİ) kendiliğinden döner: sayfa açık kalsa bile bir
+ * zamanlayıcı tam 00:00'da koruyucuyu yeniden çalıştırır ve
+ * `futbolradar:day-changed` olayını yayar; app.js bu olayla günün listesini
+ * API'den yeniden çizer. Başka güne ait maç asla "bugün" diye kalmaz.
+ * `?date=` ile belirli bir gün istenen sayfada koruyucu devreye girmez.
+ */
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === "object" && module.exports) module.exports = api;
+  else root.FutbolRadarDayGuard = api;
+})(typeof globalThis !== "undefined" ? globalThis : this, function (root) {
+  "use strict";
+
+  var TIME_ZONE = "Europe/Istanbul";
+  var DAY_MS = 86400000;
+
+  function istanbulParts(nowMs) {
+    var stamp = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
+    var parts = {};
+    new Intl.DateTimeFormat("en-GB", {
+      timeZone: TIME_ZONE,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+      hourCycle: "h23"
+    }).formatToParts(new Date(stamp)).forEach(function (part) {
+      parts[part.type] = part.value;
+    });
+    return parts;
+  }
+
+  /** Türkiye saatine göre gün anahtarı (YYYY-AA-GG); offset gün cinsinden. */
+  function istanbulDayKey(nowMs, offset) {
+    var stamp = (typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now()) + Number(offset || 0) * DAY_MS;
+    var parts = istanbulParts(stamp);
+    return parts.year + "-" + parts.month + "-" + parts.day;
+  }
+
+  /** Bir sonraki TSİ gece yarısına kalan süre (ms). */
+  function msUntilIstanbulMidnight(nowMs) {
+    var stamp = typeof nowMs === "number" && isFinite(nowMs) ? nowMs : Date.now();
+    var parts = istanbulParts(stamp);
+    var elapsed = ((Number(parts.hour) % 24) * 3600 + Number(parts.minute) * 60 + Number(parts.second)) * 1000 + (stamp % 1000);
+    return Math.max(1, DAY_MS - elapsed);
+  }
+
+  function longDayLabel(dayKey) {
+    var parsed = new Date(dayKey + "T12:00:00+03:00");
+    if (isNaN(parsed.getTime())) return "";
+    return new Intl.DateTimeFormat("tr-TR", { timeZone: TIME_ZONE, day: "numeric", month: "long", weekday: "long" }).format(parsed);
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
+  function emptyHtml(offset, dayKey) {
+    var word = Number(offset) === 1 ? "Yarın" : "Bugün";
+    var label = longDayLabel(dayKey);
+    return '<div class="data-empty day-guard-empty card" data-card="empty-state" data-day-guard-empty>' +
+      "<strong>" + word + " maç yok</strong>" +
+      "<span>" + escapeHtml(label ? label + " için" : word) + " listelenecek maç bulunmuyor. Program güncellendiğinde maçlar burada gösterilir.</span>" +
+      "</div>";
+  }
+
+  function hasDateOverride(locationLike) {
+    try {
+      return Boolean(new URLSearchParams((locationLike && locationLike.search) || "").get("date"));
+    } catch (error) {
+      return false;
+    }
+  }
+
+  /**
+   * Belgedeki korunan kapları bugüne göre düzeltir. Değişen kap sayısını
+   * döner. `nowMs` testte sabit saat vermek içindir.
+   */
+  function apply(doc, nowMs) {
+    if (!doc || typeof doc.querySelectorAll !== "function") return 0;
+    if (hasDateOverride(root.location)) return 0;
+    var changed = 0;
+
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-day-guard]"), function (node) {
+      var offset = Number(node.getAttribute("data-day-offset") || 0);
+      var expected = istanbulDayKey(nowMs, offset);
+      var day = node.getAttribute("data-matches-day") || "";
+      if (day === expected) return;
+      var mode = node.getAttribute("data-day-guard");
+      // Gizlenen kabın damgası DEĞİŞMEZ: app.js bugünün içeriğini basınca
+      // kabı kendisi açar ve damgalar. Aynı gün için ikinci kez sayılmaz.
+      if (mode === "hide" && node.getAttribute("data-day-guard-state") === "hidden:" + expected) return;
+      changed += 1;
+      if (mode === "hide") {
+        // Eski içerik silinir ve bölüm gizlenir. `data-empty-hide` taşıyan
+        // bölüm varsa O gizlenir: app.js/matchday-summary.js bugünün içeriğini
+        // basınca aynı bölümü applyEmptyHide ile yeniden açar.
+        var section = typeof node.closest === "function" ? node.closest("[data-empty-hide]") : null;
+        node.innerHTML = "";
+        if (section) section.hidden = true;
+        else node.hidden = true;
+        node.setAttribute("data-day-guard-state", "hidden:" + expected);
+      } else {
+        var keep = Array.prototype.slice.call(node.querySelectorAll("[data-day-guard-keep]"));
+        node.innerHTML = emptyHtml(offset, expected);
+        keep.forEach(function (child) { node.appendChild(child); });
+        node.setAttribute("data-day-guard-state", "empty");
+        node.setAttribute("data-matches-day", expected);
+      }
+    });
+
+    Array.prototype.forEach.call(doc.querySelectorAll("[data-day-label]"), function (node) {
+      var offset = Number(node.getAttribute("data-day-offset") || 0);
+      var expected = istanbulDayKey(nowMs, offset);
+      if (node.getAttribute("data-matches-day") === expected) return;
+      var label = longDayLabel(expected);
+      if (label) node.textContent = label.charAt(0).toLocaleUpperCase("tr-TR") + label.slice(1);
+      node.setAttribute("data-matches-day", expected);
+      changed += 1;
+    });
+
+    return changed;
+  }
+
+  function scheduleMidnight(doc) {
+    // Uyku/arka plan sekmesinde zamanlayıcı gecikebilir; bu yüzden hem tam
+    // gece yarısında hem de sekme yeniden görünür olduğunda kontrol edilir.
+    root.setTimeout(function () {
+      apply(doc);
+      dispatchDayChanged(doc);
+      scheduleMidnight(doc);
+    }, msUntilIstanbulMidnight() + 1000);
+  }
+
+  function dispatchDayChanged(doc) {
+    try {
+      doc.dispatchEvent(new CustomEvent("futbolradar:day-changed", { detail: { day: istanbulDayKey() } }));
+    } catch (error) { /* eski tarayıcı: olay yok, koruyucu yine çalıştı */ }
+  }
+
+  function boot() {
+    var doc = root.document;
+    if (!doc) return;
+    var lastDay = istanbulDayKey();
+    apply(doc);
+    scheduleMidnight(doc);
+    doc.addEventListener("visibilitychange", function () {
+      if (doc.visibilityState === "hidden") return;
+      var today = istanbulDayKey();
+      if (today === lastDay) return;
+      lastDay = today;
+      apply(doc);
+      dispatchDayChanged(doc);
+    });
+    doc.addEventListener("futbolradar:day-changed", function () { lastDay = istanbulDayKey(); });
+  }
+
+  if (root.document && typeof root.setTimeout === "function" && !(typeof module === "object" && module.exports)) {
+    if (root.document.readyState === "loading") root.document.addEventListener("DOMContentLoaded", boot);
+    else boot();
+  }
+
+  return {
+    istanbulDayKey: istanbulDayKey,
+    msUntilIstanbulMidnight: msUntilIstanbulMidnight,
+    longDayLabel: longDayLabel,
+    emptyHtml: emptyHtml,
+    apply: apply
+  };
+});
+// day-guard:end

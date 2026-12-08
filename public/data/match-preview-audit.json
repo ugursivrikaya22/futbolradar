@@ -2,21 +2,37 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2026-12-06T21:40:57.756Z",
+  "checkedAt": "2026-12-07T15:40:52.472Z",
   "matches": [
     {
       "key": "kasimpasa-goztepe-7-aralik-2026",
       "slug": "kasimpasa-goztepe-7-aralik-2026",
       "kickoff": "2026-12-07T20:00:00+03:00",
       "competitionId": "super-lig",
-      "expectedPhase": "early",
-      "status": "missing",
+      "expectedPhase": "final",
+      "status": "ok",
       "inRegistry": true
     }
   ],
   "pending": [],
   "failures": [],
-  "log": [],
+  "log": [
+    {
+      "at": "2026-12-07T00:53:42.817Z",
+      "key": "kasimpasa-goztepe-7-aralik-2026",
+      "event": "failed",
+      "reason": "missing",
+      "problems": [
+        "missing:tr",
+        "missing:en"
+      ]
+    },
+    {
+      "at": "2026-12-07T15:40:52.472Z",
+      "key": "kasimpasa-goztepe-7-aralik-2026",
+      "event": "resolved"
+    }
+  ],
   "coverage": [
     {
       "competitionId": "sampiyonlar-ligi",
