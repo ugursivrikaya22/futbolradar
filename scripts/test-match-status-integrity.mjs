@@ -116,6 +116,19 @@ const umraniye = {
   assert.deepEqual(gapsOf(umraniye), [], "yarıda kalan maç kendi durumunu söyler");
   assert.deepEqual(gapsOf(caracas), ["Sonuç bekleniyor"], "gerçekten başlayacak diyen bayat kayıt sonuç bekliyor sayılır");
   console.log("  ok  yayın uygunluğu: yalnızca gerçekten bayat 'başlayacak' kaydı sonuç bekliyor");
+  const lines = [];
+  const original = console.warn;
+  console.warn = (line) => lines.push(String(line));
+  try {
+    eligibility.logExcluded("curated-matches", [{ id: "a", reason: "x" }, { id: "b", reason: "y" }]);
+    eligibility.logDataGaps("curated-matches", [{ id: "c", fields: ["status"] }, { id: "d", fields: ["score"] }]);
+  } finally {
+    console.warn = original;
+  }
+  assert.equal(lines.length, 2, "eleme ve veri boşluğu maç başına değil, kapsam başına bir satır");
+  assert.match(lines[0], /match-excluded[\s\S]*count=2/);
+  assert.match(lines[1], /match-data-gap[\s\S]*count=2/);
+  console.log("  ok  derleme günlüğü: eksik maçlar tek satırda özetlenir");
 }
 
 // ── 4. Kimlikle mutabakat: sağlayıcı ne derse o; yoksa durum DEĞİŞMEZ ─────
