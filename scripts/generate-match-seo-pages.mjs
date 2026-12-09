@@ -1697,12 +1697,10 @@ function pageHtml(entry, locale, options) {
     league.standings ? { kicker: text.leagueStandings, title: competitionLabel(competitionName, locale), href: league.standings } : null,
     // KÜME BAĞLANTISI: iki takımdan birini etiketleyen köşe yazıları (en
     // fazla 2; bu maça yazılmış olan önce). Bağlantı metni yazının başlığı.
-    ...(locale === "tr"
-      ? columnsForTeams([entry.homeTeam, entry.awayTeam], { limit: 6 })
-        .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
-        .slice(0, 2)
-        .map((column) => ({ kicker: "Köşe yazısı", title: column.title, href: `${base}${column.path}` }))
-      : []),
+    ...columnsForTeams([entry.homeTeam, entry.awayTeam], { limit: 6, locale })
+      .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
+      .slice(0, 2)
+      .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${column.path}` })),
     league.league ? { kicker: locale === "en" ? (entry.competitionId === "turkiye-kupasi" ? "Cup" : "League") : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
     // Süper Lig maçından Tahmin Ligi'ne iç bağlantı (yalnızca Türkçe sayfa var).
     locale === "tr" && entry.competitionId === "super-lig"
