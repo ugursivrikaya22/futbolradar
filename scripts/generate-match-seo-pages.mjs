@@ -125,6 +125,7 @@ const {
 const { canonicalStatus, istanbulDay, kickoffMs } = require("../services/matchStatus.js");
 const { nationLabel, venueLabel } = require("../services/displayLabels.js");
 const { sameClub } = require("../services/superLigTeams.js");
+const { regionBroadcast: intlRegionBroadcast, kickoffTimes: intlKickoffTimes } = require("../services/intlBroadcast.js");
 const { teamHubHref, teamProfileHref } = require("../services/teamHubLinks.js");
 const { teamPageSlug } = require("../services/superLigTeamPages.js");
 const { isSameFixture } = require("../services/fixtureCalendar.js");
@@ -1290,6 +1291,21 @@ function pageTitles(entry, state, locale, disambiguate, options = {}) {
       ? `${home} vs ${away}: Kick-off Time & TV Channel (${channel})`
       : `${home} vs ${away}: Kick-off Time, TV Channel & Line-ups`;
     h1 = `${home} vs ${away}`;
+    // İNGİLİZCE OKUR ABD/İNGİLTERE'DEN ARIYOR ("where to watch X vs Y").
+    // Ligin ABD hak sahibi doğrulanmışsa başlık ve açıklama o okura göre
+    // yazılır: ABD yayıncısı + ET/PT saati; Türkiye kanalı açıklamanın
+    // sonunda kalır. Doğrulanmış ABD satırı yoksa eski kalıp sürer
+    // (services/intlBroadcast.js kanal tahmin etmez).
+    const usRow = intlRegionBroadcast(entry, "us");
+    const times = intlKickoffTimes(entry.kickoff);
+    if (usRow && usRow.channels && usRow.channels.length && times) {
+      const usAll = usRow.channels.join(" / ");
+      const longTitle = `${home} vs ${away}: Where to Watch (${usAll}) & Kick-off Time`;
+      title = longTitle.length <= 70 ? longTitle : `${home} vs ${away}: Where to Watch (${usRow.channels[0]}) & Kick-off Time`;
+      const ukRow = intlRegionBroadcast(entry, "uk");
+      const ukText = ukRow && ukRow.channels && ukRow.channels.length ? ` In the UK: ${ukRow.channels.join(" / ")}.` : "";
+      description = `Where to watch ${home} vs ${away} (${day}): ${times.et} / ${times.pt} on ${usAll} in the US.${ukText} Kick-off ${times.uk}${channel ? `; ${channel} in Türkiye` : ""}. Live score, line-ups and stats.`;
+    } else
     description = featured
       ? `${home} vs ${away}: ${day}, ${hour} Türkiye time${channel ? ` on ${channel}` : ""}. Probable line-ups, match analysis, prediction${hasLast10 ? ", last 10 matches" : ""} and live score.`
       : channel
