@@ -1034,9 +1034,25 @@ function isTeamMatch(match, teamName) {
   return sameSide(nationLabel(match.homeTeam, "en"), team) || sameSide(nationLabel(match.awayTeam, "en"), team);
 }
 
+/**
+ * ADAŞ KULÜP SÜZGECİ.
+ * sameClub kelime sınırıyla "içerme" eşleşmesi yapar: "Arsenal", "Arsenal
+ * Sarandí" ve "Arsenal Tivat" ile de eşleşir. Havuzda takımın adı birebir
+ * geçen maçlar varsa yalnızca onlar kalır; adaş kulüplerin maçları forma ve
+ * sıradaki maçlara karışmaz. Birebir eşleşme yoksa eski davranış korunur.
+ */
+function exactClubKey(name) {
+  return String(nationLabel(name, "en") || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function preferExactClub(matches, teamName) {
+  const key = exactClubKey(teamName);
+  const exact = matches.filter((match) => exactClubKey(match.homeTeam) === key || exactClubKey(match.awayTeam) === key);
+  return exact.length ? exact : matches;
+}
+
 function formFor(teamName, beforeKickoff) {
-  const rows = finishedPool
-    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) < String(beforeKickoff))
+  const rows = preferExactClub(finishedPool
+    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) < String(beforeKickoff)), teamName)
     .slice(0, 5)
     .map((match) => {
       const home = sameSide(nationLabel(match.homeTeam, "en"), nationLabel(teamName, "en"));
@@ -1049,8 +1065,8 @@ function formFor(teamName, beforeKickoff) {
 }
 
 function nextFor(teamName, afterKickoff) {
-  return upcomingPool
-    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) > String(afterKickoff))
+  return preferExactClub(upcomingPool
+    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) > String(afterKickoff)), teamName)
     .slice(0, 3);
 }
 
