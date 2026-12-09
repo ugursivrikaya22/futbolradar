@@ -1,19 +1,10 @@
 name: European fixtures
 
-# AVRUPA FİKSTÜRÜ. Maç sayfalarını ve maç önü analizlerini besleyen takvim
-# satırları (data/fixture-calendar.json). docs/match-previews.md'ye bakın.
-#
-#   • Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1: football-data.org
-#     ücretsiz plan (FOOTBALL_DATA_API_KEY); anahtar ya da yanıt yoksa
-#     openfootball (CC0), saati kesinleşmemiş olarak.
-#   • Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi: ücretli sağlayıcı
-#     (API-Football), lig başına tek sezon isteği, 12 saatte bir.
-#
-# Anahtar kullanan adımlar BURADA durur: "Official data refresh (TFF)" işi
-# sözleşme gereği anahtarsızdır (scripts/test-superlig-standings-guard.mjs).
+# Avrupa ligleri: CC0 takvim girdisi. Şampiyonlar Ligi için doğrulanmış
+# editoryal dosya; lisanslı servis çağrısı yok. Diğer UEFA kupaları korunur.
 on:
   schedule:
-    # İki saatte bir (:47). Ücretli adım kendi 12 saatlik aralığını tutar.
+    # İki saatte bir (:47).
     - cron: "47 */2 * * *"
   workflow_dispatch:
 
@@ -28,6 +19,9 @@ jobs:
   refresh:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    env:
+      FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "disabled"
+      FUTBOLRADAR_FOOTBALL_DATA_FIXTURES: "disabled"
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,6 +37,8 @@ jobs:
             /data-refresh.js
             /locales/
             /.github/workflows/european-fixtures.yml
+            /.github/workflows/official-data.yml
+            /data/ucl-editorial-fixtures.json
             /data/fixture-calendar.json
             /public/data/fixture-calendar.json
             /data/competitions.json
@@ -57,27 +53,18 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Lig fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1)
-        continue-on-error: true
-        env:
-          FOOTBALL_DATA_API_KEY: ${{ secrets.FOOTBALL_DATA_API_KEY }}
-        run: node scripts/sync-european-fixtures.mjs --apply
-
-      - name: Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi (ücretli sağlayıcı, 12 saatte bir)
-        # Lig başına tek sezon isteği (toplam 3). Kapı `paidProvider`; anahtar
-        # yoksa istek atılmaz, takvim korunur.
-        continue-on-error: true
-        env:
-          APIFOOTBALL_API_KEY: ${{ secrets.APIFOOTBALL_API_KEY }}
-          APIFOOTBALL_API_BASE_URL: ${{ secrets.APIFOOTBALL_API_BASE_URL }}
-        run: node scripts/sync-uefa-cup-fixtures.mjs --apply --min-refresh-hours=12
-
       - name: Sözleşme denetimi
-        # Yazılan takvim bozuksa yayına itmek, hiç güncellememekten kötüdür.
         run: |
           node scripts/test-european-fixtures.mjs
           node scripts/test-uefa-cup-fixtures.mjs
+          node --test scripts/test-ucl-editorial.mjs
+
+      - name: Avrupa ligleri fikstürü
+        run: node scripts/sync-european-fixtures.mjs --apply
+
+      - name: Doğrulanmış Şampiyonlar Ligi kayıtları
+        run: node scripts/merge-ucl-editorial.mjs --apply
 
       - name: Değişiklikleri işle
         run: |
-          node scripts/ci-commit-push.mjs "ci(european-fixtures): Avrupa ligleri ve UEFA kupaları fikstürü"
+          node scripts/ci-commit-push.mjs "ci(european-fixtures): Avrupa ligleri ve doğrulanmış Şampiyonlar Ligi fikstürü"
