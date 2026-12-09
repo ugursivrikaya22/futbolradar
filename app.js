@@ -6332,6 +6332,21 @@
       return matchLiveVerdict(match).live;
     });
 
+    // ÖNEMLİ MAÇ ÜSTTE. Pano lig bloklarını ilk görülen maç sırasıyla
+    // basıyor ve ilk 36 kart dışını "daha fazla"nın arkasına saklıyor.
+    // Sıralama yoksa Şampiyonlar Ligi gecesinde bile alt lig ve altyapı
+    // maçları önde kalıyor, Türk takımının maçı gizlenen bölüme düşüyordu.
+    // Ana sayfanın kuralı: Türk takımı maçı önce, sonra sunucunun
+    // damgaladığı öncelik puanı (homePriority), sonra başlama saati.
+    liveMatches = liveMatches.map(function (match, index) { return { match: match, index: index }; })
+      .sort(function (left, right) {
+        var turkishGap = Number(isTurkishMatch(right.match)) - Number(isTurkishMatch(left.match));
+        if (turkishGap) return turkishGap;
+        var priorityGap = homePriorityOf(right.match) - homePriorityOf(left.match);
+        return priorityGap || left.index - right.index;
+      })
+      .map(function (entry) { return entry.match; });
+
     if (liveMatches.length) {
       return (
         '<div class="live-compact-board">' +
