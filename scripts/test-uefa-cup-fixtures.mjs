@@ -98,7 +98,7 @@ check("anahtar kullanan adımlar TFF işinde değil, kendi iş akışında", () 
   assert.doesNotMatch(official, /secrets\.|sync-uefa-cup-fixtures|sync-european-fixtures/);
   assert.match(european, /node scripts\/sync-uefa-cup-fixtures\.mjs --apply --min-refresh-hours=12/);
   assert.match(european, /node scripts\/test-uefa-cup-fixtures\.mjs/);
-  for (const file of ["/data/fixture-calendar.json", "/public/data/fixture-calendar.json", "/data/european-team-names.json", "/data/operations-policy.json"]) {
+  for (const file of ["/.github/workflows/official-data.yml", "/data/fixture-calendar.json", "/public/data/fixture-calendar.json", "/data/european-team-names.json", "/data/operations-policy.json"]) {
     assert.ok(european.includes(`${file}\n`), `${file} seyrek checkout listesinde yok`);
   }
 });
