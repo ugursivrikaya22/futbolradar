@@ -126,7 +126,12 @@ const { confidenceLabel, formatFreshnessDate, freshnessLabel, normalizeFreshness
 const { CONFIRMED_FIXTURE_STATUSES, getFixtureWeeks, normalizeMatchStatus } = require("../services/superLigFixtureService.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { filterSupportedCompetitions } = require("../services/providers/apiFootballProvider.js");
-const currentMatches = () => filterSupportedCompetitions(curatedMatches());
+const currentMatches = () => curatedMatches().filter((match) =>
+  // The curated pool has already checked the record's source. European
+  // rows with a canonical competition do not need a paid provider league ID.
+  (!match.providerLeagueId && match.competitionId === "sampiyonlar-ligi")
+  || filterSupportedCompetitions([match]).length > 0
+);
 const {
   ROTATION_INTERVAL_MS,
   logFeaturedRotation,
@@ -2466,6 +2471,18 @@ writePage("bugunun-maclari.html", {
     }),
     faqSchema(matchProgramFaqEntries)
   ].filter(Boolean).map(jsonLdScript).join("\n")
+});
+
+const championsLeagueToday = programMatchPool().filter((match) => match.competitionId === "sampiyonlar-ligi");
+writePage("mac-merkezi.html", {}, fixtureFreshness, {
+  "match-center-ucl": championsLeagueToday.length
+    ? `<section class="section" aria-labelledby="match-center-ucl-title"><div class="section-head"><div class="section-title"><h2 id="match-center-ucl-title">Bugünün Şampiyonlar Ligi maçları</h2></div></div>${sharedLeagueMatchGroup({
+      league: "UEFA Şampiyonlar Ligi",
+      countLabel: `${championsLeagueToday.length} maç`,
+      cardsHtml: orderMatchProgram(withRelevance(championsLeagueToday))
+        .map((match) => programFixtureCard(match, istanbulToday())).join("")
+    })}</section>`
+    : ""
 });
 
 writePage("canli-skor.html", {

@@ -373,7 +373,9 @@ const TODAY = todayInIstanbul();
  * listeyi aynı sırada gösteriyor.
  */
 function matchesOnDay(day) {
-  const list = calendarMatches.filter((match) => istanbulDay(match.kickoff) === day);
+  // Use the same merged, source-checked pool as the Turkish program, so a
+  // verified editorial record can be shown while the calendar is rebuilding.
+  const list = programMatches().filter((match) => istanbulDay(match.kickoff) === day);
   return orderMatchProgram(withRelevance(list));
 }
 
