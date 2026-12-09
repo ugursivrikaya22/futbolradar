@@ -37,6 +37,9 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "lask-fenerbahce-2026-12-09-bu-aksam",
+  "trabzonspor-jablonec-2026-12-10-bugun",
+  "leverkusen-besiktas-2026-12-10-bu-aksam",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,11 +147,29 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.ok(!ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))).includes("kasimpasa-goztepe-2026-12-07-bugun"));
+const kgOnly = { items: data.items.filter((i) => i.id === "kasimpasa-goztepe-2026-12-07-bugun") };
+assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(kgOnly, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
 assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
+
+// 9–10 Aralık 2026 Avrupa haftası: LASK–Fenerbahçe (9 Ara 23.00, TRT Spor), Trabzonspor–Jablonec (10 Ara 20.45, AA), Leverkusen–Beşiktaş (10 Ara 23.00, AA).
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-08T22:00:00+03:00"))), []);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-09T09:00:00+03:00"))), ["lask-fenerbahce-2026-12-09-bu-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-10T00:30:00+03:00"))), ["lask-fenerbahce-2026-12-09-bu-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-10T03:00:00+03:00"))), []);
+const thuNoon = at("2026-12-10T12:00:00+03:00");
+const thuHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, thuNoon), { base: "./", now: thuNoon });
+assert.match(thuHtml, /Bugün Trabzonspor – Jablonec/);
+assert.match(thuHtml, /20\.45 TSİ · Papara Park · Hakem: John Brooks/);
+const thuLate = at("2026-12-10T22:50:00+03:00");
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, thuLate)), ["leverkusen-besiktas-2026-12-10-bu-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-11T01:31:00+03:00"))), []);
+const wedHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-09T09:00:00+03:00")), { base: "./", now: at("2026-12-09T09:00:00+03:00") });
+assert.match(wedHtml, /Bu akşam LASK – Fenerbahçe/);
+assert.match(wedHtml, /23\.00 TSİ · Oberösterreich Arena, Linz · Hakem: Joao Pinheiro · TRT 1/);
+assert.match(wedHtml, /href="https:\/\/www\.trtspor\.com\.tr\/haber\/futbol\/lask-fenerbahce-maci-trt-1de-34430764"[^>]*rel="nofollow noopener noreferrer"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
