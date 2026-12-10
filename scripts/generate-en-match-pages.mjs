@@ -25,6 +25,7 @@ import { sectionHead } from "./lib/matchCards.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { findFinalResult, resultRowsFrom, resultTitle, resultDescription } from "./lib/enMatchResult.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
+import { matchTvChannelHtml } from "./lib/whereToWatch.mjs";
 
 const require = createRequire(import.meta.url);
 const { pageShareHtml } = require("../services/columnShare.js");
@@ -75,7 +76,7 @@ const squadStatus = JSON.parse(fs.readFileSync(path.join(root, "data", "squad-st
 // Sağlayıcı sonuçları: maç bitince sayfayı önizlemeden sonuca çeviren kaynak.
 const calendarMatches = JSON.parse(fs.readFileSync(path.join(root, "data", "fixture-calendar.json"), "utf8")).matches || [];
 // Oynanmış maçlar takvim penceresinden düşünce sonuç arşivden okunur.
-const resultRows = resultRowsFrom(calendarMatches, (JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records) || []);
+const resultRows = resultRowsFrom(calendarMatches, (JSON.parse(fs.readFileSync(path.join(root, "data", "historical-match-archive.json"), "utf8")).records) || [], fixtures);
 const players = getPlayers(rawPlayers);
 
 function escapeHtml(value) {
@@ -359,6 +360,7 @@ ${resultPanel}      <section class="match-radar-board" aria-label="${escapeHtml(
     <main class="container">
       <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${BASE}en/index.html">${escapeHtml(label("breadcrumb.home"))}</a><span>/</span><a href="${BASE}en/todays-matches.html">${escapeHtml(label("nav.todayMatches"))}</a><span>/</span><span>${escapeHtml(match.homeTeam)} vs ${escapeHtml(match.awayTeam)}</span></nav>
       ${centreHandoffBanner(centreMatch)}
+      ${match.kickoff && !finalResult && Date.parse(match.kickoff) > Date.now() - 3 * 3600000 ? matchTvChannelHtml({ ...match, league: "Süper Lig", competitionId: "super-lig" }, { base: BASE }) : ""}
 ${body}
     </main>
     ${siteFooter({ base: BASE, locale: LOCALE })}

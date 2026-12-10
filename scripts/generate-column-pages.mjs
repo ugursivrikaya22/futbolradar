@@ -543,6 +543,9 @@ export function columnPageHtml(column, locale = "tr") {
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDescription)}" />${column.keywords && column.keywords.length ? `\n    <meta name="keywords" content="${escapeHtml(column.keywords.join(", "))}" />` : ""}
     <link rel="canonical" href="${escapeHtml(url)}" />
+    ${column.counterpartPath ? `<link rel="alternate" hreflang="tr" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />
+    <link rel="alternate" hreflang="en" href="${escapeHtml(publicUrl(locale === "en" ? column.path : column.counterpartPath))}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />` : ""}
     <meta name="robots" content="${ROBOTS_INDEX}" />
     <meta name="theme-color" content="#0b8f5a" />
     <meta property="og:type" content="article" />
@@ -561,7 +564,7 @@ export function columnPageHtml(column, locale = "tr") {
     <meta name="twitter:image" content="${escapeHtml(shareImage)}" />
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
-    <link rel="stylesheet" href="${base}page.css" />${(column.pullQuote || (column.stats && column.stats.length) || column.matchCard) ? `\n    <link rel="stylesheet" href="${base}column-showcase.css" />` : ""}
+    <link rel="stylesheet" href="${base}page.css" />${(column.pullQuote || (column.stats && column.stats.length) || column.matchCard || column.matchSummary) ? `\n    <link rel="stylesheet" href="${base}column-showcase.css" />` : ""}
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
     <script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>
     ${eventLd ? `<script type="application/ld+json">${JSON.stringify(eventLd)}</script>` : ""}
@@ -592,6 +595,8 @@ export function columnPageHtml(column, locale = "tr") {
         <div class="column-body">
         ${body}
         </div>
+
+        ${column.matchSummary ? `<aside class="column-match-card"><p class="column-match-note">${escapeHtml(column.matchSummary)}</p></aside>` : ""}
 
         ${relatedHtml}
 

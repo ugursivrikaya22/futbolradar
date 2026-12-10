@@ -1,0 +1,73 @@
+name: European fixtures
+
+# Avrupa ligleri: CC0 takvim girdisi. Şampiyonlar Ligi için doğrulanmış
+# editoryal dosya; lisanslı servis çağrısı yok. Diğer UEFA kupaları korunur.
+on:
+  schedule:
+    # İki saatte bir (:47).
+    - cron: "47 */2 * * *"
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/european-fixtures.yml']
+
+concurrency:
+  group: european-fixtures
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "disabled"
+      FUTBOLRADAR_FOOTBALL_DATA_FIXTURES: "disabled"
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # 1 değil 20: itme reddedilirse commit uzak dalın üzerine taşınır.
+          fetch-depth: 20
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /api/
+            /app.js
+            /package.json
+            /data-refresh.js
+            /locales/
+            /.github/workflows/european-fixtures.yml
+            /.github/workflows/official-data.yml
+            /data/ucl-editorial-fixtures.json
+            /data/fixture-calendar.json
+            /public/data/fixture-calendar.json
+            /data/competitions.json
+            /public/data/competitions.json
+            /data/european-team-names.json
+            /data/operations-policy.json
+            /data/match-seo-pages.json
+            /data/teams.json
+            /data/super-lig-fixtures.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sözleşme denetimi
+        run: |
+          node scripts/test-european-fixtures.mjs
+          node scripts/test-uefa-cup-fixtures.mjs
+          node --test scripts/test-ucl-editorial.mjs
+
+      - name: Avrupa ligleri fikstürü
+        run: node scripts/sync-european-fixtures.mjs --apply
+
+      - name: Doğrulanmış Şampiyonlar Ligi kayıtları
+        run: node scripts/merge-ucl-editorial.mjs --apply
+
+      - name: Değişiklikleri işle
+        run: |
+          node scripts/ci-commit-push.mjs "ci(european-fixtures): Avrupa ligleri ve doğrulanmış Şampiyonlar Ligi fikstürü"
