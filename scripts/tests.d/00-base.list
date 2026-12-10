@@ -90,6 +90,7 @@ node scripts/test-comparison-slug-first-come.mjs
 node scripts/test-stat-comparison-module.mjs
 node scripts/test-live-standings.mjs
 node scripts/test-standings-simulator.mjs
+node --test tests/league-simulator.test.mjs
 node scripts/validate-transfer-data.mjs
 node scripts/test-transfer-pipeline.mjs
 node scripts/test-competition-coverage.mjs
@@ -138,6 +139,7 @@ node scripts/test-live-freshness-guard.mjs
 node scripts/test-match-program.mjs
 node scripts/test-source-links.mjs
 node scripts/test-broadcast-schedule.mjs
+node scripts/test-day-guard.mjs
 node scripts/test-season-archive.mjs
 node scripts/test-archive-report-links.mjs
 node scripts/test-columns.mjs

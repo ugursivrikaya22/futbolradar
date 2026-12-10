@@ -60,6 +60,9 @@ import {
   STR,
   absencesSectionHtml,
   absenceStatus,
+  absenceDisplayStatus,
+  normalizeProbabilityInput,
+  teamLeaderRows,
   scopeAbsencesToCompetition,
   analysisSectionHtml,
   clock,
@@ -125,6 +128,7 @@ const {
 const { canonicalStatus, istanbulDay, kickoffMs } = require("../services/matchStatus.js");
 const { nationLabel, venueLabel } = require("../services/displayLabels.js");
 const { sameClub } = require("../services/superLigTeams.js");
+const { regionBroadcast: intlRegionBroadcast, kickoffTimes: intlKickoffTimes } = require("../services/intlBroadcast.js");
 const { teamHubHref, teamProfileHref } = require("../services/teamHubLinks.js");
 const { teamPageSlug } = require("../services/superLigTeamPages.js");
 const { isSameFixture } = require("../services/fixtureCalendar.js");
@@ -334,7 +338,7 @@ function aiAbsencesFor(homeTeam, awayTeam, competitionLeagueId) {
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).map((item) => ({ name: item.playerName, status: absenceStatus(item) }));
+    }).map((item) => ({ name: item.playerName, status: absenceDisplayStatus(item) }));
     return { count: players.length, players };
   };
   return { home: sideFor(homeTeam), away: sideFor(awayTeam) };
@@ -1006,7 +1010,9 @@ const finishedPool = (() => {
     const key = identityOf({ ...match, homeTeam: nationLabel(match.homeTeam, "en"), awayTeam: nationLabel(match.awayTeam, "en") });
     if (!key || seen.has(key)) return;
     seen.add(key);
-    pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score });
+    // `status` prematch-stats.build için ŞART: alan yoksa her satır elenip
+    // "Maç öncesi veriler" kutusu "0 doğrulanmış sonuç" yazıyordu.
+    pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score, status: "FINISHED" });
   };
   // TFF resmî sonuçları önce: sağlayıcı takvimi donmuşken form bunlardan gelir.
   for (const round of fixtures.rounds || []) for (const match of round.matches || []) push({ ...match, league: "Süper Lig" });
@@ -1054,9 +1060,25 @@ function isTeamMatch(match, teamName) {
   return sameSide(nationLabel(match.homeTeam, "en"), team) || sameSide(nationLabel(match.awayTeam, "en"), team);
 }
 
+/**
+ * ADAŞ KULÜP SÜZGECİ.
+ * sameClub kelime sınırıyla "içerme" eşleşmesi yapar: "Arsenal", "Arsenal
+ * Sarandí" ve "Arsenal Tivat" ile de eşleşir. Havuzda takımın adı birebir
+ * geçen maçlar varsa yalnızca onlar kalır; adaş kulüplerin maçları forma ve
+ * sıradaki maçlara karışmaz. Birebir eşleşme yoksa eski davranış korunur.
+ */
+function exactClubKey(name) {
+  return String(nationLabel(name, "en") || "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+}
+function preferExactClub(matches, teamName) {
+  const key = exactClubKey(teamName);
+  const exact = matches.filter((match) => exactClubKey(match.homeTeam) === key || exactClubKey(match.awayTeam) === key);
+  return exact.length ? exact : matches;
+}
+
 function formFor(teamName, beforeKickoff) {
-  const rows = finishedPool
-    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) < String(beforeKickoff))
+  const rows = preferExactClub(finishedPool
+    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) < String(beforeKickoff)), teamName)
     .slice(0, 5)
     .map((match) => {
       const home = sameSide(nationLabel(match.homeTeam, "en"), nationLabel(teamName, "en"));
@@ -1069,8 +1091,8 @@ function formFor(teamName, beforeKickoff) {
 }
 
 function nextFor(teamName, afterKickoff) {
-  return upcomingPool
-    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) > String(afterKickoff))
+  return preferExactClub(upcomingPool
+    .filter((match) => isTeamMatch(match, teamName) && String(match.kickoff) > String(afterKickoff)), teamName)
     .slice(0, 3);
 }
 
@@ -1294,6 +1316,21 @@ function pageTitles(entry, state, locale, disambiguate, options = {}) {
       ? `${home} vs ${away}: Kick-off Time & TV Channel (${channel})`
       : `${home} vs ${away}: Kick-off Time, TV Channel & Line-ups`;
     h1 = `${home} vs ${away}`;
+    // İNGİLİZCE OKUR ABD/İNGİLTERE'DEN ARIYOR ("where to watch X vs Y").
+    // Ligin ABD hak sahibi doğrulanmışsa başlık ve açıklama o okura göre
+    // yazılır: ABD yayıncısı + ET/PT saati; Türkiye kanalı açıklamanın
+    // sonunda kalır. Doğrulanmış ABD satırı yoksa eski kalıp sürer
+    // (services/intlBroadcast.js kanal tahmin etmez).
+    const usRow = intlRegionBroadcast(entry, "us");
+    const times = intlKickoffTimes(entry.kickoff);
+    if (usRow && usRow.channels && usRow.channels.length && times) {
+      const usAll = usRow.channels.join(" / ");
+      const longTitle = `${home} vs ${away}: Where to Watch (${usAll}) & Kick-off Time`;
+      title = longTitle.length <= 70 ? longTitle : `${home} vs ${away}: Where to Watch (${usRow.channels[0]}) & Kick-off Time`;
+      const ukRow = intlRegionBroadcast(entry, "uk");
+      const ukText = ukRow && ukRow.channels && ukRow.channels.length ? ` In the UK: ${ukRow.channels.join(" / ")}.` : "";
+      description = `Where to watch ${home} vs ${away} (${day}): ${times.et} / ${times.pt} on ${usAll} in the US.${ukText} Kick-off ${times.uk}${channel ? `; ${channel} in Türkiye` : ""}. Live score, line-ups and stats.`;
+    } else
     description = featured
       ? `${home} vs ${away}: ${day}, ${hour} Türkiye time${channel ? ` on ${channel}` : ""}. Probable line-ups, match analysis, prediction${hasLast10 ? ", last 10 matches" : ""} and live score.`
       : channel
@@ -1648,7 +1685,7 @@ function pageHtml(entry, locale, options) {
       comparisonSectionHtml(focus && focus.summary, ctx),
       dossierH2h ? "" : h2hSectionHtml(h2h, ctx),
       standingsSectionHtml(table, ctx, { fullHref: league.standings }),
-      scorersSectionHtml(players, ctx),
+      scorersSectionHtml(players, ctx, { leaders: resolveMatchLeaders(entry, { limit: 20 }) }),
       leadersSectionHtml(leaders, ctx),
       analysisSectionHtml(radar, probability, ctx),
       matchPollSectionHtml(ctx),
@@ -1717,12 +1754,10 @@ function pageHtml(entry, locale, options) {
     league.standings ? { kicker: text.leagueStandings, title: competitionLabel(competitionName, locale), href: league.standings } : null,
     // KÜME BAĞLANTISI: iki takımdan birini etiketleyen köşe yazıları (en
     // fazla 2; bu maça yazılmış olan önce). Bağlantı metni yazının başlığı.
-    ...(locale === "tr"
-      ? columnsForTeams([entry.homeTeam, entry.awayTeam], { limit: 6 })
-        .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
-        .slice(0, 2)
-        .map((column) => ({ kicker: "Köşe yazısı", title: column.title, href: `${base}${column.path}` }))
-      : []),
+    ...columnsForTeams([entry.homeTeam, entry.awayTeam], { limit: 6, locale })
+      .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
+      .slice(0, 2)
+      .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${column.path}` })),
     league.league ? { kicker: locale === "en" ? (entry.competitionId === "turkiye-kupasi" ? "Cup" : "League") : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
     // Süper Lig maçından Tahmin Ligi'ne iç bağlantı (yalnızca Türkçe sayfa var).
     locale === "tr" && entry.competitionId === "super-lig"
@@ -2051,6 +2086,7 @@ const freshness = createFreshnessTracker(root);
 const naturalIdBySlug = new Map();
 // Analiz üretimi maç detayını ana döngüden yeniden kullanır (ikinci tarama yok).
 const detailBySlug = new Map();
+const probabilityBySlug = new Map();
 const sitemapEntries = [];
 const pairs = [];
 let written = 0;
@@ -2076,6 +2112,8 @@ for (const plan of plans) {
   // Tahmin fikstür başına BİR KEZ çözülür; iki dil aynı kaydı paylaşır.
   // Ayrı ayrı çözülseydi TR ve EN sayfada farklı kaynak görünebilirdi.
   const probability = probabilityFor(entry, detail, state);
+  // Maç önü analizi aynı tahmin kaydını kullanır (iki sayfada iki farklı yüzde olmasın).
+  probabilityBySlug.set(entry.slug, probability);
   const trPage = pageHtml(entry, "tr", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("tr", "../") });
   const enPage = pageHtml(entry, "en", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("en", "../../") });
   for (const page of [trPage, enPage]) {
@@ -2135,6 +2173,29 @@ function registryFormFor(teamKey, beforeKickoff) {
     const [home, away] = row.identity.split("|");
     if (home !== teamKey && away !== teamKey) continue;
     const isHome = home === teamKey;
+    const goalsFor = Number(isHome ? row.score.home : row.score.away);
+    const goalsAgainst = Number(isHome ? row.score.away : row.score.home);
+    rows.push({
+      result: goalsFor > goalsAgainst ? "W" : goalsFor < goalsAgainst ? "L" : "D",
+      label: `${row.homeTeam} ${row.score.home}-${row.score.away} ${row.awayTeam}`,
+      date: row.kickoff,
+      goalsFor,
+      goalsAgainst
+    });
+    if (rows.length === 5) break;
+  }
+  return rows;
+}
+
+/** İç saha (venue "home") ya da deplasman ("away") son 5 maç — sicilden, başlama öncesi. */
+function registryVenueFormFor(teamKey, beforeKickoff, venue) {
+  if (!teamKey) return [];
+  const rows = [];
+  for (const row of registryFinished) {
+    if (String(row.kickoff) >= String(beforeKickoff)) continue;
+    const [home, away] = row.identity.split("|");
+    if ((venue === "home" ? home : away) !== teamKey) continue;
+    const isHome = venue === "home";
     const goalsFor = Number(isHome ? row.score.home : row.score.away);
     const goalsAgainst = Number(isHome ? row.score.away : row.score.home);
     rows.push({
@@ -2227,6 +2288,34 @@ function previewModelFor(entry, state) {
     if (home || away) lineups = { home, away };
   }
 
+  // İÇ SAHA / DEPLASMAN FORMU — ev sahibinin evindeki, konuğun deplasmandaki son maçları.
+  const venueForms = { home: registryVenueFormFor(homeKey, entry.kickoff, "home"), away: registryVenueFormFor(awayKey, entry.kickoff, "away") };
+
+  // GOLCÜLER ve TAHMİN — yalnızca maç öncesi (bugünün verisi geçmiş maça uydurulmaz).
+  let scorers = null;
+  let prediction = null;
+  if (!frozen) {
+    const leaders = resolveMatchLeaders(entry, { limit: 20 });
+    if (leaders && leaders.status === "ok") {
+      const side = (teamName) => teamLeaderRows(leaders, teamName, 3).map((row) => ({ name: row.name, goals: row.goals, assists: row.assists, rank: row.rank || null }));
+      const home = side(entry.homeTeam);
+      const away = side(entry.awayTeam);
+      if (home.length || away.length) scorers = { home, away, leagueName: { tr: competitionLabel(leaders.leagueName, "tr"), en: competitionLabel(leaders.leagueName, "en") } };
+    }
+    const record = normalizeProbabilityInput(probabilityBySlug.has(entry.slug) ? probabilityBySlug.get(entry.slug) : probabilityFor(entry, detail, state));
+    if (record && probabilityService.displayFor(record.source, "tr")) {
+      const p = record.probabilities;
+      const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
+      prediction = {
+        home: num(p.home), draw: num(p.draw), away: num(p.away),
+        expectedGoals: record.expectedGoals && num(record.expectedGoals.home) !== null && num(record.expectedGoals.away) !== null ? { home: num(record.expectedGoals.home), away: num(record.expectedGoals.away) } : null,
+        over25: record.modelUnderOver ? num(record.modelUnderOver.over) : null,
+        btts: num(record.bothTeamsScore)
+      };
+      if (prediction.home === null || prediction.draw === null || prediction.away === null) prediction = null;
+    }
+  }
+
   const roundTr = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `${entry.round}. Hafta` : "";
   const roundEn = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `Matchweek ${entry.round}` : "";
   return {
@@ -2245,9 +2334,12 @@ function previewModelFor(entry, state) {
     channel,
     standings: standingsModel,
     forms,
+    venueForms,
     h2h,
     absences,
     lineups,
+    scorers,
+    prediction,
     links: null
   };
 }

@@ -782,7 +782,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -6072,6 +6073,15 @@
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
 
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
+
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {
         closeStream();
@@ -6427,6 +6437,17 @@
     }
   }
 
+  function comparisonXShareHref(names, href) {
+    var absolute = href;
+    try {
+      absolute = new URL(href, window.location.href).href;
+    } catch (error) {
+      absolute = "https://www.futbolradar.com/" + String(href || "").replace(/^\.?\//, "");
+    }
+    var message = names + ": kim daha iyi? 📊 futbolradar oyuncu karşılaştırması";
+    return "https://x.com/intent/post?text=" + encodeURIComponent(message) + "&url=" + encodeURIComponent(absolute);
+  }
+
   function comparisonSharePanelHtml(players) {
     var selected = Array.isArray(players) ? players.filter(Boolean).slice(0, 3) : [];
     if (selected.length < 2) {
@@ -6444,6 +6465,7 @@
       '<div class="compare-share-actions">' +
       '<a class="detail-link" href="' + escapeHtml(href) + '">Kanonik link</a>' +
       '<button class="detail-link ghost" type="button" data-share-url="' + escapeHtml(href) + '" data-share-label="Karşılaştırma linkini kopyala">Linki kopyala</button>' +
+      '<a class="detail-link" href="' + escapeHtml(comparisonXShareHref(names, href)) + '" target="_blank" rel="noopener noreferrer" data-fan-share-target="x">X\'te paylaş</a>' +
       "</div>" +
       "</section>"
     );
