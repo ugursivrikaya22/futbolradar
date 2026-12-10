@@ -25,7 +25,7 @@
   var LS_BANNER_SHOWN = "fr_pwa_banner_shown";
   var LS_FAVORITE_TEAM = "fr_favorite_team";
   var LS_PUSH_SUBSCRIBED_TEAM = "fr_push_subscribed_team";
-  var TYPES = {goal:'Gol', fulltime:'İlk yarı ve maç sonu', 'red-card':'Kırmızı kart', lineup:'İlk 11 açıklanması', kickoff:'Maç başlangıcı'};
+  var TYPES = {goal:'Gol ve penaltı', fulltime:'İlk yarı ve maç sonu', 'red-card':'Kırmızı kart', lineup:'İlk 11 açıklanması', kickoff:'Maç başlangıcı'};
   var IOS_NOTE = "iPhone/iPad'de bildirimler yalnızca siteyi Safari'de Paylaş → \"Ana Ekrana Ekle\" ile ekleyip oradan açınca çalışır.";
   var PREF_KEY = 'fr_push_types';
   var changingInPanel = false;

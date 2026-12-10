@@ -17,7 +17,7 @@ import {
 } from "./lib/matchCards.mjs";
 import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
-import { homeBroadcastBoxHtml } from "./lib/broadcastBoxes.mjs";
+import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
@@ -126,7 +126,12 @@ const { confidenceLabel, formatFreshnessDate, freshnessLabel, normalizeFreshness
 const { CONFIRMED_FIXTURE_STATUSES, getFixtureWeeks, normalizeMatchStatus } = require("../services/superLigFixtureService.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { filterSupportedCompetitions } = require("../services/providers/apiFootballProvider.js");
-const currentMatches = () => filterSupportedCompetitions(curatedMatches());
+const currentMatches = () => curatedMatches().filter((match) =>
+  // The curated pool has already checked the record's source. European
+  // rows with a canonical competition do not need a paid provider league ID.
+  (!match.providerLeagueId && match.competitionId === "sampiyonlar-ligi")
+  || filterSupportedCompetitions([match]).length > 0
+);
 const {
   ROTATION_INTERVAL_MS,
   logFeaturedRotation,
@@ -2285,7 +2290,12 @@ writePage("index.html", {
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
   // yayın bağlantısı/oynatıcı yoktur. Gün her derlemede yeniden hesaplanır.
-  "home-broadcast-box": homeBroadcastBoxHtml(selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) }))
+  // Biten maç (durum "bitti" ya da kickoff + 150 dk geçti) kutuda kalmaz.
+  "home-broadcast-box": (() => {
+    const todays = selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) });
+    const upcoming = dropFinishedMatches(todays);
+    return homeBroadcastBoxHtml(upcoming, { playedCount: todays.length - upcoming.length });
+  })()
 });
 
 writePage("analizler.html", {
@@ -2461,6 +2471,18 @@ writePage("bugunun-maclari.html", {
     }),
     faqSchema(matchProgramFaqEntries)
   ].filter(Boolean).map(jsonLdScript).join("\n")
+});
+
+const championsLeagueToday = programMatchPool().filter((match) => match.competitionId === "sampiyonlar-ligi");
+writePage("mac-merkezi.html", {}, fixtureFreshness, {
+  "match-center-ucl": championsLeagueToday.length
+    ? `<section class="section" aria-labelledby="match-center-ucl-title"><div class="section-head"><div class="section-title"><h2 id="match-center-ucl-title">Bugünün Şampiyonlar Ligi maçları</h2></div></div>${sharedLeagueMatchGroup({
+      league: "UEFA Şampiyonlar Ligi",
+      countLabel: `${championsLeagueToday.length} maç`,
+      cardsHtml: orderMatchProgram(withRelevance(championsLeagueToday))
+        .map((match) => programFixtureCard(match, istanbulToday())).join("")
+    })}</section>`
+    : ""
 });
 
 writePage("canli-skor.html", {
