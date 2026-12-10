@@ -52,7 +52,7 @@ const players = getPlayers(rawPlayers);
 const calendarMatches = Array.isArray(fixtureCalendar.matches) ? fixtureCalendar.matches : [];
 const archiveRecords = Array.isArray(matchArchive.records) ? matchArchive.records : [];
 // Oynanmış hafta maçlarının sonucu: takvim + arşiv (bkz. lib/enMatchResult.mjs).
-const resultRows = resultRowsFrom(calendarMatches, archiveRecords);
+const resultRows = resultRowsFrom(calendarMatches, archiveRecords, fixtures);
 /**
  * Bu üretici YALNIZCA TFF Süper Lig fikstüründen sayfa basar
  * (data/super-lig-fixtures.json), bu yüzden tablo da Süper Lig tablosudur.

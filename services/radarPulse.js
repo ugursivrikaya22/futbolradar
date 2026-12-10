@@ -55,7 +55,7 @@ const MAX_MATCH_MINUTE = 200;
  * yüksek ağırlığa sahip olsun." Bu yüzden aynı ölçü iki kez listelenir ve
  * pencere sürümü maç geneli sürümünün yaklaşık üç katı ağırlık taşır.
  *
- * TEHLİKELİ ATAK BU LİSTEDE YOK. İstenmişti ama API-Football
+ * TEHLİKELİ ATAK BU LİSTEDE YOK. İstenmişti ama veri sağlayıcı
  * `/fixtures/statistics` bu ölçüyü döndürmüyor; olmayan veriyi tahmin
  * etmektense faktörü hiç koymamak doğru olan.
  */

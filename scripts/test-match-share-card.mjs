@@ -71,8 +71,10 @@ test("sayaç SUNUCUDA DOLDURULMAZ — kabuk boş ve gizli doğar", () => {
 });
 
 test("kanal bilinmiyorsa UYDURULMAZ", () => {
-  const html = countdownHtml(entry({ broadcast: null }), ctx());
-  assert.ok(html.includes("Henüz açıklanmadı"), "künyedeki ile aynı dürüst not basılmalı");
+  const html = countdownHtml(entry({ broadcast: null, competitionId: undefined, league: "Hazırlık Maçı" }), ctx());
+  assert.ok(html.includes("msp-countdown"), "blok yine basılır");
+  assert.ok(!html.includes("msp-countdown-channel"), "kanal bilinmiyorsa kanal satırı hiç basılmaz");
+  assert.ok(!/açıklanmadı|bekleniyor/i.test(html), "yer tutucu yazı yok");
 });
 
 test("başlamış maçta geri sayım basılmaz", () => {

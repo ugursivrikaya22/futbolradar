@@ -1,0 +1,64 @@
+name: Maç Önü Analizi Denetimi
+
+# KURAL: kapsamdaki (Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga,
+# Ligue 1, Şampiyonlar Ligi, Avrupa Ligi, Konferans Ligi) her maçın maç önü
+# analizi yayında olur ve maça 3 saat kala güncellenir.
+#
+# Bu iş HER SAAT (gece dahil) önümüzdeki 48 saatteki maçların YAYINDAKİ
+# analiz sayfalarını okur (scripts/audit-match-previews.mjs --live):
+#   • sayfa yok (404)                    → eksik
+#   • aşama eski (3 saat güncellemesi)   → eskimiş
+# Sorun varsa data/match-preview-audit.json'u commit'ler; commit Vercel
+# derlemesini tetikler ve `npm run build` (generate-match-seo-pages.mjs)
+# analizi üretip yayınlar. Bir saat sonra hâlâ sorunluysa "üretilemedi"
+# olarak aynı dosyanın `failures`/`log` alanlarına yazılır; günlük operasyon
+# raporu (scripts/monitor-operations.mjs) bunu gösterir. Sağlayıcıya istek
+# atılmaz, API anahtarı kullanılmaz.
+#
+# Dakika 37: TFF işi :23'te koşar; ikisi aynı dosyalara yazmaz.
+on:
+  schedule:
+    - cron: "37 * * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: write
+  statuses: read
+
+# Kendi grubu: site-yuku / official-data gruplarındaki işleri yerinden etmez.
+concurrency:
+  group: mac-onu-analiz-denetimi
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          # 1 değil 20: itme reddedilirse commit uzak dalın üzerine taşınır.
+          fetch-depth: 20
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /api/
+            /package.json
+            /data/
+            /public/data/
+            /locales/
+            /.github/workflows/match-preview-audit.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Yayındaki maç önü analizlerini denetle (48 saat)
+        id: audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/audit-match-previews.mjs --live --apply --check-deployment
+      - name: Sorun varsa denetim dosyasını işle (Vercel derlemesini tetikler)
+        if: steps.audit.outputs.changed == 'true'
+        run: |
+          node scripts/ci-commit-push.mjs "ci(match-previews): eksik/eskimiş maç önü analizi — yeniden üretim"

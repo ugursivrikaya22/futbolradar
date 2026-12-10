@@ -214,6 +214,9 @@ export function loadStandingsTeamIndex() {
         providerLeagueId: row.leagueId ? String(row.leagueId) : "",
         season: entry.season || "",
         updatedAt: entry.updatedAt || "",
+        // Resmî kaynaktan gelen satırın kaynağı (ör. tff.org, premierleague.com);
+        // boşsa satır veri sağlayıcı kaydıdır.
+        derivedFrom: typeof row.derivedFrom === "string" ? row.derivedFrom : "",
         storedName: entry.league || leagueId,
         rank: row.rank ?? null,
         played: row.played ?? null,

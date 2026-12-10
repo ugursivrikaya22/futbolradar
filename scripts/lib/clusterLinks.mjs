@@ -31,6 +31,7 @@ const readJson = (relative, fallback) => {
 };
 
 let cache = null;
+let cacheEn = null;
 function load() {
   if (cache) return cache;
   const teams = superLigTeamPages({ root }).map(({ slug, name }) => ({ slug, name }));
@@ -40,6 +41,14 @@ function load() {
     .filter((row) => row && row.homeTeam && row.awayTeam && row.kickoff);
   cache = { teams, columns, fixtures, slugMemo: new Map() };
   return cache;
+}
+
+/** Ingilizce yuzeyler icin: yalnizca Ingilizce cevirisi olan yazilar (path: en/columns/...). */
+function loadEn() {
+  if (cacheEn) return cacheEn;
+  const { columns } = publishedColumns(readJson("data/columns.json", { columns: [] }), { locale: "en" });
+  cacheEn = { columns };
+  return cacheEn;
 }
 
 function matchSlug(row) {
@@ -82,9 +91,9 @@ export function columnTeams(column) {
 }
 
 /** Takım(lar)ı etiketleyen yayımlanmış köşe yazıları (yeniden eskiye). */
-export function columnsForTeams(teamNames, { excludeId = null, limit = 3 } = {}) {
+export function columnsForTeams(teamNames, { excludeId = null, limit = 3, locale = "tr" } = {}) {
   const names = (Array.isArray(teamNames) ? teamNames : [teamNames]).filter(Boolean);
-  return load().columns
+  return (locale === "en" ? loadEn() : load()).columns
     .filter((column) => column.id !== excludeId && column.path)
     .filter((column) => (column.tags || []).some((tag) => names.some((name) => sameClub(tag, name))))
     .slice(0, limit)

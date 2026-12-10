@@ -118,8 +118,27 @@ export function findFinalResult(fixtureMatch, calendarMatches, options = {}) {
  * kayıtlarını takvim satırı biçimine indirir. Skor ya da durum uydurulmaz:
  * findFinalResult'ın dört kapısı (lig, sıra, tam skor, tarih) aynen geçerli.
  */
-export function resultRowsFrom(calendarMatches, archiveRecords) {
+export function resultRowsFrom(calendarMatches, archiveRecords, tffFixtures) {
   const rows = Array.isArray(calendarMatches) ? calendarMatches.slice() : [];
+  // TFF'nin resmî Süper Lig fikstürü (data/super-lig-fixtures.json, ücretsiz
+  // kaynak): sağlayıcı takvimi sustuğunda bitmiş maç önizlemede kalmasın.
+  // Lig maçı normal sürede biter; bitiş türü "FT".
+  for (const round of (tffFixtures && Array.isArray(tffFixtures.rounds) ? tffFixtures.rounds : [])) {
+    for (const match of round.matches || []) {
+      if (!match || canonicalStatus(match.status) !== "FINISHED" || !hasFullScore(match)) continue;
+      rows.push({
+        homeTeam: match.homeTeam,
+        awayTeam: match.awayTeam,
+        league: "Süper Lig",
+        status: "FINISHED",
+        providerStatus: "FT",
+        score: { home: match.score.home, away: match.score.away, halftimeHome: null, halftimeAway: null },
+        kickoff: match.kickoff,
+        venue: match.venue || null,
+        fetchedAt: tffFixtures.lastVerifiedAt || null
+      });
+    }
+  }
   for (const record of Array.isArray(archiveRecords) ? archiveRecords : []) {
     const match = record && record.match;
     if (!match) continue;

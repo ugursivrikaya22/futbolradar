@@ -25,6 +25,7 @@ import { ROBOTS_INDEX } from "./lib/robots.mjs";
 const root = process.cwd();
 const require = createRequire(import.meta.url);
 const { validateContentPlanEntry, HIGH_PRIORITY_THRESHOLD } = require("../services/searchDemand.js");
+const { broadcastChannel } = require("../services/broadcastSchedule.js");
 // Dış kaynak künyesi `nofollow` taşır: alıntı bir atıftır, tavsiye değil.
 // Kural tek yerde (services/sourceLinks.js) duruyor, burada tekrarlanmıyor.
 const { SOURCE_LINK_REL, isSiteHost, hostOf } = require("../services/sourceLinks.js");
@@ -131,11 +132,14 @@ function jsonLd(page) {
 
 function matchCard(match) {
   if (!match) return "";
+  // Yayın satırı yalnızca kanal biliniyorsa: maç bazında kayıt ya da lig
+  // yayıncı tablosu. Bilinmiyorsa satır hiç yazılmaz.
+  const channel = broadcastChannel({ league: match.competition, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, broadcast: match.tvChannel || undefined });
   const rows = [
     ["Turnuva", match.competition],
     ["Tarih", formatStamp(match.kickoff)],
     ["Stat", match.venue],
-    ["Yayın", match.tvChannel || "Resmî duyuru bekleniyor"]
+    ...(channel ? [["Yayın", channel]] : [])
   ];
   return `<section class="card demand-match-card" aria-label="Maç bilgileri">
         <span class="card-kicker">${escapeHtml(match.homeTeam)} - ${escapeHtml(match.awayTeam)}</span>

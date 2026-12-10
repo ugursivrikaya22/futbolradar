@@ -79,6 +79,12 @@ const server = http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
   // Exercise real API reads and local render telemetry in browser tests.
   // Voting, subscriptions and administrative writes stay out of preview.
+  // vercel.json ile aynı: /media/football/* görsel sunucusundan gelir.
+  if (pathname.startsWith("/media/football/")) {
+    response.writeHead(302, { Location: `https://media.api-sports.io${pathname.slice("/media".length)}` });
+    response.end();
+    return;
+  }
   if (pathname.startsWith("/api/")) {
     const isLiveStream = pathname === "/api/live-score-stream";
     const isLiveStreamWrite = isLiveStream && request.method === "POST";
