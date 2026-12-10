@@ -12,23 +12,32 @@
  * `site.js`te). Anketi sayfalardan kaldırmak için aşağıdaki `SURFACES`
  * listesini boşaltmak yeterlidir; betik kalan blokları siler.
  *
- * ANA SAYFA ALANININ SÜRESİ VAR. Ana sayfadaki derbi alanı istemcide
- * `data-hide-at` anında (başlama + 2,5 saat) zaten gizleniyor; ama işaretleme
- * sayfada kalıyor ve dünkü maçın `data-kickoff` değerini taşımaya devam
- * ediyordu ("ana sayfada geçmiş maç kartı kalamaz": test-hero-freshness).
- * O andan sonraki derlemede blok ana sayfalara YAZILMAZ, varsa silinir.
- * Maç sayfalarındaki anket (sonuç yüzdeleri) kalıcıdır.
- *
  * `--check` yalnızca doğrular. Sayfa ya da apankor bulunamazsa SESSİZCE
  * atlanmaz, hata verilir (mevcut maç sayfası dosyası yoksa atlanır: o sayfa
  * bu derlemede üretilmemiş demektir).
  */
 import fs from "node:fs";
 import path from "node:path";
-import { DERBY_HOME_HIDE_AT, derbyHomeBanner, derbyPollBlock } from "./lib/derbyPoll.mjs";
+import { derbyHomeBanner, derbyHomeResultCard, derbyHomeState, derbyPollBlock, findDerbyResult } from "./lib/derbyPoll.mjs";
 
 const root = process.cwd();
 const CHECK_ONLY = process.argv.includes("--check");
+// Test için saat sabitlenebilir: FUTBOLRADAR_NOW=2026-12-01T12:00:00Z
+const NOW = process.env.FUTBOLRADAR_NOW ? Date.parse(process.env.FUTBOLRADAR_NOW) : Date.now();
+
+function readRecords(relativePath) {
+  try {
+    const data = JSON.parse(fs.readFileSync(path.join(root, relativePath), "utf8"));
+    if (Array.isArray(data)) return data;
+    return Array.isArray(data && data.matches) ? data.matches : [];
+  } catch {
+    return [];
+  }
+}
+
+// Bitmiş skor yalnızca veri katmanından (maç kayıtları, takvim) okunur.
+const DERBY_RESULT = findDerbyResult([...readRecords("data/matches.json"), ...readRecords("data/fixture-calendar.json")]);
+const HOME_STATE = derbyHomeState(NOW, DERBY_RESULT);
 
 const BLOCK_RE = /\n?[\t ]*<!-- derby-poll:start -->[\s\S]*?<!-- derby-poll:end -->\n?/g;
 
@@ -49,8 +58,6 @@ function targetsFor(relativePath) {
     .filter((file) => fs.existsSync(file));
 }
 
-const HOME_EXPIRED = Date.now() > Date.parse(DERBY_HOME_HIDE_AT);
-
 const problems = [];
 let updated = 0;
 let present = 0;
@@ -62,23 +69,13 @@ for (const surface of SURFACES) {
     continue;
   }
 
-  if (surface.home && HOME_EXPIRED) {
-    for (const file of files) {
-      const original = fs.readFileSync(file, "utf8");
-      const stripped = original.replace(BLOCK_RE, "");
-      if (stripped === original) continue;
-      if (CHECK_ONLY) {
-        problems.push(`${path.relative(root, file)}: süresi dolan derbi alanı hâlâ ana sayfada`);
-        continue;
-      }
-      fs.writeFileSync(file, stripped, "utf8");
-      updated += 1;
-    }
-    continue;
-  }
-
-  const block = (surface.home ? derbyHomeBanner(surface.locale) : derbyPollBlock(surface.locale)).replace(/^\n|\n$/g, "");
-  const wrapped = `\n        <!-- derby-poll:start -->\n${block}\n        <!-- derby-poll:end -->\n`;
+  let block;
+  if (!surface.home) block = derbyPollBlock(surface.locale);
+  else if (HOME_STATE === "countdown") block = derbyHomeBanner(surface.locale);
+  else if (HOME_STATE === "result") block = derbyHomeResultCard(surface.locale, DERBY_RESULT);
+  else block = "";
+  block = block.replace(/^\n|\n$/g, "");
+  const wrapped = block ? `\n        <!-- derby-poll:start -->\n${block}\n        <!-- derby-poll:end -->\n` : "\n";
 
   for (const file of files) {
     const original = fs.readFileSync(file, "utf8");
@@ -88,7 +85,7 @@ for (const surface of SURFACES) {
       problems.push(`${path.relative(root, file)}: apankor bulunamadı, anket yazılamadı`);
       continue;
     }
-    const next = stripped.replace(anchor, (match) => `${match}${wrapped}`);
+    const next = block ? stripped.replace(anchor, (match) => `${match}${wrapped}`) : stripped;
     present += 1;
     if (next === original) continue;
     if (CHECK_ONLY) {
@@ -107,5 +104,5 @@ if (problems.length) {
 } else if (CHECK_ONLY) {
   console.log(`derby-poll: ${present} dosyada anket bloğu güncel.`);
 } else {
-  console.log(`derby-poll: ${present} dosyada anket var (${updated} dosya güncellendi).`);
+  console.log(`derby-poll: ${present} dosyada anket var (${updated} dosya güncellendi; ana sayfa: ${HOME_STATE}).`);
 }
