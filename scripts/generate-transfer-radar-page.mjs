@@ -183,7 +183,7 @@ export function renderPage(data, locale = "tr") {
         <div class="container">
           ${crumb}
           <header class="evergreen-hero">
-            <span class="section-kicker">${locale === "en" ? "Transfers · 24 November 2026" : "Transfer · 24 Kasım 2026"}</span>
+            <span class="section-kicker">${locale === "en" ? `Transfers · ${escapeHtml(dayLabel(data.dateModified, "en"))}` : `Transfer · ${escapeHtml(dayLabel(data.dateModified, "tr"))}`}</span>
             <h1>${escapeHtml(h1)}</h1>
             <p>${escapeHtml(lead)}</p>
             <p class="evergreen-freshness">${updated}</p>
