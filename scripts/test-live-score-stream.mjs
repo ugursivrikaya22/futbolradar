@@ -158,4 +158,28 @@ assert.match(app, /function goalChangeIds\(/, "skor artışında görsel gol vur
 assert.match(route, /handleLiveScoreStream/);
 assert.match(route, /maxDuration: 300/, "SSE işlev ömrü akış rotasyonundan uzun olmalı");
 
+// PENALTI BİLDİRİMLERİ: verilen (VAR onayı) ve kaçan penaltı yalnızca yeni olayda üretilir.
+{
+  const { detectMatchEvents } = require("../services/liveScoreStream.js");
+  const notifier = require("../services/pushNotifier.js");
+  const prefs = require("../services/pushPreferences.js");
+  const prev = { id: "p1", homeTeam: "LASK", awayTeam: "Fenerbahçe", homeTeamId: "1", awayTeamId: "2", score: { home: 1, away: 1 }, status: "2H", events: [] };
+  const next = { ...prev, events: [
+    { type: "Var", detail: "Penalty confirmed", teamId: "2", time: "60'" },
+    { type: "Goal", detail: "Missed Penalty", teamId: "2", player: "Test Oyuncu", time: "61'" }
+  ] };
+  const fresh = detectMatchEvents(new Map([["p1", prev]]), [next], true).map((event) => event.type);
+  assert.deepEqual(fresh, ["penalty", "penalty-missed"], "verilen ve kaçan penaltı olay üretmeli");
+  assert.equal(detectMatchEvents(new Map([["p1", next]]), [next], true).length, 0, "aynı penaltı ikinci yoklamada tekrar bildirilmemeli");
+  const missed = notifier.buildPayload({ type: "penalty-missed", side: "away", match: next, penalty: { player: "Test Oyuncu", time: "61'" } });
+  assert.match(missed.title, /Penaltı kaçtı/);
+  assert.match(missed.body, /61'/);
+  assert.ok(prefs.accepts({ notification_types: ["goal"] }, "penalty"), "gol tercihi penaltıyı da kapsamalı");
+  assert.ok(!prefs.accepts({ notification_types: ["fulltime"] }, "penalty-missed"));
+  assert.ok(prefs.accepts({}, "red-card"), "kırmızı kart varsayılan açık olmalı");
+  const matchCenter = fs.readFileSync(path.join(root, "match-center.js"), "utf8");
+  assert.match(matchCenter, /function liveFeedFallback\(/, "maç sayfası yerel detayda canlı listeye düşmeli");
+  assert.match(matchCenter, /fetch\("\/api\/matches"/, "yedek yalnızca üst şeridin önbellekli listesini okumalı");
+}
+
 console.log("live-score-stream OK");

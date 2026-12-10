@@ -52,6 +52,8 @@ jobs:
       - name: Sayfaları yeniden üret
         run: |
           node scripts/generate-broadcast-schedule-page.mjs
+          node scripts/scan-intl-broadcast-schedule.mjs --apply
+          node scripts/generate-en-where-to-watch-page.mjs
           node scripts/prerender-core-pages.mjs
           node scripts/generate-en-pages.mjs
 
