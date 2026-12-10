@@ -10,7 +10,9 @@ function normalizeTypes(value) {
 // İlk yarı sonu ayrı bir tercih değil, "maç sonu" seçimiyle birlikte gelir
 // (istemcide "Devre arası ve maç sonu"). Ayrı bir tür eklemek veritabanı
 // kısıtını (push_notification_types_allowed) değiştirmeyi gerektirirdi.
-const TYPE_ALIASES = Object.freeze({ halftime: "fulltime" });
+// Penaltı (verilen/kaçan) da ayrı tür değil: "Gol" seçimiyle gelir — aynı
+// veritabanı kısıtı nedeniyle.
+const TYPE_ALIASES = Object.freeze({ halftime: "fulltime", penalty: "goal", "penalty-missed": "goal" });
 function accepts(subscriber, type) {
   return normalizeTypes(subscriber.notification_types).includes(TYPE_ALIASES[type] || type);
 }
