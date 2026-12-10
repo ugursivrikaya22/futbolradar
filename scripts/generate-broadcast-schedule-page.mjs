@@ -68,7 +68,7 @@ const DOMAIN = "https://www.futbolradar.com";
  *
  * `bugun-hangi-mac-hangi-kanalda.html` bugünün verisini "hangi maç hangi
  * kanalda" sorgusuna göre sunar: başlık/H1 bu sorguyu taşır ve kart
- * ızgarasının üstünde "Kanala göre" özeti (TRT 1, TRT Spor, beIN Sports …)
+ * ızgarasının üstünde "Kanala göre" özeti (beIN SPORTS 1, TRT 1, S Sport …)
  * vardır — okuyucu kanal adından maça ulaşır. Veri ve kanal kuralı bugün
  * sayfasıyla AYNIDIR; yeni kaynak yoktur. Yayın bağlantısı/oynatıcı yoktur.
  *
@@ -85,7 +85,7 @@ export const PAGES = Object.freeze([
     heading: "Bugün Hangi Maç Hangi Kanalda?",
     channelSummary: true,
     titleFor: (label) => `Bugün Hangi Maç Hangi Kanalda? ${label} Yayın Rehberi | FutbolRadar`,
-    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (TRT, beIN Sports, S Sport) kanala göre listelendi.`
+    descriptionFor: (label) => `Bugün hangi maç hangi kanalda? ${label}: günün maçlarının saati, ligi ve yayıncı kanalı (beIN SPORTS, TRT, S Sport) kanala göre listelendi.`
   }),
   Object.freeze({
     file: "yarinki-maclar-hangi-kanalda.html",
@@ -210,10 +210,9 @@ function scoreRow(name, score, otherScore) {
  */
 function broadcastRowHtml(match) {
   const label = broadcastLabel(match, "tr");
-  const pending = label.state !== "verified";
-  const body = pending ? escapeHtml(label.text) : `Yayın: <b>${escapeHtml(label.channel)}</b>`;
-  return `<div class="fixture-card-broadcast${pending ? " is-unknown" : ""}" data-broadcast="${pending ? "pending" : "verified"}">` +
-    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>${body}</span></div>`;
+  if (!label) return "";
+  return `<div class="fixture-card-broadcast" data-broadcast="verified">` +
+    `<span class="fixture-card-broadcast-icon" aria-hidden="true">📺</span><span>Yayın: <b>${escapeHtml(label.channel)}</b></span></div>`;
 }
 
 function matchCardHtml(match) {
@@ -233,7 +232,6 @@ function matchCardHtml(match) {
     <div class="fixture-card-time">${escapeHtml(kickoffTimeLabel(match) || "Saat bekleniyor")} TSİ</div>
     <div class="fixture-card-rows">${scoreRow(home, homeScore, awayScore)}${scoreRow(away, awayScore, homeScore)}</div>
     ${broadcastRowHtml(match)}
-    ${match.broadcastSourceUrl ? `<a class="detail-link" href="${escapeHtml(match.broadcastSourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">Yayıncı programını doğrula</a>` : ""}
     <a class="fixture-card-action" href="${escapeHtml(href)}" data-match-click>Maç ayrıntısını aç</a>
   </article>`;
 }
@@ -251,6 +249,24 @@ function emptyStateFor(page, dayLongLabel) {
 }
 
 /**
+ * GÜN KORUYUCU İŞARETLERİ (site.js `data-day-guard`).
+ *
+ * Sayfa statik: bir sonraki derleme gelene kadar (ya da CDN önbelleği
+ * tazelenene kadar) dünün listesi "bugün" diye görünüyordu. Liste kabı ve
+ * tarih etiketi hangi güne ait olduklarını taşır; tarayıcı Türkiye saatine
+ * göre gün tutmuyorsa eski maçları kaldırır, yerine "Bugün maç yok" yazar ve
+ * gece yarısı (TSİ) bunu sayfa açıkken de kendiliğinden yapar.
+ */
+export function applyDayGuardAttributes(html, page, dayIso) {
+  const offset = Number(page && page.offset) || 0;
+  const attrs = ` data-matches-day="${escapeHtml(dayIso)}" data-day-offset="${offset}"`;
+  const strip = (tag) => tag.replace(/ data-(?:day-guard|day-label|matches-day|day-offset)(?:="[^"]*")?/g, "");
+  return String(html || "")
+    .replace(/<section\b[^>]*\bid="broadcast-schedule-page"[^>]*>/, (tag) => strip(tag).replace(/>$/, ` data-day-guard="empty"${attrs}>`))
+    .replace(/<span class="hero-meta"[^>]*>(?=<!-- prerender:broadcast-date-label:start -->)/, (tag) => strip(tag).replace(/>$/, ` data-day-label${attrs}>`));
+}
+
+/**
  * Tek sayfanın HTML'i: kabuk + gün + maç listesi → yeni HTML.
  * Saf fonksiyon (dosya yazmaz): test aynı kodu sabit maçlarla çağırır.
  */
@@ -264,7 +280,7 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
   // eder ve tersi. Aynı zamanda her iki sayfayı da orphan olmaktan çıkarır.
   const siblings = PAGES.filter((other) => other.slug !== page.slug);
   const crossLinkHtml = siblings.length
-    ? `<p class="broadcast-schedule-crosslink">${siblings.map((sibling) => `<a class="detail-link" href="./${escapeHtml(sibling.file)}">${escapeHtml(sibling.heading)}</a>`).join(" ")}</p>`
+    ? `<p class="broadcast-schedule-crosslink" data-day-guard-keep>${siblings.map((sibling) => `<a class="detail-link" href="./${escapeHtml(sibling.file)}">${escapeHtml(sibling.heading)}</a>`).join(" ")}</p>`
     : "";
 
   const summaryHtml = page.channelSummary ? channelSummaryHtml(matches) : "";
@@ -311,6 +327,7 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
   html = html.replace(/(<meta property="og:description" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(description)}$2`);
   html = html.replace(/(<meta name="twitter:title" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(title)}$2`);
   html = html.replace(/(<meta name="twitter:description" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(description)}$2`);
+  html = applyDayGuardAttributes(html, page, dayIso);
   html = replaceStaticSlot(html, "broadcast-date-label", escapeHtml(dayLongLabel));
   html = replaceStaticSlot(html, "broadcast-matches", listHtml);
   html = replaceStaticSlot(html, "broadcast-schema", schema);

@@ -46,6 +46,7 @@ for (const args of [
   ['scripts/test-en-match-detail-client.mjs'],
   ['scripts/test-en-home-fixtures.mjs'],
   ['scripts/test-broadcast-verifications.mjs'],
+  ['scripts/test-broadcast-feeds.mjs'],
   ['scripts/test-source-links.mjs'],
   [compiler, '--noEmit'],
   ['scripts/audit-interaction-routes.mjs'],

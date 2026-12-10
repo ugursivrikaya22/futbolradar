@@ -485,24 +485,14 @@
     var kickoff = formatKickoff(detail.kickoff);
     var phase = core.phaseOf(detail);
     if (phase === "post") return "";
+    // Kanal bilinmiyorsa bölüm hiç çizilmez — yer tutucu yazı yok.
+    if (info.state !== "known") return "";
 
-    var body;
-    if (info.state === "known") {
-      body = '<div class="mh-channels">' + info.channels.map(function (channel) {
-        return '<span class="mh-channel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
-          'stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/>' +
-          '<path d="m8 3 4 3 4-3"/></svg>' + esc(channel) + "</span>";
-      }).join("") + "</div>" +
-        (info.sourceUrl
-          ? '<p class="mh-channels__source"><a href="' + attr(info.sourceUrl) +
-          '" target="_blank" rel="nofollow noopener noreferrer">Yayın kaynağını aç</a></p>'
-          : "");
-    } else {
-      body = noteHtml(
-        "Yayın kanalı henüz açıklanmadı",
-        "Yayıncı programı duyurduğunda kanal bilgisi bu bölümde görünür. FutbolRadar kanal tahmini yapmaz."
-      );
-    }
+    var body = '<div class="mh-channels">' + info.channels.map(function (channel) {
+      return '<span class="mh-channel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/>' +
+        '<path d="m8 3 4 3 4-3"/></svg>' + esc(channel) + "</span>";
+    }).join("") + "</div>";
 
     return sectionHtml("broadcast", "Hangi kanalda?",
       kickoff ? kickoff + " · Türkiye yayını" : "Türkiye yayını", body, ' id="hangi-kanalda"');

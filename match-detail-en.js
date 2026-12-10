@@ -101,10 +101,9 @@
     target.insertAdjacentHTML('beforeend', '<section role="tabpanel" id="en-match-lineups" aria-labelledby="en-match-lineups-tab" hidden>' + (lineupHtml ? '<div class="md-lineup-grid">' + lineupHtml + '</div>' : '<p>Confirmed line-ups are not available yet.</p>') + '</section>');
     var broadcast = typeof match.broadcast === 'string' ? match.broadcast : match.broadcast && (match.broadcast.turkey || match.broadcast.tr);
     var sources = (Array.isArray(match.sourceUrls) ? match.sourceUrls : []).filter(function (source) { return /^https?:\/\//i.test(String(source)); });
-    target.insertAdjacentHTML('beforeend', '<p><strong>Broadcast (Türkiye):</strong> ' + escape(broadcast || 'No confirmed channel information is available.') + '</p>' +
+    target.insertAdjacentHTML('beforeend', (broadcast ? '<p><strong>Broadcast (Türkiye):</strong> ' + escape(broadcast) + '</p>' : '') +
       '<footer class="md-source"><span>Source: ' + escape(match.sourceName || payload.source || 'Match data provider') + '</span>' +
-      sources.slice(0, 3).map(function (source, index) { return '<a href="' + escape(source) + '" target="_blank" rel="nofollow noopener noreferrer">Source record ' + (index + 1) + '</a>'; }).join(' ') +
-      (/^https?:\/\//i.test(match.broadcastSourceUrl || '') ? '<a href="' + escape(match.broadcastSourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Broadcaster schedule</a>' : '') + '</footer>');
+      sources.slice(0, 3).map(function (source, index) { return '<a href="' + escape(source) + '" target="_blank" rel="nofollow noopener noreferrer">Source record ' + (index + 1) + '</a>'; }).join(' ') + '</footer>');
     document.dispatchEvent(new CustomEvent('futbolradar:rendered', {detail:{target:target}}));
     document.dispatchEvent(new CustomEvent('futbolradar:match-detail', {detail:match}));
     var tabs = Array.from(target.querySelectorAll('[role="tab"]'));

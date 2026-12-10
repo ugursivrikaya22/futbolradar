@@ -40,6 +40,17 @@ ${MARKER_END}`;
 
 const SKIP_DIRS = new Set(["node_modules", ".git", ".vercel", "work", "outputs", "public"]);
 
+/**
+ * Arma göstermeyen sayfalar: maç önü analizleri (TR + EN). Kullanılmayan
+ * preconnect bağlantı bütçesinden yer alır; ayrıca bu sayfalarda veri
+ * kaynağının adı hiçbir yerde geçmez (docs/match-previews.md). Var olan
+ * blok sökülür, yenisi yazılmaz.
+ */
+const NO_LOGO_DIRS = [path.join(root, "mac-onu-analiz") + path.sep, path.join(root, "en", "match-preview") + path.sep];
+/** Arma göstermeyen tekil sayfalar: lig simülatörü (yalnız ad ve sayı; armalara hiç istek atmaz). */
+const NO_LOGO_FILES = new Set(["super-lig-puan-durumu-simulatoru.html"].map((name) => path.join(root, name)));
+const usesLogos = (file) => !NO_LOGO_DIRS.some((dir) => file.startsWith(dir)) && !NO_LOGO_FILES.has(file);
+
 function collectHtmlFiles(dir) {
   const found = [];
   let entries;
@@ -73,7 +84,7 @@ for (const file of collectHtmlFiles(root)) {
     continue;
   }
 
-  const next = stripped.slice(0, headIndex) + BLOCK + "\n" + stripped.slice(headIndex);
+  const next = usesLogos(file) ? stripped.slice(0, headIndex) + BLOCK + "\n" + stripped.slice(headIndex) : stripped;
   if (next === original) {
     already += 1;
     continue;

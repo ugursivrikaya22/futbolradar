@@ -785,6 +785,11 @@ function checkSeoAndLinks() {
       if (/^(https?:|#|mailto:|tel:|data:)/.test(target)) {
         continue;
       }
+      // /media/football/* yerel dosya değil: vercel.json bu yolu görsel
+      // sunucusuna aktarır (scripts/scrub-provider-traces.mjs).
+      if (target.startsWith("/media/football/")) {
+        continue;
+      }
 
       const cleanTarget = target.split("#")[0].split("?")[0];
       if (!cleanTarget) {
