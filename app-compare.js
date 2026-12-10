@@ -6437,6 +6437,17 @@
     }
   }
 
+  function comparisonXShareHref(names, href) {
+    var absolute = href;
+    try {
+      absolute = new URL(href, window.location.href).href;
+    } catch (error) {
+      absolute = "https://www.futbolradar.com/" + String(href || "").replace(/^\.?\//, "");
+    }
+    var message = names + ": kim daha iyi? 📊 futbolradar oyuncu karşılaştırması";
+    return "https://x.com/intent/post?text=" + encodeURIComponent(message) + "&url=" + encodeURIComponent(absolute);
+  }
+
   function comparisonSharePanelHtml(players) {
     var selected = Array.isArray(players) ? players.filter(Boolean).slice(0, 3) : [];
     if (selected.length < 2) {
@@ -6454,6 +6465,7 @@
       '<div class="compare-share-actions">' +
       '<a class="detail-link" href="' + escapeHtml(href) + '">Kanonik link</a>' +
       '<button class="detail-link ghost" type="button" data-share-url="' + escapeHtml(href) + '" data-share-label="Karşılaştırma linkini kopyala">Linki kopyala</button>' +
+      '<a class="detail-link" href="' + escapeHtml(comparisonXShareHref(names, href)) + '" target="_blank" rel="noopener noreferrer" data-fan-share-target="x">X\'te paylaş</a>' +
       "</div>" +
       "</section>"
     );
