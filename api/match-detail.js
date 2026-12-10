@@ -1,4 +1,5 @@
 const { getProvider, mockProvider } = require("../services/providers");
+const { createLiveOverlay } = require("../services/localFixtureLiveOverlay");
 const probabilityStore = require("../services/fixturePredictionStore.js");
 const probabilityService = require("../services/fixtureProbabilityService.js");
 const { quotesForMatch } = require("../services/managerQuotes");
@@ -19,6 +20,14 @@ const {
   validateOrSend,
   withTimeout
 } = require("./_utils");
+
+// Yerel veriyle yayımlanan maçın canlı skoru: sitenin zaten yoklamakta olduğu
+// küresel canlı akıştan okunur (bkz. services/localFixtureLiveOverlay.js).
+const localLiveOverlay = createLiveOverlay({
+  fetchLive: () => require("../services/providers/apiFootballProvider").getFixtures({ live: "all" }),
+  fetchOne: (fixtureId) => require("../services/providers/apiFootballProvider").getFixtures({ fixtureId }),
+  withTimeout: (promise) => withTimeout(promise, DEFAULT_TIMEOUT_MS)
+});
 
 /** Depo bir kez okunur; işlev örneği boyunca bellekte kalır. */
 let probabilityIndex = null;
@@ -133,6 +142,11 @@ module.exports = async function handler(req, res) {
   } catch (error) {
     detail = localDetail;
     source = mockProvider.source;
+  }
+
+  // Yerel maç: durum/dakika/skor/olaylar canlı akıştan bindirilir (pencere dışında no-op).
+  if (localOnly && detail) {
+    detail = await localLiveOverlay.overlay(detail, { fixtureId: "1635610", kickoff: detail.kickoff });
   }
 
   if (detail) detail = require("../services/broadcastSchedule.js").applyVerifiedBroadcast(detail);
