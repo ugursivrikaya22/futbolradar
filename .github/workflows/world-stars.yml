@@ -62,4 +62,5 @@ jobs:
         run: node scripts/refresh-world-star-analyses.mjs --apply
 
       - name: Değişiklikleri işle
-        run: node scripts/ci-commit-push.mjs "ci(world-stars): dünya yıldızları listesi ve haftalık analiz"
+        run: |
+          node scripts/ci-commit-push.mjs "ci(world-stars): dünya yıldızları listesi ve haftalık analiz"

@@ -1,19 +1,22 @@
 #!/usr/bin/env node
 /**
- * AVRUPA LİGİ VE KONFERANS LİGİ FİKSTÜRÜ — ücretli sağlayıcıdan (API-Football).
+ * ŞAMPİYONLAR LİGİ, AVRUPA LİGİ VE KONFERANS LİGİ FİKSTÜRÜ — ücretli
+ * sağlayıcıdan (API-Football).
  *
- * Bu iki kupanın ücretsiz, kullanım koşulu açık bir kaynağı yok
- * (football-data ücretsiz planı ve openfootball kapsamıyor; yayıncı akışı
- * tekrar yayınlarla dolu). Site sahibi bu iki kupa için depoda zaten bağlı
- * olan ücretli sağlayıcının kullanılmasını onayladı (Aralık 2026).
+ * AL ve KL'nin ücretsiz, kullanım koşulu açık bir kaynağı yok (football-data
+ * ücretsiz planı ve openfootball kapsamıyor; yayıncı akışı tekrar yayınlarla
+ * dolu). Site sahibi bu kupalar için depoda zaten bağlı olan ücretli
+ * sağlayıcının kullanılmasını onayladı (Aralık 2026). ŞL de buradan gelir:
+ * football-data anahtarı tanımlı değilken ŞL'nin hiç kaynağı kalmıyordu ve
+ * iki kaynaktan çekmek aynı maçı iki kez yazardı.
  *
- * MALİYET: lig başına TEK sezon isteği (`/fixtures?league&season`), toplam 2
+ * MALİYET: lig başına TEK sezon isteği (`/fixtures?league&season`), toplam 3
  * istek; `--min-refresh-hours` ile günde birkaç kez. Kapı `paidProvider`
  * (services/externalSources.js); kapalıysa ya da anahtar yoksa hiç istek
  * atılmaz ve takvim korunur.
  *
  * Satırlar data/fixture-calendar.json'a mevcut sağlayıcı biçimiyle yazılır
- * (mergeCalendarMatches): sağlayıcı lig kimliği (3 / 848) katalogla eşleşir,
+ * (mergeCalendarMatches): sağlayıcı lig kimliği (2 / 3 / 848) katalogla eşleşir,
  * saat belirsizse sağlayıcının kendi "TBD" durumu taşınır.
  *
  * KORUMA: bir ligin pencere içi satır sayısı öncekinin yarısının altına
@@ -35,7 +38,7 @@ const root = process.cwd();
 const CALENDAR = path.join(root, "data", "fixture-calendar.json");
 const APPLY = process.argv.includes("--apply");
 const MIN_REFRESH_HOURS = Number((process.argv.find((arg) => arg.startsWith("--min-refresh-hours=")) || "").split("=")[1]) || 0;
-export const UEFA_CUPS = Object.freeze(["avrupa-ligi", "konferans-ligi"]);
+export const UEFA_CUPS = Object.freeze(["sampiyonlar-ligi", "avrupa-ligi", "konferans-ligi"]);
 const PAST_DAYS = 3;
 const FUTURE_DAYS = 36;
 const DAY_MS = 86400000;

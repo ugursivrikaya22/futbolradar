@@ -78,6 +78,7 @@ export async function fetchFootballData({ apiKey, season, resolveTeam, fetchedAt
   const skipped = [];
   let first = true;
   for (const [competitionId, meta] of Object.entries(EUROPEAN_COMPETITIONS)) {
+    if (meta.paidProvider) continue; // ücretli sağlayıcının ligi: çift satır olmasın
     if (!first && gapMs) await sleep(gapMs);
     first = false;
     try {
