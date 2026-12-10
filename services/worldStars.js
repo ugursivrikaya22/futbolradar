@@ -271,6 +271,8 @@ function nextMatchFor(team, sources, now) {
     .filter((m) => !DONE_STATUSES.has(String(m.status || "").toUpperCase()))
     // Saati kesinleşmemiş (yalnızca eşleşmesi belli) maç gösterilmez.
     .filter((m) => !m.fixtureStatus || m.fixtureStatus === "confirmed-date")
+    // Yedek kaynağın yer tutucu saati (kickoffConfirmed:false) gerçek saat değildir.
+    .filter((m) => m.kickoffConfirmed !== false && String(m.providerStatus || "").toUpperCase() !== "TBD")
     .filter((m) => {
       const t = new Date(m.kickoff).getTime();
       return Number.isFinite(t) && t > nowMs && t <= limit;

@@ -3538,7 +3538,32 @@
     },
     {
       "source": "/tarih/:slug.html",
-      "destination": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarihte-bugun/:slug.html",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december).html",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december)",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:slug([a-z]+-\\d{1,2}).html",
+      "destination": "/en/on-this-day/:slug",
       "permanent": true
     },
     {
@@ -5018,8 +5043,8 @@
       "destination": "/futbolcu/:slug.html"
     },
     {
-      "source": "/tarih/:slug",
-      "destination": "/tarih/:slug.html"
+      "source": "/tarihte-bugun/:slug",
+      "destination": "/tarihte-bugun/:slug.html"
     },
     {
       "source": "/tarihte-bugun",
@@ -5772,7 +5797,7 @@
     "api/cron/[job].js": {
       "maxDuration": 800,
       "includeFiles": "{scripts/**,services/**,lib/**,server/**,api/_utils.js,.cron/data-manifest.json}",
-      "excludeFiles": "{data/**,.git/**,public/**,outputs/**,node_modules/**,en/**,mac/**,mac-raporu/**,karsilastirma/**,futbolcu/**,haber/**,oyuncular/**,arsiv/**,kose-yazilari/**,takimlar/**,mac-dosyasi/**,mac-onu-analiz/**,assets/**,*.html,*.xml,scripts/**/*.html,scripts/**/fixtures/**}"
+      "excludeFiles": "{data/**,.git/**,public/**,outputs/**,node_modules/**,en/**,mac*/**,karsilastirma/**,futbolcu/**,haber/**,oyuncular/**,arsiv/**,kose-yazilari/**,takimlar/**,assets/**,*.html,*.xml,scripts/**/*.html,scripts/**/fixtures/**}"
     }
   }
 }

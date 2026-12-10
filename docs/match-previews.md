@@ -106,9 +106,13 @@ Denetim kaynağında hiç olmayan maçı göremez. Kapsamdaki bir yarışmanın 
 7 gününde hiçbir kaynakta maç yoksa `coverage` listesine girer ve uyarı basılır
 (ara dönem de olabilir).
 
-## Avrupa fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1, Şampiyonlar Ligi)
+## Avrupa fikstürü (Premier Lig, La Liga, Bundesliga, Serie A, Ligue 1, UEFA kupaları)
 
-`scripts/sync-european-fixtures.mjs` (TFF iş akışında, saatlik) maçları
+Kendi iş akışı: `.github/workflows/european-fixtures.yml` (iki saatte bir).
+Anahtar kullanan adımlar TFF iş akışında **durmaz**: o iş sözleşme gereği
+anahtarsızdır (`scripts/test-superlig-standings-guard.mjs`).
+
+`scripts/sync-european-fixtures.mjs` beş ligin maçlarını
 `data/fixture-calendar.json` takvimine yazar; sicil ve analizler oradan beslenir.
 Kurallar `scripts/lib/europeanFixtures.mjs` içinde:
 
@@ -127,12 +131,17 @@ Kurallar `scripts/lib/europeanFixtures.mjs` içinde:
 - Kaynak anahtarları `data/operations-policy.json#externalSources`:
   `footballDataFixtures`, `openfootballFixtures`. Ziyaretçi isteğiyle çalışan
   uçlar `footballData` anahtarına bağlıdır ve kapalıdır.
-- **Avrupa Ligi ve Konferans Ligi** ücretsiz kaynaklarda yok. Site sahibinin
-  onayıyla bu iki kupa depoda bağlı olan ücretli sağlayıcıdan (API-Football)
-  gelir: `scripts/sync-uefa-cup-fixtures.mjs`, lig başına tek sezon isteği,
-  12 saatte bir (TFF iş akışında). Kapı `paidProvider`; anahtar yoksa istek
-  atılmaz ve takvim korunur. Sağlayıcı lig kimliği (3 / 848) katalogla
-  doğrulanır; saat belirsizse sağlayıcının "TBD" durumu taşınır.
+- **Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi** depoda bağlı olan ücretli
+  sağlayıcıdan (API-Football) gelir (site sahibinin onayı):
+  `scripts/sync-uefa-cup-fixtures.mjs`, lig başına tek sezon isteği (toplam 3),
+  12 saatte bir. Kapı `paidProvider`; anahtar yoksa istek atılmaz ve takvim
+  korunur. Sağlayıcı lig kimliği (2 / 3 / 848) katalogla doğrulanır; saat
+  belirsizse sağlayıcının "TBD" durumu taşınır. AL ve KL'nin ücretsiz kaynağı
+  yok. ŞL football-data'da var ama oradan **çekilmez**
+  (`EUROPEAN_COMPETITIONS["sampiyonlar-ligi"].paidProvider`): iki kaynak aynı
+  maçı iki satır yazardı. Önceden ŞL yalnızca `match-analysis.yml` içindeki
+  günlük eşitlemeyle geliyordu. O iş kapatılınca ŞL takvimden düşmüştü
+  (son satır 4 Kasım 2026).
 - Yayıncı akışı (TRT/tabii) fikstür kaynağı olarak **kullanılmaz**: tekrar ve
   arşiv yayınları canlı maçtan ayırt edilemiyor (Aralık 2026'da denendi).
 

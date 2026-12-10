@@ -249,6 +249,24 @@ function emptyStateFor(page, dayLongLabel) {
 }
 
 /**
+ * GÜN KORUYUCU İŞARETLERİ (site.js `data-day-guard`).
+ *
+ * Sayfa statik: bir sonraki derleme gelene kadar (ya da CDN önbelleği
+ * tazelenene kadar) dünün listesi "bugün" diye görünüyordu. Liste kabı ve
+ * tarih etiketi hangi güne ait olduklarını taşır; tarayıcı Türkiye saatine
+ * göre gün tutmuyorsa eski maçları kaldırır, yerine "Bugün maç yok" yazar ve
+ * gece yarısı (TSİ) bunu sayfa açıkken de kendiliğinden yapar.
+ */
+export function applyDayGuardAttributes(html, page, dayIso) {
+  const offset = Number(page && page.offset) || 0;
+  const attrs = ` data-matches-day="${escapeHtml(dayIso)}" data-day-offset="${offset}"`;
+  const strip = (tag) => tag.replace(/ data-(?:day-guard|day-label|matches-day|day-offset)(?:="[^"]*")?/g, "");
+  return String(html || "")
+    .replace(/<section\b[^>]*\bid="broadcast-schedule-page"[^>]*>/, (tag) => strip(tag).replace(/>$/, ` data-day-guard="empty"${attrs}>`))
+    .replace(/<span class="hero-meta"[^>]*>(?=<!-- prerender:broadcast-date-label:start -->)/, (tag) => strip(tag).replace(/>$/, ` data-day-label${attrs}>`));
+}
+
+/**
  * Tek sayfanın HTML'i: kabuk + gün + maç listesi → yeni HTML.
  * Saf fonksiyon (dosya yazmaz): test aynı kodu sabit maçlarla çağırır.
  */
@@ -262,7 +280,7 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
   // eder ve tersi. Aynı zamanda her iki sayfayı da orphan olmaktan çıkarır.
   const siblings = PAGES.filter((other) => other.slug !== page.slug);
   const crossLinkHtml = siblings.length
-    ? `<p class="broadcast-schedule-crosslink">${siblings.map((sibling) => `<a class="detail-link" href="./${escapeHtml(sibling.file)}">${escapeHtml(sibling.heading)}</a>`).join(" ")}</p>`
+    ? `<p class="broadcast-schedule-crosslink" data-day-guard-keep>${siblings.map((sibling) => `<a class="detail-link" href="./${escapeHtml(sibling.file)}">${escapeHtml(sibling.heading)}</a>`).join(" ")}</p>`
     : "";
 
   const summaryHtml = page.channelSummary ? channelSummaryHtml(matches) : "";
@@ -309,6 +327,7 @@ export function renderBroadcastPage(page, allMatches, dayIso, shellHtml) {
   html = html.replace(/(<meta property="og:description" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(description)}$2`);
   html = html.replace(/(<meta name="twitter:title" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(title)}$2`);
   html = html.replace(/(<meta name="twitter:description" content=")[^"]*("\s*\/>)/, `$1${escapeHtml(description)}$2`);
+  html = applyDayGuardAttributes(html, page, dayIso);
   html = replaceStaticSlot(html, "broadcast-date-label", escapeHtml(dayLongLabel));
   html = replaceStaticSlot(html, "broadcast-matches", listHtml);
   html = replaceStaticSlot(html, "broadcast-schema", schema);

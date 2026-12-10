@@ -166,6 +166,15 @@ test("veri varsa: istatistik, sıra, son maçlar, sıradaki maç (kanal) ve anal
   assert.ok(html.includes("Kanal 1") && html.includes('id="ws-sirada"') && html.includes("bugun-hangi-mac-hangi-kanalda.html"));
 });
 
+test("sıradaki maç: saati kesinleşmemiş (yer tutucu saatli) maç gösterilmez", () => {
+  const tbd = { id: "t", kickoff: "2026-12-08T12:00:00+03:00", time: "12:00", homeTeam: "Örnek FC", awayTeam: "Başka FC", status: "SCHEDULED", providerStatus: "TBD", kickoffConfirmed: false, league: "Premier League" };
+  const leaders = { cache: { "topscorers:39:2026": { updatedAt: "2026-12-01T00:00:00Z", rows: [{ rank: 1, providerId: "999", name: "T. Oyuncu", team: "Örnek FC", goals: 7, assists: 3, appearances: 10, minutes: 900 }] } } };
+  const [m] = WS.buildWorldStars({ config: oneStar, sources: stubSources({ leaders, calendar: { matches: [tbd] } }), analysisState: null, now: NOW });
+  assert.equal(m.next, null);
+  const [m2] = WS.buildWorldStars({ config: oneStar, sources: stubSources({ leaders, calendar: { matches: [{ ...tbd, providerStatus: "NS", kickoffConfirmed: true }] } }), analysisState: null, now: NOW });
+  assert.ok(m2.next && m2.next.kickoff === tbd.kickoff);
+});
+
 test("haftalık analiz: 8 günden taze kayıt kullanılır, bayat kayıt yok sayılır", () => {
   const leaders = { cache: { "topscorers:39:2026": { rows: [{ rank: 1, providerId: "999", team: "Örnek FC", goals: 5, assists: 0, appearances: 5, minutes: 450 }] } } };
   const src = stubSources({ leaders });
