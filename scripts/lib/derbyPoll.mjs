@@ -132,6 +132,78 @@ const HOME_LINKS = {
 };
 
 /**
+ * Derbinin kimliği ve ana sayfa penceresi.
+ *  - `hideAt` öncesi: geri sayım kartı (derbyHomeBanner).
+ *  - `hideAt` sonrası, `resultUntil` öncesi: veri katmanında DOĞRULANMIŞ
+ *    bitmiş skor varsa sonuç kartı (derbyHomeResultCard); yoksa kart basılmaz.
+ *  - `resultUntil` sonrası: ana sayfada derbi alanı yok.
+ * Skor asla uydurulmaz: yalnızca bitmiş durum + iki tarafta sayı.
+ */
+export const DERBY_FIXTURE = Object.freeze({
+  providerId: "1584476",
+  matchId: "besiktas-galatasaray-2026-11-30",
+  homeTeam: "Beşiktaş",
+  awayTeam: "Galatasaray",
+  kickoff: "2026-11-30T21:00:00+03:00",
+  hideAt: "2026-11-30T23:30:00+03:00",
+  resultUntil: "2026-12-03T21:00:00+03:00"
+});
+
+const FINISHED_STATUSES = new Set(["FINISHED", "FT", "AET", "PEN", "AWARDED", "AWD"]);
+
+/** Maç kayıtları arasından derbinin doğrulanmış bitmiş skorunu bulur; yoksa null. */
+export function findDerbyResult(records) {
+  for (const row of Array.isArray(records) ? records : []) {
+    if (!row || typeof row !== "object") continue;
+    const ids = [row.providerId, row.id, row.fixtureId, row.providerIds && row.providerIds.apiFootball].map((v) => String(v ?? ""));
+    if (!ids.includes(DERBY_FIXTURE.providerId) && !ids.includes(DERBY_FIXTURE.matchId)) continue;
+    const status = String(row.providerStatus || row.status || "").toUpperCase();
+    const home = row.score && row.score.home;
+    const away = row.score && row.score.away;
+    if (!FINISHED_STATUSES.has(status) || !Number.isInteger(home) || !Number.isInteger(away)) continue;
+    if (row.homeTeam !== DERBY_FIXTURE.homeTeam || row.awayTeam !== DERBY_FIXTURE.awayTeam) continue;
+    return { home, away, round: Number.isInteger(row.round) ? row.round : null };
+  }
+  return null;
+}
+
+/** Ana sayfa derbi alanının o anki hâli: "countdown" | "result" | "none". */
+export function derbyHomeState(now, result) {
+  const at = Number.isFinite(now) ? now : Date.now();
+  if (at < Date.parse(DERBY_FIXTURE.hideAt)) return "countdown";
+  if (result && at < Date.parse(DERBY_FIXTURE.resultUntil)) return "result";
+  return "none";
+}
+
+const RESULT_COPY = {
+  tr: { label: "Beşiktaş – Galatasaray derbisi sonucu", eyebrow: (round) => `Süper Lig${round ? ` · ${round}. hafta` : ""} · Derbi`, status: "Maç sona erdi", match: "Maç sayfası", standings: "Puan durumu" },
+  en: { label: "Beşiktaş v Galatasaray derby result", eyebrow: (round) => `Süper Lig${round ? ` · Matchweek ${round}` : ""} · Derby`, status: "Full time", match: "Match page", standings: "Standings" }
+};
+
+/** Maç bittikten sonra geri sayımın yerini alan sonuç kartı. */
+export function derbyHomeResultCard(locale = "tr", result) {
+  const en = locale === "en";
+  const copy = en ? RESULT_COPY.en : RESULT_COPY.tr;
+  const links = en ? HOME_LINKS.en : HOME_LINKS.tr;
+  const standings = en ? "super-lig-standings.html" : "super-lig-puan-durumu";
+  const poll = derbyPollBlock(locale).trim();
+  const score = `${result.home}–${result.away}`;
+  return `
+<section class="derby-home derby-home--result" data-derby-result aria-label="${escapeHtml(copy.label)}">
+  <div class="derby-home__card">
+    <p class="derby-home__eyebrow">${escapeHtml(copy.eyebrow(result.round))}</p>
+    <p class="derby-home__title">${escapeHtml(DERBY_FIXTURE.homeTeam)} <strong class="derby-home__score">${escapeHtml(score)}</strong> ${escapeHtml(DERBY_FIXTURE.awayTeam)}</p>
+    <p class="derby-home__countdown"><span class="derby-home__countdown-label">${escapeHtml(copy.status)}</span></p>
+    <div class="derby-home__links">
+      <a class="derby-home__cta" href="${links.match}">${escapeHtml(copy.match)}</a>
+      <a class="derby-home__cta derby-home__cta--ghost" href="${standings}">${escapeHtml(copy.standings)}</a>
+    </div>
+    ${poll}
+  </div>
+</section>`;
+}
+
+/**
  * Ana sayfanın en üstündeki derbi alanı. Anket bloğunu olduğu gibi taşır.
  * Kapanış: canlı durum "finished" ya da başlama + 2,5 saat (`data-hide-at`).
  */
