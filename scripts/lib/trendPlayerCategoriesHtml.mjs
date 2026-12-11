@@ -116,11 +116,18 @@ function cardHtml(card, category, locale, hrefFor) {
 export function renderTrendCategoryTabs(result, locale, hrefFor) {
   const t = COPY[locale];
   const prefix = "trend-player";
-  const radios = TREND_CATEGORY_IDS.map((id, index) =>
+  /*
+   * BOŞ SEKME BASILMAZ. Üç sekmenin üçü de "Veri bekleniyor / Waiting for
+   * data" gösteriyordu. Yalnızca kartı olan kategori sekme olur; hiçbirinde
+   * kart yoksa bölüm hiç basılmaz (boş dize).
+   */
+  const ids = TREND_CATEGORY_IDS.filter((id) => ((result && result.categories && result.categories[id]) || []).length > 0);
+  if (!ids.length) return "";
+  const radios = ids.map((id, index) =>
     `<input type="radio" name="${prefix}-tab" id="${prefix}-tab-${id}" class="standings-tabs__radio"${index === 0 ? " checked" : ""}>`).join("");
-  const labels = TREND_CATEGORY_IDS.map((id, index) =>
+  const labels = ids.map((id, index) =>
     `<label class="standings-tabs__label" id="${prefix}-tablabel-${id}" role="tab" aria-selected="${index === 0 ? "true" : "false"}" aria-controls="${prefix}-panel-${id}" for="${prefix}-tab-${id}">${escapeHtml(t.tabs[id])}</label>`).join("");
-  const panels = TREND_CATEGORY_IDS.map((id) => {
+  const panels = ids.map((id) => {
     const cards = (result && result.categories && result.categories[id]) || [];
     const body = cards.length
       ? `<div class="trend-category-grid">${cards.map((card) => cardHtml(card, id, locale, hrefFor)).join("")}</div>`
