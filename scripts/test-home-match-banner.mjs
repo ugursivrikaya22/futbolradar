@@ -37,6 +37,10 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "corum-fk-amed-2026-12-11-bu-aksam",
+  "erzurumspor-fk-kasimpasa-2026-12-12",
+  "alanyaspor-samsunspor-2026-12-12",
+  "eyupspor-galatasaray-2026-12-12",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,11 +148,36 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), [
+  "corum-fk-amed-2026-12-11-bu-aksam",
+  "erzurumspor-fk-kasimpasa-2026-12-12",
+  "alanyaspor-samsunspor-2026-12-12",
+  "eyupspor-galatasaray-2026-12-12",
+]);
+const afterMondayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") });
+assert.match(afterMondayHtml, /hidden/);
+assert.match(afterMondayHtml, /Bu akşam Çorum FK – Amed Sportif Faaliyetler/);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
 assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
+
+// 11 Aralık 2026 09:00 TSİ: bant bu akşamki Çorum FK–Amed maçını gösterir.
+const fridayMorning = "2026-12-11T09:00:00+03:00";
+const afterCorum = "2026-12-11T22:30:00+03:00";
+const saturdayAfternoon = "2026-12-12T16:00:00+03:00";
+const saturdayEvening = "2026-12-12T18:30:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(fridayMorning))), ["corum-fk-amed-2026-12-11-bu-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(afterCorum))), ["erzurumspor-fk-kasimpasa-2026-12-12"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(saturdayAfternoon))), ["alanyaspor-samsunspor-2026-12-12"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(saturdayEvening))), ["eyupspor-galatasaray-2026-12-12"]);
+const fridayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(fridayMorning)), { base: "./", now: at(fridayMorning) });
+assert.match(fridayHtml, /Bu akşam Çorum FK – Amed Sportif Faaliyetler/);
+assert.match(fridayHtml, /20\.00 TSİ · Çorum Şehir Stadyumu · Hakem: Ali Yılmaz/);
+assert.match(fridayHtml, /href="\.\/mac\/corum-fk-amed-sportif-faaliyetler-11-aralik-2026"/);
+assert.match(fridayHtml, /data-lsw data-lsw-fixture="1584494"/);
+assert.match(fridayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=29&amp;macId=317915"[^>]*rel="nofollow noopener noreferrer"/);
+assert.doesNotMatch(fridayHtml, /z-index\s*:/);
+assert.equal((fridayHtml.match(/data-home-match-banner[ >]/g) || []).length, 1);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
