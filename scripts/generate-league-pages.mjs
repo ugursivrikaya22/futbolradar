@@ -199,7 +199,15 @@ export function leaguePageHtml(competition, { upcoming, results, standingsEntry,
   const url = view === "overview" ? `${DOMAIN}/lig/${competition.id}.html` : `${DOMAIN}/lig/${competition.id}/${view}.html`;
   const label = {fikstur:"Fikstür", "canli-skor":"Canlı Skor", "puan-durumu":"Puan Durumu"}[view] || "Fikstür, Sonuçlar ve Puan Durumu";
   const title = `${competition.name} — ${label} | FutbolRadar`;
-  const description = `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+  // Alt sayfalar (fikstür / canlı skor / puan durumu) genel lig sayfasıyla aynı
+  // açıklamayı taşımasın: her görünüm kendi içeriğini anlatır.
+  const description = view === "canli-skor"
+    ? `${competition.name} canlı skor: bugün oynanan maçların anlık skorları ve günün sonuçları. Doğrulanmış veriler FutbolRadar'da.`
+    : view === "puan-durumu"
+      ? `${competition.name} puan durumu${standingsEntry ? ": güncel sıralama, puan ve averaj tablosu" : " sayfası; tablo doğrulanınca yayımlanır"}. Doğrulanmış veriler FutbolRadar'da.`
+      : view === "fikstur"
+        ? `${competition.name} fikstürü: yaklaşan maçların tarih ve saatleri, son maç sonuçları. Doğrulanmış veriler FutbolRadar'da.`
+        : `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
 
   const jsonLd = {
     "@context": "https://schema.org",
