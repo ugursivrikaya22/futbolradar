@@ -79,9 +79,10 @@ assert.ok(errs({ expiresAt: "2026-10-01T00:00:00+03:00" }).some((m) => /önce/.t
   assert.ok(errs({ breaking: true, expiresAt: undefined }).some((m) => /expiresAt taşımalı/.test(m)), "breaking öğe süresiz olamaz");
   {
     const older = { ...base, id: "son-dakika", breaking: true, date: "2026-10-18T08:00:00+03:00", expiresAt: "2026-12-31T23:59:59+03:00" };
-    const newer = { ...base, id: "normal-yeni", date: "2026-10-18T10:00:00+03:00" };
-    const picked = selectHomeTickerItems([newer, older], { now: NOW }).items;
-    assert.deepEqual(picked.map((i) => i.id), ["son-dakika", "normal-yeni"], "breaking öğe en başta");
+    const newer = { ...base, id: "normal-yeni", text: "Yeni transfer notu", sourceUrl: "https://www.tff.org/default.aspx?pageID=688", date: "2026-10-18T10:00:00+03:00" };
+    const third = { ...base, id: "normal-ucuncu", text: "Üçüncü transfer notu", sourceUrl: "https://www.tff.org/default.aspx?pageID=689", date: "2026-10-18T09:00:00+03:00" };
+    const picked = selectHomeTickerItems([newer, older, third], { now: NOW }).items;
+    assert.deepEqual(picked.map((i) => i.id), ["son-dakika", "normal-yeni", "normal-ucuncu"], "breaking öğe en başta");
     const bhtml = renderHomeTicker(picked);
     assert.ok(/class="home-ticker__item home-ticker__item--breaking"[^>]*><span class="home-ticker__tag">Son dakika<\/span>/.test(bhtml), "breaking öğe vurgulu sınıf ve Son dakika etiketi taşımalı");
     assert.equal((bhtml.match(/home-ticker__item--breaking/g) || []).length, 2, "iki kopyada da vurgulu");
@@ -117,11 +118,23 @@ assert.ok(errs({ expiresAt: "2026-10-01T00:00:00+03:00" }).some((m) => /önce/.t
   // Seçim, data-expires'i yayım + 48 saate çeker (şeritten düşme anı).
   const [selected] = selectHomeTickerItems([{ ...base, expiresAt: "2026-10-30T00:00:00+03:00" }], { now: NOW }).items;
   assert.equal(selected.expiresAt, "2026-10-20T07:00:00.000Z", "şerit bitişi yayım + 48 saat (kendi bitişi daha geçse bile)");
-  const copies = html.split('class="home-ticker__group"').length - 1;
-  assert.equal(copies, 2, "sonsuz döngü için iki kopya");
-  const hiddenCopy = html.slice(html.indexOf('aria-hidden="true"'));
+  // Tek öğe: kopya yok, kayma yok, düğme yok — aynı haber iki kez görünmez.
+  assert.equal(html.split('class="home-ticker__group"').length - 1, 1, "tek öğe tek kez basılır");
+  assert.ok(html.includes("home-ticker--static"), "az öğeli bant sabit");
+  assert.ok(!html.includes("data-home-ticker-toggle"), "kaymayan bantta Durdur düğmesi yok");
+  // Aynı metin/kaynak iki kez gelse de bir kez basılır.
+  const twice = renderHomeTicker([
+    { ...base, id: "a", expiresAt: "2026-10-30T00:00:00+03:00" },
+    { ...base, id: "b", text: `  ${String(base.text).toUpperCase()} `, expiresAt: "2026-10-30T00:00:00+03:00" },
+    { ...base, id: "c", text: "Başka metin", expiresAt: "2026-10-30T00:00:00+03:00" }
+  ], { base: "./" });
+  assert.equal((twice.match(/class="home-ticker__item/g) || []).length, 1, "tekrarlanan öğe ayıklanır (metin ya da kaynak aynı)");
+  const three = renderHomeTicker(["x", "y", "z"].map((id, i) => ({ ...base, id, text: `Öğe ${i}`, sourceUrl: `https://www.fanatik.com.tr/${id}`, expiresAt: "2026-10-30T00:00:00+03:00" })), { base: "./" });
+  const copies = three.split('class="home-ticker__group"').length - 1;
+  assert.equal(copies, 2, "en az üç öğede sonsuz döngü için iki kopya");
+  const hiddenCopy = three.slice(three.indexOf('aria-hidden="true"'));
   assert.ok(hiddenCopy.includes('tabindex="-1"'), "aria-hidden kopyadaki bağlantılar sekme sırası dışında");
-  assert.ok(/<button[^>]+data-home-ticker-toggle[^>]+aria-pressed="false"/.test(html), "Durdur düğmesi olmalı");
+  assert.ok(/<button[^>]+data-home-ticker-toggle[^>]+aria-pressed="false"/.test(three), "Durdur düğmesi olmalı");
   assert.ok(!html.includes("<script>") && html.includes('home-ticker.js" defer'), "betik ertelenmiş dış dosya");
   const longText = "a".repeat(400);
   const chars = longText.length + "TFF".length + 12;
@@ -190,7 +203,10 @@ assert.ok(errs({ expiresAt: "2026-10-01T00:00:00+03:00" }).some((m) => /önce/.t
   assert.ok(!en.includes(">İddia<") && !en.includes(">Durdur<"), "EN kromunda İddia/Durdur olmamalı");
   assert.ok(en.includes('data-home-ticker-locale="en"'), "EN locale damgası olmalı");
   assert.ok(!en.includes('data-original-language="tr"'), "EN şeritte Türkçe kaynak cümle olmamalı");
-  assert.ok(en.includes(">Pause<"), "EN durdur düğmesi Pause olmalı");
+  const enScrolling = renderHomeTicker(["a", "b", "c"].map((id) => (
+    { ...base, id, category: "iddia", text: `Örnek ${id}`, sourceUrl: `https://www.tff.org/default.aspx?pageID=${id}`, expiresAt: "2026-10-20T00:00:00+03:00", en: { text: `Sample rumour ${id}` } }
+  )), { base: "../", locale: "en" });
+  assert.ok(enScrolling.includes(">Pause<"), "EN durdur düğmesi Pause olmalı");
   const enIndex = fs.existsSync(path.join(root, "en/index.html")) ? fs.readFileSync(path.join(root, "en/index.html"), "utf8") : "";
   if (enIndex) {
     const sonDakika = enIndex.indexOf("<!-- shared-layout:ticker:end -->");

@@ -248,54 +248,6 @@ if(!finished&&now<finishAt){badge.textContent="CANLI";badge.setAttribute("data-s
 badge.textContent="Maç sona erdi";badge.setAttribute("data-state","post");pre.hidden=true;minute.textContent="Maç sonu";paintScore();note.hidden=true;if(report){cta.textContent="Maç raporu";cta.setAttribute("href",report)}else{cta.textContent="Maç sayfası";cta.setAttribute("href",md.getAttribute("href"))}}
 render();if(Date.now()<hideAt){timer=setInterval(function(){var now=Date.now();if(now>=kick&&now<finishAt&&!finished)poll();render()},60000);if(Date.now()>=kick&&Date.now()<finishAt)poll()}})();</script>
         <!-- cl-gecesi-2026-12-08:end -->
-
-        <!-- derby-poll:start -->
-<section class="derby-home" data-derby-home data-kickoff="2026-11-30T21:00:00+03:00" data-hide-at="2026-11-30T23:30:00+03:00" data-fixture-query="fixtureId=1584476&amp;date=2026-11-30" aria-label="Beşiktaş – Galatasaray derbisi">
-  <div class="derby-home__card">
-    <p class="derby-home__eyebrow">Süper Lig · Pazartesi 21.00</p>
-    <p class="derby-home__title">Beşiktaş – Galatasaray</p>
-    <p class="derby-home__countdown"><span data-derby-countdown data-started="Maç başladı">--:--:--</span><span class="derby-home__countdown-label">Başlamaya kalan süre</span></p>
-    <div class="derby-home__links">
-      <a class="derby-home__cta" href="mac/besiktas-galatasaray-30-kasim-2026.html">Maç sayfası</a>
-      <a class="derby-home__cta derby-home__cta--ghost" href="kose-yazilari/pazartesi-gecesi-dolmabahce-besiktas-galatasaray-28-kasim-2026.html">Maç öncesi köşe yazısı</a>
-    </div>
-    <section class="container section motm-poll" id="derby-anket" aria-labelledby="derby-poll-title" data-derby-poll="bjk-gs-derby" data-derby-closes="2026-11-30T21:00:00+03:00" data-derby-locale="tr" hidden>
-          <div class="motm-poll__badge" aria-hidden="true">🔮 Okuyucu Tahmini</div>
-          <h2 class="motm-poll__title" id="derby-poll-title">Derbiyi kim kazanır?</h2>
-          <p class="motm-poll__subtitle">Okuyucu tahminidir; sitenin doğrulanmış maç verisinden ayrı bir topluluk beklentisidir. Her kişi bir kez oy kullanabilir.</p>
-          <form class="motm-poll__form" data-derby-form>
-            <ul class="motm-poll__options">
-              <li class="motm-poll__option">
-                <input class="motm-poll__radio" type="radio" name="derby-winner" id="derby-besiktas" value="besiktas">
-                <label class="motm-poll__label" for="derby-besiktas"><span class="motm-poll__name">Beşiktaş</span></label>
-              </li>
-              <li class="motm-poll__option">
-                <input class="motm-poll__radio" type="radio" name="derby-winner" id="derby-draw" value="draw">
-                <label class="motm-poll__label" for="derby-draw"><span class="motm-poll__name">Beraberlik</span></label>
-              </li>
-              <li class="motm-poll__option">
-                <input class="motm-poll__radio" type="radio" name="derby-winner" id="derby-galatasaray" value="galatasaray">
-                <label class="motm-poll__label" for="derby-galatasaray"><span class="motm-poll__name">Galatasaray</span></label>
-              </li>
-            </ul>
-            <button class="motm-poll__submit" type="submit" data-derby-submit>Oy Ver</button>
-          </form>
-          <p class="motm-poll__note" data-derby-error role="alert" hidden></p>
-          <p class="motm-poll__thanks" data-derby-thanks hidden></p>
-          <div class="motm-poll__results" data-derby-results hidden></div>
-          <p class="motm-poll__note" data-derby-note hidden></p>
-            <div class="poll-share" data-derby-share-panel aria-label="Anketi paylaş">
-              <p class="poll-share__title">Paylaş</p>
-              <div class="poll-share__buttons is-triple">
-                <a class="poll-share__button is-facebook" href="https://www.facebook.com/sharer/sharer.php?u=https%3A%2F%2Fwww.futbolradar.com%2Fmac%2Fbesiktas-galatasaray-30-kasim-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="facebook" aria-label="Facebook'ta paylaş">Facebook</a>
-                <a class="poll-share__button is-x" href="https://x.com/intent/post?text=Derbiyi%20kim%20kazan%C4%B1r%3F&amp;url=https%3A%2F%2Fwww.futbolradar.com%2Fmac%2Fbesiktas-galatasaray-30-kasim-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="x" aria-label="X'te paylaş">X</a>
-                <a class="poll-share__button is-whatsapp" href="https://wa.me/?text=Derbiyi%20kim%20kazan%C4%B1r%3F%20https%3A%2F%2Fwww.futbolradar.com%2Fmac%2Fbesiktas-galatasaray-30-kasim-2026%23derby-anket" target="_blank" rel="noopener noreferrer" data-derby-share="whatsapp" aria-label="WhatsApp'ta paylaş">WhatsApp</a>
-              </div>
-            </div>
-        </section>
-  </div>
-</section>
-        <!-- derby-poll:end -->
       <!-- Favori takım kutusunun yeri baştan ayrılır (site.js doldurur). Kutu veri gelince sayfanın en
            üstüne eklenseydi altındaki her şey ~130 px kayardı (ana sayfa CLS'inin ana nedeni). -->
       <section class="container favourite-team" data-favourite-team data-placeholder aria-hidden="true"></section>
@@ -767,17 +719,17 @@ render();if(Date.now()<hideAt){timer=setInterval(function(){var now=Date.now();i
      bu bölüm onları takip ettirmez. -->
 <section class="container home-featured-column" id="one-cikan-kose-yazisi" data-featured-column aria-label="Öne çıkan köşe yazısı">
           <!-- prerender:home-featured-column:start -->
-<article class="home-featured-column__card" data-card="featured-column" data-expires="2026-12-11T22:05:00.000Z">
+<article class="home-featured-column__card" data-card="featured-column" data-expires="2026-12-12T20:55:00.000Z">
             <div class="home-featured-column__meta">
               <span class="column-badge">Köşe Yazısı</span>
-              <span class="column-category">Genel değerlendirme</span>
-              <time datetime="2026-12-10T01:05:00+03:00">10 Aralık 2026</time>
+              <span class="column-category">Trabzonspor</span>
+              <time datetime="2026-12-10T23:55:00+03:00">10 Aralık 2026</time>
             </div>
-            <h2 class="home-featured-column__title" id="home-featured-column-title"><a href="./kose-yazilari/arsenal-real-madrid-2-4-mac-sonu-mbappe-arda-guler-9-aralik-2026">Londra&#39;da Kaos, Madrid&#39;de Plan: Arsenal 2-4 Real Madrid</a></h2>
-            <p class="home-featured-column__excerpt">Altı gol ilk yarıda geldi, ikinci yarıda kimse kapıyı açamadı. Real Madrid Emirates&#39;ten 2-4&#39;lük galibiyetle dönüyor: Mbappé&#39;nin rekor gecesi, Arda Güler&#39;in imzası.</p>
+            <h2 class="home-featured-column__title" id="home-featured-column-title"><a href="./kose-yazilari/thomas-reis-trabzonspor-dokuzda-dokuz-degisen-takim-uyum-10-aralik-2026">Dokuzda Dokuz: Thomas Reis Yeni Bir Kadroyu Nasıl Takıma Çevirdi?</a></h2>
+            <p class="home-featured-column__excerpt">Thomas Reis geldiğinde Trabzonspor beş maçta yedi puanla dağınık bir takımdı. Bugün ligde dokuzda dokuz, sadece üç gol yemiş, Avrupa&#39;da da yürüyor. Sırrı yıldızlarda değil, yeni gelenlerle eskileri aynı dili konuşturan düzende.</p>
             <div class="home-featured-column__foot">
               <span class="home-featured-column__author">futbolradar</span>
-              <a class="home-featured-column__cta" href="./kose-yazilari/arsenal-real-madrid-2-4-mac-sonu-mbappe-arda-guler-9-aralik-2026" aria-label="Devamını Oku: Londra&#39;da Kaos, Madrid&#39;de Plan: Arsenal 2-4 Real Madrid">Devamını Oku <span aria-hidden="true">→</span></a>
+              <a class="home-featured-column__cta" href="./kose-yazilari/thomas-reis-trabzonspor-dokuzda-dokuz-degisen-takim-uyum-10-aralik-2026" aria-label="Devamını Oku: Dokuzda Dokuz: Thomas Reis Yeni Bir Kadroyu Nasıl Takıma Çevirdi?">Devamını Oku <span aria-hidden="true">→</span></a>
             </div>
           </article>
 <!-- prerender:home-featured-column:end -->
@@ -800,6 +752,20 @@ var ns=document.getElementById("futbol-gundemi");if(ns){var left=0;Array.prototy
           <div class="column-grid column-grid-home" data-api-target="home-columns" data-hide-slugs="kasimpasa-besiktas-formdaki-ev-sahibi" data-static-fallback="true">
             <!-- prerender:home-columns:start -->
 <article class="column-card" data-card="column">
+      <a class="column-card-image" href="./kose-yazilari/fenerbahce-trabzonspor-mac-onu-son-sans-mi-yukselis-mi-11-aralik-2026.html" aria-label="Kadıköy&#39;de İki Soru: Fenerbahçe&#39;nin Son Şansı mı, Trabzonspor&#39;un Yükselişi mi? yazısını oku"><img src="./assets/og-image.svg" alt="Fenerbahçe Trabzonspor maç önü köşe yazısı" loading="lazy" decoding="async" /></a>
+      <div class="column-card-head">
+        <span class="column-badge">Köşe Yazısı</span>
+        <span class="column-category">Maç yorumu</span>
+      </div>
+      <h3><a href="./kose-yazilari/fenerbahce-trabzonspor-mac-onu-son-sans-mi-yukselis-mi-11-aralik-2026.html">Kadıköy&#39;de İki Soru: Fenerbahçe&#39;nin Son Şansı mı, Trabzonspor&#39;un Yükselişi mi?</a></h3>
+      <p>Pazar akşamı Kadıköy&#39;de iki takım iki ayrı soruya cevap arayacak. Fenerbahçe için bu maç yarışta kalmanın belki de son kapısı; Trabzonspor için ise dokuzda dokuzun gerçekten şampiyonluk serisi olup olmadığının testi.</p>
+      <div class="column-card-meta">
+        <a class="column-author" href="./yazarlar/futbolradar.html">futbolradar</a>
+        <time datetime="2026-12-11T00:30:00+03:00">11 Aralık 2026</time>
+      </div>
+      <div class="column-tags"><span class="column-tag">Fenerbahçe</span><span class="column-tag">Trabzonspor</span><span class="column-tag">Süper Lig</span></div>
+      <div class="column-card-actions"><a class="column-card-detail" href="./kose-yazilari/fenerbahce-trabzonspor-mac-onu-son-sans-mi-yukselis-mi-11-aralik-2026.html">Yazıyı Oku</a></div>
+    </article><article class="column-card" data-card="column">
       <a class="column-card-image" href="./kose-yazilari/thomas-reis-trabzonspor-dokuzda-dokuz-degisen-takim-uyum-10-aralik-2026.html" aria-label="Dokuzda Dokuz: Thomas Reis Yeni Bir Kadroyu Nasıl Takıma Çevirdi? yazısını oku"><img src="./assets/og-image.svg" alt="Thomas Reis Trabzonspor köşe yazısı" loading="lazy" decoding="async" /></a>
       <div class="column-card-head">
         <span class="column-badge">Köşe Yazısı</span>
@@ -827,20 +793,6 @@ var ns=document.getElementById("futbol-gundemi");if(ns){var left=0;Array.prototy
       </div>
       <div class="column-tags"><span class="column-tag">Arsenal</span><span class="column-tag">Real Madrid</span><span class="column-tag">Şampiyonlar Ligi</span></div>
       <div class="column-card-actions"><a class="column-card-detail" href="./kose-yazilari/arsenal-real-madrid-2-4-mac-sonu-mbappe-arda-guler-9-aralik-2026.html">Yazıyı Oku</a></div>
-    </article><article class="column-card" data-card="column">
-      <a class="column-card-image" href="./kose-yazilari/arsenal-real-madrid-ilk-yari-2-4-mbappe-messi-rekoru-arda-guler-9-aralik-2026.html" aria-label="Emirates&#39;te Altı Gollü İlk Yarı: Mbappé Messi&#39;yi Geçti, Arda Son Sözü Söyledi yazısını oku"><img src="./assets/og-image.svg" alt="Arsenal Real Madrid ilk yarı köşe yazısı" loading="lazy" decoding="async" /></a>
-      <div class="column-card-head">
-        <span class="column-badge">Köşe Yazısı</span>
-        <span class="column-category">Genel değerlendirme</span>
-      </div>
-      <h3><a href="./kose-yazilari/arsenal-real-madrid-ilk-yari-2-4-mbappe-messi-rekoru-arda-guler-9-aralik-2026.html">Emirates&#39;te Altı Gollü İlk Yarı: Mbappé Messi&#39;yi Geçti, Arda Son Sözü Söyledi</a></h3>
-      <p>Emirates&#39;te 45 dakikada altı gol: Mbappé&#39;nin iki golüyle gelen Messi rekoru, Ødegaard&#39;ın cevabı ve 45+3&#39;te Arda Güler&#39;in pasında Bellingham. İlk yarının ardından yazıldı.</p>
-      <div class="column-card-meta">
-        <a class="column-author" href="./yazarlar/futbolradar.html">futbolradar</a>
-        <time datetime="2026-12-10T00:05:00+03:00">10 Aralık 2026</time>
-      </div>
-      <div class="column-tags"><span class="column-tag">Arsenal</span><span class="column-tag">Real Madrid</span><span class="column-tag">Şampiyonlar Ligi</span></div>
-      <div class="column-card-actions"><a class="column-card-detail" href="./kose-yazilari/arsenal-real-madrid-ilk-yari-2-4-mbappe-messi-rekoru-arda-guler-9-aralik-2026.html">Yazıyı Oku</a></div>
     </article>
 <!-- prerender:home-columns:end -->
           </div>
