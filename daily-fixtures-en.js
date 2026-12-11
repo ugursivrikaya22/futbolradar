@@ -162,7 +162,23 @@
   }
   // Live-only feeds (the light ?live=all payload) must not wipe the upcoming
   // cards already printed at build time. A mixed payload is the full day.
-  function buildFixtureCard(row) {
+  // Daily-page ranking is stamped by the dated endpoint. Canonical IDs
+  // still keep the major competitions visible on a same-day static fallback.
+  function dailyListRank(row) {
+    if (Number.isInteger(row.dailyPagePriority)) return row.dailyPagePriority;
+    var ids = ['sampiyonlar-ligi', 'avrupa-ligi', 'konferans-ligi', 'premier-league', 'la-liga', 'serie-a', 'bundesliga', 'ligue-1'];
+    var index = ids.indexOf(row.competitionId);
+    return row.competitionId === 'super-lig' ? 0 : index >= 0 ? index + 2 : 10 + (row.fixturePriority == null ? 19 : row.fixturePriority);
+  }
+  function dailyListVerified(row) {
+    return row.needsReview !== true && !/^(unverified|mock|mock_needs_verification)$/i.test(row.dataStatus || '');
+  }
+  function dailyListChannel(row) {
+    var channel = typeof row.broadcast === 'string' ? row.broadcast : row.broadcast && (row.broadcast.turkey || row.broadcast.tr);
+    return typeof channel === 'string' && channel.trim() && /^https:\/\//i.test(row.broadcastSourceUrl || '') &&
+      Number.isFinite(Date.parse(row.broadcastVerifiedAt)) ? channel.trim() : '';
+  }
+  function buildFixtureCard(row, dailyPage) {
     var card = document.createElement('article');
     var phase = phaseOf(row);
     card.className = 'fixture-card' + (phase.phase === 'live' ? ' is-live' : '');
@@ -192,11 +208,12 @@
     });
     card.append(info, teams, link);
     var channel = typeof row.broadcast === 'string' ? row.broadcast : row.broadcast && (row.broadcast.turkey || row.broadcast.tr);
-    if (channel) {
+    if (dailyPage) channel = dailyListChannel(row);
+    if (channel || dailyPage) {
       var broadcast = document.createElement('p');
       broadcast.className = 'fixture-card-meta';
       broadcast.setAttribute('data-fixture-broadcast', '');
-      broadcast.textContent = 'TV: ' + channel;
+      broadcast.textContent = channel ? 'TV: ' + channel : 'Channel not announced';
       card.insertBefore(broadcast, link);
     }
     return card;
@@ -249,6 +266,7 @@
     }).then(function (result) {
       if (result.keepStatic) return result;
       var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && day(row) === date; });
+      if (!homeOnly) rows = rows.filter(dailyListVerified);
       updateQuickStats(countsOf(rows));
       if (homeOnly) rows = rows.filter(function (row) {
         var status = String(row.status || row.providerStatus || '').toUpperCase();
@@ -267,10 +285,12 @@
       }
       rows.sort(function (a, b) {
         var live = function (row) { return homeLiveStatus(String(row.status || row.providerStatus || '').toUpperCase()); };
-        return (homeOnly ? Number(live(b)) - Number(live(a)) : 0) || (a.fixturePriority == null ? 19 : a.fixturePriority) - (b.fixturePriority == null ? 19 : b.fixturePriority) || Date.parse(a.kickoff) - Date.parse(b.kickoff);
+        return (homeOnly
+          ? Number(live(b)) - Number(live(a)) || (a.fixturePriority == null ? 19 : a.fixturePriority) - (b.fixturePriority == null ? 19 : b.fixturePriority)
+          : dailyListRank(a) - dailyListRank(b)) || Date.parse(a.kickoff) - Date.parse(b.kickoff);
       });
       if (homeOnly) rows = rows.slice(0, 12);
-      rows.forEach(function (row) { fragment.appendChild(buildFixtureCard(row)); });
+      rows.forEach(function (row) { fragment.appendChild(buildFixtureCard(row, !homeOnly)); });
       target.dataset.fixtureDate = date;
       target.classList.add('league-match-grid');
       var grid = target.querySelector('[data-match-list="today-matches"]') || target.querySelector('.matches-grid');

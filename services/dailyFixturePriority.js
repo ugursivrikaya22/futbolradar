@@ -17,4 +17,18 @@ function fixturePriority(match) {
   if (/argentina|arjantin/i.test(match.country || '')) return 18;
   return 19;
 }
-module.exports = { fixturePriority };
+const CUP_IDS = ['sampiyonlar-ligi', 'avrupa-ligi', 'konferans-ligi'];
+const TOP_FIVE_IDS = ['premier-league', 'la-liga', 'serie-a', 'bundesliga', 'ligue-1'];
+// Dedicated to the daily list; home and live ordering stay unchanged.
+function dailyPagePriority(match) {
+  const id = resolveCompetitionId(match);
+  if (id === 'super-lig') return 0;
+  const cup = CUP_IDS.indexOf(id);
+  if (cup !== -1) {
+    const { isTurkishMatch } = require('./turkishTeams');
+    return isTurkishMatch(match) ? 1 : 2 + cup;
+  }
+  const league = TOP_FIVE_IDS.indexOf(id);
+  return league === -1 ? 10 + fixturePriority(match) : 5 + league;
+}
+module.exports = { fixturePriority, dailyPagePriority };
