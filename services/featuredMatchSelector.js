@@ -20,12 +20,12 @@
  *      Büyük kart eskiden bu durumda ya boş kalıyor ya da bugünün Süper
  *      Lig maçı canlı olana kadar hiç görünmüyordu. Artık bugünün
  *      DOĞRULANMIŞ Türk takımı maçı (varsa) kutuyu doldurur — ama yalnızca
- *      iki durumda: kickoff henüz gelmemişse ("bugün X saatinde") ya da
- *      sağlayıcı maçı FINISHED/AWARDED işaretlemişse ("X-Y bitti"). Saatin
- *      geçip sağlayıcının henüz "canlı" ya da "bitti" demediği ara durum
- *      ("in-progress" bandı, saatten TAHMİN edilir) bilerek dışarıda
- *      bırakılır: o tahmin, canlı maçlar için önlenen "bayat canlı"
- *      hatasının bir başka biçimi olurdu.
+ *      kickoff henüz gelmemişse ("bugün X saatinde"). Biten maç ("played")
+ *      vitrinde kalmaz: geçmiş maç kartı ana sayfada bayatlar
+ *      (scripts/test-hero-freshness.mjs). Saatin geçip sağlayıcının henüz
+ *      "canlı" ya da "bitti" demediği ara durum ("in-progress" bandı,
+ *      saatten TAHMİN edilir) de dışarıda bırakılır: o tahmin, canlı maçlar
+ *      için önlenen "bayat canlı" hatasının bir başka biçimi olurdu.
  *
  * Ne canlı bir maç ne de bugünün doğrulanmış bir Türk takımı maçı varsa
  * seçim boş döner ve arayüz canlı skor boş durumunu gösterir.
@@ -220,10 +220,10 @@ function reasonFor(match, nowMs) {
 }
 
 /**
- * Bugünün Türk takımı maçı, canlı olmasa da DOĞRULANMIŞ bir durumdaysa
- * havuza girer: kickoff henüz gelmemiş ("upcoming" — saat kesin gelecek
- * zamanda) ya da sağlayıcı maçı FINISHED/AWARDED olarak işaretlemiş
- * ("played" — sonuç kesin). "in-progress" bandı bilerek DIŞARIDA
+ * Bugünün Türk takımı maçı, canlı olmasa da kickoff henüz gelmemişse
+ * ("upcoming" — saat kesin gelecek zamanda) havuza girer. Biten maç
+ * ("played") girmez: vitrin geçmiş maç kartı taşımaz. "in-progress" bandı
+ * da bilerek DIŞARIDA
  * bırakılır: o bant saatten tahmin edilir, sağlayıcı onayı taşımaz — tam
  * da bu dosyanın canlı maçlar için önlediği "bayat canlı" hatasının bir
  * başka biçimi olurdu. Gerçekten oynanan bir maç, sağlayıcı onayladığı an

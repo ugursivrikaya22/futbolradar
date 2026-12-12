@@ -22,6 +22,7 @@ import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
+import { createFreshnessTracker } from "./lib/sitemapFreshness.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
 
 const root = process.cwd();
@@ -250,7 +251,10 @@ for (const page of PAGES) {
 const registered = writeDynamicRoutePairs("info", written.map((page) => ({ tr: page.tr, en: page.en })));
 
 const owned = new Set(PAGES.map((page) => `${DOMAIN}/${page.en}`));
-const entries = written.map((page) => `  <url>\n    <loc>${DOMAIN}/${page.en}</loc>\n    <changefreq>monthly</changefreq>\n    <priority>0.3</priority>\n  </url>`);
+// Tarihli lastmod: içerik değişmediyse tarih de değişmez (lib/sitemapFreshness.mjs).
+const freshness = createFreshnessTracker(root);
+const entries = written.map((page) => `  <url>\n    <loc>${DOMAIN}/${page.en}</loc>\n    <lastmod>${freshness.lastmodForFile(page.en, path.join(root, page.en))}</lastmod>\n    <changefreq>monthly</changefreq>\n    <priority>0.3</priority>\n  </url>`);
+freshness.save();
 for (const sitemapPath of [path.join(root, "sitemap.xml"), path.join(root, "public", "sitemap.xml")]) {
   if (!fs.existsSync(sitemapPath)) continue;
   const current = fs.readFileSync(sitemapPath, "utf8");

@@ -48,6 +48,8 @@ const PAGES = {
   "asist-kralligi.html": { section: { name: "Oyuncu Radarı", href: "oyuncu-radari.html" }, kind: "collection" },
   "bahis-sonuclari.html": { section: { name: "Maç Merkezi", href: "mac-merkezi.html" }, kind: "collection" },
   "bugunun-maclari.html": { section: { name: "Maç Merkezi", href: "mac-merkezi.html" }, kind: "collection" },
+  // Bülten sayfası indekslenebilir ama listede olmadığı için JSON-LD almıyordu.
+  "bulten.html": { section: null, kind: "page" },
   "canli-mac-sonuclari.html": { section: { name: "Maç Merkezi", href: "mac-merkezi.html" }, kind: "collection" },
   "derbi-radari.html": { section: { name: "Maç Merkezi", href: "mac-merkezi.html" }, kind: "collection" },
   "iddaa-sonuclari.html": { section: { name: "Maç Merkezi", href: "mac-merkezi.html" }, kind: "collection" },

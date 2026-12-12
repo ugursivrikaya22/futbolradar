@@ -38,7 +38,11 @@ export const FORBIDDEN_PROPS = ["aggregateRating", "review", "offers", "interact
 const PLACEHOLDER = /(^|[^\w])(undefined|null|NaN|\[object Object\])([^\w]|$)/;
 
 /** Skor kalıbı: "3-1", "0 - 0", "2–2" (saat 20:00 ve 4 haneli yıl hariç). */
-export const SCORE_PATTERN = /(?<![\d:.\/-])\d{1,2}\s?[-–]\s?\d{1,2}(?![\d:.\/-])/;
+// Her iki taraf da en çok 19: "25-36. sıralar" / "positions 25-36" gibi sıra
+// ARALIKLARI skor değildir ve bir futbol skorunda bu büyüklükte sayı olmaz.
+// Üst sınır olmadan İngilizce rehberdeki "positions 25-36 are eliminated"
+// cümlesi doğrulanmamış skor sayılıyordu.
+export const SCORE_PATTERN = /(?<![\d:.\/-])(?:1\d|\d)\s?[-–]\s?(?:1\d|\d)(?![\d:.\/-])/;
 
 export function typesOf(node) {
   return [].concat((node && node["@type"]) || []).map(String);

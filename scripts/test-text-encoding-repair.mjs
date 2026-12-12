@@ -32,6 +32,18 @@ const { evaluatePlayerCard } = require("../services/cardCredibility.js");
     "Vaclav Černý",
     "Victor Osimhen",
     "Göztepe",
+    // İskandinav/Fin adlarında Å ve Ä meşru büyük harftir. Dedektör bir ara
+    // yalnızca harfe bakıyor ve sezon arşivindeki bu adları bozuk sayıyordu.
+    "Åråsen Stadion",
+    "Åsane II",
+    "Åkra",
+    "Åstorp",
+    "VSK Århus",
+    "Åland United W",
+    "ÅIFK",
+    "Fortuna Ålesund W",
+    "Ängelholms FF",
+    "BK HÄCKEN",
     ""
   ];
 
@@ -63,6 +75,14 @@ const { evaluatePlayerCard } = require("../services/cardCredibility.js");
   const result = repairMojibake(truncated);
   assert.equal(result, truncated, "geri çözülemeyen metin değiştirilmemeli");
   assert.ok(!result.includes("�"), "onarım değiştirme karakteri üretmemeli");
+
+  // Onarılamıyor olması tanınmadığı anlamına gelmez: İskandinav adlarına
+  // izin vermek için daraltılan dedektör, veri kümesinde görülen kayıplı
+  // bozulmaları (devam baytı silinmiş) hâlâ yakalamalı.
+  for (const lossy of ["O. MimoviÄ", "B. BaÅkan", "M. DaÄaÅan", "Ã. Duy", "R. Ãling"]) {
+    assert.equal(hasMojibake(lossy), true, `"${lossy}" kayıplı bozulma olarak tanınmalı`);
+    assert.equal(repairMojibake(lossy), lossy, `"${lossy}" tahminle değiştirilmemeli`);
+  }
 }
 
 // --- 4. Kayıt alanları seçici onarılır ---

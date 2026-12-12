@@ -74,6 +74,8 @@ console.log("structured-data");
   assert.equal(isIsoDate("2026-13-45"), false);
   assert.ok(SCORE_PATTERN.test("Galatasaray 3-1 Kasımpaşa") && SCORE_PATTERN.test("A 0 – 0 B"), "skor kalıbı");
   assert.ok(!SCORE_PATTERN.test("Başlama 20:00 - 22:00") && !SCORE_PATTERN.test("2026-2027 sezonu") && !SCORE_PATTERN.test("2026-10-09"), "saat/yıl/tarih skor sayılmamalı");
+  assert.ok(!SCORE_PATTERN.test("positions 25-36 are eliminated") && !SCORE_PATTERN.test("25-36. sıralar elenir"), "sıra aralığı skor sayılmamalı");
+  assert.ok(SCORE_PATTERN.test("Fenerbahçe 10-0 kazandı") && SCORE_PATTERN.test("0-12"), "iki haneli gerçek skor tanınmalı");
   const faq = validateBlocks([{ "@context": "https://schema.org", "@type": "FAQPage", mainEntity: [{ "@type": "Question", name: "Maç ne zaman?", acceptedAnswer: { "@type": "Answer", text: "Cuma." } }] }], { visibleText: normalize("başka metin") });
   assert.ok(faq.errors.some((m) => /görünmüyor/.test(m)), "görünmeyen SSS yakalanmalı");
   const verify = validateBlocks([{ "@context": "https://schema.org", "@type": "SportsEvent", name: "A 2-1 B", startDate: "2026-10-09T20:00:00+03:00", homeTeam: { name: "A" }, awayTeam: { name: "B" }, location: { name: "S" } }], { verifyScore: () => "skor doğrulanmamış" });

@@ -90,7 +90,15 @@ const playerPairs = dynamicRoutePairs("player");
 
 // --- 1. Ölçek: beklenen sayılar ---------------------------------------------
 {
-  check("takım eşlemesi dört öncelikli kulübü kapsıyor", teamPairs.length === 4, `${teamPairs.length}`);
+  // Eşleme bir zamanlar yalnızca dört büyük kulübü taşıyordu; artık Türkçe
+  // maç sayfası olan her Süper Lig kulübünü taşıyor
+  // (scripts/generate-en-team-pages.mjs). Dört öncelikli kulüp her koşulda
+  // eşlemede olmalı; liste dörtten küçük olamaz.
+  const PRIORITY_TEAMS = ["besiktas", "fenerbahce", "galatasaray", "trabzonspor"];
+  const mappedTeams = new Set(teamPairs.map((pair) => path.basename(pair.en, ".html")));
+  const missingPriority = PRIORITY_TEAMS.filter((slug) => !mappedTeams.has(slug));
+  check("takım eşlemesi dört öncelikli kulübü kapsıyor", teamPairs.length >= 4 && !missingPriority.length,
+    `${teamPairs.length} eşleme; eksik: ${missingPriority.join(", ") || "yok"}`);
   check("maç eşlemesi TR /mac/ ile aynı büyüklükte", matchPairs.length > 0, `${matchPairs.length}`);
   check("oyuncu eşlemesi Türkçe profili olan her oyuncuyu kapsıyor", playerPairs.length > 0, `${playerPairs.length}`);
 
@@ -232,8 +240,18 @@ for (const pair of playerSample) {
     const strayAlias = sampledMatches.filter((pair) => pair.aliased && sitemap.includes(`<loc>${absoluteUrl(pair.en)}</loc>`));
     check("Maç Merkezi'ne devredilmiş hafta sayfası haritada değil", !strayAlias.length, strayAlias.map((p) => p.en).join(", "));
 
-    const missingPlayer = sample(playerPairs, 20).filter((pair) => !sitemap.includes(`<loc>${absoluteUrl(pair.en)}</loc>`));
+    // İnce içerikli oyuncu sayfası `noindex` basılır ve haritaya BİLEREK girmez
+    // (scripts/test-en-player-indexing.mjs). Kural maçlardaki gibi iki yönlü:
+    // indekslenebilir sayfa haritada olmalı, noindex sayfa olmamalı.
+    const sampledPlayers = sample(playerPairs, 20).map((pair) => ({
+      ...pair,
+      noindex: /<meta name="robots" content="noindex/.test(read(pair.en) || ""),
+      listed: sitemap.includes(`<loc>${absoluteUrl(pair.en)}</loc>`)
+    }));
+    const missingPlayer = sampledPlayers.filter((pair) => !pair.noindex && !pair.listed);
     check("site haritasında örneklenen oyuncu URL'leri var", !missingPlayer.length, missingPlayer.map((p) => p.en).join(", "));
+    const strayPlayer = sampledPlayers.filter((pair) => pair.noindex && pair.listed);
+    check("noindex oyuncu sayfası haritada değil", !strayPlayer.length, strayPlayer.map((p) => p.en).join(", "));
 
     const locs = [...sitemap.matchAll(/<loc>([^<]+)<\/loc>/g)].map((match) => match[1]);
     check("site haritasında kopya URL yok", new Set(locs).size === locs.length,

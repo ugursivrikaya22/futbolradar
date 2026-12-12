@@ -36,16 +36,43 @@ const playerById = new Map(players.map((player) => [player.id, player]));
  * çevirirdi. Beklenen şey yapısal: puan hesaplanmış olmalı, 0-100 aralığında
  * olmalı ve sayfada görünmeli.
  */
+/**
+ * İsimli iki özne sabit. "Süper Lig orta saha / defans / kaleci" ise bir
+ * oyuncu değil bir SINIF: şartname o mevkide puanı hesaplanmış bir oyuncunun
+ * sayfada görünmesini ister. Bu satırlar bir kimliğe sabitlenince (orta saha
+ * için i-gundogan-galatasaray) oyuncunun dakikası bitince puan motoru doğru
+ * olarak puan üretmedi ve test, motorda hiçbir şey bozulmadan kırıldı.
+ * Tercih edilen kimlik puanlıysa o kullanılır; değilse aynı mevki grubunda
+ * puanı hesaplanmış, kayıtlı ilk oyuncu (kimlik sırasıyla, belirlenimli).
+ */
+function classSubject(preferredId, label, group) {
+  const computed = (id) => playerById.has(id) && storedRatings[id]
+    && storedRatings[id].status === "computed" && storedRatings[id].positionGroup === group;
+  const id = computed(preferredId) ? preferredId : Object.keys(storedRatings).sort().find(computed);
+  return { id: id || preferredId, label, group };
+}
+
 const REQUIRED_SUBJECTS = [
   { id: "v-osimhen-galatasaray", label: "Victor Osimhen", group: "forward" },
   { id: "m-greenwood-fenerbahce", label: "Mason Greenwood", group: "forward" },
-  { id: "i-gundogan-galatasaray", label: "Süper Lig orta saha", group: "midfielder" },
-  { id: "e-elmali-galatasaray", label: "Süper Lig defans", group: "defender" },
-  { id: "u-cakir-galatasaray", label: "Süper Lig kaleci", group: "goalkeeper" }
+  classSubject("i-gundogan-galatasaray", "Süper Lig orta saha", "midfielder"),
+  classSubject("e-elmali-galatasaray", "Süper Lig defans", "defender"),
+  classSubject("u-cakir-galatasaray", "Süper Lig kaleci", "goalkeeper")
 ];
 
+/**
+ * PUAN TABLOSUNU BASAN KARŞILAŞTIRMA SAYFALARI.
+ *
+ * `karsilastirma/` iki üreticinin çıktısını taşıyor. Kaynaklı karşılaştırma
+ * modülünün sayfaları (`data-fr-module="stat-comparison"`,
+ * scripts/generate-stat-comparison-module.mjs) yalnızca kaynak verisini basar;
+ * FutbolRadar puan tablosu o sayfaların sözleşmesinde yok. Bu testin konusu
+ * puan tablosunu basan üreticinin sayfaları, modül sayfaları kapsam dışı.
+ */
 function comparisonFiles() {
-  return fs.readdirSync(path.join(root, "karsilastirma")).filter((name) => name.endsWith(".html"));
+  return fs.readdirSync(path.join(root, "karsilastirma"))
+    .filter((name) => name.endsWith(".html"))
+    .filter((name) => !fs.readFileSync(path.join(root, "karsilastirma", name), "utf8").includes('data-fr-module="stat-comparison"'));
 }
 
 function readComparison(file) {

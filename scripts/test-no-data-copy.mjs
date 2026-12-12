@@ -16,11 +16,26 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 
 const root = process.cwd();
+const require = createRequire(import.meta.url);
+const { OVERALL_NO_DATA_LABEL } = require("../services/cardCredibility.js");
 
 /** Editoryal vaat cümlesi — yer tutucu değil, bilinçli metin. */
 const EDITORIAL_PROMISE = "Veri yoksa sayı uydurmuyoruz";
+
+/**
+ * İKİNCİ BİLİNÇLİ METİN: oyuncu profilindeki "Overall: Yeterli veri yok".
+ *
+ * Bu da ham yer tutucu değil, kuralın istediği "bağlama uygun cümle"nin ta
+ * kendisi: puan kapısı (services/cardCredibility.js) güvenilir bir Overall
+ * üretemediğinde boş kutu ya da uydurma sayı yerine NEDENİNİ söyler. Metin
+ * tek sabitten gelir ve scripts/test-profile-overall-rating.mjs harfi
+ * harfine sınar. Yalnızca o sabit taramadan düşürülür; çıplak "Veri yok"
+ * hâlâ yasak.
+ */
+assert.ok(/^Overall: /.test(OVERALL_NO_DATA_LABEL), "Overall yedek metni bağlamını (Overall:) taşımalı");
 
 /** Kullanıcıya asla görünmemesi gereken ham ifadeler. */
 const BANNED = [
@@ -53,7 +68,7 @@ let scanned = 0;
 for (const file of htmlFiles(root)) {
   scanned += 1;
   // Editoryal vaat cümlesi taramadan düşürülür; kalan her eşleşme gerçek.
-  const html = fs.readFileSync(file, "utf8").split(EDITORIAL_PROMISE).join("");
+  const html = fs.readFileSync(file, "utf8").split(EDITORIAL_PROMISE).join("").split(OVERALL_NO_DATA_LABEL).join("");
   for (const { pattern, label } of BANNED) {
     pattern.lastIndex = 0;
     if (pattern.test(html)) offenders.push(`${path.relative(root, file)} → ${label}`);

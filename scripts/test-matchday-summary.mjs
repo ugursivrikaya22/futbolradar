@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { loadCommands } from "./lib/testRunner.mjs";
 
 const require = createRequire(import.meta.url);
 const summary = require("../services/matchdaySummary.js");
@@ -185,7 +186,10 @@ check("HTML: künye, kaçış, boş bölüm boş dize", () => {
   const html = summary.renderSection([goztepe], { today: "2026-09-07", base: "./" });
   assert.match(html, /data-card="matchday-summary"/);
   assert.match(html, /data-status="finished"/);
-  assert.match(html, /Veri: API-Football/);
+  // Sağlayıcı adı sitede bilerek gösterilmiyor (6da2fd940: "veri sağlayıcı
+  // adının sitede gizlenmesi"). Künye duruyor, ama adı anmadan.
+  assert.match(html, /Veri: lisanslı veri sağlayıcı/);
+  assert.doesNotMatch(html, /API-Football|api-sports/i, "sağlayıcı adı kutuda görünmemeli");
   assert.match(html, /Özet, maç verisinden otomatik derlenir/);
   assert.ok(!html.includes("<script"));
   const unsafe = summary.buildMatchdayBox({
@@ -230,7 +234,10 @@ check("yuvalar, üretici ve test zinciri; PWA/ticker/banner dokunulmaz", () => {
   const index = fs.readFileSync(path.join(root, "index.html"), "utf8");
   const todayPage = fs.readFileSync(path.join(root, "bugunun-maclari.html"), "utf8");
   const prerender = fs.readFileSync(path.join(root, "scripts", "prerender-core-pages.mjs"), "utf8");
-  const pkg = fs.readFileSync(path.join(root, "package.json"), "utf8");
+  // `npm test` zinciri package.json'daki tek satırdan scripts/tests.d/*.list'e
+  // taşındı (#880); test hâlâ zincirde mi, koşucunun okuduğu yerden doğrulanır.
+  const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
+  const chain = loadCommands(path.join(root, "scripts", "tests.d")).map((entry) => entry.command);
   assert.match(index, /id="mac-gunu-ozetleri"/);
   assert.match(index, /data-api-section="matchday-summary"/);
   assert.match(index, /data-api-target="matchday-summary"/);
@@ -239,7 +246,8 @@ check("yuvalar, üretici ve test zinciri; PWA/ticker/banner dokunulmaz", () => {
   assert.match(todayPage, /data-api-target="matchday-summary"/);
   assert.match(todayPage, /matchday-summary\.js/);
   assert.match(prerender, /"matchday-summary":\s*matchdaySummaryState\(\)/);
-  assert.match(pkg, /test-matchday-summary\.mjs/);
+  assert.equal(pkg.scripts.test, "node scripts/run-tests.mjs", "npm test, tests.d koşucusunu çağırır");
+  assert.ok(chain.includes("node scripts/test-matchday-summary.mjs"), "test, npm test zincirinde (scripts/tests.d)");
   const lib = fs.readFileSync(path.join(root, "services", "matchdaySummary.js"), "utf8");
   assert.doesNotMatch(lib, /openai|anthropic|process\.env/i, "dil modeli / ortam değişkeni yok");
   assert.doesNotMatch(lib, /iddaa|bahis|oran/i, "bahis içeriği yok");

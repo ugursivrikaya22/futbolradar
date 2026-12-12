@@ -17,9 +17,36 @@ assert.match(page, new RegExp(`<link rel="canonical" href="https://www.futbolrad
 assert.match(page, /"@type":"SportsEvent"/);
 assert.match(page, /"@type":"BreadcrumbList"/);
 assert.ok(page.includes(html));
-assert.ok(!page.includes('data-msp-lineups'), "do not republish the stale probable XI containing Osimhen");
+// The lineup section's marker used to stand in for "a probable XI is on the
+// page". After kickoff the generator deliberately keeps #muhtemel-11 as an
+// empty deep-link target ("Never retain a prediction", lineupsSectionHtml;
+// pinned by test-match-seo-pages.mjs), so the marker alone no longer means an
+// XI. Before kickoff the section must still be absent; after it, the only
+// thing allowed is that exact player-less placeholder.
+const lineupMarkers = page.split("data-msp-lineups").length - 1;
+const lineupPlaceholders = (page.match(/<section[^>]*\sdata-msp-lineups[^>]*><h2[^>]*>[^<]*<\/h2><p class="muted-copy">Bu maç için doğrulanmış ilk 11 verisi mevcut değil\.<\/p><\/section>/g) || []).length;
+const pageState = (page.match(/<main[^>]*\sdata-msp-state="([a-z]+)"/) || [])[1];
+assert.ok(pageState, "match page must declare its state");
+if (["post", "pending", "interrupted"].includes(pageState)) {
+  assert.equal(lineupMarkers, lineupPlaceholders, "do not republish the stale probable XI containing Osimhen");
+} else {
+  assert.equal(lineupMarkers, 0, "do not republish the stale probable XI containing Osimhen");
+}
+for (const marker of ["is-probable", "msp-lineup-list", "msp-pitch-player"]) assert.ok(!page.includes(marker), `do not republish the stale probable XI containing Osimhen (${marker})`);
 assert.ok(!page.includes("12 puan / 5 maç"), "do not repeat stale form alongside sourced last five");
 assert.match(page, /pwa\.js/);
-for (const file of ["index.html", "takimlar/galatasaray.html", "takimlar/amed.html", "sitemap.xml", "sitemaps/sitemap-matches.xml"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+// KEŞİF YÜZEYLERİ. Site haritaları maça HER ZAMAN bağlanır (kalıcı adres).
+// Ana sayfa ve takım sayfaları ise güncel maçları taşır: son maçlar listesi
+// kayar, 7 Kasım'da oynanan maç haftalar sonra bu listelerde kalmaz (ana
+// sayfada bayat maç kartı zaten yasak: test-hero-freshness). Bu bağlantılar
+// yalnızca maç günü penceresinde (başlamadan önce ve sonraki üç gün) aranır.
+for (const file of ["sitemap.xml", "sitemaps/sitemap-matches.xml"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+{
+  const kickoff = Date.parse((page.match(/"startDate":\s*"([^"]+)"/) || [])[1]);
+  assert.ok(Number.isFinite(kickoff), "match page must carry a readable startDate");
+  if (Date.now() - kickoff <= 3 * 86400000) {
+    for (const file of ["index.html", "takimlar/galatasaray.html", "takimlar/amed.html"]) assert.ok(fs.readFileSync(file, "utf8").includes(`mac/${slug}`), file);
+  }
+}
 assert.ok(!fs.existsSync("galatasaray-amedspor.html"), "keep one permanent match URL");
 console.log("match-editorial: sources, identity, requested facts, form totals, SEO, discovery, PWA passed");

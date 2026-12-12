@@ -110,14 +110,28 @@ check("senaryo 1: kart 'Sağlayıcı Tahmini' başlığıyla çizilir", () => {
   assert.doesNotMatch(html, /Piyasa Olasılığı|FutbolRadar Tahmini/);
 });
 
-check("Gaziantep FK - Fenerbahçe: depodaki gerçek sağlayıcı verisi hâlâ çiziliyor", () => {
+check("depodaki gerçek sağlayıcı tahmini hâlâ çiziliyor", () => {
+  // Referans eskiden tek bir maça sabitti (gaziantep-fk-fenerbahce-2026-09-14).
+  // Takvim kayan bir penceredir; o maç pencerenin gerisine düşünce denetim,
+  // kartta hiçbir şey bozulmadan kırıldı. Artık iki gerçek kayıt sınanıyor:
+  //   1. Takvimde o an sağlayıcı tahmini taşıyan bir maç (varsa),
+  //   2. scripts/fixtures/fixture-prediction-reference.json — takvimden alınmış,
+  //      değiştirilmemiş bir Süper Lig kaydının anlık görüntüsü. Ücretli
+  //      sağlayıcı kapalıyken takvimdeki tahminler zamanla tükenir; anlık
+  //      görüntü denetimin gerçek sağlayıcı yanıtıyla koşmasını garanti eder.
   const calendar = JSON.parse(fs.readFileSync(path.join(root, "data", "fixture-calendar.json"), "utf8"));
-  const record = (calendar.matches || []).find((match) => match.id === "gaziantep-fk-fenerbahce-2026-09-14");
-  assert.ok(record && record.prediction, "referans maçın sağlayıcı tahmini depoda olmalı");
-  const html = predictionCardHtml(record.prediction, { locale: "tr", homeTeam: record.homeTeam, awayTeam: record.awayTeam });
-  assert.match(html, /Sağlayıcı Tahmini/);
-  const percent = record.prediction.predictions.percent;
-  assert.match(html, new RegExp(`%${Number.parseInt(percent.draw, 10)}`));
+  const snapshot = JSON.parse(fs.readFileSync(path.join(root, "scripts", "fixtures", "fixture-prediction-reference.json"), "utf8"));
+  const hasPercent = (match) => Boolean(match && match.prediction && match.prediction.predictions && match.prediction.predictions.percent);
+  const live = (calendar.matches || []).find(hasPercent);
+  const records = [...snapshot, ...(live ? [live] : [])];
+  assert.ok(snapshot.length && snapshot.every(hasPercent), "anlık görüntüde sağlayıcı tahmini olan en az bir kayıt olmalı");
+  for (const record of records) {
+    const html = predictionCardHtml(record.prediction, { locale: "tr", homeTeam: record.homeTeam, awayTeam: record.awayTeam });
+    assert.match(html, /Sağlayıcı Tahmini/, `${record.id}: kart başlığı`);
+    assert.match(html, /data-prediction-source="provider_prediction"/, `${record.id}: kaynak`);
+    const percent = record.prediction.predictions.percent;
+    assert.match(html, new RegExp(`%${Number.parseInt(percent.draw, 10)}`), `${record.id}: beraberlik yüzdesi`);
+  }
 });
 
 check("tutarsız sağlayıcı yüzdesi REDDEDİLİR (düzeltilmez)", () => {
