@@ -37,6 +37,8 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "eyupspor-galatasaray-2026-12-12-bugun",
+  "fenerbahce-trabzonspor-2026-12-13-yarin",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,11 +146,36 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), [
+  "eyupspor-galatasaray-2026-12-12-bugun",
+  "fenerbahce-trabzonspor-2026-12-13-yarin",
+]);
+const afterKg = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") });
+assert.match(afterKg, /hidden/);
+assert.match(afterKg, /Bugün Eyüpspor – Galatasaray/);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
 assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
+
+// 12 Aralık 2026 09:00 TSİ: günün maçı Eyüpspor–Galatasaray. 21:30'da (maç penceresi) yarına, Fenerbahçe–Trabzonspor'a geçer.
+const week15Morning = "2026-12-12T09:00:00+03:00";
+const week15Late = "2026-12-12T21:30:00+03:00";
+const week15Sunday = "2026-12-13T09:00:00+03:00";
+const afterFbWindow = "2026-12-13T21:30:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(week15Morning))), ["eyupspor-galatasaray-2026-12-12-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(week15Late))), ["fenerbahce-trabzonspor-2026-12-13-yarin"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(week15Sunday))), ["fenerbahce-trabzonspor-2026-12-13-yarin"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(afterFbWindow))), []);
+const satHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(week15Morning)), { base: "./", now: at(week15Morning) });
+assert.match(satHtml, /Bugün Eyüpspor – Galatasaray/);
+assert.match(satHtml, /href="\.\/mac\/eyupspor-galatasaray-12-aralik-2026"/);
+assert.match(satHtml, /19\.00 TSİ · Recep Tayyip Erdoğan Stadyumu · Hakem: Fatih Tokail/);
+assert.match(satHtml, /href="https:\/\/www\.tff\.org\/default\.aspx\?ftxtID=2966&amp;pageID=600"[^>]*rel="nofollow noopener noreferrer"/);
+assert.doesNotMatch(satHtml, /data-lsw-fixture="/, "fikstür kimliği olmayan 12 Aralık öğesi canlı yuva basmaz");
+const sunHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(week15Sunday)), { base: "./", now: at(week15Sunday) });
+assert.match(sunHtml, /Yarın Fenerbahçe – Trabzonspor/);
+assert.match(sunHtml, /19\.00 TSİ · Chobani Stadyumu · Hakem: Abdullah Buğra Taşkınsoy/);
+assert.match(sunHtml, /href="\.\/mac\/fenerbahce-trabzonspor-13-aralik-2026"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
