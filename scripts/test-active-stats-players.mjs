@@ -24,6 +24,8 @@ const context = vm.createContext({
   statisticsSummaryHtml: () => "",
   statisticsMatchOverview: () => "",
   statisticsCoverageHtml: () => "",
+  statisticsRecentResultsHtml: () => "",
+  statisticsNoDataHtml: () => "",
   // Preserve each actual list's entries without involving avatar/profile markup.
   statisticLeaderList: entries => entries.map(entry => entry.item.name).join(", ")
 });
