@@ -8,6 +8,8 @@
  * 2. Yayımlanan TR ve EN ana sayfa bloğu: her kart var olan bir profile
  *    bağlanıyor, U21 kartları gerçekten <21 yaş ve >=200 dk, uydurma sıfır
  *    reyting yok, kategori başına en çok 6 kart, sekmeler erişilebilir.
+ * 3. Verisi olmayan sekme hiç basılmaz ("veri bekleniyor" kutusu yok);
+ *    üç kategori de boşsa blok kaynak satırıyla birlikte boş döner.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -128,14 +130,31 @@ check("eksik değer '–' basılır, 0 uydurulmaz", () => {
   assert.ok(!/player-rating-badge/.test(html), "reyting yoksa rozet basılmaz");
 });
 
+check("verisi olmayan sekme hiç basılmaz; üçü de boşsa blok boş döner", () => {
+  const card = { id: "x", name: "X", team: "T", age: 19, minutes: 300, goals: 1, assists: 0, seasonRating: 7.1, lastRating: 7.4, photoUrl: "", photoAlt: "X", initials: "X" };
+  for (const locale of ["tr", "en"]) {
+    assert.equal(renderTrendCategoryTabs({ categories: { young: [], surprise: [], form: [] } }, locale, () => "./x"), "");
+    assert.equal(renderTrendCategoryTabs(null, locale, () => "./x"), "");
+
+    const html = renderTrendCategoryTabs({ categories: { young: [], surprise: [], form: [card] } }, locale, () => "./x");
+    assert.equal((html.match(/role="tab"/g) || []).length, 1, "yalnızca dolu sekme");
+    assert.ok(html.includes('id="trend-player-tab-form" class="standings-tabs__radio" checked'), "kalan ilk sekme seçili");
+    assert.ok(!html.includes("trend-player-tab-young") && !html.includes("trend-player-panel-surprise"), "boş sekmenin etiketi ve paneli yok");
+    assert.ok(!/data-empty|empty-state|bekleniyor|Waiting for data/i.test(html), "boş durum kutusu yok");
+  }
+});
+
 /* --- 2. Yayımlanan ana sayfalar ------------------------------------ */
+/** Yayımlanan blok; üç kategori de boşsa blok hiç basılmaz → "". */
 function block(file) {
   const html = fs.readFileSync(path.join(root, file), "utf8");
   const start = html.indexOf("data-trend-player-tabs");
-  assert.ok(start > 0, `${file}: trend kategori bloğu yok`);
-  const end = html.indexOf('class="trend-category-source"', start);
+  if (start < 0) return "";
+  const end = html.indexOf("</section>", html.lastIndexOf('role="tabpanel"'));
   return html.slice(start, end);
 }
+
+const PUBLISHED_IDS = ["young", "surprise", "form"];
 
 function metric(card, label) {
   const match = card.match(new RegExp(`<span>${label} <b>([^<]*)</b></span>`));
@@ -152,20 +171,23 @@ for (const [file, locale, resolveHref] of [
     ? { age: "Yaş", minutes: "Dakika", rating: "Sezon reytingi" }
     : { age: "Age", minutes: "Minutes", rating: "Season rating" };
 
-  check(`${file}: üç sekme, erişilebilir bağlar`, () => {
+  check(`${file}: yalnızca verisi olan sekmeler, erişilebilir bağlar, boş kutu yok`, () => {
     const b = block(file);
+    assert.ok(!/data-card="empty-state"|data-empty/.test(b), "trend bloğunda boş durum kutusu olmamalı");
     const tabs = b.match(/<label class="standings-tabs__label"[^>]*role="tab"[^>]*>/g) || [];
-    assert.equal(tabs.length, 3);
-    for (const id of ["young", "surprise", "form"]) {
-      assert.ok(b.includes(`id="trend-player-tab-${id}"`), `${id} radyosu`);
+    const present = PUBLISHED_IDS.filter((id) => b.includes(`id="trend-player-tab-${id}"`));
+    assert.equal(tabs.length, present.length);
+    for (const id of present) {
       assert.ok(b.includes(`aria-controls="trend-player-panel-${id}"`), `${id} aria-controls`);
       assert.ok(b.includes(`id="trend-player-panel-${id}" role="tabpanel" aria-labelledby="trend-player-tablabel-${id}"`), `${id} paneli`);
+      const panel = b.slice(b.indexOf(`id="trend-player-panel-${id}"`)).split("</section>")[0];
+      assert.ok(/trend-category-card/.test(panel), `${id}: basılan sekmenin en az bir kartı olmalı`);
     }
   });
 
   check(`${file}: kartlar var olan profile bağlanıyor, kategori başına <= ${RULES.cap}`, () => {
     const b = block(file);
-    for (const id of ["young", "surprise", "form"]) {
+    for (const id of PUBLISHED_IDS.filter((item) => b.includes(`id="trend-player-panel-${item}"`))) {
       const panel = b.slice(b.indexOf(`id="trend-player-panel-${id}"`)).split("</section>")[0];
       const cards = panel.match(/<article class="card player-detail-card trend-category-card"[\s\S]*?<\/article>/g) || [];
       assert.ok(cards.length <= RULES.cap, `${id}: ${cards.length} kart`);
