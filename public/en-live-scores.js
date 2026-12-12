@@ -138,7 +138,7 @@
    *    canlı satırların kendi sınırı vardır (NEWS_LIVE_LIMIT).
    */
   var NEWS_LIVE_LIMIT = 8;
-  var NEWS_LIVE_CREDIT = { en: "Data: licensed data provider", tr: "Veri: lisanslı veri sağlayıcı" };
+  var NEWS_LIVE_CREDIT = { en: "Data: FutbolRadar", tr: "Veri: FutbolRadar" };
   var NEWS_LIVE_TAG = { en: "LIVE", tr: "CANLI" };
 
   function fromApiFootball(payload) {

@@ -5007,6 +5007,10 @@
   ],
   "rewrites": [
     {
+      "source": "/assets/logos/:kind(teams|leagues)/:id(\\d+).png",
+      "destination": "https://media.api-sports.io/football/:kind/:id.png"
+    },
+    {
       "source": "/media/football/:path*",
       "destination": "https://media.api-sports.io/football/:path*"
     },

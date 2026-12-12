@@ -34,7 +34,7 @@ const COPY = {
     seasonRating: "Sezon reytingi", lastRating: "Son 5 ort.",
     ratingTitle: "Sezon reytingi (API-Football maç reytingi ortalaması)",
     open: "Oyuncu profilini aç",
-    source: "Kaynak: API-Football maç reytingleri ve doğrulanmış sezon istatistikleri."
+    source: ""
   },
   en: {
     tablistAria: "Trending player categories",
@@ -54,7 +54,7 @@ const COPY = {
     seasonRating: "Season rating", lastRating: "Last 5 avg.",
     ratingTitle: "Season rating (average API-Football match rating)",
     open: "Open player profile",
-    source: "Source: API-Football match ratings and verified season statistics."
+    source: ""
   }
 };
 
@@ -127,5 +127,5 @@ export function renderTrendCategoryTabs(result, locale, hrefFor) {
       : `<article class="card data-empty" data-card="empty-state"><strong>${escapeHtml(t.emptyTitle)}</strong><span>${escapeHtml(t.empty[id])}</span></article>`;
     return `<section class="standings-tabs__panel" id="${prefix}-panel-${id}" role="tabpanel" aria-labelledby="${prefix}-tablabel-${id}" data-trend-panel="${id}"><p class="trend-category-rule">${escapeHtml(t.rules[id])}</p>${body}</section>`;
   }).join("");
-  return `<div class="standings-tabs trend-category-tabs" data-trend-player-tabs>${radios}<div class="standings-tabs__list" role="tablist" aria-label="${escapeHtml(t.tablistAria)}">${labels}</div><div class="standings-tabs__panels">${panels}</div><p class="trend-category-source">${escapeHtml(t.source)}</p></div>`;
+  return `<div class="standings-tabs trend-category-tabs" data-trend-player-tabs>${radios}<div class="standings-tabs__list" role="tablist" aria-label="${escapeHtml(t.tablistAria)}">${labels}</div><div class="standings-tabs__panels">${panels}</div>${t.source ? `<p class="trend-category-source">${escapeHtml(t.source)}</p>` : ""}</div>`;
 }
