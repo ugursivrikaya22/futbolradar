@@ -48,3 +48,6 @@ module.exports = async function handler(req, res) {
 
   return sendSuccess(res, data, "FutbolRadar Computed API");
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

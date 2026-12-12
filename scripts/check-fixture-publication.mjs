@@ -14,7 +14,7 @@ const identities = row => {
 };
 try {
   const origin = process.env.SITE_URL || 'https://www.futbolradar.com';
-  const response = await fetch(`${origin}/api/matches?date=${date}`, { signal: AbortSignal.timeout(15000) });
+  const response = await fetch(`${origin}/api/matches?date=${date}&ham=1`, { signal: AbortSignal.timeout(15000) });
   const payload = await response.json();
   if (!response.ok || !payload.ok || !Array.isArray(payload.data)) throw new Error('Production match response unavailable');
   const productionCount = payload.data.filter(row => istanbulDay(row.kickoff) === date).length;

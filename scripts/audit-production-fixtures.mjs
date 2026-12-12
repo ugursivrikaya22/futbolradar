@@ -20,7 +20,8 @@ for(const path of paths) {
 const queue=[...links];
 await Promise.all(Array.from({length:4},async()=>{while(queue.length){const url=queue.shift();const r=await request(url,'HEAD');report.links.push({url,status:r.status,finalUrl:r.url,error:r.error});}}));
 for(const path of ['/api/health?probe=supabase',`/api/matches?date=${date}`,`/api/matches?date=${date}&locale=en`,'/api/matches?live=1','/api/standings?league=super-lig']){
- const r=await request(origin+path); let b;try{b=JSON.parse(r.body);}catch{}
+ // `ham=1`: sağlayıcı kimliğini ham hâliyle okuyoruz (bkz. server/publicResponse.js).
+ const r=await request(origin+path+(path.includes('?')?'&':'?')+'ham=1'); let b;try{b=JSON.parse(r.body);}catch{}
  const health=path.includes('health')?b?.data?.[0]:null;
  report.apis.push({path,status:r.status,ms:r.ms,ok:b?.ok,count:b?.data?.length,meta:b?.meta,error:b?.error,deployment:health?.deployment,supabaseProbe:health?.supabaseProbe,apiFootball:health?{configured:health.apiFootball?.configured,credentialPresent:health.apiFootball?.credentialPresent}:undefined,matches:!health&&path.includes('/matches')?b?.data?.map(m=>({id:m.id,home:m.homeTeam,away:m.awayTeam,kickoff:m.kickoff,status:m.status,score:m.score,league:m.league})):undefined});
 }
