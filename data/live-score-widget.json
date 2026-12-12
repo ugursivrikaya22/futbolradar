@@ -1,6 +1,6 @@
 {
   "_comment": "CANLI SKOR BİLEŞENİ (live-score-widget.js) — yerleşim ve öne çıkan maç. Basım: scripts/inject-live-score-widget.mjs (postbuild, live-score-widget yuvası). Skor, dakika ve golcüler yalnızca mevcut /api/matches yanıtından (API-Football) okunur; burada skor yazılmaz. Stat/hakem gibi olgular yalnızca sourceUrl'deki kaynaktan yazılır ve alan adı services/sourceLinks.js beyaz listesinde olmalı. Öne çıkan maç yalnızca showFrom ≤ şimdi < expiresAt aralığında basılır.",
-  "endpoint": "/api/matches?league=203",
+  "endpoint": "/api/matches",
   "pollSeconds": 60,
   "teams": [
     { "slug": "galatasaray", "name": "Galatasaray", "file": "takimlar/galatasaray.html" },

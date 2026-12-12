@@ -69,3 +69,25 @@ temizler. Kullanıcılar kayıtlı seçimlerini yine kaldırabilir.
 - Gerçek sayfalarda ana sayfa, fikstür ve maç detayı düğmeleri ayrıca kontrol edilir.
   Canlı gol teslimi ancak gerçek, taze sağlayıcı olayıyla doğrulanabilir;
   sentetik testler bunun yerine geçti diye raporlanmamalıdır.
+
+## Maç sayfasından push aboneliği (Aralık 2026)
+
+Kalıcı maç sayfasındaki (`/mac/<slug>`, `/en/match/<slug>`) bildirim düğmesi
+site içi takibe ek olarak tarayıcı push aboneliği açar. Böylece okur sayfa
+kapalıyken de o maçın **golünü, devre arasını ve maç sonunu** alır.
+
+- İstemci: `live-follow.js` düğme tıklamasında `window.FutbolRadarPush.followMatch`
+  (`pwa.js`) çağırır. İzin isteği tıklamanın hemen ardından başlar. Anahtar
+  `match:<fixtureId>` (sayfanın `data-msp-query` alanından). Tek tarayıcı
+  aboneliği tek satırdır: favori takımlar ve maç anahtarları her kayıtta
+  birlikte gönderilir (en çok 12). Maç anahtarı başlama + 6 saat sonra düşer.
+- Tür: maç takip edilirken aboneliğin türlerine `goal` ve `fulltime` eklenir;
+  devre arası `fulltime` tercihine bağlıdır (`services/pushPreferences.js`).
+- Sunucu: `server/pushSubscriptionRoute.js` anahtarı maç sicilinde doğrular;
+  `services/pushNotifier.js` gönderir. Her yük `en` alanında İngilizce
+  metin ve İngilizce maç sayfası adresi taşır.
+- Dil: İngilizce sayfadan abone olunca `pwa.js` servis çalışanına
+  `SET_PUSH_LOCALE` gönderir; `sw.js` İngilizce metni gösterir. Tercih
+  sürümden bağımsız `fr-prefs` önbelleğinde durur.
+- İzin verilmezse, iOS'ta site ana ekrana eklenmemişse ya da sunucu
+  yapılandırılmamışsa düğme durumu açıklar; site içi uyarılar çalışmaya devam eder.

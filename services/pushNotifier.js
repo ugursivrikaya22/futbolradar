@@ -117,7 +117,77 @@ function matchUrl(match) {
   return "/canli-skor.html";
 }
 
+/** İngilizce maç sayfası adresi (sicilde varsa); yoksa İngilizce canlı skor listesi. */
+let registryCache = null;
+function cachedRegistryPages() {
+  if (registryCache && Date.now() - registryCache.at < 10 * 60 * 1000) return registryCache.pages;
+  // eslint-disable-next-line global-require
+  const { loadRegistry } = require("./matchSeoPages");
+  registryCache = { at: Date.now(), pages: loadRegistry().pages };
+  return registryCache.pages;
+}
+
+function matchUrlEn(match) {
+  try {
+    // eslint-disable-next-line global-require
+    const { enPathForMatch } = require("./matchSeoPages");
+    const registry = { pages: cachedRegistryPages() };
+    const path = enPathForMatch({
+      providerIds: { apiFootball: match && match.providerId },
+      providerId: match && match.providerId,
+      providerName: "api-football",
+      homeTeam: match && match.homeTeam,
+      awayTeam: match && match.awayTeam,
+      kickoff: match && match.kickoff
+    }, registry && registry.pages);
+    if (path) return `/${path}`;
+  } catch (error) {
+    /* sicil okunamazsa listeye düşülür */
+  }
+  return "/en/live-football-scores.html";
+}
+
+/**
+ * İngilizce sayfadan abone olan okur için aynı bildirimin İngilizcesi.
+ * Servis çalışanı (sw.js) okurun dil tercihine göre `en` alanını gösterir.
+ */
+function englishPayload(event, home, away, scoreText) {
+  const { match, type, side } = event;
+  const url = matchUrlEn(match);
+  const line = `${home} ${scoreText} ${away}`.replace(/\s+/g, " ").trim();
+  if (type === "lineup") return { title: "Line-ups announced", body: `${home} - ${away}: ${(event.teams || []).join(", ")}`, url };
+  if (type === "kickoff") return { title: "🟢 Kick-off", body: `${home} - ${away} has started.`, url };
+  if (type === "goal") {
+    const scorer = event.scorer && event.scorer.player ? event.scorer : null;
+    const minute = scorer && scorer.time
+      ? String(scorer.time).replace(/'+$/, "")
+      : (Number.isFinite(match.minute) && match.minute > 0 ? String(match.minute) : "");
+    const suffix = scorer && scorer.ownGoal ? " (o.g.)" : (scorer && scorer.penalty ? " (pen.)" : "");
+    const body = scorer
+      ? `${shortPlayerName(scorer.player)}${minute ? ` ${minute}'` : ""}${suffix}`
+      : `${side === "home" ? home : away} goal${minute ? ` · ${minute}'` : ""}`;
+    return { title: `⚽ GOAL! ${line}`, body: body.trim(), url };
+  }
+  if (type === "halftime") return { title: "⏸ Half-time", body: line, url };
+  if (type === "fulltime") return { title: "🏁 Full-time", body: line, url };
+  if (type === "red-card") return { title: "🟥 Red card", body: `${line}${match.minute ? ` · ${match.minute}'` : ""}`, url };
+  return null;
+}
+
 function buildPayload(event, teams) {
+  const payload = buildTurkishPayload(event, teams);
+  if (!payload) return null;
+  const { match } = event;
+  const home = displayTeamName(match.homeTeam, match.homeTeamId, teams);
+  const away = displayTeamName(match.awayTeam, match.awayTeamId, teams);
+  const scoreHome = match.score && Number.isFinite(match.score.home) ? match.score.home : null;
+  const scoreAway = match.score && Number.isFinite(match.score.away) ? match.score.away : null;
+  const scoreText = scoreHome !== null && scoreAway !== null ? `${scoreHome}-${scoreAway}` : "";
+  const en = englishPayload(event, home, away, scoreText);
+  return en ? { ...payload, en } : payload;
+}
+
+function buildTurkishPayload(event, teams) {
   const { match, type, side } = event;
   const home = displayTeamName(match.homeTeam, match.homeTeamId, teams);
   const away = displayTeamName(match.awayTeam, match.awayTeamId, teams);

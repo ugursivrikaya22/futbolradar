@@ -151,3 +151,26 @@ oyuncular), bugünün maçları, hub. Hub → ay sayfaları → her maç. Menüy
 - Saatlik koşu: `scripts/run-scheduled-update.mjs` → `render-match-seo-pages`.
 - Test: `node scripts/test-match-seo-pages.mjs` (senaryolar A–J), ayrıca
   `test-i18n`, `test-seo-integrity`, `test-sitemap-freshness`, `npm run lint`.
+
+## İleri takvim: Avrupa maçları (Aralık 2026)
+
+Saatlik `sync-live-fixtures` yalnızca dünü, bugünü ve yarını soruyordu; Avrupa
+kupa haftası ve beş büyük ligin hafta sonu maçları bu yüzden çoğu zaman sicile
+hiç girmiyordu. Artık Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga,
+Ligue 1, Şampiyonlar Ligi, Avrupa Ligi ve Konferans Ligi için ileri günler de
+sorulur (`LOOKAHEAD_LEAGUE_IDS`): tam koşu +2…+8 günün hepsini, saatlik koşu
+sırayla bir günü. İleri günlerin küresel listesinden yalnızca bu yarışmaların
+satırları takvime yazılır. Maç takvime girince kalıcı sayfası derlemede açılır
+ve canlı skoru `match-center.js` ile sayfada güncellenir.
+
+## Paylaşım ve X kartı
+
+Maç, maç raporu, analiz ve köşe yazısı sayfalarındaki paylaşım çubuğu
+(`services/columnShare.js` + `share-bar.js`): X, WhatsApp, Telegram, Facebook ve
+"Linki kopyala". Maç canlıysa metin "Ev 1-0 Dep (dk 34') – canlı takip
+futbolradar'da" olur, değilse sayfa başlığı; sona kanonik adres eklenir.
+Mobilde `navigator.share` varsa telefonun paylaşım menüsü açılır. Canlı skor
+kartları (`data-share-card`) aynı çubuğu kullanır. `services/organicSharing.js`
+eksik X/Open Graph etiketlerini tamamlar (`twitter:site` = @Futbolradarcom,
+`summary_large_image`, 1200×630 görsel boyutu ve açıklaması); başlık, H1,
+kanonik ve JSON-LD'ye dokunmaz.
