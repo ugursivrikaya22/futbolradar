@@ -460,7 +460,7 @@ const ROUTE_META = Object.freeze({
   transferRadar: {
     tr: {
       title: "Günün transfer radarı | FutbolRadar",
-      description: "10 Aralık 2026 transfer radarı: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve Ligue 1 için kaynaklı haber ve iddialar."
+      description: "12 Aralık 2026 transfer radarı: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve Ligue 1 için kaynaklı haber ve iddialar."
     },
     en: {
       title: "Transfer radar | six leagues | FutbolRadar",
