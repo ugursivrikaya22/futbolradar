@@ -24,6 +24,7 @@ const require = createRequire(import.meta.url);
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
 const {
   isPublishableEnglish,
+  withVerifiedSpeaker,
   rankEnglishNews,
   withUniqueEnglishMetadata
 } = require("../services/englishNews.js");
@@ -308,7 +309,7 @@ function updateSitemap(allArticles) {
  * kaydın kalıcı slug'ı kullanılır. Sıra `rankEnglishNews` sırasıdır, yani
  * aynı girdi her koşuda aynı çıktıyı verir.
  */
-const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().filter(isPublishableEnglish)));
+const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().map(withVerifiedSpeaker).filter(isPublishableEnglish)));
 for (const article of articles) writeArticle(article);
 const removed = pruneRemoved(articles.map((article) => article.slug));
 updateSitemap(articles);

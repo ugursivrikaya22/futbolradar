@@ -18,7 +18,10 @@ const {
   detectEventType,
   hasLatinPublisherName,
   isPublishableEnglish,
+  isRemovedEnglishNews,
   isStillAcceptable,
+  isVerifiedSpeaker,
+  withVerifiedSpeaker,
   jaccard,
   rankEnglishNews,
   ENGLISH_FEEDS
@@ -314,6 +317,59 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   // Meşru kayıt elenmemeli.
   assert.equal(isStillAcceptable({ ...stored, sourceName: "BBC Sport", publisherUrl: "https://www.bbc.co.uk", sources: [{ name: "BBC", url: "https://www.bbc.co.uk/1" }] }), true,
     "izinli yayıncının eski kaydı korunmalı");
+}
+
+// ── KONUŞAN KİŞİ DOĞRULANMADAN "X speaks on" BAŞLIĞI YOK ─────────────────
+{
+  const bbc = { title: "Blatant handball? Foul? Hair pull? - Man City fury in Arsenal draw", sourceName: "BBC Sport", link: "https://www.bbc.co.uk/sport/football/articles/test-hair" };
+  const article = make(bbc.title, bbc.sourceName, bbc.link);
+  assert.ok(article, "kayıt yine üretilir");
+  assert.doesNotMatch(article.title, /speaks on/, "başlıktaki 'Foul? Hair pull?' kişi adı sayılmamalı");
+  assert.doesNotMatch(`${article.title} ${article.summary} ${article.slug}`, /hair/i, "uydurma kişi adı hiçbir alanda geçmemeli");
+  assert.equal(article.person, null, "doğrulanmamış kişi kayda yazılmamalı");
+
+  assert.equal(isVerifiedSpeaker("Foul Hair", bbc.title), false);
+  assert.equal(isVerifiedSpeaker("Cookie Policy", "Cookie Policy - Premier League"), false);
+  assert.equal(isVerifiedSpeaker("Jude Bellingham", "Jude Bellingham sent off for diving as Real Madrid slip"), false,
+    "ad geçse de söz atfı yoksa doğrulanmış değildir");
+  assert.equal(isVerifiedSpeaker("Elliot Anderson", "Elliot Anderson says Arsenal ‘protected’ by officials"), true);
+  assert.equal(isVerifiedSpeaker("Rui Pinto", "Manchester City guilty verdict ‘a historic decision’, says whistleblower Rui Pinto"), true);
+
+  const quoted = make("Elliot Anderson says Arsenal ‘protected’ by officials after City denied late penalty", "The Guardian", "https://www.theguardian.com/football/test-anderson");
+  assert.match(quoted.title, /^Elliot Anderson speaks on the /, "söz atfı doğrulanan kişi başlıkta kalır");
+}
+
+// ── YAYINDAN KALDIRILAN HABER GERİ GELMEZ ────────────────────────────────
+{
+  const removed = make("Blatant handball? Foul? Hair pull? - Man City fury in Arsenal draw", "BBC Sport",
+    "https://www.bbc.co.uk/sport/football/articles/c9m2j7nxg8kmo?at_medium=RSS&at_campaign=rss");
+  assert.equal(isRemovedEnglishNews(removed), true, "aynı kaynak bağlantısı yeni slug ile de tanınmalı");
+  assert.equal(isPublishableEnglish(removed), false, "kaldırılan haber yeniden yayımlanmamalı");
+  assert.equal(isPublishableEnglish({ ...removed, slug: "manchester-city-foul-hair-statement-ebf9d11d", sources: [{ name: "x", url: "https://example.com" }], discovery: {} }), false);
+}
+
+// ── KAYITLI ESKİ HABER: doğrulanmamış kişi başlıktan düşer, slug korunur ──
+{
+  const stored = {
+    slug: "premier-league-cookie-policy-statement-1234abcd", eventType: "statement", person: "Cookie Policy",
+    team: null, competition: "Premier League", sourceName: "Premier League",
+    title: "Cookie Policy speaks on the Premier League agenda",
+    summary: "Premier League reports comments from Cookie Policy relating to Premier League.",
+    spot: "Premier League reports comments from Cookie Policy relating to Premier League. Extra.",
+    body: ["Premier League reports comments from Cookie Policy relating to Premier League.", "x"],
+    tags: ["Premier League", "Cookie Policy"],
+    sources: [{ name: "Premier League — Cookie Policy - Premier League", url: "https://www.premierleague.com/cookie" }]
+  };
+  const fixed = withVerifiedSpeaker(stored);
+  assert.equal(fixed.slug, stored.slug);
+  assert.equal(fixed.person, null);
+  assert.doesNotMatch(JSON.stringify([fixed.title, fixed.summary, fixed.spot, fixed.body, fixed.tags]), /Cookie Policy/);
+  const real = { ...stored, person: "Mikel Arteta", title: "Mikel Arteta speaks on the Arsenal agenda", team: "Arsenal",
+    sources: [{ name: "The Guardian — Mikel Arteta says Arsenal must improve", url: "https://www.theguardian.com/a" }], sourceName: "The Guardian" };
+  assert.equal(withVerifiedSpeaker(real), real, "doğrulanan kişi korunur");
+  const { readFileSync } = await import("node:fs");
+  const live = JSON.parse(readFileSync(new URL("../data/news-en.json", import.meta.url), "utf8"));
+  for (const article of live) assert.equal(withVerifiedSpeaker(article), article, `kayıtlı veride doğrulanmamış konuşan kalmamalı: ${article.title}`);
 }
 
 console.log("english-news passed");
