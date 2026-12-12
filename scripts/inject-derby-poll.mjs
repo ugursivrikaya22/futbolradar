@@ -47,10 +47,10 @@ const COUNTDOWN_END_RE = /(<section class="msp-countdown"[\s\S]*?<\/section>)/;
 const H1_END_RE = /(<h1 class="msp-h1"[\s\S]*?<\/h1>)/;
 
 export const SURFACES = [
-  { file: "index.html", locale: "tr", anchors: [MAIN_OPEN_RE], required: true, home: true },
-  { file: "en/index.html", locale: "en", anchors: [MAIN_OPEN_RE], required: true, home: true },
-  { file: "mac/besiktas-galatasaray-30-kasim-2026.html", locale: "tr", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false },
-  { file: "en/match/besiktas-galatasaray-november-30-2026.html", locale: "en", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false }
+  { file: "index.html", locale: "tr", surface: "home", anchors: [MAIN_OPEN_RE], required: true, home: true },
+  { file: "en/index.html", locale: "en", surface: "home", anchors: [MAIN_OPEN_RE], required: true, home: true },
+  { file: "mac/besiktas-galatasaray-30-kasim-2026.html", locale: "tr", surface: "match", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false },
+  { file: "en/match/besiktas-galatasaray-november-30-2026.html", locale: "en", surface: "match", anchors: [COUNTDOWN_END_RE, H1_END_RE], required: false }
 ];
 
 function targetsFor(relativePath) {
@@ -70,8 +70,8 @@ for (const surface of SURFACES) {
   }
 
   let block;
-  if (!surface.home) block = derbyPollBlock(surface.locale);
-  else if (HOME_STATE === "countdown") block = derbyHomeBanner(surface.locale);
+  if (!surface.home) block = derbyPollBlock(surface.locale, { surface: surface.surface });
+  else if (HOME_STATE === "countdown") block = derbyHomeBanner(surface.locale, { surface: surface.surface });
   else if (HOME_STATE === "result") block = derbyHomeResultCard(surface.locale, DERBY_RESULT);
   else block = "";
   block = block.replace(/^\n|\n$/g, "");
