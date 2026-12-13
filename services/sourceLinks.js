@@ -137,7 +137,7 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "trt1.com.tr", // The broadcaster's own dated programme, checked for match-specific TV information.
     "tabii.com", // TRT's official streaming platform for the match broadcast.
     // Exxen: yayın hakkı sahibi platform. Yayın akışı taraması (bkz.
-    // services/broadcastRights.js) kanal adını buradan doğruladığında
+    // scripts/scan-broadcast-schedule.mjs) kanal adını buradan doğruladığında
     // künye bu adrese bağlanır; listede olmaması o kaynağı gösterilemez
     // kılıyordu.
     "exxen.com",

@@ -22,7 +22,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { normalizeText } = require("../api/_utils");
 const { canonicalStatus, isTimeUnconfirmed, istanbulDay, kickoffMs, LIVE_GRACE_MS } = require("./matchStatus.js");
-const { resolveCompetitionId, findCompetition, isAmbiguousCompetitionName } = require("./competitionCatalog.js");
+const { resolveCompetitionId, findCompetition, findCompetitionByProviderId, isAmbiguousCompetitionName } = require("./competitionCatalog.js");
 const { sameClub, fixtureTeamNames } = require("./superLigTeams.js");
 const { nationKey } = require("./displayLabels.js");
 
@@ -204,6 +204,15 @@ function evaluateEligibility(match) {
   const competition = findCompetition(competitionId);
   const expectedProviderId = competition && competition.providers && competition.providers.apiFootball;
   const providerLeagueId = match.providerLeagueId;
+  // KAYNAĞIN KENDİ YARIŞMA KODU (football-data "PL", openfootball "en.1"):
+  // kayıt yarışmasını kaynağın sabit koduyla taşıyorsa kod katalogdaki
+  // yarışmayla BİREBİR eşleşmek zorunda; eşleşirse ad belirsizliği kalmaz.
+  const sourceCompetition = match.sourceCompetition;
+  if (sourceCompetition && sourceCompetition.provider && sourceCompetition.code !== undefined && sourceCompetition.code !== null) {
+    const byCode = findCompetitionByProviderId(sourceCompetition.code, sourceCompetition.provider);
+    if (!byCode || byCode.id !== competitionId) return { eligible: false, reason: "source-competition-mismatch", competitionId };
+    return { eligible: true, reason: "priority-competition", competitionId };
+  }
   if (providerLeagueId !== undefined && providerLeagueId !== null && providerLeagueId !== "") {
     if (expectedProviderId && String(expectedProviderId) !== String(providerLeagueId)) {
       return { eligible: false, reason: "provider-league-mismatch", competitionId };

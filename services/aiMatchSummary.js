@@ -23,8 +23,8 @@ const PROMPT_VERSION = "ai-match-summary-v1";
 const MAX_ATTEMPTS = 3;
 const DEFAULT_MAX_PER_RUN = 8;
 
-const ATTRIBUTION_TR = "FutbolRadar özeti, veriler API-Football";
-const ATTRIBUTION_EN = "FutbolRadar summary, data from API-Football";
+const ATTRIBUTION_TR = "FutbolRadar özeti, veriler lisanslı veri sağlayıcıdan";
+const ATTRIBUTION_EN = "FutbolRadar summary, data from a licensed data provider";
 
 const SYSTEM_PROMPT = [
   "You write a factual post-match report for FutbolRadar.",

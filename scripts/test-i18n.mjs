@@ -226,7 +226,11 @@ for (const route of ROUTES) {
   // İngilizce hedeftir ve karşılıklı hreflang taşır.
   const enPaths = new Set([
     ...ROUTES.map((route) => route.en),
-    ...dynamicRoutePairs("match-seo-hub").map((row) => row.en)
+    ...dynamicRoutePairs("match-seo-hub").map((row) => row.en),
+    // YALNIZCA İNGİLİZCE SAYFA: ABD / İngiltere yayın rehberi. Türkçe
+    // "hangi kanalda" sayfası yalnızca Türkiye kanallarını kapsıyor, içerik
+    // eşi değil; bu yüzden rota çifti yok ve sayfa Türkçe hedef de değil.
+    "en/where-to-watch.html"
   ]);
   const unmarked = enNav
     .filter((item) => !enPaths.has(item.href) && !item.trOnly)

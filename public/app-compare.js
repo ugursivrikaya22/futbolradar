@@ -15,7 +15,7 @@
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
   var MATCH_DETAIL_POLL_MS = 30000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  // veri sağlayıcı refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -782,7 +782,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -1134,7 +1135,7 @@
 
   // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
   //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
+  // Fotoğraf yalnızca lisanslı kaynaktan gelir: veri sağlayıcı aboneliğinin
   // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
   // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
   // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
@@ -1143,6 +1144,8 @@
   var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
   function isAllowedPlayerPhotoUrl(value) {
+    // Sitenin kendi görsel yolu (vercel.json → görsel sunucusu).
+    if (/^\/media\/football\/players\/\d+\.png$/.test(String(value))) return true;
     try {
       var url = new URL(String(value));
       return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
@@ -2376,7 +2379,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan (veri sağlayıcı) doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -2763,7 +2766,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: veri sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -5683,7 +5686,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE veri sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.
@@ -6069,6 +6072,15 @@
     });
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
+
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
 
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {

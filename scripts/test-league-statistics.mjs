@@ -109,10 +109,10 @@ for (const league of STAT_LEAGUES) {
       `rel="canonical" href="https://www.futbolradar.com${league.url}"`,
     ),
   );
-  assert(html.includes('Veri: <a href="https://www.api-football.com'));
+  assert(html.includes('Veri: lisanslı veri sağlayıcı'));
   assert(!html.includes("TheSportsDB"));
   assert(!html.includes("Wikipedia"));
-  assert(html.includes("Güncelleniyor. Kayıtlı API-Football"));
+  assert(html.includes("Güncelleniyor. Kayıtlı sağlayıcı"));
   const graph = JSON.parse(
     html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/)[1],
   )["@graph"];

@@ -3,7 +3,7 @@
  *
  * Sunucu HTML'i (scripts/lib/liveScoreWidget.mjs) okunabilir bir anlık
  * görüntü basar; bu betik yalnızca onu tazeler. Kural:
- *  - Veri YALNIZCA sitenin mevcut /api/matches yanıtından (API-Football)
+ *  - Veri YALNIZCA sitenin mevcut /api/matches yanıtından (veri sağlayıcı)
  *    okunur. Yeni uç nokta, yeni sağlayıcı çağrısı ya da tahmin yok.
  *  - Skor/dakika/golcü yoksa uydurulmaz: "Güncelleniyor" yazılır.
  *  - Ertelenmiş (defer) yüklenir, bileşen görünür alana yaklaşınca ilk

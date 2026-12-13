@@ -373,7 +373,9 @@ const TODAY = todayInIstanbul();
  * listeyi aynı sırada gösteriyor.
  */
 function matchesOnDay(day) {
-  const list = calendarMatches.filter((match) => istanbulDay(match.kickoff) === day);
+  // Use the same merged, source-checked pool as the Turkish program, so a
+  // verified editorial record can be shown while the calendar is rebuilding.
+  const list = programMatches().filter((match) => istanbulDay(match.kickoff) === day);
   return orderMatchProgram(withRelevance(list));
 }
 
@@ -936,7 +938,7 @@ function columnsSection() {
   }).join("");
 
   return `<section class="container section section-columns" id="radar-yorumu" aria-labelledby="radar-yorumu-title">
-          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", `${BASE}kose-yazilari.html`, "All columns")}
+          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", "./columns.html", "All columns")}
           <div class="column-grid column-grid-home">${cards}</div>
         </section>`;
 }
@@ -1018,6 +1020,47 @@ function dailyHeadlinesSection() {
  * ana sayfada bulunamıyordu. Artık pencere derleme sırasında kuruluyor;
  * düğmeyi `site.js` çeviriyor (app.js yoksa).
  */
+/**
+ * TÜRKİYE KUPASI ŞERİDİ (EN ana sayfa). Veri yalnızca TFF kaydından
+ * (data/turkiye-kupasi-tff.json); kanal yalnızca doğrulanmış kayıttan.
+ * Bugün kupa maçı varsa bugünün maçları, yoksa güncel turun sıradaki
+ * maçları, o da yoksa son sonuçlar. Her satır kalıcı EN maç sayfasına gider.
+ */
+function turkishCupSection() {
+  let cup = null;
+  try {
+    cup = JSON.parse(fs.readFileSync(path.join(root, "data", "turkiye-kupasi-tff.json"), "utf8"));
+  } catch {
+    return "";
+  }
+  const cupPage = require("../services/turkishCupPage.js");
+  const { broadcastChannel } = require("../services/broadcastSchedule.js");
+  const ctx = cupPage.createCupContext(cup);
+  const list = ctx.currentRoundMatches().slice().sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)));
+  if (!list.length || !fs.existsSync(path.join(root, "en", "turkish-cup.html"))) return "";
+  const byTff = new Map(seoRegistryPages.filter((entry) => entry.providerIds && entry.providerIds.tff).map((entry) => [String(entry.providerIds.tff), entry]));
+  const today = list.filter((match) => cupPage.istanbulDay(match.kickoff) === TODAY);
+  const upcoming = list.filter((match) => !match.score && cupPage.istanbulDay(match.kickoff) > TODAY);
+  const recent = list.filter((match) => match.score).reverse();
+  const [heading, rows] = today.length
+    ? ["Turkish Cup today", today]
+    : upcoming.length ? ["Next Turkish Cup matches", upcoming.slice(0, 8)] : ["Latest Turkish Cup results", recent.slice(0, 8)];
+  const roundName = cupPage.roundNameEn(ctx.currentRound);
+  const items = rows.map((match) => {
+    const entry = byTff.get(String(match.tffMatchId));
+    const channel = broadcastChannel({ homeTeam: match.home.name, awayTeam: match.away.name, kickoff: match.kickoff, providerIds: {} });
+    const when = match.score
+      ? ctx.scoreLine(match)
+      : `${today.length ? "" : `${cupPage.kickoffDateEn(match.kickoff, { weekday: false })}, `}${cupPage.kickoffTime(match.kickoff)}${channel ? ` · ${channel}` : ""}`;
+    const text = `${match.home.name} vs ${match.away.name} — ${when}`;
+    return `<li>${entry ? `<a href="./match/${escapeHtml(entry.enSlug)}">${escapeHtml(text)}</a>` : escapeHtml(text)}</li>`;
+  }).join("");
+  return `<section class="container section" id="turkish-cup" aria-labelledby="turkish-cup-title">
+          ${sectionHead("Turkish Cup", "turkish-cup-title", heading, `Ziraat Turkish Cup ${roundName}: kick-off times in Türkiye time, confirmed TV channels and results from the TFF fixture list.`, "./turkish-cup.html", "All Turkish Cup fixtures")}
+          <ul class="msp-link-list">${items}</ul>
+        </section>`;
+}
+
 function todaySection() {
   const list = todaysMatches.filter(match => isHomeFixture(match));
   const remaining = list.filter((match) => !isSuperLig(match));
@@ -1213,20 +1256,19 @@ ${cards}
  * biçimde ayrışıyordu. Artık işaretleme `.stats-route-grid`, sıra Türkçe
  * taraftaki sıra.
  *
- * Sekiz hedefin üçünün İngilizce karşılığı var; kalan beşi yalnızca Türkçe
- * yayımlanıyor. Kutuyu hiç çizmemek yerine Türkçe sayfaya `hreflang="tr"`
- * ile bağlanıyoruz — bu sayfalar tablo ve sayı ağırlıklı, İngilizce okuyucu
- * için de kullanılabilir, ve etiket nereye gittiğini önceden söylüyor.
+ * Sekiz hedefin sekizinin de İngilizce karşılığı var (momentum, stats-hub,
+ * top-scorers, player-comparisons, fixtures). İngilizce ana sayfa gövdesi
+ * Türkçe sayfaya bağlanmaz; Türkçeye geçiş yalnızca dil düğmesinden.
  */
 function quickNavSection() {
   const routes = [
     { kicker: "League", label: t("nav.standings", LOCALE), href: "./standings.html", tr: false },
-    { kicker: "Form", label: "Momentum table", href: `${BASE}momentum.html`, tr: true },
+    { kicker: "Form", label: "Momentum table", href: "./momentum.html", tr: false },
     { kicker: "Clubs", label: t("nav.teams", LOCALE), href: "./teams.html", tr: false },
-    { kicker: "Stats", label: "Stats hub", href: `${BASE}istatistik-merkezi.html`, tr: true },
-    { kicker: "Goals", label: "Top scorers", href: `${BASE}gol-kralligi.html`, tr: true },
-    { kicker: "Compare", label: "Player comparisons", href: `${BASE}oyuncu-karsilastirmalari.html`, tr: true },
-    { kicker: "Fixtures", label: "Süper Lig fixtures", href: `${BASE}super-lig-fikstur.html`, tr: true },
+    { kicker: "Stats", label: "Stats hub", href: "./stats-hub.html", tr: false },
+    { kicker: "Goals", label: "Top scorers", href: "./top-scorers.html", tr: false },
+    { kicker: "Compare", label: "Player comparisons", href: "./player-comparisons.html", tr: false },
+    { kicker: "Fixtures", label: "Süper Lig fixtures", href: "./fixtures.html", tr: false },
     { kicker: "Analysis", label: t("nav.analysis", LOCALE), href: "./analysis.html", tr: false }
   ];
   const tiles = routes.map((route) =>
@@ -1471,18 +1513,18 @@ function motmWeekSection() {
 
 function bigClubsSection() {
   const links = [
-    ["Galatasaray standings", "../galatasaray-puan-durumu"],
-    ["Galatasaray matches", "../galatasaray-maclari.html"],
-    ["Fenerbahçe standings", "../fenerbahce-puan-durumu"],
-    ["Fenerbahçe matches", "../fenerbahce-maclari.html"],
-    ["Beşiktaş standings", "../besiktas-puan-durumu"],
-    ["Beşiktaş matches", "../besiktas-maclari.html"],
-    ["Trabzonspor standings", "../trabzonspor-puan-durumu"],
-    ["Trabzonspor matches", "../trabzonspor-maclari.html"]
+    ["Galatasaray standings", "./galatasaray-standings.html"],
+    ["Galatasaray matches", "./team/galatasaray.html"],
+    ["Fenerbahçe standings", "./fenerbahce-standings.html"],
+    ["Fenerbahçe matches", "./team/fenerbahce.html"],
+    ["Beşiktaş standings", "./besiktas-standings.html"],
+    ["Beşiktaş matches", "./team/besiktas.html"],
+    ["Trabzonspor standings", "./trabzonspor-standings.html"],
+    ["Trabzonspor matches", "./team/trabzonspor.html"]
   ];
-  // Prefer English team hubs when the generator has published them; the
-  // dedicated standings/matches pages still live on the Turkish URLs, so
-  // the labels are English and the destinations are the same sourced pages.
+  // English pages only: club standings pages and the English team hubs
+  // (fixtures, results, squad). The Turkish URLs are reached through the
+  // language switch, never from the English homepage body.
   return `<section class="container section big-clubs-links" id="buyuk-takimlar" aria-labelledby="buyuk-takimlar-title">
           ${sectionHead("The Big 4", "buyuk-takimlar-title", "Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor", "Each club's standings and fixture page — one tap away.", "", "")}
           <div class="popular-links" aria-label="Big 4 club pages">${links.map(([label, href]) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join("")}</div>
@@ -1516,7 +1558,7 @@ function evergreenSection() {
   const links = [
     ["./todays-matches.html", "Today's matches"],
     ["./super-lig-standings.html", "Süper Lig standings"],
-    ["../form-tablosu/super-lig", "Süper Lig form table"],
+    ["./super-lig-form-table.html", "Süper Lig form table"],
     ["./teams.html", "All teams"],
     ["./standings.html", "Standings"],
     ["./stats-hub.html", "Stats hub"],
@@ -1590,6 +1632,7 @@ function homePage() {
       ${motmWeekSection()}
       ${dailyHeadlinesSection()}
       ${todaySection()}
+      ${turkishCupSection()}
       ${bigClubsSection()}
       ${radarMatchSection()}
       ${playerRadarSection()}
@@ -2367,7 +2410,9 @@ const PAGE_BUILDERS = {
  */
 const EXTERNAL_PAGE_OWNERS = {
   nationalTeam: "scripts/generate-national-team-pages.mjs",
-  transferRadar: "scripts/generate-transfer-radar-page.mjs"
+  transferRadar: "scripts/generate-transfer-radar-page.mjs",
+  turkishCup: "scripts/generate-en-turkish-cup-page.mjs",
+  worldStars: "scripts/generate-world-stars-pages.mjs"
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });

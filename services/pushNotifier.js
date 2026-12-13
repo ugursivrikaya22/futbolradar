@@ -198,6 +198,23 @@ function buildPayload(event, teams) {
     };
   }
 
+  // PENALTI: verilen ve kaçan penaltı. Gole dönen penaltı gol bildirimiyle gider.
+  if (type === "penalty" || type === "penalty-missed") {
+    const info = event.penalty || {};
+    const team = side === "home" ? home : (side === "away" ? away : "");
+    const minute = info.time
+      ? String(info.time).replace(/'+$/, "")
+      : (Number.isFinite(match.minute) && match.minute > 0 ? String(match.minute) : "");
+    const who = info.player ? shortPlayerName(info.player) : team;
+    const detail = [who, minute ? `${minute}'` : ""].filter(Boolean).join(" ");
+    return {
+      title: type === "penalty" ? `🎯 Penaltı! ${home} ${scoreText} ${away}` : `❌ Penaltı kaçtı! ${home} ${scoreText} ${away}`,
+      body: (type === "penalty" ? (team ? `${team} lehine penaltı${minute ? ` · ${minute}'` : ""}` : detail) : detail || "Penaltı kaçtı").replace(/\s+/g, " ").trim(),
+      tag: `${type}-${match.id}-${minute}`,
+      url
+    };
+  }
+
   return null;
 }
 
@@ -255,6 +272,8 @@ function eventDedupeKey(event) {
     case "fulltime": return `live:fulltime:${id}`;
     case "kickoff": return `live:kickoff:${id}`;
     case "red-card": return `live:red:${id}:${match.minute || ""}`;
+    case "penalty":
+    case "penalty-missed": return `live:${event.type}:${id}:${(event.penalty && (event.penalty.key || event.penalty.time)) || match.minute || ""}`;
     case "lineup": return `live:lineup:${id}:${(event.teams || []).join("|")}`;
     default: return null;
   }

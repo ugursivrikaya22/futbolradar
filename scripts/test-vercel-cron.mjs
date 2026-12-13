@@ -90,6 +90,10 @@ await test("vercel.json: Pro cron takvimi, ayrı küçük cron işlevi, data/ pa
   assert.ok(fn.maxDuration <= 800);
   assert.ok(!/data\//.test(fn.includeFiles), "includeFiles data/ içermemeli");
   assert.match(fn.excludeFiles, /data\/\*\*/);
+  // Vercel şeması includeFiles/excludeFiles için en fazla 256 karakter kabul eder;
+  // aşınca yayın derleme başlamadan reddedilir (6 Aralık 2026, #978 sonrası).
+  assert.ok(fn.excludeFiles.length <= 256, `excludeFiles ${fn.excludeFiles.length} karakter (sınır 256)`);
+  assert.ok(fn.includeFiles.length <= 256, `includeFiles ${fn.includeFiles.length} karakter (sınır 256)`);
   assert.ok(fs.existsSync(path.join(root, "api", "cron", "[job].js")));
   assert.ok(!fs.readFileSync(path.join(root, "api", "[...route].js"), "utf8").includes("cronRoute"), "catch-all cron motorunu yüklememeli");
 });

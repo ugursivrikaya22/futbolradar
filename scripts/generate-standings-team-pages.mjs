@@ -151,7 +151,12 @@ function competitionTables(record, locale) {
       return `<tr><th scope="row">${escapeHtml(name)}</th><td>${shown}</td></tr>`;
     }).join("");
     const recorded = isoDate(item.updatedAt);
-    const note = locale === "en"
+    const origin = item.derivedFrom ? escapeHtml(item.derivedFrom) : "";
+    const note = origin
+      ? (locale === "en"
+        ? `Standings row (${origin})${item.season ? `, season ${escapeHtml(item.season)}` : ""}${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.`
+        : `Puan satırı (${origin})${item.season ? `, sezon ${escapeHtml(item.season)}` : ""}${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`)
+      : locale === "en"
       ? `API-Football standings${item.season ? `, season ${escapeHtml(item.season)}` : ""}${recorded ? `, recorded ${escapeHtml(recorded)}` : ""}.`
       : `API-Football puan satırı${item.season ? `, sezon ${escapeHtml(item.season)}` : ""}${recorded ? `, kayıt ${escapeHtml(recorded)}` : ""}.`;
     const formLine = form

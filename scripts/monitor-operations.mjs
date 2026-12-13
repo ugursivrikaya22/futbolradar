@@ -102,6 +102,18 @@ export async function monitor({fetcher=boundedFetch,github=gh,root=process.cwd()
   const today=policy.istanbulDay(now);
   const fixtureDay=policy.assessFixtureDay({sourceDay:localCalendar.fixtureHealth?.date||null,today,staticAgeMs:age,runtimeFresh});
   checks.push({name:'istanbul-day',expected:today,sourceDay:localCalendar.fixtureHealth?.date||null,...note(fixtureDay)});
+  // MAÇ ÖNÜ ANALİZİ: saatlik denetimin üretemediği maçlar (scripts/audit-match-previews.mjs).
+  // Maça 24 saatten az kalmış ve hâlâ analizi olmayan maç kural ihlalidir → kritik;
+  // daha uzaktaki maç uyarı olarak görünür (sonraki saatlik koşu yeniden dener).
+  try {
+    const audit=JSON.parse(fs.readFileSync(path.join(root,'data/match-preview-audit.json'),'utf8'));
+    const failures=Array.isArray(audit.failures)?audit.failures:[];
+    const urgent=failures.filter(f=>Date.parse(f.kickoff)-now<=24*3600000);
+    checks.push({name:'match-previews',state:urgent.length?'critical':failures.length?'warning':'ok',upcoming:Array.isArray(audit.matches)?audit.matches.length:0,unresolved:failures.map(f=>({key:f.key,kickoff:f.kickoff,reason:f.reason,attempts:f.attempts})),coverageGaps:(audit.coverage||[]).map(g=>g.competitionId)});
+    if((audit.coverage||[]).length) info.push(`Maç önü analizi: önümüzdeki 7 günde fikstür verisi olmayan yarışmalar — ${(audit.coverage||[]).map(g=>g.competitionId).join(', ')}`);
+    if(urgent.length) issues.push('match-preview-missing');
+    else if(failures.length) warnings.push('match-preview-pending');
+  } catch { /* denetim dosyası ilk saatlik koşudan sonra oluşur */ }
   const registry=JSON.parse(fs.readFileSync(path.join(root,'data/match-seo-pages.json'),'utf8'));
   const entries=Array.isArray(registry)?registry:registry.pages||registry.records||[];
   const recent=entries.find(r=>r.path&&/^(?:\/)?mac\//.test(r.path));

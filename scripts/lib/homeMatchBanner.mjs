@@ -24,13 +24,27 @@ function isValidItem(item) {
   if (!isAllowedSourceHost(hostOf(item.sourceUrl))) return false;
   const from = Date.parse(item.showFrom);
   const to = Date.parse(item.expiresAt);
-  return Number.isFinite(from) && Number.isFinite(to) && from < to;
+  return Number.isFinite(from) && Number.isFinite(to) && from < to && from < effectiveExpiresMs(item);
+}
+
+/**
+ * Maç bitince bant düşer: başlama saati (kickoff) biliniyorsa pencere en geç
+ * kickoff + MATCH_WINDOW_MINUTES'te kapanır (90 dk + devre arası + uzatmalar).
+ * Elle girilen expiresAt daha erkense o geçerlidir.
+ */
+export const MATCH_WINDOW_MINUTES = 150;
+
+export function effectiveExpiresMs(item) {
+  const to = Date.parse(item?.expiresAt);
+  const kick = Date.parse(item?.kickoff || "");
+  if (!Number.isFinite(kick)) return to;
+  return Math.min(to, kick + MATCH_WINDOW_MINUTES * 60000);
 }
 
 /** Süresi henüz dolmamış geçerli öğeler (şimdi görünmeyen gelecek pencereler dahil). */
 export function selectHomeMatchBannerSchedule(data, now = new Date()) {
   const items = Array.isArray(data?.items) ? data.items : [];
-  return items.filter((item) => isValidItem(item) && Date.parse(item.expiresAt) > now.getTime());
+  return items.filter((item) => isValidItem(item) && effectiveExpiresMs(item) > now.getTime());
 }
 
 export function selectHomeMatchBannerItems(data, now = new Date()) {
@@ -56,7 +70,7 @@ const payloadOf = (item) => ({
   cta: item.cta || "Maç sayfasını aç",
   url: item.url,
   showFrom: item.showFrom,
-  expiresAt: item.expiresAt,
+  expiresAt: new Date(effectiveExpiresMs(item)).toISOString(),
   sourceUrl: item.sourceUrl,
   sourceName: item.sourceName,
   fixtureId: item.fixtureId ? String(item.fixtureId) : "",
@@ -80,12 +94,12 @@ function liveMarkup(item, base, hidden) {
   return `<div class="home-match-banner__live" data-lsw data-lsw-fixture="${esc(fixtureId)}" data-lsw-endpoint="${LIVE_ENDPOINT}" data-lsw-poll="60" data-lsw-base="${esc(base)}"${hidden ? " hidden" : ""}>
       <div class="lsw__body" data-lsw-body aria-live="polite"><p class="lsw-empty">Canlı skor, dakika ve golcüler maç başlayınca burada güncellenir.</p></div>
       <p class="lsw__note" data-lsw-note hidden></p>
-      ${fixtureId === "1584476" ? "" : '<p class="lsw__credit">Veri: API-Football</p>'}
+      <p class="lsw__credit">Veri: lisanslı veri sağlayıcı</p>
     </div>`;
 }
 
 function bannerMarkup(item, href, hidden, live = "") {
-  return `<section class="home-match-banner" data-home-match-banner data-expires="${esc(item.expiresAt)}" aria-label="${esc(item.headline)}"${hidden ? " hidden" : ""}>
+  return `<section class="home-match-banner" data-home-match-banner data-expires="${esc(new Date(effectiveExpiresMs(item)).toISOString())}" aria-label="${esc(item.headline)}"${hidden ? " hidden" : ""}>
   <div class="home-match-banner__card">
     <div class="home-match-banner__text">
       ${item.eyebrow ? `<span class="home-match-banner__eyebrow">${esc(item.eyebrow)}</span>` : `<span class="home-match-banner__eyebrow" hidden></span>`}
@@ -102,7 +116,7 @@ function bannerMarkup(item, href, hidden, live = "") {
 export function renderHomeMatchBanner(items, { base = "./", now = new Date() } = {}) {
   const list = Array.isArray(items) ? items.filter(isValidItem) : [];
   if (!list.length) return "";
-  const current = list.find((item) => Date.parse(item.showFrom) <= now.getTime() && now.getTime() < Date.parse(item.expiresAt)) || null;
+  const current = list.find((item) => Date.parse(item.showFrom) <= now.getTime() && now.getTime() < effectiveExpiresMs(item)) || null;
   const shown = current || list[0];
   const href = `${base}${shown.url.slice(1)}`;
   const payload = JSON.stringify(list.map(payloadOf)).replaceAll("<", "\\u003c");
