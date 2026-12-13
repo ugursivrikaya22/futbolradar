@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { readMatchEditorial, matchEditorialHtml } from "./lib/matchEditorial.mjs";
+import { fixtureFactsFromTff } from "./sync-tff-match-details.mjs";
 /**
  * HER MAÇA ÖZEL SEO SAYFASI — /mac/<ev>-<dep>-<gün>-<ay>-<yıl> (TR)
  *                              /en/match/<home>-<away>-<month>-<day>-<year> (EN)
@@ -13,6 +14,7 @@ import { readMatchEditorial, matchEditorialHtml } from "./lib/matchEditorial.mjs
  *   data/fixture-calendar.json        sağlayıcı takvimi: saat, stat, hakem,
  *                                     skor, olaylar, kadrolar, istatistik
  *   data/super-lig-fixtures.json      TFF sezon fikstürü (tarihi onaylı maçlar)
+ *   data/tff-match-details.json       bitmiş maç olayı; yakın maçın stat/hakemi (`prematch`)
  *   data/matches.json                 elle doğrulanmış editoryal kayıtlar
  *   data/historical-match-archive.json bitmiş maçların kalıcı arşivi
  *   data/match-analyses.json          muhtemel 11, form, olasılık
@@ -195,7 +197,9 @@ const editorialMatches = Array.isArray(editorial) ? editorial : (editorial.match
 const archive = readJson("data/historical-match-archive.json", { records: [] });
 const archiveRecords = Array.isArray(archive.records) ? archive.records : [];
 // TFF maç detayları (gol, kart, değişiklik, ilk 11, hakem) — ücretsiz resmî
-// kaynak; scripts/sync-tff-match-details.mjs yazar.
+// kaynak; scripts/sync-tff-match-details.mjs yazar. Yakın oynanmamış maçın
+// stat ve hakemi aynı dosyanın `prematch` alanındadır. Fikstürde yoksa
+// buradan doldurulur; o da yoksa sayfa "Henüz açıklanmadı" kalır.
 const tffDetailStore = readJson("data/tff-match-details.json", { matches: {} });
 const tffDetails = Object.values(tffDetailStore.matches || {});
 // Maç sonu köşe yazılarından skor (services/editorialResults.js). Yalnızca
@@ -539,7 +543,13 @@ function collectCandidates() {
     for (const match of round.matches || []) {
       if (!match || !match.kickoff || !CONFIRMED_FIXTURE_STATUSES.has(match.fixtureStatus)) continue;
       const tffDetail = tffDetails.find((record) => record.id === match.id);
-      const candidate = toCandidate({ ...match, referee: match.referee || (tffDetail && tffDetail.referee) || null, varReferee: match.varReferee || (tffDetail && tffDetail.varReferee) || null, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
+      const prematch = (tffDetailStore.prematch || {})[match.id];
+      const facts = fixtureFactsFromTff(
+        { venue: realVenue(match.venue), referee: match.referee || null, varReferee: match.varReferee || null },
+        tffDetail,
+        prematch
+      );
+      const candidate = toCandidate({ ...match, venue: facts.venue, referee: facts.referee, varReferee: facts.varReferee, league: "Süper Lig", competitionId: "super-lig", round: round.round }, "fixture");
       if (candidate) list.push(candidate);
     }
   }
