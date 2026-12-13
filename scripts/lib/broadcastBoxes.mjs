@@ -32,6 +32,32 @@ export function kickoffTime(match) {
   return new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hour12: false }).format(parsed);
 }
 
+/**
+ * Maç bitti mi? Sağlayıcı durumu "bitti" diyorsa ya da başlama saatinden
+ * MATCH_WINDOW_MINUTES geçtiyse (90 dk + devre arası + uzatmalar) evet.
+ * Ana sayfa "Bugünün Maç Yayınları" kutusu biten maçı göstermez.
+ */
+export const MATCH_WINDOW_MINUTES = 150;
+const FINISHED_STATUSES = new Set(["FINISHED", "FT", "AET", "PEN", "AWARDED", "AWD", "WO", "CANCELLED", "CANC", "ABANDONED", "ABD", "POSTPONED", "PST"]);
+
+export function matchEndMs(match) {
+  const kick = Date.parse(text(match && match.kickoff));
+  return Number.isFinite(kick) ? kick + MATCH_WINDOW_MINUTES * 60000 : NaN;
+}
+
+export function isMatchOver(match, nowMs = Date.now()) {
+  const status = text(match && match.status).toUpperCase();
+  const provider = text(match && match.providerStatus).toUpperCase();
+  if (FINISHED_STATUSES.has(status) || FINISHED_STATUSES.has(provider)) return true;
+  const end = matchEndMs(match);
+  return Number.isFinite(end) && nowMs >= end;
+}
+
+/** Bitmemiş maçlar (ana sayfa kutusu için). */
+export function dropFinishedMatches(matches, nowMs = Date.now()) {
+  return (Array.isArray(matches) ? matches : []).filter((match) => !isMatchOver(match, nowMs));
+}
+
 /** Kanal adı → o kanaldaki maçlar. Kanalı bilinmeyen maç özete girmez. */
 export function groupByChannel(matches) {
   const groups = new Map();
@@ -75,23 +101,29 @@ export function channelSummaryHtml(matches) {
  * En fazla `limit` maç; fazlası için sayfa bağlantısı zaten var. Maç satırı
  * yalnızca saat, takımlar, lig ve kanal adıdır — yayın bağlantısı yok.
  */
-export function homeBroadcastBoxHtml(matches, { limit = 6 } = {}) {
+export function homeBroadcastBoxHtml(matches, { limit = 6, playedCount = 0 } = {}) {
   const list = Array.isArray(matches) ? matches : [];
   if (!list.length) {
-    return `<p class="broadcast-box-empty">Bugün öncelikli liglerde ve Türk takımlarında maç bulunmuyor.</p>`;
+    return playedCount > 0
+      ? `<p class="broadcast-box-empty">Bugünün öncelikli maçları tamamlandı.</p>`
+      : `<p class="broadcast-box-empty">Bugün öncelikli liglerde ve Türk takımlarında maç bulunmuyor.</p>`;
   }
   const rows = list.slice(0, limit).map((match) => {
     const label = broadcastLabel(match, "tr");
     const channelHtml = label
       ? `\n        <span class="broadcast-box-channel"><span aria-hidden="true">📺</span> ${escapeHtml(label.channel)}</span>`
       : "";
-    return `<li class="broadcast-box-row"${label ? ' data-broadcast="verified"' : ""}>
+    const end = matchEndMs(match);
+    const endAttr = Number.isFinite(end) ? ` data-ends="${new Date(end).toISOString()}"` : "";
+    return `<li class="broadcast-box-row"${label ? ' data-broadcast="verified"' : ""}${endAttr}>
         <span class="broadcast-box-time">${escapeHtml(kickoffTime(match) || "—")}</span>
         <span class="broadcast-box-match"><a href="${escapeHtml("./" + String(matchDetailPath(match)).replace(/^\.?\//, ""))}">${escapeHtml(text(match.homeTeam))} – ${escapeHtml(text(match.awayTeam))}</a><small>${escapeHtml(competitionDisplayName(match))}</small></span>${channelHtml}
       </li>`;
   }).join("\n      ");
   const more = list.length > limit ? `<p class="broadcast-box-more">+${list.length - limit} maç daha — tamamı yayın sayfasında.</p>` : "";
+  // Sayfa önbellekten açılsa da biten maç satırı tarayıcıda düşer.
+  const guard = `<script>(function(){var l=document.currentScript&&document.currentScript.previousElementSibling;while(l&&!(l.classList&&l.classList.contains("broadcast-box-list")))l=l.previousElementSibling;if(!l)return;function t(){var n=Date.now(),r=l.querySelectorAll("[data-ends]"),x=Infinity;for(var i=0;i<r.length;i++){var e=Date.parse(r[i].getAttribute("data-ends"));if(n>=e)r[i].remove();else if(e<x)x=e}if(!l.querySelector("li")){var p=document.createElement("p");p.className="broadcast-box-empty";p.textContent="Bugünün öncelikli maçları tamamlandı.";l.replaceWith(p);return}if(isFinite(x))setTimeout(t,Math.min(x-n+50,2147483647))}t()})();</script>`;
   return `<ul class="broadcast-box-list">
       ${rows}
-    </ul>${more}`;
+    </ul>${more}${guard}`;
 }

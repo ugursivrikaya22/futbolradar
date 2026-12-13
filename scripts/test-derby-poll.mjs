@@ -253,5 +253,36 @@ assert.match(fs.readFileSync(path.join(root, "api", "[...route].js"), "utf8"), /
 
 Date.now = realNow;
 await new Promise((resolve) => server.close(resolve));
+// Maç bitince geri sayım kartı sonuca döner; skor yalnızca doğrulanmış kayıttan.
+{
+  const { findDerbyResult, derbyHomeState, derbyHomeResultCard, DERBY_FIXTURE } = await import("./lib/derbyPoll.mjs");
+  const finished = { providerId: "1584476", homeTeam: "Beşiktaş", awayTeam: "Galatasaray", status: "FINISHED", round: 13, score: { home: 1, away: 1 } };
+  assert.deepEqual(findDerbyResult([finished]), { home: 1, away: 1, round: 13 });
+  assert.equal(findDerbyResult([{ ...finished, status: "SCHEDULED" }]), null, "bitmemiş maç sonuç sayılmaz");
+  assert.equal(findDerbyResult([{ ...finished, score: { home: null, away: null } }]), null, "skor uydurulmaz");
+  assert.equal(findDerbyResult([{ ...finished, homeTeam: "Galatasaray", awayTeam: "Beşiktaş" }]), null, "takım sırası doğrulanır");
+  const before = Date.parse(DERBY_FIXTURE.kickoff) - 60_000;
+  const after = Date.parse(DERBY_FIXTURE.hideAt) + 60_000;
+  assert.equal(derbyHomeState(before, null), "countdown");
+  assert.equal(derbyHomeState(after, { home: 1, away: 1 }), "result");
+  assert.equal(derbyHomeState(after, null), "none", "skor yoksa bayat geri sayım basılmaz");
+  assert.equal(derbyHomeState(Date.parse(DERBY_FIXTURE.resultUntil) + 1, { home: 1, away: 1 }), "none");
+  for (const locale of ["tr", "en"]) {
+    const card = derbyHomeResultCard(locale, { home: 1, away: 1, round: 13 });
+    assert.match(card, /data-derby-result/);
+    assert.doesNotMatch(card, /data-derby-countdown|data-derby-home\b|Time to kick-off|Başlamaya kalan süre/);
+    assert.match(card, /derby-home__score">1–1</);
+    assertShareBlock(card, locale);
+  }
+  // Ana sayfa yüzeylerinde başlama saati geçmişse geri sayım kalmamalı.
+  for (const file of ["index.html", "en/index.html"]) {
+    const html = fs.readFileSync(path.join(root, file), "utf8");
+    if (Date.now() >= Date.parse(DERBY_FIXTURE.hideAt)) {
+      assert.ok(!html.includes("data-derby-countdown"), `${file}: maç bittiği hâlde geri sayım kartı duruyor`);
+    }
+  }
+}
+console.log("derby home: geri sayım → sonuç kartı OK");
+
 console.log("derby-poll: tüm kontroller geçti.");
 process.exit(0);

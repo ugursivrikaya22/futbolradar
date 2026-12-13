@@ -397,6 +397,25 @@ function pairNeedsNameReview(pair) {
   return playerNameNeedsReview(pair.left, root) || playerNameNeedsReview(pair.right, root);
 }
 
+/**
+ * PAYLAŞ — X, WhatsApp, Facebook. Basit paylaşım bağlantıları; harici
+ * betik yok. Önizleme görseli sayfanın og:image'i (FutbolRadar logolu kart).
+ */
+function comparisonShareHtml(left, right, canonical) {
+  const message = `${left.name} vs ${right.name}: kim daha iyi? 📊 futbolradar oyuncu karşılaştırması`;
+  const url = encodeURIComponent(canonical);
+  const targets = [
+    { id: "x", label: "X'te paylaş", href: `https://x.com/intent/post?text=${encodeURIComponent(message)}&url=${url}` },
+    { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${message}\n${canonical}`)}` },
+    { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` }
+  ];
+  return `<section class="comparison-share-panel" id="paylas" aria-label="Karşılaştırmayı paylaş">` +
+    `<div><span>Paylaş</span><strong>${escapeHtml(left.name)} vs ${escapeHtml(right.name)}</strong><p>Bu karşılaştırmayı X'te ya da WhatsApp'ta paylaş, kimin daha iyi olduğunu tartışın.</p></div>` +
+    `<div class="fan-share-buttons">` +
+    targets.map((t) => `<a class="fan-share-button is-${t.id}" href="${escapeHtml(t.href)}" target="_blank" rel="noopener noreferrer" data-fan-share-target="${t.id}">${escapeHtml(t.label)}</a>`).join("") +
+    `</div></section>`;
+}
+
 function pageHtml(pair) {
   const { left, right, slug, reasons } = pair;
   const title = `${left.name} vs ${right.name} | Oyuncu Karşılaştırması | FutbolRadar`;
@@ -506,6 +525,8 @@ function pageHtml(pair) {
           <span class="hero-meta">${escapeHtml(playerTeamDisplay(left))} - ${escapeHtml(playerTeamDisplay(right))}</span>
         </div>
       </section>
+
+      ${comparisonShareHtml(left, right, canonical)}
 
       <section class="static-comparison-summary" aria-label="Statik karşılaştırma özeti">
         ${playerMiniCard(left)}

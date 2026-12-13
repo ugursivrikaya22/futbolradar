@@ -528,6 +528,8 @@ const NAV_KEYS = Object.freeze({
     ],
     secondary: [
       { href: "mac-takvimi.html", key: "nav.matchCalendar" },
+      // PUAN DURUMU SİMÜLATÖRÜ: yalnızca Türkçe (scripts/generate-league-simulator-pages.mjs).
+      { href: "super-lig-puan-durumu-simulatoru.html", key: "nav.standingsSimulator" },
       // HANGİ KANALDA: kalıcı yayın rehberi (scripts/generate-broadcast-schedule-page.mjs).
       // İngilizce karşılığı yok → yalnızca TR menüsünde (tarihte-bugun gibi);
       // sessizce Türkçe sayfaya yönlendiren bir EN öğesi eklenmez.
@@ -567,6 +569,10 @@ const NAV_KEYS = Object.freeze({
       // sessizce göndermek dil kuralını bozar: `href: null` → öğe yalnızca
       // `en/transfer-radari.html` derleme anında varsa çizilir.
       { href: null, preferredHref: "en/transfer-radari.html", key: "nav.transferRadar" },
+      // WHERE TO WATCH: ABD / İngiltere / Türkiye kanalı ve ET-PT-UK saatleriyle
+      // kalıcı yayın rehberi (scripts/generate-en-where-to-watch-page.mjs).
+      // Columns ve Transfer Radar'ın yanında, her İngilizce sayfada görünür.
+      { href: "en/where-to-watch.html", key: "nav.whereToWatch" },
       { href: "en/archive.html", key: "nav.archive" }
     ],
     secondary: [
