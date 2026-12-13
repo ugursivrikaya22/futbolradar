@@ -66,6 +66,7 @@ for (const file of [
   "newsletter.js",
   "newsletter.css",
   "site.webmanifest",
+  "en/site.webmanifest",
   "404.html",
   "index.html",
   "admin-updates.html",
