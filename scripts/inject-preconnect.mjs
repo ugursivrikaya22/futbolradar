@@ -47,7 +47,9 @@ const SKIP_DIRS = new Set(["node_modules", ".git", ".vercel", "work", "outputs",
  * blok sökülür, yenisi yazılmaz.
  */
 const NO_LOGO_DIRS = [path.join(root, "mac-onu-analiz") + path.sep, path.join(root, "en", "match-preview") + path.sep];
-const usesLogos = (file) => !NO_LOGO_DIRS.some((dir) => file.startsWith(dir));
+/** Arma göstermeyen tekil sayfalar: lig simülatörü (yalnız ad ve sayı; armalara hiç istek atmaz). */
+const NO_LOGO_FILES = new Set(["super-lig-puan-durumu-simulatoru.html"].map((name) => path.join(root, name)));
+const usesLogos = (file) => !NO_LOGO_DIRS.some((dir) => file.startsWith(dir)) && !NO_LOGO_FILES.has(file);
 
 function collectHtmlFiles(dir) {
   const found = [];

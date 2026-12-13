@@ -818,7 +818,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -6331,6 +6332,21 @@
       return matchLiveVerdict(match).live;
     });
 
+    // ÖNEMLİ MAÇ ÜSTTE. Pano lig bloklarını ilk görülen maç sırasıyla
+    // basıyor ve ilk 36 kart dışını "daha fazla"nın arkasına saklıyor.
+    // Sıralama yoksa Şampiyonlar Ligi gecesinde bile alt lig ve altyapı
+    // maçları önde kalıyor, Türk takımının maçı gizlenen bölüme düşüyordu.
+    // Ana sayfanın kuralı: Türk takımı maçı önce, sonra sunucunun
+    // damgaladığı öncelik puanı (homePriority), sonra başlama saati.
+    liveMatches = liveMatches.map(function (match, index) { return { match: match, index: index }; })
+      .sort(function (left, right) {
+        var turkishGap = Number(isTurkishMatch(right.match)) - Number(isTurkishMatch(left.match));
+        if (turkishGap) return turkishGap;
+        var priorityGap = homePriorityOf(right.match) - homePriorityOf(left.match);
+        return priorityGap || left.index - right.index;
+      })
+      .map(function (entry) { return entry.match; });
+
     if (liveMatches.length) {
       return (
         '<div class="live-compact-board">' +
@@ -6800,6 +6816,15 @@
     });
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
+
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
 
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {

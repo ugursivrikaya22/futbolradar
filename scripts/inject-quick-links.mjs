@@ -26,6 +26,7 @@ const LINKS = [
   { file: "bugunun-maclari.html", label: "Bugünün Maçları" },
   { file: "mac-sonuclari.html", label: "Maç Sonuçları" },
   { file: "super-lig-puan-durumu.html", label: "Süper Lig Puan Durumu" },
+  { file: "super-lig-puan-durumu-simulatoru.html", label: "Puan Durumu Simülatörü" },
   { file: "galatasaray-maclari.html", label: "Galatasaray" },
   { file: "fenerbahce-maclari.html", label: "Fenerbahçe" },
   { file: "besiktas-maclari.html", label: "Beşiktaş" },

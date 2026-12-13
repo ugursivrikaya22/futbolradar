@@ -181,6 +181,36 @@ function goalScorer(prev, match, side) {
   };
 }
 
+/**
+ * PENALTI OLAYLARI — YALNIZCA SAĞLAYICININ OLAY AKIŞINDAN.
+ *
+ * - Kaçan penaltı: `Goal` tipinde "Missed Penalty" ayrıntısı.
+ * - Verilen penaltı: VAR/olay ayrıntısında "Penalty confirmed" ya da
+ *   "Penalty awarded". Gole dönen penaltı zaten "(pen.)" ekiyle gol
+ *   bildirimi olarak gidiyor; burada ayrıca sayılmaz.
+ * Önceki anlık görüntüde olmayan olaylar alınır; aynı olay iki kez
+ * bildirilmez. Oyuncu adı yoksa uydurulmaz.
+ */
+function penaltyEvents(prev, match) {
+  const seen = new Set((prev && Array.isArray(prev.events) ? prev.events : []).map(eventKey));
+  const out = [];
+  for (const event of Array.isArray(match.events) ? match.events : []) {
+    if (!event || seen.has(eventKey(event))) continue;
+    const detail = String(event.detail || "").toLowerCase();
+    let type = null;
+    if (detail.includes("missed penalty") || detail.includes("penalty missed")) type = "penalty-missed";
+    else if (detail.includes("penalty confirmed") || detail.includes("penalty awarded")) type = "penalty";
+    if (!type) continue;
+    out.push({
+      type,
+      side: sideOfEvent(event, match),
+      match,
+      penalty: { player: event.player || null, time: event.time || null, key: eventKey(event) }
+    });
+  }
+  return out;
+}
+
 function detectMatchEvents(previousById, matches, everPolled) {
   const events = [];
   for (const match of matches) {
@@ -228,6 +258,8 @@ function detectMatchEvents(previousById, matches, everPolled) {
       // Skor gibi tek bir sayı yok; kırmızı kart olaylarının SAYISI
       // karşılaştırılıyor. Sağlayıcı aynı kartı iki kez listelerse sayı
       // artmaz, yani tekrar bildirim gitmez.
+      events.push(...penaltyEvents(prev, match));
+
       const prevReds = countRedCards(prev.events);
       const nextReds = countRedCards(match.events);
       if (nextReds > prevReds) {
