@@ -6,10 +6,10 @@
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 import { buildResultPool, teamResults, resultFor, isLeagueRow } from "./lib/teamResultLedger.mjs";
-import { buildRecord, displayNameFactory } from "./sync-tff-match-details.mjs";
+import { buildPrematchRecord, buildRecord, displayNameFactory, fixtureFactsFromTff, tffDateMatchesKickoff, upcomingTffMatches } from "./sync-tff-match-details.mjs";
 
 const require = createRequire(import.meta.url);
-const { parseMatchDetail, trTitleCase, minuteLabel } = require("../services/tffMatchDetail.js");
+const { parseMatchDetail, trTitleCase, minuteLabel, venueNameFromTff } = require("../services/tffMatchDetail.js");
 const { columnResults } = require("../services/editorialResults.js");
 
 let passed = 0;
@@ -79,6 +79,80 @@ test("TFF: ad yazımı ve dakika", () => {
   const display = displayNameFactory([{ name: "Barış Alper Yılmaz", team: "Galatasaray" }, { name: "D. Vlahović", team: "Beşiktaş" }]);
   assert.equal(display("BARIŞ ALPER YILMAZ", "Galatasaray"), "Barış Alper Yılmaz");
   assert.equal(display("DUSAN VLAHOVIC", "Beşiktaş"), "Dusan Vlahovic");
+});
+
+const prematchPage = (stad, date, hakem) => `<div id="${P}MacBilgiDisplay1_dtMacBilgisi_ip"></div>
+<a id="${P}MacBilgiDisplay1_dtMacBilgisi_lnkStad" href="Default.aspx?pageId=394&amp;stadId=1">${stad}</a>
+<span id="${P}MacBilgiDisplay1_dtMacBilgisi_lblTarih">${date}</span>
+${hakem ? `<a id="${P}MacBilgiDisplay1_dtMacBilgisi_rpt_ctl00_lnkHakem" href="x">${hakem}</a>` : ""}`;
+
+test("TFF ön-maç: stat adı sayfadaki metinden gelir, il eki düşer, tür sözcüğü uydurulmaz", () => {
+  assert.equal(venueNameFromTff("CHOBANI STADYUMU FB ŞÜKRÜ SARACOĞLU SPOR KOMPLEKSİ"), "Chobani Stadyumu FB Şükrü Saracoğlu Spor Kompleksi");
+  assert.equal(venueNameFromTff("GAZİANTEP STADYUMU - GAZİANTEP"), "Gaziantep Stadyumu");
+  assert.equal(venueNameFromTff("ÇAYKUR DİDİ - RİZE"), "Çaykur Didi Stadyumu");
+  assert.equal(venueNameFromTff("ISONEM PARK GÜRSEL AKSEL SPOR VE SAĞLIKLI YAŞAM M."), "Isonem Park Gürsel Aksel Stadyumu");
+  assert.equal(venueNameFromTff("TURKA ARAÇ MUAYENE KOCAELİ STADYUMU - KOCAELİ"), "Turka Araç Muayene Kocaeli Stadyumu");
+  assert.equal(venueNameFromTff("ALİ SAMİ YEN SPOR KOMPLEKSİ RAMS PARK - İSTANBUL"), "Ali Sami Yen Spor Kompleksi Rams Park");
+  assert.equal(venueNameFromTff("SAMSUN YENİ 19 MAYIS - SAMSUN"), "Samsun Yeni 19 Mayıs Stadyumu");
+  assert.equal(venueNameFromTff("BEŞİKTAŞ PARK - İSTANBUL"), "Beşiktaş Park Stadyumu");
+  assert.equal(venueNameFromTff("BAŞAKŞEHİR FATİH TERİM - İSTANBUL"), "Başakşehir Fatih Terim Stadyumu");
+  assert.equal(venueNameFromTff(""), null);
+  assert.equal(venueNameFromTff("-"), null);
+  assert.equal(venueNameFromTff("belirlenmedi"), null);
+});
+
+test("TFF ön-maç: tarih tutarsa stat ve hakem yazılır; tutmazsa veya ikisi de yoksa yazılmaz", () => {
+  const match = { id: "m-pre", homeTeam: "Fenerbahçe", awayTeam: "Trabzonspor", kickoff: "2026-12-13T19:00:00+03:00", tffMatchId: "317916", round: 15 };
+  const { record, error } = buildPrematchRecord(match, prematchPage("CHOBANI STADYUMU FB ŞÜKRÜ SARACOĞLU SPOR KOMPLEKSİ", "13.12.2026 - 19:00", "ABDULLAH BUĞRA TAŞKINSOY(Hakem)"), 0);
+  assert.equal(error, undefined);
+  assert.equal(record.venue, "Chobani Stadyumu FB Şükrü Saracoğlu Spor Kompleksi");
+  assert.equal(record.referee, "Abdullah Buğra Taşkınsoy");
+  assert.equal(record.varReferee, undefined);
+  assert.equal(record.source, "TFF");
+  assert.equal(record.sourceUrl, "https://www.tff.org/Default.aspx?pageId=29&macId=317916");
+  assert.match(buildPrematchRecord(match, prematchPage("GAZİANTEP STADYUMU", "14.12.2026 - 20:00", "MEHMET TÜRKMEN(Hakem)")).error, /tarih çelişkisi/);
+  const blank = buildPrematchRecord(match, prematchPage("", "13.12.2026 - 19:00", ""));
+  assert.equal(blank.empty, true);
+  assert.equal(blank.record, undefined);
+  assert.match(buildPrematchRecord(match, "<html></html>").error, /tanınmadı/);
+  assert.equal(tffDateMatchesKickoff(match.kickoff, "13.12.2026 - 19:00"), true);
+  assert.equal(tffDateMatchesKickoff(match.kickoff, "13.12.2026 - 19:01"), false);
+});
+
+test("TFF ön-maç: yalnız 7 gün içindeki oynanmamış maç seçilir; sayfa fikstürdeki boşluğu doldurur", () => {
+  const now = Date.parse("2026-12-13T06:06:00Z");
+  const row = (id, status, kickoff, tffMatchId = "1") => ({ id, homeTeam: "A", awayTeam: "B", status, kickoff, tffMatchId, fixtureStatus: "confirmed-date" });
+  const selected = upcomingTffMatches({
+    rounds: [
+      { round: 15, matches: [
+        row("today", "SCHEDULED", "2026-12-13T19:00:00+03:00", "317916"),
+        row("done", "FINISHED", "2026-12-13T16:00:00+03:00", "317911"),
+        row("no-id", "SCHEDULED", "2026-12-14T20:00:00+03:00", "")
+      ] },
+      { round: 16, matches: [
+        row("edge", "SCHEDULED", "2026-12-20T19:00:00+03:00", "9"),
+        row("far", "SCHEDULED", "2026-12-21T19:00:00+03:00", "10")
+      ] }
+    ]
+  }, now);
+  assert.deepEqual(selected.map((match) => match.id), ["today", "edge"]);
+  const facts = fixtureFactsFromTff(
+    { venue: null, referee: null, varReferee: null },
+    null,
+    { venue: "Gaziantep Stadyumu", referee: "Mehmet Türkmen" }
+  );
+  assert.deepEqual(facts, { venue: "Gaziantep Stadyumu", referee: "Mehmet Türkmen", varReferee: null });
+  const finishedWins = fixtureFactsFromTff(
+    { venue: null, referee: null },
+    { referee: "Fatih Tokail", venue: "Rams Park" },
+    { referee: "Eski Hakem", venue: "Eski Stat" }
+  );
+  assert.equal(finishedWins.referee, "Fatih Tokail");
+  assert.equal(finishedWins.venue, "Rams Park");
+  const fixtureWins = fixtureFactsFromTff({ venue: "Papara Park", referee: "Ali Hakem" }, { referee: "Başka" }, { referee: "Ön" });
+  assert.equal(fixtureWins.venue, "Papara Park");
+  assert.equal(fixtureWins.referee, "Ali Hakem");
+  assert.deepEqual(fixtureFactsFromTff({}, null, null), { venue: null, referee: null, varReferee: null });
 });
 
 /* ---------------- Köşe yazısından skor ---------------- */

@@ -7,6 +7,9 @@
  *
  * KURALLAR
  *   • Yalnızca sayfada YAZAN alan çıkarılır. Dakikası okunamayan olay atılır.
+ *   • Stat adı da sayfadaki metindir (`venueNameFromTff`). İl eki (" - RİZE")
+ *     düşer; tür sözcüğü sayfada yoksa "Stadyumu" eklenir, varsa ikinci kez
+ *     yazılmaz. Boş veya yer tutucu stat null kalır.
  *   • Ad yazımı: sitede aynı takımda TEK ve açık eşleşen oyuncu kaydı varsa
  *     onun adı; yoksa TFF'deki ad Türkçe büyük/küçük harf kuralıyla yazılır.
  *   • Skor sayfadaki skorla fikstürdeki skor aynı değilse kayıt REDDEDİLİR
@@ -142,6 +145,51 @@ function scoreValues(html) {
   return { home: Number(values[0]), away: Number(values[1]) };
 }
 
+function infoText(html, suffix) {
+  const re = new RegExp(`${ID_PREFIX}MacBilgiDisplay1_dtMacBilgisi_${suffix}"[^>]*>([\\s\\S]*?)<`);
+  const match = String(html || "").match(re);
+  return match ? cleanText(match[1]) : "";
+}
+
+/**
+ * İki harfli sessiz kısaltma (FB) büyük kalır; "VE" gibi sözcükler kalmaz.
+ * TFF "MAYIS"ı düz I ile yazar; bu Türkçe aydır, "Mayıs" okunur. Yabancı
+ * sponsor adı (CHOBANI) bu listeye girmez, "ı"ya çevrilmez.
+ */
+const VENUE_DOTLESS_I = new Set(["MAYIS"]);
+
+function titleVenueWord(word) {
+  if (/^[BCDFGHJKLMNPQRSTVWXYZ]{2}$/.test(word)) return word;
+  if (VENUE_DOTLESS_I.has(word)) {
+    const lower = word.toLocaleLowerCase("tr-TR");
+    return lower.charAt(0).toLocaleUpperCase("tr-TR") + lower.slice(1);
+  }
+  return trTitleCase(word);
+}
+
+const VENUE_PLACEHOLDER = /^(?:-|–|—|belirlenmedi|açıklanmadı|aciklanmadi|bilinmiyor|tbd|yok)$/iu;
+
+/**
+ * TFF maç sayfasındaki stat metni → görünen ad.
+ * "GAZİANTEP STADYUMU - GAZİANTEP" → "Gaziantep Stadyumu".
+ * "ÇAYKUR DİDİ - RİZE" → "Çaykur Didi Stadyumu" (tür sözcüğü sayfada yok).
+ * "… SPOR KOMPLEKSİ" olduğu gibi kalır; "Stadyumu" ikinci kez eklenmez.
+ * "SPOR VE SAĞLIKLI YAŞAM M." kısaltması atılır (kupa ayrıştırıcısıyla aynı).
+ * Sayfada stat yoksa ya da yer tutucuysa null.
+ */
+function venueNameFromTff(raw) {
+  const cleaned = cleanText(raw);
+  if (!cleaned || VENUE_PLACEHOLDER.test(cleaned)) return null;
+  const head = cleaned.split(/\s+-\s+/)[0].trim();
+  if (!head || VENUE_PLACEHOLDER.test(head)) return null;
+  let base = head.split(/(\s+)/).map((part) => (/^\s+$/.test(part) ? part : titleVenueWord(part))).join("");
+  base = base.replace(/\bDr\.(?=\S)/u, "Dr. ").replace(/\s+Spor\s+Ve\s+Sağlıklı\s+Yaşam\s+M\.?$/u, "").trim();
+  if (!base || VENUE_PLACEHOLDER.test(base)) return null;
+  // Tür sözcüğü adın içindeyse (Spor Kompleksi, Stadyumu) ikinci kez eklenmez.
+  if (/(?:Stadyumu|Stadyum|Stadı|Kompleksi|Arenası|Sahası)(?!\p{L})/u.test(base)) return base;
+  return `${base} Stadyumu`;
+}
+
 function referees(html) {
   const out = [];
   const re = /_lnkHakem"[^>]*>([\s\S]*?)<\/a>/g;
@@ -172,7 +220,9 @@ function parseMatchDetail(html) {
     score: scoreValues(text),
     home: sides[0],
     away: sides[1],
-    referees: referees(text)
+    referees: referees(text),
+    venueRaw: infoText(text, "lnkStad") || null,
+    dateRaw: infoText(text, "lblTarih") || null
   };
 }
 
@@ -231,4 +281,4 @@ function toMatchRecord(detail, { homeTeam, awayTeam, displayName = trTitleCase }
   };
 }
 
-module.exports = { minuteLabel, parseMatchDetail, toMatchRecord, trTitleCase };
+module.exports = { minuteLabel, parseMatchDetail, toMatchRecord, trTitleCase, venueNameFromTff };
