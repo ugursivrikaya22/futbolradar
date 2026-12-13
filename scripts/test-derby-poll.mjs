@@ -201,7 +201,9 @@ for (const [locale, file] of [["tr", "mac/besiktas-galatasaray-30-kasim-2026.htm
   const head = fs.readFileSync(full, "utf8").split("</head>")[0];
   assert.ok(head.includes(`<link rel="canonical" href="${derbyShareUrl(locale)}" />`), `${file}: kanonik paylaşılan adresle aynı`);
   assert.match(head, /<meta property="og:title" content="[^"]+"/, `${file}: og:title`);
-  assert.match(head, /<meta property="og:image" content="https:\/\/www\.futbolradar\.com\/assets\/og-image\.png"/, `${file}: og:image mutlak PNG`);
+  // /en sayfalarında varsayılan görsel İngilizce eşine döner (apply-en-og-image).
+  const ogImage = locale === "en" ? "og-image-en.png" : "og-image.png";
+  assert.ok(head.includes(`<meta property="og:image" content="https://www.futbolradar.com/assets/${ogImage}"`), `${file}: og:image mutlak PNG (${ogImage})`);
   assert.match(head, /<meta name="twitter:card" content="summary_large_image"/, `${file}: büyük X kartı`);
   assert.match(head, /<meta name="twitter:image" content="https:/, `${file}: twitter:image`);
   // WhatsApp/Facebook görseli ilk taramada ancak ölçüyü bilirse karta koyar.
