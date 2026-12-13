@@ -175,7 +175,8 @@ export const STR = {
     squads: "Takım kadroları",
     squadPending: "Doğrulanmış kadro listesi bu takım için henüz yok.",
     absences: "Sakat ve cezalı oyuncular",
-    injured: "Sakat oyuncular",
+    injured: "Sakat",
+    out: "Kadroda yok",
     suspended: "Cezalı oyuncular",
     doubtful: "Şüpheli",
     noAbsence: "Bildirilen sakat ya da cezalı oyuncu yok.",
@@ -195,6 +196,7 @@ export const STR = {
     standingsUnavailable: "Bu turnuva için güncel puan durumu verisi henüz mevcut değil.",
     scorers: "Takımların golcü oyuncuları",
     scorersPending: "Doğrulanmış gol istatistiği bulunan oyuncu kaydı yok.",
+    scorersLeagueNote: (league) => `Sayılar bu sezonun ${league} gol ve asistleridir.`,
     goals: "gol",
     assists: "asist",
     leaders: (league) => `${league} gol ve asist krallığı`,
@@ -208,6 +210,7 @@ export const STR = {
     analysis: "FutbolRadar maç öncesi analizi",
     analysisPending: "Maç öncesi radar analizi maç haftası yaklaştığında doğrulanmış verilerle yayımlanır.",
     radarDisclaimer: "Radar puanı maç öncesi okuma içindir; kesin sonuç veya bahis önerisi değildir.",
+    radarVsPrediction: (radarSide, predictionSide) => `Radar puanında ${radarSide}, tahminde ${predictionSide} önde. İkisi farklı şeyi ölçüyor: radar yalnızca son form, hücum-savunma eğilimi ve kadro durumuna bakar; tahmin bunlara ek olarak iç saha-deplasman performansını, gol ortalamalarını ve geçmiş karşılaşmaları da hesaba katar.`,
     providerPrediction: "Sağlayıcı tahmini",
     winProb: "Kazanma olasılığı",
     draw: "Beraberlik",
@@ -369,6 +372,7 @@ export const STR = {
     injured: "Injured",
     suspended: "Suspended",
     doubtful: "Doubtful",
+    out: "Not in squad",
     noAbsence: "No reported injuries or suspensions.",
     absencePending: "Injury and suspension news appears here once a verified source reports it.",
     form: "Form (last 5)",
@@ -386,6 +390,7 @@ export const STR = {
     standingsUnavailable: "Standings data for this competition is not available yet.",
     scorers: "Top scorers",
     scorersPending: "No player with verified goal statistics is on record.",
+    scorersLeagueNote: (league) => `Goals and assists in this season's ${league}.`,
     goals: "goals",
     assists: "assists",
     leaders: (league) => `${league} top scorers & assists`,
@@ -399,6 +404,7 @@ export const STR = {
     analysis: "FutbolRadar pre-match analysis",
     analysisPending: "The pre-match radar analysis is published with verified data as matchweek approaches.",
     radarDisclaimer: "The radar score is a pre-match reading; it is not a certain outcome or betting advice.",
+    radarVsPrediction: (radarSide, predictionSide) => `The radar score favours ${radarSide}, the prediction favours ${predictionSide}. They measure different things: the radar looks only at recent form, attacking and defensive trends and squad availability; the prediction also weighs home and away performance, scoring averages and previous meetings.`,
     providerPrediction: "Provider prediction",
     winProb: "Win probability",
     draw: "Draw",
@@ -1008,6 +1014,40 @@ export function absenceStatus(item) {
   return "injured";
 }
 
+/**
+ * GÖRÜNEN DURUM. `absenceStatus` sınıflandırmayı (sakat/cezalı/şüpheli)
+ * değiştirmeden döndürür; burada yalnızca okuyucuya gösterilecek etiket
+ * ayrılır: sağlayıcının "Inactive" / "Coach's Decision" satırları sakatlık
+ * değildir, "kadroda yok" olarak yazılır.
+ */
+const OUT_REASONS = new Set(["inactive", "coach s decision", "coachs decision", "not in squad"]);
+export function absenceDisplayStatus(item) {
+  const status = absenceStatus(item);
+  if (status === "suspended") return status;
+  const reason = normalizeText(item && item.reason).replace(/[^a-z0-9]+/g, " ").trim();
+  return OUT_REASONS.has(reason) ? "out" : status;
+}
+
+/** Sağlayıcının İngilizce sakatlık nedenleri → Türkçe. Bilinmeyen neden TR sayfada yazılmaz. */
+const ABSENCE_REASON_TR = Object.freeze({
+  "injury": "", "inactive": "", "coach s decision": "", "coachs decision": "",
+  "muscle injury": "Kas sakatlığı", "knee injury": "Diz sakatlığı", "hamstring injury": "Arka adale sakatlığı",
+  "achilles tendon injury": "Aşil tendonu sakatlığı", "calf injury": "Baldır sakatlığı", "groin injury": "Kasık sakatlığı",
+  "back injury": "Bel sakatlığı", "ankle injury": "Ayak bileği sakatlığı", "foot injury": "Ayak sakatlığı",
+  "thigh injury": "Uyluk sakatlığı", "shoulder injury": "Omuz sakatlığı", "hip injury": "Kalça sakatlığı",
+  "head injury": "Kafa travması", "concussion": "Beyin sarsıntısı", "broken nose": "Burun kırığı",
+  "broken leg": "Bacak kırığı", "broken arm": "Kol kırığı", "illness": "Hastalık", "health problems": "Sağlık sorunu",
+  "virus": "Hastalık", "knock": "Darbe", "fitness": "Kondisyon eksikliği", "personal reasons": "Kişisel nedenler",
+  "yellow cards": "Sarı kart cezası", "red card": "Kırmızı kart cezası", "suspended": "", "suspension": ""
+});
+export function absenceReasonLabel(item, locale) {
+  const raw = String(item && item.reason || "").trim();
+  if (!raw) return "";
+  const key = normalizeText(raw).replace(/[^a-z0-9]+/g, " ").trim();
+  if (locale === "en") return key === "injury" || OUT_REASONS.has(key) ? "" : raw;
+  return Object.prototype.hasOwnProperty.call(ABSENCE_REASON_TR, key) ? ABSENCE_REASON_TR[key] : "";
+}
+
 export function scopeAbsencesToCompetition(absences, competitionLeagueId) {
   const matchLeague = competitionLeagueId === undefined || competitionLeagueId === null || competitionLeagueId === "" ? null : String(competitionLeagueId);
   return (Array.isArray(absences) ? absences : []).filter((item) => {
@@ -1030,6 +1070,7 @@ export function absencesSectionHtml(squadStatus, ctx) {
     const key = normalizeText(status);
     if (key === "suspended") return text.suspended;
     if (key === "doubtful") return text.doubtful;
+    if (key === "out") return text.out;
     return text.injured;
   };
   const listHtml = (row, teamName) => {
@@ -1037,7 +1078,7 @@ export function absencesSectionHtml(squadStatus, ctx) {
     const absences = scopeAbsencesToCompetition(row.absences, ctx.competitionLeagueId);
     const seen = new Set();
     const unique = absences.filter((item) => { const key = normalizeText(item.playerName); if (!key || seen.has(key)) return false; seen.add(key); return true; });
-    return `<article class="card msp-absences"><h3>${escapeHtml(teamName)}</h3>${unique.length ? `<ul>${unique.map((item) => `<li><b>${escapeHtml(item.playerName)}</b> <span class="msp-tag is-${escapeHtml(absenceStatus(item))}">${escapeHtml(statusLabel(absenceStatus(item)))}</span>${item.reason && normalizeText(item.reason) !== "injury" ? ` <small>${escapeHtml(item.reason)}</small>` : ""}</li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(text.noAbsence)}</p>`}</article>`;
+    return `<article class="card msp-absences"><h3>${escapeHtml(teamName)}</h3>${unique.length ? `<ul>${unique.map((item) => `<li><b>${escapeHtml(item.playerName)}</b> <span class="msp-tag is-${escapeHtml(absenceDisplayStatus(item))}">${escapeHtml(statusLabel(absenceDisplayStatus(item)))}</span>${absenceReasonLabel(item, locale) ? ` <small>${escapeHtml(absenceReasonLabel(item, locale))}</small>` : ""}</li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(text.noAbsence)}</p>`}</article>`;
   };
   return `<section class="msp-section" id="sakat-cezali" aria-labelledby="msp-absences-title"><h2 id="msp-absences-title" class="msp-section-title">${escapeHtml(text.absences)}</h2><div class="msp-two-col">${listHtml(home, homeTeam)}${listHtml(away, awayTeam)}</div></section>`;
 }
@@ -1160,21 +1201,54 @@ export function standingsSectionHtml(resolved, ctx, options = {}) {
   }).join("")}</tbody></table></div>${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}${standings.updatedAt ? `<p class="muted-copy">${escapeHtml(text.lastUpdated)}: ${escapeHtml(shortDate(standings.updatedAt, locale))}</p>` : ""}</section>`;
 }
 
-export function scorersSectionHtml(players, ctx) {
+/**
+ * Lig+sezon liderlik listesinden (gol ya da asist) bir takımın oyuncuları.
+ * Gol ve asist listeleri ada göre birleştirilir; satır sayıları o ligin bu
+ * sezonki sayılarıdır (oyuncu kartındaki tüm-turnuva toplamı değil).
+ */
+export function teamLeaderRows(leaders, teamName, limit = 5) {
+  const data = leaders || {};
+  const byName = new Map();
+  for (const row of [...(data.topScorers || []), ...(data.topAssists || [])]) {
+    if (!row || !row.name || !sameClub(row.team, teamName)) continue;
+    const key = normalizeText(row.name);
+    const prev = byName.get(key);
+    byName.set(key, prev ? { ...prev, goals: Math.max(Number(prev.goals) || 0, Number(row.goals) || 0), assists: Math.max(Number(prev.assists) || 0, Number(row.assists) || 0) } : { ...row, goals: Number(row.goals) || 0, assists: Number(row.assists) || 0 });
+  }
+  return [...byName.values()]
+    .filter((row) => row.goals > 0 || row.assists > 0)
+    .sort((left, right) => right.goals - left.goals || right.assists - left.assists)
+    .slice(0, limit);
+}
+
+export function scorersSectionHtml(players, ctx, options = {}) {
   const { locale, base, homeTeam, awayTeam } = ctx;
   const text = STR[locale];
-  const pick = (teamName) => (Array.isArray(players) ? players : [])
+  const leaders = options.leaders && options.leaders.status === "ok" ? options.leaders : null;
+  const playerList = Array.isArray(players) ? players : [];
+  // Oyuncu kaydı bulunursa sayfa bağlantısı korunur (ad birebir eşleşmeli).
+  const recordFor = (name, teamName) => playerList.find((player) => player && normalizeText(player.name) === normalizeText(name) && sameClub(player.currentTeam || player.team, teamName) && publicPlayerView(player).verified);
+  // Liderlik verisi (bu lig + bu sezon) varsa o kullanılır: puan durumunun
+  // ve gol krallığı tablosunun yanında başka bir sayı göstermek çelişkiydi
+  // (ör. krallıkta 7, bu kutuda 2 gol). Yoksa eski oyuncu kaydı yolu.
+  const fromLeaders = (teamName) => teamLeaderRows(leaders, teamName, 5).map((row) => {
+    const record = recordFor(row.name, teamName);
+    return { id: record ? record.id : null, name: row.name, goals: row.goals, assists: row.assists };
+  });
+  const fromPlayers = (teamName) => playerList
     .filter((player) => player && sameClub(player.currentTeam || player.team, teamName) && Number(player.goals) > 0)
     .filter((player) => publicPlayerView(player).verified)
     .sort((left, right) => Number(right.goals) - Number(left.goals) || Number(right.assists || 0) - Number(left.assists || 0))
     .slice(0, 5);
+  const pick = (teamName) => (leaders ? fromLeaders(teamName) : fromPlayers(teamName));
   const home = pick(homeTeam);
   const away = pick(awayTeam);
   if (!home.length && !away.length) return "";
   const list = (rows, teamName) => rows.length
-    ? `<article class="card msp-scorers"><h3>${escapeHtml(teamName)}</h3><ol>${rows.map((player) => `<li>${(() => { const href = playerPageHref(base, locale, player.id); return href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name); })()}<span>${escapeHtml(player.goals)} ${escapeHtml(text.goals)}${Number(player.assists) > 0 ? ` · ${escapeHtml(player.assists)} ${escapeHtml(text.assists)}` : ""}</span></li>`).join("")}</ol></article>`
+    ? `<article class="card msp-scorers"><h3>${escapeHtml(teamName)}</h3><ol>${rows.map((player) => `<li>${(() => { const href = player.id ? playerPageHref(base, locale, player.id) : null; return href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name); })()}<span>${Number(player.goals) > 0 ? `${escapeHtml(player.goals)} ${escapeHtml(text.goals)}` : ""}${Number(player.goals) > 0 && Number(player.assists) > 0 ? " · " : ""}${Number(player.assists) > 0 ? `${escapeHtml(player.assists)} ${escapeHtml(text.assists)}` : ""}</span></li>`).join("")}</ol></article>`
     : `<article class="card data-empty"><strong>${escapeHtml(teamName)}</strong><span>${escapeHtml(text.scorersPending)}</span></article>`;
-  return `<section class="msp-section" id="golcüler" aria-labelledby="msp-scorers-title"><h2 id="msp-scorers-title" class="msp-section-title">${escapeHtml(text.scorers)}</h2><div class="msp-two-col">${list(home, homeTeam)}${list(away, awayTeam)}</div></section>`;
+  const note = leaders && leaders.leagueName ? `<p class="muted-copy">${escapeHtml(text.scorersLeagueNote(competitionLabel(leaders.leagueName, locale)))}</p>` : "";
+  return `<section class="msp-section" id="golcüler" aria-labelledby="msp-scorers-title"><h2 id="msp-scorers-title" class="msp-section-title">${escapeHtml(text.scorers)}</h2><div class="msp-two-col">${list(home, homeTeam)}${list(away, awayTeam)}</div>${note}</section>`;
 }
 
 /**
@@ -1289,7 +1363,7 @@ export function predictionCardHtml(probability, ctx) {
  * kabul edilir ki depo henüz yazılmamışken (ilk derleme, yeni fikstür)
  * takvimdeki mevcut `/predictions` verisi ekrandan düşmesin.
  */
-function normalizeProbabilityInput(input) {
+export function normalizeProbabilityInput(input) {
   if (!input) return null;
   if (input.probabilities && probabilityService.isDisplayable(input)) return input;
   if (input.predictions && input.predictions.percent) {
@@ -1362,7 +1436,28 @@ export function analysisSectionHtml(radar, probability, ctx) {
 
   const radarCard = (name, side) => `<article class="card msp-radar"><h3>${escapeHtml(name)}</h3><p class="msp-radar-score">${side.score === null ? escapeHtml(locale === "en" ? "Score pending" : "Veri bekleniyor") : `<b>${escapeHtml(side.score)}</b>/100`}</p>${locale === "tr" && Array.isArray(side.components) && side.components.filter((item) => item.value !== null).length ? `<ul class="msp-radar-components">${side.components.filter((item) => item.value !== null).map((item) => `<li><span>${escapeHtml(item.label)}</span><i style="--value:${escapeHtml(Math.round(item.value))}%"><b></b></i><em>${escapeHtml(Math.round(item.value))}</em></li>`).join("")}</ul>` : ""}${locale === "tr" && side.positives && side.positives.length ? `<p class="msp-radar-note"><span>Güçlü:</span> ${escapeHtml(side.positives.slice(0, 2).join(" · "))}</p>` : ""}${locale === "tr" && side.negatives && side.negatives.length ? `<p class="msp-radar-note"><span>Dikkat:</span> ${escapeHtml(side.negatives.slice(0, 2).join(" · "))}</p>` : ""}</article>`;
 
-  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}${radarVsPredictionNote(radar, probability, ctx)}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+}
+
+/**
+ * Radar puanı ile tahmin farklı tarafı öne çıkarıyorsa okuyucuya nedeni
+ * söylenir; aynı bölümde açıklamasız iki zıt işaret güveni zedeliyordu.
+ * Fark 3 puandan azsa radar "önde" sayılmaz; beraberlik öndeyse not yok.
+ */
+export function radarVsPredictionNote(radar, probability, ctx) {
+  const { locale, homeTeam, awayTeam } = ctx;
+  if (!radar || !radar.home || !radar.away) return "";
+  const homeScore = Number(radar.home.score);
+  const awayScore = Number(radar.away.score);
+  if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore) || Math.abs(homeScore - awayScore) < 3) return "";
+  const record = normalizeProbabilityInput(probability);
+  if (!record || !probabilityService.displayFor(record.source, locale)) return "";
+  const leading = probabilityService.leadingOutcome(record.probabilities);
+  if (leading !== "home" && leading !== "away") return "";
+  const radarSide = homeScore > awayScore ? "home" : "away";
+  if (radarSide === leading) return "";
+  const name = (side) => (side === "home" ? homeTeam : awayTeam);
+  return `<p class="msp-radar-vs-prediction muted-copy" data-radar-vs-prediction>${escapeHtml(STR[locale].radarVsPrediction(name(radarSide), name(leading)))}</p>`;
 }
 
 /* ------------------------------------------------------------------ */

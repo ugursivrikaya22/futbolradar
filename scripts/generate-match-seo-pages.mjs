@@ -60,6 +60,9 @@ import {
   STR,
   absencesSectionHtml,
   absenceStatus,
+  absenceDisplayStatus,
+  normalizeProbabilityInput,
+  teamLeaderRows,
   scopeAbsencesToCompetition,
   analysisSectionHtml,
   clock,
@@ -315,7 +318,7 @@ function aiAbsencesFor(homeTeam, awayTeam, competitionLeagueId) {
       if (!key || seen.has(key)) return false;
       seen.add(key);
       return true;
-    }).map((item) => ({ name: item.playerName, status: absenceStatus(item) }));
+    }).map((item) => ({ name: item.playerName, status: absenceDisplayStatus(item) }));
     return { count: players.length, players };
   };
   return { home: sideFor(homeTeam), away: sideFor(awayTeam) };
@@ -987,7 +990,9 @@ const finishedPool = (() => {
     const key = identityOf({ ...match, homeTeam: nationLabel(match.homeTeam, "en"), awayTeam: nationLabel(match.awayTeam, "en") });
     if (!key || seen.has(key)) return;
     seen.add(key);
-    pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score });
+    // `status` prematch-stats.build için ŞART: alan yoksa her satır elenip
+    // "Maç öncesi veriler" kutusu "0 doğrulanmış sonuç" yazıyordu.
+    pool.push({ homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: match.league || match.competition || "", score: match.score, status: "FINISHED" });
   };
   // TFF resmî sonuçları önce: sağlayıcı takvimi donmuşken form bunlardan gelir.
   for (const round of fixtures.rounds || []) for (const match of round.matches || []) push({ ...match, league: "Süper Lig" });
@@ -1660,7 +1665,7 @@ function pageHtml(entry, locale, options) {
       comparisonSectionHtml(focus && focus.summary, ctx),
       dossierH2h ? "" : h2hSectionHtml(h2h, ctx),
       standingsSectionHtml(table, ctx, { fullHref: league.standings }),
-      scorersSectionHtml(players, ctx),
+      scorersSectionHtml(players, ctx, { leaders: resolveMatchLeaders(entry, { limit: 20 }) }),
       leadersSectionHtml(leaders, ctx),
       analysisSectionHtml(radar, probability, ctx),
       matchPollSectionHtml(ctx),
@@ -2061,6 +2066,7 @@ const freshness = createFreshnessTracker(root);
 const naturalIdBySlug = new Map();
 // Analiz üretimi maç detayını ana döngüden yeniden kullanır (ikinci tarama yok).
 const detailBySlug = new Map();
+const probabilityBySlug = new Map();
 const sitemapEntries = [];
 const pairs = [];
 let written = 0;
@@ -2086,6 +2092,8 @@ for (const plan of plans) {
   // Tahmin fikstür başına BİR KEZ çözülür; iki dil aynı kaydı paylaşır.
   // Ayrı ayrı çözülseydi TR ve EN sayfada farklı kaynak görünebilirdi.
   const probability = probabilityFor(entry, detail, state);
+  // Maç önü analizi aynı tahmin kaydını kullanır (iki sayfada iki farklı yüzde olmasın).
+  probabilityBySlug.set(entry.slug, probability);
   const trPage = pageHtml(entry, "tr", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("tr", "../") });
   const enPage = pageHtml(entry, "en", { state, detail, analysis, report, disambiguate, probability, hrefForMatch: hrefForMatchFactory("en", "../../") });
   for (const page of [trPage, enPage]) {
@@ -2145,6 +2153,29 @@ function registryFormFor(teamKey, beforeKickoff) {
     const [home, away] = row.identity.split("|");
     if (home !== teamKey && away !== teamKey) continue;
     const isHome = home === teamKey;
+    const goalsFor = Number(isHome ? row.score.home : row.score.away);
+    const goalsAgainst = Number(isHome ? row.score.away : row.score.home);
+    rows.push({
+      result: goalsFor > goalsAgainst ? "W" : goalsFor < goalsAgainst ? "L" : "D",
+      label: `${row.homeTeam} ${row.score.home}-${row.score.away} ${row.awayTeam}`,
+      date: row.kickoff,
+      goalsFor,
+      goalsAgainst
+    });
+    if (rows.length === 5) break;
+  }
+  return rows;
+}
+
+/** İç saha (venue "home") ya da deplasman ("away") son 5 maç — sicilden, başlama öncesi. */
+function registryVenueFormFor(teamKey, beforeKickoff, venue) {
+  if (!teamKey) return [];
+  const rows = [];
+  for (const row of registryFinished) {
+    if (String(row.kickoff) >= String(beforeKickoff)) continue;
+    const [home, away] = row.identity.split("|");
+    if ((venue === "home" ? home : away) !== teamKey) continue;
+    const isHome = venue === "home";
     const goalsFor = Number(isHome ? row.score.home : row.score.away);
     const goalsAgainst = Number(isHome ? row.score.away : row.score.home);
     rows.push({
@@ -2237,6 +2268,34 @@ function previewModelFor(entry, state) {
     if (home || away) lineups = { home, away };
   }
 
+  // İÇ SAHA / DEPLASMAN FORMU — ev sahibinin evindeki, konuğun deplasmandaki son maçları.
+  const venueForms = { home: registryVenueFormFor(homeKey, entry.kickoff, "home"), away: registryVenueFormFor(awayKey, entry.kickoff, "away") };
+
+  // GOLCÜLER ve TAHMİN — yalnızca maç öncesi (bugünün verisi geçmiş maça uydurulmaz).
+  let scorers = null;
+  let prediction = null;
+  if (!frozen) {
+    const leaders = resolveMatchLeaders(entry, { limit: 20 });
+    if (leaders && leaders.status === "ok") {
+      const side = (teamName) => teamLeaderRows(leaders, teamName, 3).map((row) => ({ name: row.name, goals: row.goals, assists: row.assists, rank: row.rank || null }));
+      const home = side(entry.homeTeam);
+      const away = side(entry.awayTeam);
+      if (home.length || away.length) scorers = { home, away, leagueName: { tr: competitionLabel(leaders.leagueName, "tr"), en: competitionLabel(leaders.leagueName, "en") } };
+    }
+    const record = normalizeProbabilityInput(probabilityBySlug.has(entry.slug) ? probabilityBySlug.get(entry.slug) : probabilityFor(entry, detail, state));
+    if (record && probabilityService.displayFor(record.source, "tr")) {
+      const p = record.probabilities;
+      const num = (value) => (Number.isFinite(Number(value)) ? Number(value) : null);
+      prediction = {
+        home: num(p.home), draw: num(p.draw), away: num(p.away),
+        expectedGoals: record.expectedGoals && num(record.expectedGoals.home) !== null && num(record.expectedGoals.away) !== null ? { home: num(record.expectedGoals.home), away: num(record.expectedGoals.away) } : null,
+        over25: record.modelUnderOver ? num(record.modelUnderOver.over) : null,
+        btts: num(record.bothTeamsScore)
+      };
+      if (prediction.home === null || prediction.draw === null || prediction.away === null) prediction = null;
+    }
+  }
+
   const roundTr = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `${entry.round}. Hafta` : "";
   const roundEn = entry.competitionId === "turkiye-kupasi" ? "" : entry.round ? `Matchweek ${entry.round}` : "";
   return {
@@ -2255,9 +2314,12 @@ function previewModelFor(entry, state) {
     channel,
     standings: standingsModel,
     forms,
+    venueForms,
     h2h,
     absences,
     lineups,
+    scorers,
+    prediction,
     links: null
   };
 }
