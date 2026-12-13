@@ -63,6 +63,10 @@ function columnCovers() {
  */
 const IMAGES = [
   "assets/og-image.svg",
+  // /en sayfalarının varsayılan paylaşım kartı: aynı tasarım, İngilizce
+  // metin. ABD okuru X/Facebook önizlemesinde Türkçe kart görmesin diye
+  // (bkz. scripts/apply-en-og-image.mjs).
+  "assets/og-image-en.svg",
   // Anket sayfalarının paylaşım kartı. Sonuca göre DEĞİŞEN bir OG görseli
   // isteği karşılayan bir sunucusuz işlev ister ve Vercel Hobby planındaki
   // 12 işlev sınırı dolu; bu yüzden bağlantı önizlemesi markalı ve sabit.
