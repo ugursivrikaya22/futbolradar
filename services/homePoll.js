@@ -76,7 +76,7 @@ const MAX_OPTIONS = 24;
 const LOCALES = ["tr", "en"];
 
 /** Kulüp armaları için lisanslı medya sunucusu (oyuncu fotoğrafıyla aynı kural). */
-const TEAM_LOGO_BASE = "https://media.api-sports.io/football/teams";
+const TEAM_LOGO_BASE = "/assets/logos/football/teams";
 
 /**
  * EKRAN METİNLERİ — DİLE GÖRE TEK YERDE.
@@ -317,7 +317,7 @@ function superLigOptions(teamsPayload) {
         id: foldKey(name),
         label: { tr: name, en: name },
         team: name,
-        logo: /^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.png` : "",
+        logo: /^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.webp` : "",
         initials: name.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toLocaleUpperCase("tr-TR")
       };
     })
@@ -358,7 +358,7 @@ function matchOutcomeOptions(record, sources = {}) {
   const crestFor = (name) => {
     const hit = teams.find((team) => foldKey(team && team.name) === foldKey(name));
     const providerId = text(hit && hit.providerId);
-    return /^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.png` : "";
+    return /^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.webp` : "";
   };
   const initialsFor = (name) => text(name).split(/\s+/).slice(0, 2)
     .map((part) => part.charAt(0)).join("").toLocaleUpperCase("tr-TR");
@@ -395,7 +395,7 @@ function explicitOptions(records, teamsPayload) {
         id: text(record.id) || foldKey(trLabel),
         label: typeof label === "string" ? { tr: label, en: label } : label,
         team: teamName,
-        logo: text(record.logo) || (/^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.png` : ""),
+        logo: text(record.logo) || (/^\d+$/.test(providerId) ? `${TEAM_LOGO_BASE}/${providerId}.webp` : ""),
         initials: trLabel.split(/\s+/).slice(0, 2).map((part) => part.charAt(0)).join("").toLocaleUpperCase("tr-TR")
       };
     })
