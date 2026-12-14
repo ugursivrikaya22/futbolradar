@@ -263,7 +263,20 @@ function detectMatchEvents(previousById, matches, everPolled) {
       const prevReds = countRedCards(prev.events);
       const nextReds = countRedCards(match.events);
       if (nextReds > prevReds) {
-        events.push({ type: "red-card", match });
+        // Kartın kendisi (oyuncu, dakika, taraf) olay akışındaki önceki
+        // anlık görüntüde olmayan en son kırmızı kart; `ordinal` maçtaki
+        // kaçıncı kırmızı kart olduğu — sunucu örnekleri arasında aynı kartı
+        // aynı kimlikle tekilleştirmeye yarar.
+        const seen = new Set((Array.isArray(prev.events) ? prev.events : []).map(eventKey));
+        const fresh = (Array.isArray(match.events) ? match.events : []).filter((event) => event && !seen.has(eventKey(event)) && countRedCards([event]) > 0);
+        const card = fresh.length ? fresh[fresh.length - 1] : null;
+        events.push({
+          type: "red-card",
+          match,
+          side: card ? sideOfEvent(card, match) : null,
+          ordinal: nextReds,
+          card: card ? { player: card.player || null, time: card.time || null } : null
+        });
       }
     }
   }

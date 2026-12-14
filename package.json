@@ -18,6 +18,7 @@
     "newsletter:dry-run": "node scripts/newsletter-dry-run.mjs",
     "test:match-focus": "node scripts/test-match-focus.mjs",
     "test:live-score-widget": "node scripts/test-live-score-widget.mjs",
+    "test:match-push-e2e": "node scripts/test-match-push-e2e.cjs",
     "prebuild": "node scripts/hydrate-data-from-supabase.mjs && node scripts/merge-ucl-editorial.mjs --apply",
     "postbuild": "node scripts/check-data-staleness.mjs && node scripts/generate-evergreen-seo-pages.mjs && node scripts/generate-keyword-hub-pages.mjs && node scripts/generate-standings-team-pages.mjs && node scripts/generate-league-standings-pages.mjs && node scripts/generate-en-league-standings-pages.mjs && node scripts/generate-prediction-league-page.mjs && node scripts/generate-form-ranking-page.mjs && node scripts/generate-following-page.mjs && node scripts/generate-newsletter-page.mjs && node scripts/generate-el-clasico-page.mjs && node scripts/generate-market-values-page.mjs && node scripts/generate-rich-team-pages.mjs && node scripts/inject-team-cluster-links.mjs && node scripts/inject-live-score-widget.mjs && node scripts/postprocess.mjs && node scripts/apply-brand-copy.mjs && node scripts/scrub-provider-traces.mjs && node scripts/verify-production.mjs && node scripts/minify-served-assets.mjs",
     "typecheck": "tsc --noEmit",
@@ -43,7 +44,6 @@
     "posttest": "node scripts/test-seo-foundation.mjs",
     "test:scheduled-updates": "node scripts/test-scheduled-updates.mjs",
     "test:vercel-cron": "node scripts/test-vercel-cron.mjs",
-    "test:matchday-reminder": "node scripts/test-matchday-reminder.mjs",
     "test:x-autopost": "node scripts/test-x-autopost.mjs",
     "test:social-autopost": "node scripts/test-social-autopost.mjs",
     "social:x-news:dry-run": "node scripts/social-x-news.mjs --local --dry-run",
@@ -236,8 +236,6 @@
     "test:rich-team-pages": "node scripts/test-rich-team-pages.mjs",
     "test:match-editorial": "node scripts/test-match-editorial.mjs",
     "test:match-dossier": "node scripts/test-match-dossier.mjs",
-    "push:worker": "node scripts/run-push-worker.cjs",
-    "test:push-preferences": "node --test tests/push-preferences.test.cjs",
     "test:live-push": "node --test tests/live-push.test.cjs"
   },
   "devDependencies": {
