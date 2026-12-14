@@ -168,10 +168,15 @@ function buildTeamData({ slug, name }) {
     ? { status: "ok", last: recentAll.map((r) => r.result), matches: recentAll.map((r) => ({ id: r.id, result: r.result, sourceUrl: r.sourceUrl })) }
     : { status: "veri-bekleniyor" };
 
-  const leaderSrc = (kind) => (leaders.season ? `${API}/players/${kind}?league=${LEAGUE_ID}&season=${leaders.season}` : null);
+  // Gol krallığı TFF'den geliyorsa kaynak TFF sayfasıdır (satırda asist/maç yok).
+  const officialScorers = leaders.source === "tff" && leaders.sourceUrl;
+  const leaderSrc = (kind) => (kind === "topscorers" && officialScorers
+    ? leaders.sourceUrl
+    : (leaders.season ? `${API}/players/${kind}?league=${LEAGUE_ID}&season=${leaders.season}` : null));
+  const leaderSrcName = (kind) => (kind === "topscorers" && officialScorers ? "TFF gol krallığı" : `API-Football /players/${kind}`);
   const pick = (list, kind) => (list || []).filter((p) => sameClub(p.team, name)).map((p) => ({
     name: p.name, rank: p.rank, goals: num(p.goals), assists: num(p.assists), appearances: num(p.appearances), minutes: num(p.minutes),
-    profile: playerProfile(p.slug), sourceUrl: leaderSrc(kind), sourceName: `API-Football /players/${kind}`
+    profile: playerProfile(p.slug), sourceUrl: leaderSrc(kind), sourceName: leaderSrcName(kind)
   })).filter((p) => p.sourceUrl);
   const topScorers = pick(leaders.topScorers, "topscorers");
   const topAssists = pick(leaders.topAssists, "topassists");

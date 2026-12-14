@@ -16,6 +16,7 @@ const { canonicalStatus } = require("../matchStatus");
 const { fetchWithCache, ttlFor } = require("../providerCache");
 const { modeFor } = require('../operationsPolicy');
 const operationsConfig = require('../../data/operations-policy.json');
+const { DISABLED_MESSAGE, externalSourceEnabled } = require('../externalSources');
 // Bağımlılığı olmayan bir okuyucu; leagueResolver'ı require etmek sağlayıcı
 // ile resolver arasında döngü yaratırdı.
 const { readCachedLeague } = require("../leagueCache");
@@ -92,7 +93,17 @@ function getConfig() {
   };
 }
 
+/**
+ * İSTEKLER KAPALIYSA YAPILANDIRILMAMIŞ SAYILIR. Anahtar ortamda durur ama
+ * sağlayıcı zincirine girmez (services/providers/index.js), betikler
+ * "yapılandırılmamış" deyip çıkar ve hiçbir istek atılmaz.
+ */
+function requestsEnabled() {
+  return externalSourceEnabled("paidProvider");
+}
+
 function hasConfig() {
+  if (!requestsEnabled()) return false;
   const config = getConfig();
   return Boolean(config.apiKey && config.baseUrl);
 }
@@ -397,6 +408,8 @@ async function providerFetch(path, params, options = {}) {
 }
 
 async function providerFetchUncached(path, params) {
+  // SON KAPI: hangi yoldan gelinirse gelinsin, kapalıyken ağa çıkılmaz.
+  if (!requestsEnabled()) throw new ProviderError('PROVIDER_DISABLED', DISABLED_MESSAGE);
   if(modeFor({requested:operationsConfig.mode,rateLimit:rateLimitState})==='protected') {
     throw new ProviderError('PROVIDER_RATE_LIMIT','Korumalı çalışma: sağlayıcı çağrıları durduruldu; son doğrulanmış veri korunuyor.');
   }
@@ -1590,6 +1603,10 @@ function normalizeFixtureEvents(items) {
     return {
       time: minute,
       team: { name: teamName(item.team) },
+      // Gol bildirimi golü atanı ve takımını bu iki alandan okur
+      // (services/pushNotifier.js). Ek alanlar; mevcut okuyucular etkilenmez.
+      teamId: teamId(item.team),
+      player: player || null,
       type: item.type || "Mac olayi",
       detail: item.detail || "",
       value: details.join(" · "),
@@ -2014,6 +2031,10 @@ function credentialSources() {
 }
 
 async function probeCredentials() {
+  // Kimlik sınaması da gerçek bir istektir; kapalıyken yapılmaz.
+  if (!requestsEnabled()) {
+    return { disabled: true, endpoint: null, headerName: null, candidates: [], note: DISABLED_MESSAGE };
+  }
   const config = getConfig();
   const baseUrl = config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`;
   const url = new URL("status", baseUrl);

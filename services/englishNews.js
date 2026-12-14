@@ -48,6 +48,12 @@ const ENGLISH_FEEDS = Object.freeze([
   { id: "premier-league", name: "Premier League", url: googleNewsFeed("site:premierleague.com"), competition: "Premier League", priority: 3, trusted: true, expectDomains: ["premierleague.com"] },
   { id: "bundesliga", name: "Bundesliga", url: googleNewsFeed("site:bundesliga.com"), competition: "Bundesliga", priority: 3, trusted: true, expectDomains: ["bundesliga.com"] },
   // La Liga / Serie A / Ligue 1 kurumlarının İngilizce duyuruları.
+  /*
+   * MLS — ABD okuru için. Lig kendi RSS'ini yayınlamıyor; diğer
+   * kurumlar gibi `site:` daraltmalı Google News yolu kullanılır,
+   * künye mlssoccer.com'un kendi sayfasına gider.
+   */
+  { id: "mls-official", name: "MLS", url: googleNewsFeed("site:mlssoccer.com"), competition: "MLS", priority: 3, trusted: true, expectDomains: ["mlssoccer.com"] },
   { id: "league-officials", name: "League offices", url: googleNewsFeed("site:laliga.com OR site:legaseriea.it OR site:ligue1.com"), competition: "European football", priority: 3, trusted: true, expectDomains: ["laliga.com", "legaseriea.it", "ligue1.com"] },
 
   // Yayıncılar — yüksek güven kademesi.
@@ -139,7 +145,8 @@ const PRIORITY_COMPETITIONS = Object.freeze([
   "Serie A",
   "Bundesliga",
   "Ligue 1",
-  "Süper Lig"
+  "Süper Lig",
+  "MLS"
 ]);
 
 /** Başlıktan turnuva çıkarımı. Sıra önemli: özel olan genel olandan önce. */
@@ -153,6 +160,7 @@ const COMPETITION_PATTERNS = Object.freeze([
   [/\bbundesliga\b/i, "Bundesliga"],
   [/\bligue ?1\b/i, "Ligue 1"],
   [/\bsuper ?lig\b|\bsüper ?lig\b/i, "Süper Lig"],
+  [/\bmls\b|\bmajor league soccer\b/i, "MLS"],
   [/\bworld cup\b|\beuro 20\d\d\b|\bnations league\b/i, "International"],
   [/\bfa cup\b|\bcarabao\b|\bcopa del rey\b|\bcoppa italia\b|\bdfb[- ]pokal\b/i, "Domestic cups"]
 ]);
@@ -170,6 +178,12 @@ const CLUB_PATTERNS = Object.freeze([
   [/\batl[ée]tico madrid\b/i, "Atlético Madrid"],
   [/\bjuventus\b/i, "Juventus"],
   [/\bac milan\b|\bmilan\b/i, "AC Milan"],
+  // "Inter Miami" Serie A'daki Inter'e düşmesin diye Inter'den ÖNCE.
+  [/\binter miami\b/i, "Inter Miami"],
+  [/\bla galaxy\b/i, "LA Galaxy"],
+  [/\blafc\b/i, "LAFC"],
+  [/\bwhitecaps\b/i, "Vancouver Whitecaps"],
+  [/\bnew england revolution\b/i, "New England Revolution"],
   [/\binter\b(?! ?milan ?fan)/i, "Inter"],
   [/\bnapoli\b/i, "Napoli"],
   [/\bbayern\b/i, "Bayern Munich"],
@@ -209,7 +223,12 @@ const CLUB_COMPETITION = Object.freeze({
   Galatasaray: "Süper Lig",
   "Fenerbahçe": "Süper Lig",
   "Beşiktaş": "Süper Lig",
-  Trabzonspor: "Süper Lig"
+  Trabzonspor: "Süper Lig",
+  "Inter Miami": "MLS",
+  "LA Galaxy": "MLS",
+  LAFC: "MLS",
+  "Vancouver Whitecaps": "MLS",
+  "New England Revolution": "MLS"
 });
 
 /** Turnuva adı olmayan, yalnızca "bir yerlerde futbol" diyen etiketler. */
@@ -419,6 +438,11 @@ const COMPETITION_INTERNAL_LINKS = Object.freeze({
     { label: "Süper Lig standings", href: "../super-lig-standings.html" },
     { label: "Match centre", href: "../match-centre.html" },
     { label: "All football news", href: "../news.html" }
+  ],
+  MLS: [
+    { label: "MLS table and fixtures", href: "../league/mls.html" },
+    { label: "Match centre", href: "../match-centre.html" },
+    { label: "All soccer news", href: "../news.html" }
   ]
 });
 

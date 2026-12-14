@@ -58,6 +58,12 @@ const {
 } = require("../../services/newsTicker.js");
 
 const { promotedNewsId } = require('../../services/newsPriority.js');
+const {
+  STRIP_MAX_AGE_HOURS,
+  applyStripRules,
+  isWithinStripWindow,
+  sourceNameForMatch
+} = require('../../services/tickerFreshness.js');
 const { nationLabelTr } = require('../../services/displayLabels.js');
 const { newsHref } = require('../../services/newsFeed.js');
 const root = process.cwd();
@@ -65,8 +71,12 @@ const root = process.cwd();
 /** "Son Dakika" rozetinin geçerli sayıldığı pencere. */
 export const FRESH_WINDOW_HOURS = 36;
 
-/** Banda alınabilecek en eski içerik. Bundan eskisi hiç gösterilmez. */
-const MAX_AGE_HOURS = 24 * 7;
+/**
+ * Banda alınabilecek en eski içerik: SON 48 SAAT (services/tickerFreshness.js).
+ * Bundan eskisi hiç gösterilmez; eskiden 7 gündü ve oynanmış maçların ön
+ * izlemeleri, kapanmış transfer dönemleri bantta kalıyordu.
+ */
+const MAX_AGE_HOURS = STRIP_MAX_AGE_HOURS;
 
 /**
  * Transferler daha uzun ömürlü. Bir maç sonucu bir hafta sonra haber
@@ -77,7 +87,9 @@ const MAX_AGE_HOURS = 24 * 7;
  * Bu, tazelik iddiasını gevşetmiyor: "Son Dakika" rozeti hâlâ banttaki EN
  * TAZE öğeye göre veriliyor, eski bir transfer tek başına o rozeti üretemez.
  */
-const TRANSFER_MAX_AGE_HOURS = 24 * 21;
+// Kasım 2026: 21 gün → 48 saat. Bant "son 48 saatin haberi" kuralına tabi;
+// transfer sayfası (super-lig-transferleri-2026-2027) kalıcı listeyi taşır.
+const TRANSFER_MAX_AGE_HOURS = STRIP_MAX_AGE_HOURS;
 
 /**
  * Çıplak skor satırının SERT TAVANI. Tek bir kategori bandı ele geçirmesin:
@@ -182,6 +194,10 @@ function matchItems(now) {
     const stamp = match.lastVerifiedAt || match.fetchedAt || match.kickoff;
     const age = hoursSince(stamp, now);
     if (age > MAX_AGE_HOURS) continue;
+    // Yeniden doğrulanan ESKİ maç taze sayılmaz: haber değeri başlama
+    // saatinden ölçülür. Üç hafta önceki skor bugün yeniden doğrulandı diye
+    // banda dönmez.
+    if (match.kickoff && hoursSince(match.kickoff, now) > MAX_AGE_HOURS) continue;
 
     const live = ["LIVE", "IN_PLAY", "1H", "2H", "HT", "HALFTIME", "ET"].includes(status);
     const finished = ["FINISHED", "FT", "AET", "PEN"].includes(status);
@@ -196,21 +212,28 @@ function matchItems(now) {
     });
 
     if (live && hasScore(match)) {
+      if (match.kickoff && hoursSince(match.kickoff, now) > 4) continue;
       items.push({
         label: "Canlı",
         text: `${nationLabelTr(match.homeTeam)} ${match.score.home}-${match.score.away} ${nationLabelTr(match.awayTeam)}`,
-        href: `canli-skor.html#${match.id}`,
+        // Parça (#maç) YOK: canlı maçlar canli-skor.html'de istemcide çizilir,
+        // statik sayfada o çapa bulunmaz ve bağlantı denetimi kırılırdı.
+        href: "canli-skor.html",
         at: stamp,
         source: "match",
+        sourceName: sourceNameForMatch(match),
         priority: 0 + rank / 10
       });
     } else if (finished && hasScore(match)) {
       items.push({
         label: "Sonuç",
         text: `${nationLabelTr(match.homeTeam)} ${match.score.home}-${match.score.away} ${nationLabelTr(match.awayTeam)}`,
-        href: match.matchPage || match.analysisPage || reportByMatch.get(match.id) || `canli-skor.html#${match.id}`,
+        // Sayfası yoksa çapasız sonuçlar sayfası: canli-skor.html#maç statik
+        // sayfada yok (istemcide çizilir) ve bağlantı denetimini kırar.
+        href: match.matchPage || match.analysisPage || reportByMatch.get(match.id) || "mac-sonuclari.html",
         at: stamp,
         source: "match",
+        sourceName: sourceNameForMatch(match),
         priority: 1 + rank / 10
       });
     }
@@ -374,6 +397,22 @@ function curatedItems(now) {
     }));
 }
 
+/** Oynanmış maçın ön izlemesinin yerine giren sonuç satırı (skor kayıtta varsa). */
+export function resultTickerItem(result, now = new Date()) {
+  const rank = editorialRank({ teams: [result.home, result.away] });
+  return {
+    id: result.id,
+    label: "Sonuç",
+    text: `${nationLabelTr(result.home)} ${result.homeScore}-${result.awayScore} ${nationLabelTr(result.away)}`,
+    href: "mac-sonuclari.html",
+    at: result.kickoff || now.toISOString(),
+    source: "match",
+    sourceName: result.sourceName || "",
+    replacesPreview: true,
+    priority: 0.9 + rank / 10
+  };
+}
+
 function calendarMatches() {
   const payload = readJson("fixture-calendar.json", { matches: [] });
   if (Array.isArray(payload)) return payload;
@@ -468,17 +507,30 @@ export function buildTickerFeed(options = {}) {
   // seçilmiş bir slot elenip yerine bir şey konmuyordu. Tek turda elemek hem
   // bu boşluğu kapatıyor hem de "hangi haber hangi kotaya sayılıyor"
   // sorusunu tek cevaplı hâle getiriyor.
-  const pool = dedupe([
+  // ŞERİT KURALI (services/tickerFreshness.js): son 48 saat + oynanmış
+  // maçın ön izlemesi düşer, skoru biliniyorsa yerine sonuç satırı girer.
+  const fixtures = [...asArray(readJson("matches.json", []), "matches"), ...calendarMatches()];
+  const strip = applyStripRules([
     ...matchItems(now),
     ...apiFootballScoreItems(calendarMatches(), { nowMs: now.getTime() }),
     ...curatedItems(now),
     ...transferItems(now),
     ...newsItems(now)
+  ], { now, matches: fixtures, atOf: (item) => item.at });
+  for (const row of strip.dropped) logRejected("ticker-strip", [{ id: row.item.id || row.item.text, errors: [row.reason] }]);
+  const replacements = strip.results.map((result) => resultTickerItem(result, now));
+  const replacementIds = new Set(replacements.map((item) => item.id));
+  const pool = dedupe([
+    ...replacements,
+    ...strip.items.filter((item) => !replacementIds.has(item.id))
   ]);
 
   const fromSource = (name) => pool.filter((item) => item.source === name).sort(byImportance);
 
-  const matches = fromSource("match");
+  // Oynanmış maçın ön izlemesinin YERİNE gelen sonuç satırı maç tavanına
+  // takılmaz: ön izleme bantta yer tutuyordu, sonucu o yeri devralır.
+  const forced = pool.filter((item) => item.replacesPreview).sort(byImportance);
+  const matches = fromSource("match").filter((item) => !item.replacesPreview);
   const curated = fromSource("curated");
   const manual = curated.filter((item) => !item.world);
   const world = curated.filter((item) => item.world);
@@ -501,6 +553,7 @@ export function buildTickerFeed(options = {}) {
   const matchQuota = slots.matches;
 
   const picked = [
+    ...forced,
     ...matches.slice(0, Math.max(matchQuota, 0)),
     ...manual.slice(0, slots.manual),
     ...world.slice(0, slots.world),
@@ -519,7 +572,7 @@ export function buildTickerFeed(options = {}) {
     .filter((item) => !picked.includes(item))
     .sort(byImportance)
     .filter((item) => {
-      if (item.source !== "match") return true;
+      if (item.source !== "match" || item.replacesPreview) return true;
       if (matchRoom <= 0) return false;
       matchRoom -= 1;
       return true;
@@ -543,7 +596,10 @@ export function buildTickerFeed(options = {}) {
     // satırı 20 Ağustos'ta yedekten çizilirse bant okuyucuya yanlış bilgi
     // vermiş olur. Kesinti sürerken bile bu satırlar elenir; hepsi elenirse
     // bant boş kalır, çünkü yanlış bir başlık boş bant'tan kötüdür.
+    // Yedek de 48 saat kuralına tabidir: eski haberle doldurulmaz, şerit
+    // daha az öğe (ya da hiç öğe) gösterir.
     const stillTrue = (previous && Array.isArray(previous.items) ? previous.items : [])
+      .filter((item) => isWithinStripWindow(item && item.at, { now }))
       .filter((item) => {
         const expires = Date.parse(item && item.expiresAt);
         return Number.isNaN(expires) || now.getTime() <= expires;

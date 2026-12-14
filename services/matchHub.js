@@ -820,10 +820,10 @@
   /**
    * Yayın bilgisi.
    *
-   * Kanal yoksa `state: "unannounced"` döner — yüzey "henüz açıklanmadı"
-   * yazar. Bir yayıncı adı TAHMİN EDİLMEZ: "Süper Lig maçıysa beIN
-   * Sports'tur" çıkarımı, yayın haklarının sezon içinde değiştiği bir
-   * alanda okuyucuyu yanlış kanala gönderir.
+   * Kanal sunucuda belirlenir (maç bazında özel kayıt, yoksa lig yayıncı
+   * tablosu — services/broadcastSchedule.js#applyVerifiedBroadcast). Kanal
+   * yoksa `state: "unannounced"` döner ve yüzey bölümü HİÇ çizmez.
+   * Kaynak bilgisi döndürülmez; sitede gösterilmez.
    */
   function broadcastInfo(detail) {
     var raw = detail && detail.broadcast;
@@ -831,7 +831,7 @@
     var text = String(value || "").trim();
 
     if (!text || normalize(text) === "aciklanmadi" || normalize(text) === "belirsiz") {
-      return { state: "unannounced", channels: [], sourceUrl: null, verifiedAt: null };
+      return { state: "unannounced", channels: [] };
     }
 
     var channels = text.split(/\s*[\/,&]\s*|\s+ve\s+/).map(function (part) {
@@ -840,9 +840,7 @@
 
     return {
       state: "known",
-      channels: channels.length ? channels : [text],
-      sourceUrl: (detail && detail.broadcastSourceUrl) || null,
-      verifiedAt: (detail && detail.broadcastVerifiedAt) || null
+      channels: channels.length ? channels : [text]
     };
   }
 

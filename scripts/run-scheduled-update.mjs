@@ -465,6 +465,11 @@ function sourceSteps(type, providerReady, match = "", backfill = "") {
     // başlayınca durur. Öne çıkarılan maç yoksa hiç istek atmaz.
     nodeStep("featured-match-context", "sync-featured-match-context.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 1, timeoutMs: 2 * 60 * 1000, skip: noProvider }),
     nodeStep("standings", "sync-standings.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 2, timeoutMs: 4 * 60 * 1000, skip: noProvider }),
+    // SÜPER LİG PUAN DURUMU — TFF (ücretsiz, resmî). API-Football adımından
+    // SONRA çalışır ve tabloyu TFF değerleriyle belirler; her hafta son maç
+    // bitip TFF tabloyu güncelleyince bir sonraki koşuda siteye yansır.
+    // Ücretli istek yok; değişiklik yoksa dosya yazılmaz.
+    nodeStep("standings-tff", "sync-superlig-standings-tff.mjs", ["--apply"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
     // Gol/asist krallığı: `/players/topscorers` + `/players/topassists`
     // ligin kendisiyle sorgulandığı için players.json'un turnuva-toplamı
     // gol/asist alanlarından BAĞIMSIZ, yalnızca Süper Lig'e ait bir kaynak.
@@ -690,6 +695,7 @@ function hourlyBuildSteps(diff) {
     nodeStep("render-update-admin", "generate-update-admin.mjs", [], { kind: "build", required: true, timeoutMs: 4 * 60 * 1000 }),
     nodeStep("render-core-pages", "prerender-core-pages.mjs", [], { kind: "build", required: true, timeoutMs: 8 * 60 * 1000 }),
     nodeStep("render-broadcast-schedule", "generate-broadcast-schedule-page.mjs", [], { kind: "build", required: true, timeoutMs: 3 * 60 * 1000 }),
+    nodeStep("render-en-where-to-watch", "generate-en-where-to-watch-page.mjs", [], { kind: "build", required: true, timeoutMs: 3 * 60 * 1000 }),
     nodeStep("render-league-pages", "generate-league-pages.mjs", [], { kind: "build", required: true, timeoutMs: 8 * 60 * 1000 }),
     nodeStep("sync-public-assets", "sync-public-assets.mjs", [], { kind: "build", required: true, timeoutMs: 4 * 60 * 1000 })
   );
@@ -925,6 +931,17 @@ async function main() {
     if (spec.id === "match-archive" && result.status === "failed") archiveFailed = true;
   }
 
+  // MAÇ ÖNÜ ANALİZİ DENETİMİ — HER KOŞUDA, VERİ DEĞİŞMESE DE.
+  //
+  // Kural: kapsamdaki her maçın analizi yayında olur ve maça 3 saat kala
+  // güncellenir. Önümüzdeki 48 saatte analizi olmayan, sicile girmemiş ya da
+  // aşaması eskimiş (3 saat kuralı) bir maç varsa betik
+  // data/match-preview-audit.json'a `pending` yazar; dosya anlamca değiştiği
+  // için aşağıdaki `shouldBuild` doğru olur ve analiz BU koşuda üretilip
+  // yayınlanır. Sorun yoksa dosya anlamca aynı kalır ve gereksiz derleme
+  // tetiklenmez. Sağlayıcıya istek atmaz.
+  await runStep(nodeStep("match-preview-audit", "audit-match-previews.mjs", ["--apply"], { kind: "transform", timeoutMs: 2 * 60 * 1000 }), steps);
+
   const transformedData = retainUnchangedData(dataBefore);
   const afterTransforms = collectionSnapshot();
   const preBuildDiff = snapshotDiff(before, afterTransforms);
@@ -957,6 +974,9 @@ async function main() {
       }
     }
     if (!criticalFailure) {
+      // Derleme analizleri üretti mi? Üretemediği maç günlük rapora ve loga
+      // yazılır (data/match-preview-audit.json → failures/log). Bloklamaz.
+      await runStep(nodeStep("match-preview-verify", "audit-match-previews.mjs", ["--verify", "--apply"], { kind: "validation", required: false, timeoutMs: 2 * 60 * 1000 }), steps);
       // QA (scripts/qa.mjs) BLOKLAMAZ — RAPORLAR.
       //
       // QA sayfa düzeyinde SEO/bütünlük denetimidir (başlık tekilliği,

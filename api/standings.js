@@ -1,5 +1,6 @@
 const { providerMeta, resolveFromProviders } = require("../services/liveDataService");
 const { checkStandings } = require("../services/standingsIntegrity");
+const { tffSuperLigStandings } = require("../services/tffStandings");
 const {
   enforceRateLimit,
   getQuery,
@@ -37,6 +38,16 @@ module.exports = async function handler(req, res) {
       "Puan durumu icin 'league' parametresi zorunlu; varsayilan lig yok.",
       "MISSING_LEAGUE"
     );
+  }
+
+  // Süper Lig: ücretsiz resmî kaynak (TFF) tablosu depoda duruyor; sağlayıcıya
+  // (ücretli API-Football) hiç gidilmez. TFF tablosu yoksa eski zincir çalışır.
+  const tff = tffSuperLigStandings(league);
+  if (tff) {
+    const violations = checkStandings(tff.data);
+    return sendSuccess(res, tff.data, "tff", tff.updatedAt, {
+      provider: "tff", degraded: false, attempts: [], sourceUrl: tff.sourceUrl, integrity: { violations }
+    });
   }
 
   // Sezon da sorguya girer: sağlayıcı önbelleği anahtarını sorgudan kurduğu

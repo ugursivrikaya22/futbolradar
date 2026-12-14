@@ -35,6 +35,8 @@ for (const file of [
   "takip.css",
   "puan-durumu-simulator.js",
   "puan-durumu-simulator.css",
+  "lig-simulator.js",
+  "lig-simulator.css",
   "operations-dashboard.js",
   "match-notifications-core.js",
   "match-notifications.css",

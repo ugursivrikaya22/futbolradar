@@ -69,8 +69,10 @@ const hoursAgo = (h) => new Date(NOW - h * 3600000).toISOString();
 // --- Zamanlama: senkron günlük, bayatlık denetimi bağlı ---
 {
   const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  // API-Football istekleri durduruldu: günlük tam senkron cron'u kasıtlı
+  // olarak kapalı (bkz. DEPLOYMENT.md). Bayatlık denetimi yine de çalışır.
   const daily = (vercel.crons || []).find((c) => c.path === "/api/cron/full-update");
-  expect(daily && /^\d+ \d+ \* \* \*$/.test(daily.schedule), "günlük tam senkron cron'u (her gün) vercel.json'da olmalı");
+  expect(!daily, "günlük tam senkron cron'u durduruldu; vercel.json'a sahibin kararı olmadan geri eklenmemeli");
   const runner = fs.readFileSync(path.join(root, "scripts/run-scheduled-update.mjs"), "utf8");
   expect(/check-data-staleness\.mjs/.test(runner), "scheduled-update bayatlık denetimini çalıştırmalı");
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/daily-health-check.yml"), "utf8");

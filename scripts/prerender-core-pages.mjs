@@ -17,7 +17,7 @@ import {
 } from "./lib/matchCards.mjs";
 import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
-import { homeBroadcastBoxHtml } from "./lib/broadcastBoxes.mjs";
+import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 
@@ -43,6 +43,7 @@ function writeGeneratedFile(file, contents) {
 }
 // Dış bağlantı politikası tek yerde: services/sourceLinks.js.
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
+const { leadersStampHtml, leadersState } = require("../services/leadersStamp.js");
 /**
  * Oyuncu adresleri tek çözücüden okunur.
  *
@@ -125,7 +126,12 @@ const { confidenceLabel, formatFreshnessDate, freshnessLabel, normalizeFreshness
 const { CONFIRMED_FIXTURE_STATUSES, getFixtureWeeks, normalizeMatchStatus } = require("../services/superLigFixtureService.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { filterSupportedCompetitions } = require("../services/providers/apiFootballProvider.js");
-const currentMatches = () => filterSupportedCompetitions(curatedMatches());
+const currentMatches = () => curatedMatches().filter((match) =>
+  // The curated pool has already checked the record's source. European
+  // rows with a canonical competition do not need a paid provider league ID.
+  (!match.providerLeagueId && match.competitionId === "sampiyonlar-ligi")
+  || filterSupportedCompetitions([match]).length > 0
+);
 const {
   ROTATION_INTERVAL_MS,
   logFeaturedRotation,
@@ -536,7 +542,7 @@ function matchProgramPageCards() {
  * Soru yoksa BÖLÜM DE YOK: başlığını yazıp altını boş bırakmak, bölümü hiç
  * göstermemekten kötü.
  */
-function faqSectionHtml(entries, heading) {
+function faqSectionHtml(entries, heading, day) {
   const list = Array.isArray(entries) ? entries : [];
   if (!list.length) return "";
 
@@ -544,7 +550,10 @@ function faqSectionHtml(entries, heading) {
     .map((entry) => `<details class="card"><summary><b>${escapeHtml(entry.question)}</b></summary><p>${escapeHtml(entry.answer)}</p></details>`)
     .join("\n        ");
 
-  return `      <section class="demand-faq" aria-labelledby="today-faq-title">
+  // Gün koruyucu (site.js): SSS belirli bir günün maçlarını anlatır; sayfa
+  // ertesi gün önbellekten gelirse dünün cümleleri gösterilmez.
+  const dayAttrs = day ? ` data-day-guard="hide" data-matches-day="${escapeHtml(day)}"` : "";
+  return `      <section class="demand-faq" aria-labelledby="today-faq-title"${dayAttrs}>
         <h2 id="today-faq-title">${escapeHtml(heading || "Sık sorulanlar")}</h2>
         ${items}
       </section>`;
@@ -651,7 +660,7 @@ function staticFixtureCard(match, meta) {
     // başına hiçbir tarama yolu yok. JavaScript yüklendiğinde bağlantı zaten
     // maç ayrıntısına dönüyordu, yani statik hâl istemciyle çelişiyordu.
     actionHref: matchDetailPath(match),
-    // Yayın satırı: doğrulandıysa kanal, doğrulanmadıysa "bekleniyor".
+    // Yayın satırı: kanal biliniyorsa (özel kayıt / lig tablosu) çizilir, yoksa hiç.
     // Oynanmış maçta hiç çizilmez (services/broadcastSchedule.js).
     broadcast: cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
@@ -1272,7 +1281,7 @@ function signalCards() {
 }
 
 function staticTeamCard(team) {
-  return `<article class="team-card" data-card="team-radar" data-team="${escapeHtml(team.id)}"><header><div><h3>${escapeHtml(team.name)}</h3><span>Sezon öncesi referans</span></div><strong class="momentum-number">${escapeHtml(team.momentum)}</strong></header>${formDots(team.form)}<div class="metric-grid compact"><span>Hücum <b>${escapeHtml(team.attack)}</b></span><span>Savunma <b>${escapeHtml(team.defense)}</b></span></div><a class="detail-link" href="./takim-detay.html?team=${encodeURIComponent(team.id)}">Takım radarını aç</a></article>`;
+  return `<article class="team-card" data-card="team-radar" data-team="${escapeHtml(team.id)}"><header><div><h3>${escapeHtml(team.name)}</h3><span>Son 5 maç formu</span></div><strong class="momentum-number">${escapeHtml(team.momentum ?? "Veri bekleniyor")}</strong></header>${formDots(team.form)}<div class="metric-grid compact"><span>Hücum <b>${escapeHtml(team.attack)}</b></span><span>Savunma <b>${escapeHtml(team.defense)}</b></span></div><a class="detail-link" href="./takim-detay.html?team=${encodeURIComponent(team.id)}">Takım radarını aç</a></article>`;
 }
 
 /**
@@ -1365,6 +1374,15 @@ function applyStandingsDocumentMeta(html) {
     .replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${description}$2`);
 }
 
+function superLigStandingsStamp(lang) {
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, "data", "league-standings.json"), "utf8"));
+    return require("../services/standingsStamp.js").standingsStampHtml(doc["super-lig"] && doc["super-lig"].updatedAt, lang, doc["super-lig"] && doc["super-lig"].source);
+  } catch {
+    return "";
+  }
+}
+
 function staticStandingRows() {
   const rows = standingsSeasonRows();
   if (!rows.length) {
@@ -1448,8 +1466,20 @@ function staticStandingsTabsSection() {
   return renderStandingsTabsInner("tr", "./");
 }
 
+// Momentum tablosu sütunları: Mom | Form | Averaj | Son 5. Değerler yalnızca
+// oynanmış maç sonuçlarından (sync-momentum-data.mjs); yoksa sayı uydurulmaz.
+const WAITING = "Veri bekleniyor";
+function signedOrWaiting(value) {
+  if (value === null || value === undefined || !Number.isFinite(Number(value))) return WAITING;
+  return Number(value) > 0 ? `+${value}` : String(value);
+}
+function formPointsOrWaiting(row) {
+  const form = Array.isArray(row.form) ? row.form : [];
+  if (!form.length || row.formPoints === null || row.formPoints === undefined) return WAITING;
+  return `${row.formPoints}/${form.length * 3}`;
+}
 function staticMomentumRows() {
-  return momentum.slice().sort((left, right) => Number(left.rank) - Number(right.rank)).map((row) => `<div class="table-row" data-card="momentum" data-team="${escapeHtml(row.team)}"><span>${escapeHtml(row.rank)}</span><b>${escapeHtml(row.team)}</b><span>${escapeHtml(row.momentum)}</span><span>${escapeHtml(row.formScore)}</span><span>${escapeHtml(row.goalSignal)}</span><span>${escapeHtml(row.risk)}</span></div>`).join("");
+  return momentum.slice().sort((left, right) => Number(left.rank) - Number(right.rank)).map((row) => `<div class="table-row" data-card="momentum" data-team="${escapeHtml(row.team)}"><span>${escapeHtml(row.rank)}</span><b>${escapeHtml(row.team)}</b><span>${escapeHtml(row.momentum ?? WAITING)}</span><span>${escapeHtml(row.formScore ?? WAITING)}</span><span>${escapeHtml(signedOrWaiting(row.goalDifference))}</span><span>${escapeHtml(formPointsOrWaiting(row))}</span></div>`).join("");
 }
 
 /**
@@ -1548,7 +1578,7 @@ function homeLeadersScorersSlot(limit) {
     rows,
     (rank, row) => homeLeaderLeagueRow(rank, row, "goals", "gol"),
     "Gol krallığı sıralaması, oyuncular resmî maçlarda gol attıkça güncellenir."
-  );
+  ) + (rows.length ? leadersStampHtml(leagueLeaders, "goals", "tr") : "");
 }
 
 function homeLeadersAssistsSlot(limit) {
@@ -1557,7 +1587,7 @@ function homeLeadersAssistsSlot(limit) {
     rows,
     (rank, row) => homeLeaderLeagueRow(rank, row, "assists", "asist"),
     "Asist krallığı sıralaması, oyuncular resmî maçlarda asist yaptıkça güncellenir."
-  );
+  ) + (rows.length ? leadersStampHtml(leagueLeaders, "assists", "tr") : "");
 }
 
 /**
@@ -1769,6 +1799,36 @@ function displayScore(score) {
     return "- : -";
   }
   return `${score.home} - ${score.away}`;
+}
+
+/**
+ * FİKSTÜR KAYNAK NOTU — kaynak, son güncelleme ve "güncelleniyor" durumu.
+ *
+ * Eşleşmeler, tarih/saatler ve sonuçlar TFF'nin resmî listesinden gelir
+ * (scripts/sync-super-lig-fixtures-tff.mjs). TFF'nin kullanım şartı bilgiyi
+ * "kaynak gösterilmek suretiyle" yayımlamaya izin veriyor; kaynak bu notta
+ * adıyla ve bağlantısıyla gösterilir. Kayıt `validUntil` süresini aşmışsa
+ * (kaynaktan yeni veri alınamadı) eski veri taze gibi sunulmaz: başlık
+ * "güncelleniyor" olur ve son doğrulanmış zaman yazılır. Aynı metni istemci
+ * de üretir (app.js → fixtureSourceNoteHtml); ikisi birlikte değişmeli.
+ */
+function fixtureSourceNoteHtml() {
+  const stale = Boolean(fixtureFreshness.isExpired || fixtureFreshness.status === "stale");
+  const raw = fixtureFreshness.verifiedAt || fixtureFreshness.fetchedAt;
+  const parsed = raw ? new Date(raw) : null;
+  const stamp = parsed && !Number.isNaN(parsed.getTime())
+    ? `<time datetime="${escapeHtml(parsed.toISOString())}">${escapeHtml(formatFreshnessDate(raw))}</time>`
+    : "bilinmiyor";
+  const official = fixtureFreshness.provider === "TFF";
+  const sourceUrl = fixtures.freshness && fixtures.freshness.sourceUrl;
+  const source = official
+    ? ` Kaynak: ${sourceUrl ? `<a href="${escapeHtml(sourceUrl)}" target="_blank" rel="${SOURCE_LINK_REL}">Türkiye Futbol Federasyonu (TFF)</a>` : "Türkiye Futbol Federasyonu (TFF)"}.`
+    : "";
+  const heading = stale ? "Fikstür ve sonuçlar güncelleniyor" : "Fikstür ve maç sonuçları";
+  const body = stale
+    ? `Kaynaktan yeni veri alınamadı; aşağıdaki kayıt son doğrulanmış hâlidir ve güncel olmayabilir. Son güncelleme: ${stamp}.`
+    : `Maç sonuçları ile tarih ve saat atamaları resmî kayıttan alınır. Son güncelleme: ${stamp}.`;
+  return `<section class="fixture-note card" data-fixture-source-note data-stale="${stale ? "true" : "false"}"><span class="card-kicker">${escapeHtml(fixtures.league)} · ${escapeHtml(fixtures.season)}</span><h2>${heading}</h2><p>${body}${source}</p></section>`;
 }
 
 function fixtureRounds() {
@@ -2082,7 +2142,11 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   const pagesArg = process.argv.find(arg => arg.startsWith("--pages="));
   if (pagesArg && !pagesArg.slice(8).split(",").includes(file)) return;
   if (["index.html", "bugunun-maclari.html", "canli-skor.html"].includes(file)) freshness = matchesFreshness;
-  if (["gol-kralligi.html", "asist-kralligi.html"].includes(file)) freshness = { fetchedAt: leagueLeaders.updatedAt || leagueLeaders.generatedAt };
+  if (file === "gol-kralligi.html") freshness = { fetchedAt: leagueLeaders.updatedAt || leagueLeaders.generatedAt, validUntil: leagueLeaders.freshness && leagueLeaders.freshness.validUntil, status: "verified" };
+  if (file === "asist-kralligi.html") {
+    const assists = leadersState(leagueLeaders, "assists");
+    freshness = { fetchedAt: assists.updatedAt, status: assists.stale ? "stale" : "verified" };
+  }
   const sourcePath = path.join(root, file);
   if (!fs.existsSync(sourcePath)) {
     return;
@@ -2103,6 +2167,13 @@ function writePage(file, slots, freshness, staticSlots = {}) {
   html = updateSourceStripFreshness(html, freshness);
   html = html.replace(/(<[^>]+data-api-target="(?:featured-match|today-matches|today-superlig-matches|matches-page|live-score|daily-headlines|matchday-summary)"[^>]*?)(?: data-matches-day="[^"]*")?>/g,
     (tag) => tag.replace(/ data-matches-day="[^"]*"/g, "").replace(/>$/, ` data-matches-day="${istanbulDay(new Date().toISOString())}">`));
+  // Gün koruyucu kaplar (site.js `data-day-guard`): API hedefi olmayan statik
+  // kutular da (ör. ana sayfa "Bugünün Maç Yayınları") hangi güne ait
+  // olduklarını taşır; tarayıcı TSİ gününe göre eskiyi gizler.
+  html = html.replace(/<(?:div|section)\b[^>]*\sdata-day-guard="[^"]*"[^>]*>/g,
+    (tag) => /data-api-target=/.test(tag)
+      ? tag
+      : tag.replace(/ data-matches-day="[^"]*"/g, "").replace(/>$/, ` data-matches-day="${istanbulDay(new Date().toISOString())}">`));
   html = updateRobotsDirective(html, file);
   if (file === "puan-durumu.html") html = applyStandingsDocumentMeta(html);
   if (["gol-kralligi.html", "asist-kralligi.html", "istatistik-merkezi.html"].includes(file)) html = installContentShareFromDocument(html);
@@ -2169,8 +2240,10 @@ function homeRecentResultsSlot(nowMs = Date.now()) {
 }
 
 function homeTickerSlot() {
-  const { readTickerFile, selectHomeTickerItems } = require("../services/homeTicker.js");
-  const { items, rejected } = selectHomeTickerItems(readTickerFile(path.join(root, "data", "ticker.json")));
+  const { homeTickerCandidates, selectHomeTickerItems } = require("../services/homeTicker.js");
+  const { readFixtures } = require("../services/tickerFreshness.js");
+  // Son 48 saat + oynanmış maçın ön izlemesi düşer (docs/ticker-freshness.md).
+  const { items, rejected } = selectHomeTickerItems(homeTickerCandidates({ root }), { matches: readFixtures(root) });
   for (const entry of rejected) console.warn(`[home-ticker] öğe atlandı (${entry.id || "?"}): ${entry.errors.join(", ")}`);
   return renderHomeTicker(items, { base: "./" });
 }
@@ -2217,7 +2290,12 @@ writePage("index.html", {
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
   // yayın bağlantısı/oynatıcı yoktur. Gün her derlemede yeniden hesaplanır.
-  "home-broadcast-box": homeBroadcastBoxHtml(selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) }))
+  // Biten maç (durum "bitti" ya da kickoff + 150 dk geçti) kutuda kalmaz.
+  "home-broadcast-box": (() => {
+    const todays = selectBroadcastMatches(curatedMatches(), { day: istanbulDayOffset(0) });
+    const upcoming = dropFinishedMatches(todays);
+    return homeBroadcastBoxHtml(upcoming, { playedCount: todays.length - upcoming.length });
+  })()
 });
 
 writePage("analizler.html", {
@@ -2225,11 +2303,11 @@ writePage("analizler.html", {
 }, fixtureFreshness);
 
 writePage("gol-kralligi.html", {}, fixtureFreshness, {
-  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topScorers, "goals", "Gol")
+  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topScorers, "goals", "Gol") + leadersStampHtml(leagueLeaders, "goals", "tr")
 });
 
 writePage("asist-kralligi.html", {}, fixtureFreshness, {
-  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topAssists, "assists", "Asist")
+  "league-leaders-table": leagueLeaderTableHtml(leagueLeaders.topAssists, "assists", "Asist") + leadersStampHtml(leagueLeaders, "assists", "tr")
 });
 
 /**
@@ -2380,7 +2458,8 @@ writePage("bugunun-maclari.html", {
 }, fixtureFreshness, {
   "today-faq": faqSectionHtml(
     matchProgramFaqEntries,
-    matchProgramDateLabel ? `${matchProgramDateLabel} maçları hakkında sık sorulanlar` : "Sık sorulanlar"
+    matchProgramDateLabel ? `${matchProgramDateLabel} maçları hakkında sık sorulanlar` : "Sık sorulanlar",
+    matchProgramPage.day
   ),
   "today-schema": [
     matchListSchema(matchProgramPage.matches, {
@@ -2394,6 +2473,18 @@ writePage("bugunun-maclari.html", {
   ].filter(Boolean).map(jsonLdScript).join("\n")
 });
 
+const championsLeagueToday = programMatchPool().filter((match) => match.competitionId === "sampiyonlar-ligi");
+writePage("mac-merkezi.html", {}, fixtureFreshness, {
+  "match-center-ucl": championsLeagueToday.length
+    ? `<section class="section" aria-labelledby="match-center-ucl-title"><div class="section-head"><div class="section-title"><h2 id="match-center-ucl-title">Bugünün Şampiyonlar Ligi maçları</h2></div></div>${sharedLeagueMatchGroup({
+      league: "UEFA Şampiyonlar Ligi",
+      countLabel: `${championsLeagueToday.length} maç`,
+      cardsHtml: orderMatchProgram(withRelevance(championsLeagueToday))
+        .map((match) => programFixtureCard(match, istanbulToday())).join("")
+    })}</section>`
+    : ""
+});
+
 writePage("canli-skor.html", {
   // Canlı maç yokken de günün sonuçları görünsün: sayfa eskiden yalnızca
   // "canlı maç yok" diyordu ve o günün oynanmış maçları hiç listelenmiyordu.
@@ -2404,7 +2495,9 @@ writePage("canli-skor.html", {
 
 writePage("puan-durumu.html", {
   standings: staticStandingRows()
-}, teamFreshness);
+}, teamFreshness, {
+  "standings-stamp": superLigStandingsStamp("tr")
+});
 
 writePage("momentum.html", {
   momentum: staticMomentumRows(),
@@ -2424,7 +2517,7 @@ writePage("mac-detay.html", {
 }, fixtureFreshness);
 
 writePage("super-lig-fikstur.html", {
-  "super-lig-fixtures": `<section class="fixture-overview">${(fixtures.watchList || []).map((item) => `<article class="metric-tile"><strong>${escapeHtml(item.value)}</strong><span>${escapeHtml(item.label)}</span></article>`).join("")}</section><section class="fixture-note card"><span class="card-kicker">${escapeHtml(fixtures.league)} · ${escapeHtml(fixtures.season)}</span><h2>İlk iki haftanın eşleşmeleri açıklandı</h2><p>Tarih ve saat bilgileri açıklandıkça ilgili maç sayfaları güncellenecek.</p></section><section class="fixture-rounds">${fixtureRounds()}</section>`
+  "super-lig-fixtures": `<section class="fixture-overview">${(fixtures.watchList || []).map((item) => `<article class="metric-tile"><strong>${escapeHtml(item.value)}</strong><span>${escapeHtml(item.label)}</span></article>`).join("")}</section>${fixtureSourceNoteHtml()}<section class="fixture-rounds">${fixtureRounds()}</section>`
 }, fixtureFreshness);
 
 for (const file of noindexShellPages) {

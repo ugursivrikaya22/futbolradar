@@ -15,6 +15,7 @@
   var TEXT = english ? {
     updated: "Last updated: ",
     waiting: "Last updated: Awaiting update.",
+    standingsUpdating: "Standings are being updated. ",
     liveNote: "Live matches are included provisionally.",
     badge: "LIVE",
     badgeTitle: "Includes a match in progress",
@@ -24,6 +25,7 @@
   } : {
     updated: "Son güncelleme: ",
     waiting: "Son güncelleme: Güncelleme bekleniyor.",
+    standingsUpdating: "Puan durumu güncelleniyor. ",
     liveNote: "Canlı maçlar geçici olarak dahil edildi.",
     badge: "CANLI",
     badgeTitle: "Devam eden maç dahil",
@@ -116,7 +118,10 @@
     });
   }
   function number(value) { return value == null ? "—" : html(value); }
-  function stamp(target, value, live) {
+  // Puan tablosu 48 saatten uzun süredir yenilenemediyse taze gibi sunulmaz
+  // (services/standingsStamp.js ile aynı eşik ve aynı metin).
+  var STANDINGS_STALE_MS = 48 * 60 * 60 * 1000;
+  function stamp(target, value, live, kind) {
     var element = target.querySelector("[data-resource-updated]");
     if (!element) {
       element = document.createElement("p");
@@ -130,7 +135,9 @@
       : TEXT.waiting;
     // CANLI MAÇ VARKEN TABLO RESMÎ DEĞİLDİR VE BUNU SÖYLER. Aksi hâlde
     // okuyucu, sürmekte olan maçın etkisini resmî sonuç sanar.
-    element.innerHTML = text + (live ? ' <span class="standings-live-note">' + html(TEXT.liveNote) + "</span>" : "");
+    var stale = kind === "standings" && Number.isFinite(date.getTime()) && Date.now() - date.getTime() > STANDINGS_STALE_MS;
+    if (kind === "standings") { if (stale) element.setAttribute("data-stale", "true"); else element.removeAttribute("data-stale"); }
+    element.innerHTML = (stale ? html(TEXT.standingsUpdating) : "") + text + (live ? ' <span class="standings-live-note">' + html(TEXT.liveNote) + "</span>" : "");
     var old = document.querySelector(".evergreen-freshness time");
     if (table && old && Number.isFinite(date.getTime())) { old.dateTime = date.toISOString(); old.textContent = element.textContent; }
   }
@@ -292,7 +299,7 @@
 
     if (table && id === league) {
       renderFullTable(view);
-      stamp(table.closest("section"), state.updatedAt, view.live);
+      stamp(table.closest("section"), state.updatedAt, view.live, "standings");
     }
     if (teamBody && id === "super-lig") {
       renderTeamBody(view);
@@ -300,7 +307,7 @@
     panels.forEach(function (panel) {
       if (panel.id.replace("standings-panel-", "") !== id) return;
       renderPanel(panel, id, view);
-      stamp(panel, state.updatedAt, view.live);
+      stamp(panel, state.updatedAt, view.live, "standings");
     });
   }
 
@@ -353,6 +360,27 @@
   function nameOf(row) {
     return row.slug && /^[a-z0-9-]+$/.test(row.slug) ? '<a href="./oyuncular/' + row.slug + '.html">' + html(row.name) + '</a>' : '<span>' + html(row.name) + '</span>';
   }
+  /**
+   * Gol/asist krallığı damgası — services/leadersStamp.js ile AYNI kural.
+   * Gol krallığı TFF'den gelir; kaydın süresi dolduysa "güncelleniyor".
+   * Asist krallığı için kaynak yok (assistsStatus.state "no-source"):
+   * "güncelleniyor" ve listenin son güncellendiği zaman yazılır.
+   */
+  function leadersStamp(target, payload, metric) {
+    if (!target) return;
+    var assists = metric === "assists";
+    var status = payload.assistsStatus || null;
+    var noSource = assists && status && status.state === "no-source";
+    var official = !assists && payload.source === "tff";
+    var validUntil = Date.parse((payload.freshness && payload.freshness.validUntil) || "");
+    var stale = noSource || (official && isFinite(validUntil) && validUntil < Date.now());
+    stamp(target, noSource ? status.updatedAt : (payload.updatedAt || payload.generatedAt));
+    var element = target.querySelector("[data-resource-updated]");
+    if (!element) return;
+    element.setAttribute("data-stale", stale ? "true" : "false");
+    if (stale) element.insertAdjacentText("afterbegin", (assists ? "Asist krallığı güncelleniyor." : "Gol krallığı güncelleniyor.") + " ");
+    if (official) element.insertAdjacentText("beforeend", " · Kaynak: TFF");
+  }
   function refreshLeaders() {
     return json("/data/league-leaders.json").then(function (payload) {
       var now = new Date();
@@ -366,14 +394,14 @@
           target.innerHTML = '<ol class="leaders-list">' + rows.slice(0, 5).map(function (row, index) {
             return '<li class="leaders-row" data-card="leader-player"><span class="leaders-rank">' + (index + 1) + '</span><span class="leaders-name"><strong>' + nameOf(row) + '</strong><span>' + html(row.team) + '</span></span><span class="leaders-value">' + number(row[metric]) + '<small>' + (metric === "goals" ? "Gol" : "Asist") + '</small></span></li>';
           }).join("") + '</ol>';
-          stamp(target, payload.updatedAt || payload.generatedAt);
+          leadersStamp(target, payload, metric);
         }
         if (leadersTable && leaderMetric === metric) {
           leadersTable.innerHTML = rows.map(function (row, index) {
             var logo = row.teamLogo && /^https:\/\//.test(row.teamLogo) ? '<img class="home-standing-logo" src="' + html(row.teamLogo) + '" alt="" width="20" height="20">' : "";
             return '<tr><td>' + (index + 1) + '</td><th scope="row">' + nameOf(row) + '</th><td><span class="home-standing-team">' + logo + '<span>' + html(row.team) + '</span></span></td><td><strong>' + number(row[metric]) + '</strong></td><td>' + number(row.appearances) + '</td></tr>';
           }).join("");
-          stamp(leadersTable.closest("section"), payload.updatedAt || payload.generatedAt);
+          leadersStamp(leadersTable.closest("section"), payload, metric);
         }
       });
     });
