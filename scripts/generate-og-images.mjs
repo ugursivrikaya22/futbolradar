@@ -80,6 +80,8 @@ const IMAGES = [
   "assets/og-poll.svg",
   // /en anket sayfalarının kartı: aynı tasarım, İngilizce metin.
   "assets/og-poll-en.svg",
+  // MLS Cup 2026 finali "where to watch" sayfasının kartı.
+  "assets/og/mls-cup-2026-final-where-to-watch.svg",
   // Köşe yazılarının kendi kapak görselleri de aynı kaptaydı ve aynı
   // sebeple önizlemesizdi (bkz. data/columns.json → featuredImage).
   ...columnCovers()

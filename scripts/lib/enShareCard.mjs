@@ -128,12 +128,14 @@ export function usDate(value) {
 const FONT = "Arial, Helvetica, sans-serif";
 
 /**
- * @param {{ title: string, section?: string, date?: string }} input
+ * @param {{ title: string, section?: string, date?: string, kicker?: string, meta?: string }} input
  *   title   — yazının İngilizce başlığı
  *   section — rozet yanındaki bölüm ("Preview", "Post-match" …)
  *   date    — YYYY-MM-DD
+ *   kicker  — rozet (varsayılan "COLUMN"; maç rehberinde "WHERE TO WATCH")
+ *   meta    — alt satır (varsayılan ABD biçiminde tarih)
  */
-export function enColumnCoverSvg({ title, section = "", date = "" }) {
+export function enColumnCoverSvg({ title, section = "", date = "", kicker = "COLUMN", meta = "" }) {
   const cleanTitle = String(title || "").trim();
   if (!cleanTitle) throw new Error("enColumnCoverSvg: başlık boş");
   const { size, lines } = layoutTitle(cleanTitle);
@@ -142,8 +144,8 @@ export function enColumnCoverSvg({ title, section = "", date = "" }) {
   const blockHeight = lineHeight * (lines.length - 1) + size;
   const top = 200 + Math.max(0, Math.round((270 - blockHeight) / 2));
   const firstBaseline = top + Math.round(size * 0.82);
-  const label = ["COLUMN", String(section || "").trim().toUpperCase()].filter(Boolean).join("  ·  ");
-  const dateLine = usDate(date);
+  const label = [String(kicker || "").trim().toUpperCase(), String(section || "").trim().toUpperCase()].filter(Boolean).join("  ·  ");
+  const dateLine = String(meta || "").trim() || usDate(date);
 
   const titleText = lines
     .map((line, index) => `  <text x="78" y="${firstBaseline + index * lineHeight}" font-family="${FONT}" font-size="${size}" font-weight="900" fill="#eef8f5">${escapeXml(line)}</text>`)
