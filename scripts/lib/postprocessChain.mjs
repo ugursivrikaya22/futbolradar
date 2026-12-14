@@ -212,6 +212,10 @@ export const POSTPROCESS_CHAIN = [
   // Meta uzunlukları üreticiler ne yazarsa yazsın son sözü burada bulur;
   // damga adımından ÖNCE koşmalı (içeriği değiştirir).
   { id: "normalize-meta", script: "normalize-meta.mjs", args: [], timeoutMinutes: 5 },
+  // Search Console CTR deneyi: seçili sayfaların yalnızca <title> ve meta
+  // açıklaması (data/ctr-meta-overrides.json). normalize-meta'dan SONRA ki
+  // üreticiler ve kısaltma ne yazarsa yazsın son söz bu kayıtta olsun.
+  { id: "ctr-meta-overrides", script: "apply-ctr-meta-overrides.mjs", args: [], timeoutMinutes: 2 },
   // Demetler app.js'ten TÜRETİLİR; app.js değiştiyse önce yeniden üretilmeli,
   // sonra sayfalara bağlanmalı. İkisi de damga adımından ÖNCE: damga
   // sayfadaki adresi okuyup sürümlüyor, adres önce doğru olmalı.
