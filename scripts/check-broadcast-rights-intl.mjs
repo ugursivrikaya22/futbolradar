@@ -47,6 +47,16 @@ for (const id of REQUIRED) {
   }
 }
 
+for (const [id, row] of Object.entries(table.competitions || {})) {
+  if (!row || typeof row !== "object") continue;
+  for (const [region, entry] of Object.entries(row)) {
+    if (!entry || typeof entry !== "object" || !entry.validUntil) continue;
+    const until = Date.parse(`${String(entry.validUntil).slice(0, 10)}T23:59:59Z`);
+    if (!Number.isFinite(until)) errors.push(`${id}/${region}: validUntil okunamadı`);
+    else if (now.getTime() > until) errors.push(`${id}/${region}: validUntil (${entry.validUntil}) geçti — satır sitede gizli`);
+  }
+}
+
 if (doFetch) {
   for (const [id, row] of Object.entries(table.competitions || {})) {
     for (const region of ["us", "uk"]) {

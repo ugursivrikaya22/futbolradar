@@ -131,7 +131,9 @@ check("D) yayın: özel kayıt > lig tablosu; bilinmiyorsa kanal satırı HİÇ 
   assert.doesNotMatch(rights, /href=/, "kaynak satırı bağlantı taşımaz");
   const rightsEn = broadcastSectionHtml({ ...entry, competitionId: "super-lig", league: "Süper Lig" }, { ...baseCtx("en"), state: "pre" });
   assert.match(rightsEn, /Where to watch/);
-  assert.match(rightsEn, /Source: beIN SPORTS official broadcast rights announcement/);
+  assert.match(rightsEn, /in the United States/);
+  assert.match(rightsEn, /Source: beIN SPORTS USA/);
+  assert.doesNotMatch(rightsEn, /in Türkiye/);
   // Resmî akış taraması: kaynak "beIN SPORTS yayın akışı".
   const scan = JSON.parse(fs.readFileSync(path.join(process.cwd(), "data", "broadcast-schedule.json"), "utf8"));
   const scanned = scan.records.find((record) => /beIN SPORTS/.test(record.turkey));
