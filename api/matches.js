@@ -43,6 +43,17 @@ const {
  * endpoint now degrades instead of failing, and reports what happened in
  * `meta` so the same class of outage is diagnosable from the response.
  */
+// Bu anahtarlar dışında bir filtre (lig, takım…) varsa liste kısmidir; kısmi
+// listeyi karşılaştırmak eksik maçları "bitti" sanıp aboneliği erken silebilir.
+const FULL_LIST_KEYS = new Set(["date", "live", "locale", "lang", "fresh", "t", "v", "_", "cb"]);
+
+function isCurrentListQuery(query) {
+  if (Object.keys(query || {}).some((key) => !FULL_LIST_KEYS.has(key))) return false;
+  if (query.live) return true;
+  if (!query.date) return true;
+  return String(query.date) === require("../services/matchStatus").istanbulDay(new Date().toISOString());
+}
+
 module.exports = async function handler(req, res) {
   if (rejectUnsupportedMethod(req, res)) {
     return;
@@ -76,6 +87,15 @@ module.exports = async function handler(req, res) {
   }
 
   let pool = Array.isArray(result.data) ? result.data : [];
+
+  // MAÇ BİLDİRİMİ (Web Push): bu istek canlı skoru zaten okudu; aynı satırlar
+  // önceki durumla karşılaştırılır ve yeni gol/kırmızı kart/penaltı yalnızca o
+  // maça abone olanlara gider (services/pushNotifier.js). Sağlayıcıya ek
+  // istek yok. Yalnızca bugünün/canlı listesi ve gerçek (bozulmamış) sağlayıcı
+  // yanıtı: kayıtlı yedek veri ya da başka günün listesi olay üretmez.
+  if (!result.degraded && isCurrentListQuery(query)) {
+    await require("../services/liveScoreStream").observeLiveScoresForPush(pool);
+  }
   if (!query.live && (result.degraded || result.provider.partialCoverage)) {
     const saved = await require('../services/providers/mockProvider').getMatches(query);
     pool = require('../services/dailyFixtureMerge').mergeDailyMatches(pool, saved);
@@ -117,3 +137,5 @@ module.exports = async function handler(req, res) {
       : result.attempts.some(a => a.provider === "api-football" && a.status === "empty") ? "empty-confirmed" : "unavailable"
   } }));
 };
+
+module.exports.isCurrentListQuery = isCurrentListQuery;
