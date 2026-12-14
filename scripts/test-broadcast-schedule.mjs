@@ -37,10 +37,9 @@ console.log("broadcast-schedule");
 
 // ── 1. LİG YAYIN HAKKI TABLOSU (2026-2027) ──────────────────────────────
 //
-// Maç bazında kayıt yoksa YALNIZCA bütün maçları tek yayıncıda olan lig
-// için yayıncı adı yazılır: Süper Lig → beIN SPORTS (beIN SPORTS'un resmî
-// duyurusu). Numara (beIN SPORTS 1 …) ancak resmî akıştan okunursa yazılır.
-// Diğer liglerde maç bazında doğrulama yoksa kutu hiç çizilmez.
+// Maç bazında kayıt yoksa doğrulanmış lig yayıncısı yazılır. Numara
+// (beIN SPORTS 1 …) ancak resmî akıştan okunursa yazılır. Tabloda olmayan
+// ligde kutu hiç çizilmez. A1 Sports doğrulanmadı; Süper Lig beIN SPORTS.
 {
   const { LEAGUE_BROADCASTERS, leagueBroadcastChannels, leagueBroadcastSource } = require("../services/broadcastTable.js");
   const at = (extra) => ({ kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "Ev", awayTeam: "Dep", status: "SCHEDULED", ...extra });
@@ -50,23 +49,30 @@ console.log("broadcast-schedule");
   assert.equal(label.channel, "beIN SPORTS");
   assert.equal(label.text, "Yayın: beIN SPORTS");
   assert.equal(broadcastLabel(superLig, "en").text, "TV: beIN SPORTS");
-  assert.deepEqual(Object.keys(LEAGUE_BROADCASTERS), ["super-lig"], "tabloda yalnızca Süper Lig");
+  assert.ok(!JSON.stringify(LEAGUE_BROADCASTERS).includes("A1"), "doğrulanmayan A1 Sports tabloda yok");
+  for (const id of ["super-lig", "1-lig", "premier-league", "la-liga", "serie-a", "bundesliga", "ligue-1", "sampiyonlar-ligi", "avrupa-ligi", "konferans-ligi"]) {
+    assert.ok(LEAGUE_BROADCASTERS[id], `${id} Türkiye tablosunda olmalı`);
+  }
   const source = leagueBroadcastSource(superLig);
   assert.equal(source.name, "beIN SPORTS resmî yayın hakları duyurusu");
   assert.match(source.url, /^https:\/\/beinsports\.com\.tr\//);
-  // Lig satırı kayda yazıldıktan sonra da (API / sayfa üretimi) kaynak kaybolmaz.
   const { applyVerifiedBroadcast: apply, broadcastSource } = require("../services/broadcastSchedule.js");
   assert.equal(broadcastSource(apply(superLig)).name, "beIN SPORTS resmî yayın hakları duyurusu", "kayda yazılmış lig satırı kaynağını korur");
   assert.equal(broadcastSource(at({ competitionId: "super-lig", league: "Süper Lig", broadcast: { turkey: "beIN SPORTS 2" } })), null, "kaynağı bilinmeyen maç kaydında kaynak satırı yok");
-  // Maç bazında doğrulama olmayan diğer liglerde etiket yok — tahmini kanal yok.
+  assert.equal(broadcastLabel(at({ competitionId: "1-lig", league: "Trendyol 1. Lig", providerLeagueId: 204 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ league: "Premier League", providerLeagueId: 39 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ league: "Premier League", providerLeagueId: 39 }), "en").channel, "NBC / USA Network / Peacock");
+  assert.equal(broadcastLabel(at({ league: "La Liga", providerLeagueId: 140 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "La Liga", providerLeagueId: 140 }), "en").channel, "ESPN+");
+  assert.equal(broadcastLabel(at({ league: "Serie A", providerLeagueId: 135 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "Bundesliga", providerLeagueId: 78 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "Ligue 1", providerLeagueId: 61 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" }), "tr").channel, "TRT");
+  assert.equal(broadcastLabel(at({ competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" }), "en").channel, "Paramount+ / TUDN / DAZN");
+  assert.equal(broadcastLabel(at({ competitionId: "konferans-ligi", league: "UEFA Conference League" }), "tr").channel, "TRT");
+  assert.equal(broadcastLabel(at({ league: "La Liga" }), "tr").channel, "S Sport Plus", "sağlayıcı numarası yoksa lig adı yeter");
   for (const extra of [
-    { competitionId: "1-lig", league: "Trendyol 1. Lig" },
-    { league: "Premier League", providerLeagueId: 39 },
-    { league: "La Liga" },
-    { league: "Serie A", providerLeagueId: 135 },
-    { league: "Bundesliga", providerLeagueId: 78 },
-    { competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" },
-    { competitionId: "konferans-ligi", league: "UEFA Conference League" },
+    { league: "Premier League", providerLeagueId: 585 },
     { league: "FA Cup", providerLeagueId: 45 },
     { league: "Eredivisie", providerLeagueId: 88 },
     { league: "Türkiye Kupası", competitionId: "turkiye-kupasi" },
@@ -76,7 +82,7 @@ console.log("broadcast-schedule");
     assert.equal(broadcastLabel(at(extra), "tr"), null, `${extra.league || "ligsiz"}: yayın kutusu çizilmez`);
     assert.deepEqual(leagueBroadcastChannels(at(extra)), []);
   }
-  console.log("  ok  lig yayın hakkı tablosu yalnızca Süper Lig; diğer liglerde tahmin yok");
+  console.log("  ok  doğrulanmış lig yayıncıları yazılıyor; doğrulanmayan ligde kutu yok");
 }
 
 // ── 2. BİLİNMEYEN DURUMDA KUTU HİÇ YOK ───────────────────────────────────
@@ -111,7 +117,7 @@ console.log("broadcast-schedule");
   const leagueOnly = applyVerifiedBroadcast({ homeTeam: "Ev", awayTeam: "Dep", kickoff: "2027-05-30T20:00:00+03:00", competitionId: "super-lig", league: "Süper Lig" });
   assert.equal(leagueOnly.broadcast && leagueOnly.broadcast.turkey, "beIN SPORTS", "API kaydı Süper Lig yayın hakkını taşır");
   const european = applyVerifiedBroadcast({ homeTeam: "Ev Kulübü", awayTeam: "Deplasman Kulübü", kickoff: "2027-03-11T23:00:00+03:00", competitionId: "konferans-ligi" });
-  assert.ok(!european.broadcast, "doğrulanmamış Avrupa maçında kanal yazılmaz");
+  assert.equal(european.broadcast && european.broadcast.turkey, "TRT", "Konferans Ligi genel yayıncısı TRT");
   const manual = applyVerifiedBroadcast({ providerId: "1635659", homeTeam: "Fenerbahçe", awayTeam: "AS Roma", kickoff: "2026-09-10T19:45:00+03:00", competitionId: "avrupa-ligi" });
   assert.equal(manual.broadcast.turkey, "TRT 1", "API kaydı doğrulanmış kanalı taşır");
   assert.ok(!("broadcastSourceUrl" in manual), "API kaydı kaynak adresi taşımaz");

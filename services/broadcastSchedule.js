@@ -326,9 +326,13 @@ function istanbulDayOffset(offsetDays, now = new Date()) {
  * çağıran yayın kutusunu HİÇ çizmez: "bekleniyor" gibi bir yer tutucu ya da
  * tahmini kanal yazılmaz. Kaynak adresi dönmez — sitede gösterilmez.
  */
+function isEnglishLocale(locale) {
+  return String(locale || "").toLowerCase().startsWith("en");
+}
+
 function broadcastLabel(match, locale) {
-  const en = String(locale || "").toLowerCase().startsWith("en");
-  const channel = broadcastChannel(match);
+  const en = isEnglishLocale(locale);
+  const channel = broadcastChannel(match, locale);
   if (!channel) return null;
   return { state: "verified", channel, text: `${en ? "TV" : "Yayın"}: ${channel}` };
 }
@@ -340,7 +344,12 @@ function broadcastLabel(match, locale) {
  *   3. lig yayıncı tablosu (services/broadcastTable.js).
  * Hiçbiri yoksa boş dize — kanal tahmin edilmez.
  */
-function broadcastChannel(match) {
+function broadcastChannel(match, locale) {
+  if (isEnglishLocale(locale)) {
+    const { regionBroadcast } = require("./intlBroadcast.js");
+    const row = regionBroadcast(match, "us");
+    return row ? channelLabel(row.channels) : "";
+  }
   const verified = verifiedBroadcast(match);
   if (verified) return channelLabel(recordChannels(verified)) || verified.turkey;
   return ownBroadcastChannel(match) || channelLabel(leagueBroadcastChannels(match));
@@ -365,7 +374,17 @@ function ownBroadcastChannel(match) {
  * Ücretli veri sağlayıcısının adı hiçbir zaman kaynak olarak dönmez.
  * Kanal yoksa null.
  */
-function broadcastSource(match) {
+function broadcastSource(match, locale) {
+  if (isEnglishLocale(locale)) {
+    const { regionBroadcast, watchCompetitionId } = require("./intlBroadcast.js");
+    const { liveRegionEntry } = require("./broadcastTable.js");
+    const row = regionBroadcast(match, "us");
+    if (!row || row.state !== "league") return null;
+    const live = liveRegionEntry(watchCompetitionId(match), "us");
+    const source = live && live.sources[0];
+    if (!source || !String(source.name || "").trim()) return null;
+    return { name: String(source.name).trim(), url: /^https:\/\//.test(String(source.url || "")) ? String(source.url) : "" };
+  }
   if (!match || !broadcastChannel(match)) return null;
   const verified = verifiedBroadcast(match);
   if (verified) {
