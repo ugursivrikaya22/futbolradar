@@ -201,7 +201,7 @@
       (live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") + esc(state) + "</span>" +
       "</span>" +
       side("away") +
-      shareHtml(detail, phase, live, minute, score) +
+      stickyShareHtml(detail, phase, live, minute, score) +
       "</div>" + progress + "</div>";
   }
 
@@ -210,7 +210,7 @@
    * Metin yalnızca ekrandaki skor/dakikadan kurulur; bağlantı bu maç
    * sayfasının kendi adresidir (sorgu dizesi maç kimliğini taşır).
    */
-  function shareHtml(detail, phase, live, minute, score) {
+  function stickyShareHtml(detail, phase, live, minute, score) {
     var home = detail.homeTeam || "";
     var away = detail.awayTeam || "";
     if (!home || !away || typeof location === "undefined") return "";
