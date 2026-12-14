@@ -110,7 +110,7 @@ console.log("broadcast-schedule");
   // API yolu (applyVerifiedBroadcast) istemciye giden kayda da kanalı yazar.
   const leagueOnly = applyVerifiedBroadcast({ homeTeam: "Ev", awayTeam: "Dep", kickoff: "2027-05-30T20:00:00+03:00", competitionId: "super-lig", league: "Süper Lig" });
   assert.equal(leagueOnly.broadcast && leagueOnly.broadcast.turkey, "beIN SPORTS", "API kaydı Süper Lig yayın hakkını taşır");
-  const european = applyVerifiedBroadcast({ homeTeam: "Crvena Zvezda", awayTeam: "Trabzonspor", kickoff: "2026-12-17T23:00:00+03:00", competitionId: "konferans-ligi" });
+  const european = applyVerifiedBroadcast({ homeTeam: "Ev Kulübü", awayTeam: "Deplasman Kulübü", kickoff: "2027-03-11T23:00:00+03:00", competitionId: "konferans-ligi" });
   assert.ok(!european.broadcast, "doğrulanmamış Avrupa maçında kanal yazılmaz");
   const manual = applyVerifiedBroadcast({ providerId: "1635659", homeTeam: "Fenerbahçe", awayTeam: "AS Roma", kickoff: "2026-09-10T19:45:00+03:00", competitionId: "avrupa-ligi" });
   assert.equal(manual.broadcast.turkey, "TRT 1", "API kaydı doğrulanmış kanalı taşır");

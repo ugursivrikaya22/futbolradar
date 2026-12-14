@@ -97,6 +97,17 @@ const isArticle = (node) => [].concat(node["@type"] || []).some((t) => /Article|
   assert.match(out, /<img loading="lazy" decoding="async" src="\/x\.png"/, "diğer gövde görselleri tembel yüklenmeli");
   assert.equal(applyDiscoverMedia(out, { root, page }).changed, false, "dönüşüm idempotent olmalı");
 
+  // Sayfanın kendi paylaşım kartı (ör. İngilizce köşe yazısı kartı) JSON-LD'de
+  // İKİNCİ görsel olarak korunur; varsayılan og-image ise atılır.
+  const ownCard = `${DOMAIN}/assets/columns/en/ornek.png`;
+  const withCard = fixture.replace('"headline":"Örnek başlık"', `"headline":"Örnek başlık","image":["${ownCard}","${DOMAIN}/assets/og-image-en.png"]`);
+  const withCardOut = applyDiscoverMedia(withCard, { root, page }).html;
+  const images = ldNodes(withCardOut.split("</head>")[0])[0].image;
+  assert.ok(Array.isArray(images) && images.length === 2, "sayfaya özel kart ikinci görsel olarak korunmalı");
+  assert.equal(images[0].url, `${DOMAIN}/assets/discover/konu/galatasaray.jpg`, "16:9 görsel birincil olmalı");
+  assert.equal(images[1], ownCard, "varsayılan og-image korunmamalı, sayfanın kendi kartı korunmalı");
+  assert.equal(applyDiscoverMedia(withCardOut, { root, page }).changed, false, "korunan görselle de idempotent");
+
   // Var olan yazar (kişi) ve başlık KORUNUR; mevcut kapak figürü yeniden kullanılır.
   const person = fixture
     .replace('"headline":"Örnek başlık"', '"headline":"Örnek başlık","author":{"@type":"Person","name":"Yazar"}')

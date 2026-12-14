@@ -96,7 +96,8 @@ function columnCovers() {
     const image = String(column.featuredImage || "");
     if (!image || /og-image\.svg$/i.test(image) || !fs.existsSync(path.join(root, image))) continue;
     if (column.slug) covers.set(`kose-yazilari/${column.slug}`, image);
-    if (column.en && column.en.slug) covers.set(`en-columns/${column.en.slug}`, image);
+    // İngilizce yazıya Türkçe kapak kırpılmaz: kapaklarda Türkçe metin var.
+    // İngilizce sayfa, kendi İngilizce başlığıyla üretilen kartı kullanır.
   }
   return covers;
 }

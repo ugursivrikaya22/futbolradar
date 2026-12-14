@@ -310,8 +310,20 @@ function firstTimeDatetime(html) {
   return (html.match(/<time\s+datetime="([^"]+)"/) || [])[1] || "";
 }
 
+/** Varsayılan (sayfaya özel olmayan) paylaşım görselleri: korunmaz. */
+const GENERIC_IMAGE = /\/assets\/(?:discover\/|og-image(?:-en)?\.(?:png|svg)$|og-poll(?:-en)?\.(?:png|svg)$)/;
+
+function imageUrls(value) {
+  return [].concat(value || []).map((entry) => (typeof entry === "string" ? entry : entry && entry.url)).filter(Boolean);
+}
+
 function completeArticleNode(node, { image, headline, html }) {
-  node.image = { "@type": "ImageObject", url: image.url, width: image.width, height: image.height };
+  // 16:9 Discover görseli BİRİNCİL. Sayfanın kendi paylaşım kartı varsa
+  // (ör. İngilizce köşe yazısı kartı, 1200×630) ikinci görsel olarak
+  // korunur: Google makale görseli için birden çok en-boy oranını önerir.
+  const primary = { "@type": "ImageObject", url: image.url, width: image.width, height: image.height };
+  const extra = [...new Set(imageUrls(node.image).filter((url) => /^https?:\/\//.test(url) && !GENERIC_IMAGE.test(url)))];
+  node.image = extra.length ? [primary, ...extra] : primary;
   if (!node.headline && headline) node.headline = headline.length > 110 ? `${headline.slice(0, 109).trimEnd()}…` : headline;
   if (!node.datePublished) {
     const published = firstTimeDatetime(html);

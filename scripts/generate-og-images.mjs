@@ -48,12 +48,17 @@ const root = process.cwd();
  * çıkardı — bu betiğin var oluş sebebi olan sessiz hatanın tıpatıp aynısı.
  */
 function columnCovers() {
-  const dir = path.join(root, "assets", "columns");
-  if (!fs.existsSync(dir)) return [];
-  return fs.readdirSync(dir)
-    .filter((file) => file.endsWith(".svg"))
-    .map((file) => `assets/columns/${file}`)
-    .sort();
+  const list = [];
+  // `assets/columns/en/`: İngilizce yazıların paylaşım kartları
+  // (scripts/generate-en-column-covers.mjs).
+  for (const sub of ["assets/columns", "assets/columns/en"]) {
+    const dir = path.join(root, sub);
+    if (!fs.existsSync(dir)) continue;
+    for (const file of fs.readdirSync(dir)) {
+      if (file.endsWith(".svg")) list.push(`${sub}/${file}`);
+    }
+  }
+  return list.sort();
 }
 
 /**
@@ -73,10 +78,15 @@ const IMAGES = [
   // Sonuca özel görsel yine üretiliyor — ama tarayıcıda, oy verildikten
   // sonra, paylaşım panelinden (site.js → drawShareCard).
   "assets/og-poll.svg",
+  // /en anket sayfalarının kartı: aynı tasarım, İngilizce metin.
+  "assets/og-poll-en.svg",
   // Köşe yazılarının kendi kapak görselleri de aynı kaptaydı ve aynı
   // sebeple önizlemesizdi (bkz. data/columns.json → featuredImage).
   ...columnCovers()
-];
+].filter((file) => process.env.ONLY_MISSING !== "1"
+  // ONLY_MISSING=1: yalnızca PNG eşi olmayanları rasterle (yeni yazı
+  // eklerken diğer görselleri yeniden yazmamak için).
+  || !fs.existsSync(path.join(root, file.replace(/\.svg$/, ".png"))));
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -187,10 +197,17 @@ async function rasterize(svg) {
     // için temizlenip üzerine çiziliyor.
     context.clearRect(0, 0, width, height);
     context.drawImage(image, 0, 0, width, height);
-    return Array.from(context.getImageData(0, 0, width, height).data);
+    // Ham pikseller base64 olarak dönüyor: `Array.from` ile 3 milyonluk sayı
+    // dizisini JSON'a çevirmek görsel başına ~15 sn sürüyordu.
+    const bytes = context.getImageData(0, 0, width, height).data;
+    let binary = "";
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      binary += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(binary);
   }, { src: uri, width: WIDTH, height: HEIGHT });
 
-  return Uint8Array.from(data);
+  return new Uint8Array(Buffer.from(data, "base64"));
 }
 
 const written = [];

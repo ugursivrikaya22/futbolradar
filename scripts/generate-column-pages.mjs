@@ -26,6 +26,7 @@ import { ROBOTS_INDEX } from "./lib/robots.mjs";
 // Discover: 16:9 öne çıkan görsel + og:image/JSON-LD image (bkz. lib).
 import { withDiscoverMedia } from "./lib/discoverMedia.mjs";
 import { columnTeams, matchPageFor, teamStandingsLink } from "./lib/clusterLinks.mjs";
+import { enCoverPngPath, enCoverSvgPath } from "./lib/enShareCard.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
@@ -443,6 +444,15 @@ function sportsEventJsonLd(event) {
   return ld;
 }
 
+/** İngilizce yazının paylaşım kartı — PNG'si depoda varsa. */
+function englishCover(column) {
+  const slug = path.basename(String(column.path || ""), ".html");
+  if (!slug) return null;
+  const png = enCoverPngPath(slug);
+  if (!fs.existsSync(path.join(root, png))) return null;
+  return { png, svg: enCoverSvgPath(slug) };
+}
+
 export function columnPageHtml(column, locale = "tr") {
   const copy = PAGE_STRINGS[locale === "en" ? "en" : "tr"];
   const url = publicUrl(column.path);
@@ -466,9 +476,21 @@ export function columnPageHtml(column, locale = "tr") {
   // `scripts/generate-og-images.mjs` ile aynı SVG'den rasterlenip depoya
   // işleniyor; `scripts/test-og-image.mjs` ikisinin de yerinde olduğunu
   // ve 1200×630 bildirimine uyduğunu denetliyor.
-  const shareImage = column.featuredImage
-    ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
-    : SHARE_IMAGE;
+  //
+  // İNGİLİZCE YAZI: yazının kendi İngilizce kartı (başlıklı, bkz.
+  // scripts/lib/enShareCard.mjs). PNG'si henüz üretilmemişse eski davranış
+  // sürer; /en için genel kart zaten apply-en-og-image ile İngilizceye döner.
+  const enCover = locale === "en" ? englishCover(column) : null;
+  const shareImage = enCover
+    ? publicAssetUrl(enCover.png)
+    : column.featuredImage
+      ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
+      : SHARE_IMAGE;
+  // Sayfa içi kapak: Türkçe METİNLİ kapak (assets/columns/*.svg) İngilizce
+  // sayfada İngilizce karta döner. Fotoğraf (jpg) ve genel kart olduğu gibi.
+  const inlineImage = enCover && /^assets\/columns\/[^/]+\.svg$/i.test(column.featuredImage || "")
+    ? enCover.svg
+    : column.featuredImage;
   const badge = column.contentType || column.badge;
   const updatesHtml = column.updates.length
     ? `<aside class="article-update-note column-updates" role="note">${column.updates.map((row) => `<strong>${escapeHtml(copy.updateLabel)} · <time datetime="${escapeHtml(row.date)}">${escapeHtml(formatDateTime(row.date, column.locale))}</time></strong><p>${inlineText(row.text, base)}</p>`).join("")}</aside>`
@@ -589,7 +611,7 @@ export function columnPageHtml(column, locale = "tr") {
           </div>
         </header>
 
-        ${column.featuredImage ? `<figure class="column-featured-image"><img src="${escapeHtml(relativeAssetUrl(column.featuredImage, base))}" alt="${escapeHtml(column.featuredImageAlt || column.title)}" loading="eager" decoding="async" /></figure>` : ""}
+        ${inlineImage ? `<figure class="column-featured-image"><img src="${escapeHtml(relativeAssetUrl(inlineImage, base))}" alt="${escapeHtml(column.featuredImageAlt || column.title)}" loading="eager" decoding="async" /></figure>` : ""}
         ${standfirst ? `<p class="column-standfirst">${escapeHtml(standfirst)}</p>` : ""}${showcaseHtml}
         <p class="column-disclaimer">${escapeHtml(column.disclaimer)}</p>
         ${updatesHtml}
