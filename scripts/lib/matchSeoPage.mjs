@@ -1656,8 +1656,8 @@ export function radarPulseSectionHtml(ctx) {
  * Notification API var) çizer. Düğmeyi koşulsuz basmak, bildirim
  * gönderilemeyecek bir tarayıcıda okuyucudan izin istemek olurdu.
  *
- * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz: takip aboneliği o
- * kimliğe yazılıyor (bkz. server/pushSubscriptionRoute.js#isFollowKey).
+ * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz. (Telefon bildirimi artık
+ * maç kartındaki ★ + 🔔 ile açılır; bkz. server/matchPushRoute.js.)
  */
 export function matchFollowHtml(ctx) {
   const { locale, followFixtureId, pollSlug } = ctx;
