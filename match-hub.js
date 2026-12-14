@@ -201,7 +201,30 @@
       (live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") + esc(state) + "</span>" +
       "</span>" +
       side("away") +
+      shareHtml(detail, phase, live, minute, score) +
       "</div>" + progress + "</div>";
+  }
+
+  /**
+   * X'TE PAYLAŞ — skor şeridinde her zaman görünen tek dokunuşluk düğme.
+   * Metin yalnızca ekrandaki skor/dakikadan kurulur; bağlantı bu maç
+   * sayfasının kendi adresidir (sorgu dizesi maç kimliğini taşır).
+   */
+  function shareHtml(detail, phase, live, minute, score) {
+    var home = detail.homeTeam || "";
+    var away = detail.awayTeam || "";
+    if (!home || !away || typeof location === "undefined") return "";
+    var head = live || phase === "halftime" ? "CANLI" : (phase === "post" ? "MAÇ SONUCU" : "MAÇ");
+    var line = head + " | " + home + " " + (score || "-") + " " + away;
+    if (phase === "live" && minute) line += " (" + minute + ")";
+    else if (phase === "halftime") line += " (Devre arası)";
+    var url = location.origin + location.pathname + location.search;
+    var href = "https://x.com/intent/post?text=" + encodeURIComponent(line + "\n\nfutbolradar'da takip et:") +
+      "&url=" + encodeURIComponent(url);
+    return '<a class="mh-sticky__share" href="' + attr(href) + '" target="_blank" rel="noopener" ' +
+      'aria-label="Bu maçı X\'te paylaş">' +
+      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      "<span>Paylaş</span></a>";
   }
 
   /* ================================================================== */

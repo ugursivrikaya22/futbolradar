@@ -14032,6 +14032,29 @@ main > *:nth-child(n + 5) { animation-delay: 160ms; }
   background: rgba(13, 148, 136, 0.06);
 }
 
+/* Canlı kartta X'te paylaş: koyu, tek dokunuşluk ve her zaman görünür. */
+.fixture-card-share {
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: #0f1419;
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.fixture-card-share:hover,
+.fixture-card-share:focus-visible {
+  background: #272c30;
+  color: #fff;
+}
+
 /* Masaüstünde eylem düğmesi bir basamak alçak. `--tap` (40px) dokunmatik
    hedef alt sınırı; fare kullanılan genişliklerde o sınır geçerli değil ve
    40px kartın yüksekliğinin altıda birini yiyordu. Dokunmatik genişliklerde
