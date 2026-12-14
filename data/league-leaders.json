@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-13T22:28:24.345Z",
-  "updatedAt": "2026-12-13T22:28:24.345Z",
+  "generatedAt": "2026-12-14T01:35:33.499Z",
+  "updatedAt": "2026-12-14T01:35:33.499Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-14T01:28:24+03:00",
-    "verifiedAt": "2026-12-14T01:28:24+03:00",
-    "validUntil": "2026-12-15T01:28:24+03:00",
+    "fetchedAt": "2026-12-14T04:35:33+03:00",
+    "verifiedAt": "2026-12-14T04:35:33+03:00",
+    "validUntil": "2026-12-15T04:35:33+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -101,6 +101,19 @@
     },
     {
       "rank": 7,
+      "tffPlayerId": "2685880",
+      "providerId": "180916",
+      "slug": "juan-goztepe",
+      "name": "Juan",
+      "officialName": "JUAN SANTOS DA SILVA",
+      "photo": "https://media.api-sports.io/football/players/180916.png",
+      "team": "Göztepe",
+      "teamLogo": "https://media.api-sports.io/football/teams/994.png",
+      "goals": 9,
+      "source": "tff"
+    },
+    {
+      "rank": 8,
       "tffPlayerId": "2690888",
       "providerId": "2780",
       "slug": "v-osimhen-galatasaray",
@@ -113,7 +126,7 @@
       "source": "tff"
     },
     {
-      "rank": 8,
+      "rank": 9,
       "tffPlayerId": "1724350",
       "providerId": "50048",
       "slug": "v-muriqi-fenerbahce",
@@ -126,7 +139,7 @@
       "source": "tff"
     },
     {
-      "rank": 9,
+      "rank": 10,
       "tffPlayerId": "2935187",
       "providerId": "103958",
       "slug": "c-ramirez-corum-fk",
@@ -135,19 +148,6 @@
       "photo": "https://media.api-sports.io/football/players/103958.png",
       "team": "Çorum FK",
       "teamLogo": "https://media.api-sports.io/football/teams/6343.png",
-      "goals": 7,
-      "source": "tff"
-    },
-    {
-      "rank": 10,
-      "tffPlayerId": "2685880",
-      "providerId": "180916",
-      "slug": "juan-goztepe",
-      "name": "Juan",
-      "officialName": "JUAN SANTOS DA SILVA",
-      "photo": "https://media.api-sports.io/football/players/180916.png",
-      "team": "Göztepe",
-      "teamLogo": "https://media.api-sports.io/football/teams/994.png",
       "goals": 7,
       "source": "tff"
     },
@@ -166,6 +166,19 @@
     },
     {
       "rank": 12,
+      "tffPlayerId": "2935003",
+      "providerId": "237847",
+      "slug": "andre-henrique-goztepe",
+      "name": "André Henrique",
+      "officialName": "ANDRE HENRIQUE DA SILVA MARTINS",
+      "photo": "https://media.api-sports.io/football/players/237847.png",
+      "team": "Göztepe",
+      "teamLogo": null,
+      "goals": 6,
+      "source": "tff"
+    },
+    {
+      "rank": 13,
       "tffPlayerId": "2292522",
       "providerId": "264627",
       "slug": "b-kutlu-kocaelispor",
@@ -178,7 +191,7 @@
       "source": "tff"
     },
     {
-      "rank": 13,
+      "rank": 14,
       "tffPlayerId": "2420938",
       "providerId": "12939",
       "slug": "d-sabia-amed",
@@ -191,7 +204,7 @@
       "source": "tff"
     },
     {
-      "rank": 14,
+      "rank": 15,
       "tffPlayerId": "2828089",
       "providerId": "152609",
       "slug": "s-ballet-amed",
@@ -201,19 +214,6 @@
       "team": "Amed",
       "teamLogo": null,
       "goals": 6,
-      "source": "tff"
-    },
-    {
-      "rank": 15,
-      "tffPlayerId": "2935003",
-      "providerId": "237847",
-      "slug": "andre-henrique-goztepe",
-      "name": "André Henrique",
-      "officialName": "ANDRE HENRIQUE DA SILVA MARTINS",
-      "photo": "https://media.api-sports.io/football/players/237847.png",
-      "team": "Göztepe",
-      "teamLogo": null,
-      "goals": 5,
       "source": "tff"
     },
     {
@@ -680,35 +680,28 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-13T22:28:24.345Z",
+    "checkedAt": "2026-12-14T01:35:33.499Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 15,
+      "ownGoalsImplied": 11,
       "violations": []
     },
     "previousRecord": {
-      "compared": 29,
+      "compared": 30,
       "differences": [
         {
-          "player": "Mohamed Salah",
-          "team": "Trabzonspor",
-          "tff": 11,
-          "previous": 10,
-          "used": "TFF"
-        },
-        {
-          "player": "M. Greenwood",
-          "team": "Fenerbahçe",
-          "tff": 10,
-          "previous": 9,
-          "used": "TFF"
-        },
-        {
-          "player": "V. Muriqi",
-          "team": "Fenerbahçe",
-          "tff": 8,
+          "player": "Juan",
+          "team": "Göztepe",
+          "tff": 9,
           "previous": 7,
+          "used": "TFF"
+        },
+        {
+          "player": "André Henrique",
+          "team": "Göztepe",
+          "tff": 6,
+          "previous": 5,
           "used": "TFF"
         }
       ]
