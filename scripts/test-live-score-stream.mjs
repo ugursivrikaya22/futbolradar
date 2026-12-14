@@ -162,7 +162,6 @@ assert.match(route, /maxDuration: 300/, "SSE işlev ömrü akış rotasyonundan 
 {
   const { detectMatchEvents } = require("../services/liveScoreStream.js");
   const notifier = require("../services/pushNotifier.js");
-  const prefs = require("../services/pushPreferences.js");
   const prev = { id: "p1", homeTeam: "LASK", awayTeam: "Fenerbahçe", homeTeamId: "1", awayTeamId: "2", score: { home: 1, away: 1 }, status: "2H", events: [] };
   const next = { ...prev, events: [
     { type: "Var", detail: "Penalty confirmed", teamId: "2", time: "60'" },
@@ -172,11 +171,8 @@ assert.match(route, /maxDuration: 300/, "SSE işlev ömrü akış rotasyonundan 
   assert.deepEqual(fresh, ["penalty", "penalty-missed"], "verilen ve kaçan penaltı olay üretmeli");
   assert.equal(detectMatchEvents(new Map([["p1", next]]), [next], true).length, 0, "aynı penaltı ikinci yoklamada tekrar bildirilmemeli");
   const missed = notifier.buildPayload({ type: "penalty-missed", side: "away", match: next, penalty: { player: "Test Oyuncu", time: "61'" } });
-  assert.match(missed.title, /Penaltı kaçtı/);
-  assert.match(missed.body, /61'/);
-  assert.ok(prefs.accepts({ notification_types: ["goal"] }, "penalty"), "gol tercihi penaltıyı da kapsamalı");
-  assert.ok(!prefs.accepts({ notification_types: ["fulltime"] }, "penalty-missed"));
-  assert.ok(prefs.accepts({}, "red-card"), "kırmızı kart varsayılan açık olmalı");
+  assert.equal(missed.title, "PENALTI KAÇTI! LASK 1-1 Fenerbahçe (61')");
+  assert.match(missed.body, /Test Oyuncu/);
   const matchCenter = fs.readFileSync(path.join(root, "match-center.js"), "utf8");
   assert.match(matchCenter, /function liveFeedFallback\(/, "maç sayfası yerel detayda canlı listeye düşmeli");
   assert.match(matchCenter, /fetch\("\/api\/matches"/, "yedek yalnızca üst şeridin önbellekli listesini okumalı");

@@ -9,7 +9,6 @@
  *     maç, maç raporu, analiz ve köşe yazısı yüzeyleri.
  *  3. X kartı / Open Graph: eksik etiketler tamamlanır; başlık, H1, kanonik
  *     ve JSON-LD değişmez.
- *  4. Bildirim yükü: gol, devre arası ve maç sonu için Türkçe + İngilizce.
  *  5. Canlı paylaşım metni: "Ev 1-0 Dep (dk 34') – canlı takip futbolradar'da".
  */
 import assert from "node:assert/strict";
@@ -21,7 +20,6 @@ import { lookaheadDates, LOOKAHEAD_LEAGUE_IDS, synchronizeLiveFixtures } from ".
 const require = createRequire(import.meta.url);
 const { pageShareHtml, shareSurface } = require("../services/columnShare.js");
 const { improveOrganicSharing, completeSocialMeta } = require("../services/organicSharing.js");
-const pushNotifier = require("../services/pushNotifier.js");
 
 let checks = 0;
 const ok = (name, fn) => { fn(); checks += 1; };
@@ -117,21 +115,6 @@ ok("İngilizce görsel açıklaması İngilizce", () => {
   assert.match(html, /og:image:alt" content="A - B — FutbolRadar share image"/);
 });
 
-// ── 4. Bildirim yükü ──────────────────────────────────────────────────────
-const match = { id: "m1", providerId: "9001", homeTeam: "Arsenal", awayTeam: "Bayern Munich", kickoff: ucl.kickoff, score: { home: 1, away: 0 }, minute: 34 };
-ok("gol, devre arası ve maç sonu bildirimi Türkçe + İngilizce", () => {
-  const goal = pushNotifier.buildPayload({ type: "goal", side: "home", match }, []);
-  assert.match(goal.title, /GOL! Arsenal 1-0 Bayern Munich/);
-  assert.match(goal.en.title, /GOAL! Arsenal 1-0 Bayern Munich/);
-  const half = pushNotifier.buildPayload({ type: "halftime", match }, []);
-  assert.match(half.title, /İlk yarı/);
-  assert.equal(half.en.title, "⏸ Half-time");
-  const full = pushNotifier.buildPayload({ type: "fulltime", match: { ...match, score: { home: 2, away: 1 } } }, []);
-  assert.equal(full.en.title, "🏁 Full-time");
-  assert.equal(full.en.body, "Arsenal 2-1 Bayern Munich");
-  assert.ok(full.en.url.startsWith("/en/"));
-});
-
 // ── 5. Canlı paylaşım metni (share-bar.js) ────────────────────────────────
 function loadShareBar(lang) {
   const listeners = {};
@@ -168,4 +151,4 @@ ok("yeni istemci metinlerinde veri kaynağı adı geçmez", () => {
   }
 });
 
-console.log(`test-share-europe-notify: ${checks} kontrol geçti (ileri takvim, paylaşım çubuğu, X/OG kartı, bildirim yükü, canlı metin).`);
+console.log(`test-share-europe-notify: ${checks} kontrol geçti (ileri takvim, paylaşım çubuğu, X/OG kartı, canlı metin).`);

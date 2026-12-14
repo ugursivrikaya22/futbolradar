@@ -129,7 +129,7 @@ export function previewTitles(model, locale, disambiguate = false) {
     const description = [
       `${home} vs ${away} preview${model.competitionName.en ? ` (${model.competitionName.en})` : ""}.`,
       when ? `Kick-off: ${when}${model.channel ? `, live on ${model.channel}` : ""}.` : "",
-      "Standings, last five matches, head-to-head" + (model.absences ? ", injuries and suspensions" : "") + (model.lineups ? ", probable line-ups" : "") + "."
+      (model.prediction ? "Prediction, standings" : "Standings") + ", last five matches, home and away form, goal trends, head-to-head" + (model.absences ? ", injuries and suspensions" : "") + (model.lineups ? ", probable line-ups" : "") + "."
     ].filter(Boolean).join(" ");
     return { title, h1: `${home} vs ${away} preview`, description };
   }
@@ -138,7 +138,7 @@ export function previewTitles(model, locale, disambiguate = false) {
   const description = [
     `${home} – ${away} maç önü analizi${model.competitionName.tr ? ` (${model.competitionName.tr})` : ""}.`,
     when ? `Maç ${when}${model.channel ? `, yayın: ${model.channel}` : ""}.` : "",
-    "Puan durumu, son 5 maç formu, aralarındaki son maçlar" + (model.absences ? ", sakat ve cezalılar" : "") + (model.lineups ? ", muhtemel 11'ler" : "") + "."
+    (model.prediction ? "Tahmin, puan durumu" : "Puan durumu") + ", son 5 maç formu, iç saha-deplasman formu, gol eğilimleri, aralarındaki son maçlar" + (model.absences ? ", sakat ve cezalılar" : "") + (model.lineups ? ", muhtemel 11'ler" : "") + "."
   ].filter(Boolean).join(" ");
   return { title, h1: `${home} – ${away} maç önü analizi`, description };
 }
@@ -160,7 +160,14 @@ const T = {
     phaseEarly: "Sakat-cezalı ve muhtemel 11 bilgileri maça 3 saat kala güncellenir.",
     phaseFrozen: "Maç başladı; aşağıdaki bilgiler maç öncesi hâlidir. Canlı skor ve sonuç maç sayfasında.",
     noneListed: "Bildirilmiş eksik yok", related: "İlgili sayfalar", fullTable: "Puan durumunun tamamı",
-    W: "G", D: "B", L: "M", formationLabel: "Diziliş"
+    W: "G", D: "B", L: "M", formationLabel: "Diziliş", out: "Kadroda yok",
+    keyPoints: "Maçın öne çıkan başlıkları",
+    venueForm: "İç saha ve deplasman formu", atHome: (name) => `${name} · iç sahada son maçlar`, onRoad: (name) => `${name} · deplasmanda son maçlar`,
+    trends: "Gol eğilimleri (son 5 maç)", trendRows: { gf: "Maç başı attığı gol", ga: "Maç başı yediği gol", over25: "2,5 üst biten maç", btts: "Karşılıklı gol olan maç", cleanSheets: "Gol yemeden bitirdiği maç" },
+    trendsNote: "Sayılar takımların son 5 resmî maçının skorlarından hesaplandı; geçmiş sıklıktır, tahmin değildir.",
+    scorers: "Takımların golcüleri", scorersNote: (league) => `Sayılar bu sezonun ${league} gol ve asistleridir.`, goals: "gol", assists: "asist",
+    prediction: "FutbolRadar tahmini", draw: "Beraberlik", xg: "Model beklenen gol", over25: "2,5 üst ihtimali", btts: "Karşılıklı gol ihtimali",
+    predictionNote: "Yüzdeler FutbolRadar modelinin form, iç saha-deplasman performansı, gol ortalamaları ve geçmiş karşılaşmalardan yaptığı maç öncesi hesabıdır; kesin sonuç ya da bahis önerisi değildir."
   },
   en: {
     home: "Home", calendar: "Match calendar", info: "Match information", kickoff: "Kick-off (Turkey time)",
@@ -174,7 +181,14 @@ const T = {
     phaseEarly: "Injuries, suspensions and probable line-ups are updated three hours before kick-off.",
     phaseFrozen: "The match has started; the information below is the pre-match picture. Live score and result are on the match page.",
     noneListed: "No reported absences", related: "Related pages", fullTable: "Full standings",
-    W: "W", D: "D", L: "L", formationLabel: "Formation"
+    W: "W", D: "D", L: "L", formationLabel: "Formation", out: "Not in squad",
+    keyPoints: "Key talking points",
+    venueForm: "Home and away form", atHome: (name) => `${name} · recent home matches`, onRoad: (name) => `${name} · recent away matches`,
+    trends: "Goal trends (last five matches)", trendRows: { gf: "Goals scored per match", ga: "Goals conceded per match", over25: "Matches with over 2.5 goals", btts: "Matches where both teams scored", cleanSheets: "Clean sheets" },
+    trendsNote: "Calculated from the scores of each side's last five competitive matches; these are historical frequencies, not predictions.",
+    scorers: "Top scorers", scorersNote: (league) => `Goals and assists in this season's ${league}.`, goals: "goals", assists: "assists",
+    prediction: "FutbolRadar prediction", draw: "Draw", xg: "Model expected goals", over25: "Chance of over 2.5 goals", btts: "Chance both teams score",
+    predictionNote: "The percentages are FutbolRadar's pre-match model estimate from form, home and away performance, scoring averages and previous meetings; they are not a certain outcome or betting advice."
   }
 };
 
@@ -286,7 +300,7 @@ function absencesSection(model, locale) {
   const names = model.names[locale];
   const card = (list, name) => {
     if (!list) return "";
-    return `<article class="card"><h3>${escapeHtml(name)}</h3>${list.length ? `<ul class="mpa-list">${list.map((p) => `<li>${escapeHtml(p.name)} <span class="muted-copy">· ${escapeHtml(t[p.status] || t.injured)}</span></li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(t.noneListed)}</p>`}</article>`;
+    return `<article class="card"><h3>${escapeHtml(name)}</h3>${list.length ? `<ul class="mpa-list">${list.map((p) => `<li>${escapeHtml(p.name)} <span class="muted-copy">· ${escapeHtml((typeof t[p.status] === "string" && t[p.status]) || t.injured)}</span></li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(t.noneListed)}</p>`}</article>`;
   };
   return `<section class="msp-section mpa-absences" id="sakat-cezali"><h2 class="msp-section-title">${escapeHtml(t.absences)}</h2><div class="msp-two-col">${card(a.home, names.home)}${card(a.away, names.away)}</div></section>`;
 }
@@ -302,6 +316,144 @@ function lineupsSection(model, locale) {
     return `<article class="card"><h3>${escapeHtml(name)}</h3>${side.formation ? `<p class="muted-copy">${escapeHtml(t.formationLabel)}: ${escapeHtml(side.formation)}</p>` : ""}<ol class="mpa-list">${side.players.map((p) => `<li>${escapeHtml(p)}</li>`).join("")}</ol></article>`;
   };
   return `<section class="msp-section mpa-lineups" id="muhtemel-11"><h2 class="msp-section-title">${escapeHtml(official ? t.officialLineups : t.lineups)}</h2><div class="msp-two-col">${card(l.home, names.home)}${card(l.away, names.away)}</div></section>`;
+}
+
+/** Ondalık: TR virgül, EN nokta. */
+function dec(value, locale, digits = 1) {
+  const fixed = Number(value).toFixed(digits);
+  return locale === "en" ? fixed : fixed.replace(".", ",");
+}
+const pct = (value, locale) => (locale === "en" ? `${value}%` : `%${value}`);
+
+function venueFormSection(model, locale) {
+  const v = model.venueForms;
+  if (!v) return "";
+  const names = model.names[locale];
+  const t = T[locale];
+  const home = v.home && v.home.length >= 3 ? formCard(v.home, t.atHome(names.home), locale) : "";
+  const away = v.away && v.away.length >= 3 ? formCard(v.away, t.onRoad(names.away), locale) : "";
+  if (!home && !away) return "";
+  return `<section class="msp-section mpa-venue-form" id="ic-saha-deplasman"><h2 class="msp-section-title">${escapeHtml(t.venueForm)}</h2><div class="msp-two-col">${home}${away}</div></section>`;
+}
+
+/** Son 5 maçtan gol eğilimleri; en az 3 maç yoksa taraf hesaplanmaz. */
+export function goalTrends(rows) {
+  if (!rows || rows.length < 3) return null;
+  const n = rows.length;
+  const gf = rows.reduce((sum, row) => sum + (Number(row.goalsFor) || 0), 0);
+  const ga = rows.reduce((sum, row) => sum + (Number(row.goalsAgainst) || 0), 0);
+  return {
+    played: n,
+    gfAvg: gf / n,
+    gaAvg: ga / n,
+    over25: rows.filter((row) => Number(row.goalsFor) + Number(row.goalsAgainst) > 2.5).length,
+    btts: rows.filter((row) => Number(row.goalsFor) > 0 && Number(row.goalsAgainst) > 0).length,
+    cleanSheets: rows.filter((row) => Number(row.goalsAgainst) === 0).length
+  };
+}
+
+function trendsSection(model, locale) {
+  const f = model.forms;
+  if (!f) return "";
+  const home = goalTrends(f.home);
+  const away = goalTrends(f.away);
+  if (!home || !away) return "";
+  const t = T[locale];
+  const names = model.names[locale];
+  const cell = (trend, key) => (key === "gf" ? dec(trend.gfAvg, locale) : key === "ga" ? dec(trend.gaAvg, locale) : `${trend[key]}/${trend.played}`);
+  const rows = ["gf", "ga", "over25", "btts", "cleanSheets"];
+  return `<section class="msp-section mpa-trends" id="gol-egilimleri"><h2 class="msp-section-title">${escapeHtml(t.trends)}</h2><article class="card"><table class="mpa-table"><thead><tr><th scope="col"></th><th scope="col">${escapeHtml(names.home)}</th><th scope="col">${escapeHtml(names.away)}</th></tr></thead><tbody>${rows.map((key) => `<tr><th scope="row">${escapeHtml(t.trendRows[key])}</th><td>${escapeHtml(cell(home, key))}</td><td>${escapeHtml(cell(away, key))}</td></tr>`).join("")}</tbody></table><p class="muted-copy">${escapeHtml(t.trendsNote)}</p></article></section>`;
+}
+
+function scorersSection(model, locale) {
+  const sc = model.scorers;
+  if (!sc || (!sc.home.length && !sc.away.length)) return "";
+  const t = T[locale];
+  const names = model.names[locale];
+  const card = (rows, name) => (rows.length
+    ? `<article class="card"><h3>${escapeHtml(name)}</h3><ol class="mpa-list">${rows.map((row) => `<li>${escapeHtml(row.name)} <span class="muted-copy">· ${[row.goals > 0 ? `${row.goals} ${t.goals}` : "", row.assists > 0 ? `${row.assists} ${t.assists}` : ""].filter(Boolean).map(escapeHtml).join(" · ")}</span></li>`).join("")}</ol></article>`
+    : "");
+  return `<section class="msp-section mpa-scorers" id="golculer"><h2 class="msp-section-title">${escapeHtml(t.scorers)}</h2><div class="msp-two-col">${card(sc.home, names.home)}${card(sc.away, names.away)}</div>${sc.leagueName && sc.leagueName[locale] ? `<p class="muted-copy">${escapeHtml(t.scorersNote(sc.leagueName[locale]))}</p>` : ""}</section>`;
+}
+
+function predictionSection(model, locale) {
+  const p = model.prediction;
+  if (!p) return "";
+  const t = T[locale];
+  const names = model.names[locale];
+  const rows = [[names.home, p.home], [t.draw, p.draw], [names.away, p.away]];
+  const meta = [
+    p.expectedGoals ? [t.xg, `${names.home} ${dec(p.expectedGoals.home, locale, 2)} · ${names.away} ${dec(p.expectedGoals.away, locale, 2)}`] : null,
+    Number.isFinite(p.over25) ? [t.over25, pct(p.over25, locale)] : null,
+    Number.isFinite(p.btts) ? [t.btts, pct(p.btts, locale)] : null
+  ].filter(Boolean);
+  return `<section class="msp-section mpa-prediction" id="tahmin"><h2 class="msp-section-title">${escapeHtml(t.prediction)}</h2><article class="card"><ul class="mpa-list mpa-prediction-rows">${rows.map(([label, value]) => `<li><span>${escapeHtml(label)}</span> <b>${escapeHtml(pct(value, locale))}</b></li>`).join("")}</ul>${meta.length ? `<dl class="mpa-dl">${meta.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("")}</dl>` : ""}<p class="muted-copy">${escapeHtml(t.predictionNote)}</p></article></section>`;
+}
+
+/** Yenilmezlik serisi (G ya da B), en yeni maçtan geriye. */
+function unbeatenRun(rows) {
+  let count = 0;
+  for (const row of rows || []) { if (row.result === "L") break; count += 1; }
+  return count;
+}
+
+/**
+ * ÖNE ÇIKAN BAŞLIKLAR — yalnızca sayfadaki doğrulanmış sayılardan, kural
+ * tabanlı. Hikâye paragrafının söylediğini tekrar etmez; seri, savunma/hücum
+ * uç değerleri, iç saha-deplasman karnesi ve golcüleri öne çıkarır.
+ */
+export function keyPointLines(model, locale) {
+  const names = model.names[locale];
+  const lines = [];
+  const en = locale === "en";
+  const f = model.forms || {};
+  for (const side of ["home", "away"]) {
+    const rows = f[side];
+    if (!rows || rows.length < 5) continue;
+    const name = names[side];
+    const totals = formTotals(rows);
+    const unbeaten = unbeatenRun(rows);
+    if (totals.W === rows.length) lines.push(en ? `${name} have won all of their last ${rows.length} matches.` : `${name} son ${rows.length} maçının hepsini kazandı.`);
+    else if (unbeaten >= 5) lines.push(en ? `${name} are unbeaten in their last ${unbeaten} matches.` : `${name} son ${unbeaten} maçında yenilmedi.`);
+    else if (totals.L >= 3) lines.push(en ? `${name} have lost ${totals.L} of their last ${rows.length} matches.` : `${name} son ${rows.length} maçının ${totals.L} tanesini kaybetti.`);
+    // Gol sayıları hikâye paragrafında zaten var; burada eğilim uçları.
+    const trend = goalTrends(rows);
+    if (trend.over25 >= 4) lines.push(trend.over25 === rows.length
+      ? (en ? `All of ${name}'s last ${rows.length} matches finished with over 2.5 goals.` : `${name} son ${rows.length} maçının hepsi 2,5 üst bitti.`)
+      : (en ? `${trend.over25} of ${name}'s last ${rows.length} matches finished with over 2.5 goals.` : `${name} son ${rows.length} maçından ${trend.over25} tanesi 2,5 üst bitti.`));
+    else if (trend.over25 <= 1) lines.push(en ? `Only ${trend.over25} of ${name}'s last ${rows.length} matches finished with over 2.5 goals.` : `${name} son ${rows.length} maçından yalnızca ${trend.over25} tanesi 2,5 üst bitti.`);
+    if (trend.cleanSheets >= 3) lines.push(en ? `${name} kept a clean sheet in ${trend.cleanSheets} of their last ${rows.length} matches.` : `${name} son ${rows.length} maçından ${trend.cleanSheets} tanesinde gol yemedi.`);
+    else if (trend.btts >= 4) lines.push(en ? `Both teams scored in ${trend.btts} of ${name}'s last ${rows.length} matches.` : `${name} son ${rows.length} maçından ${trend.btts} tanesinde iki takım da gol attı.`);
+  }
+  const v = model.venueForms || {};
+  if (v.home && v.home.length >= 3) {
+    const tt = formTotals(v.home);
+    if (tt.W === v.home.length) lines.push(en ? `${names.home} have won all of their last ${v.home.length} home matches.` : `${names.home} iç sahadaki son ${v.home.length} maçının hepsini kazandı.`);
+    else lines.push(en ? `At home, ${names.home} have ${tt.W} win${tt.W === 1 ? "" : "s"}, ${tt.D} draw${tt.D === 1 ? "" : "s"} and ${tt.L} defeat${tt.L === 1 ? "" : "s"} in their last ${v.home.length}.` : `${names.home} iç sahadaki son ${v.home.length} maçında ${tt.W} galibiyet, ${tt.D} beraberlik, ${tt.L} yenilgi aldı.`);
+  }
+  if (v.away && v.away.length >= 3) {
+    const tt = formTotals(v.away);
+    if (tt.W === v.away.length) lines.push(en ? `${names.away} have won all of their last ${v.away.length} away matches.` : `${names.away} deplasmandaki son ${v.away.length} maçının hepsini kazandı.`);
+    else lines.push(en ? `Away from home, ${names.away} have ${tt.W} win${tt.W === 1 ? "" : "s"}, ${tt.D} draw${tt.D === 1 ? "" : "s"} and ${tt.L} defeat${tt.L === 1 ? "" : "s"} in their last ${v.away.length}.` : `${names.away} deplasmandaki son ${v.away.length} maçında ${tt.W} galibiyet, ${tt.D} beraberlik, ${tt.L} yenilgi aldı.`);
+  }
+  const sc = model.scorers;
+  if (sc) {
+    for (const side of ["home", "away"]) {
+      const top = sc[side] && sc[side][0];
+      if (!top || !(top.goals > 0)) continue;
+      const league = sc.leagueName && sc.leagueName[locale];
+      lines.push(en
+        ? `${top.name} is ${names[side]}'s top scorer${league ? ` in the ${league}` : ""} with ${top.goals} goal${top.goals === 1 ? "" : "s"}.`
+        : `${COMPETITION_LOCATIVE_TR[model.competitionId] || "Bu sezon"} ${names[side]} formasıyla en çok golü ${top.name} attı (${top.goals} gol${top.assists > 0 ? `, ${top.assists} asist` : ""}).`);
+    }
+  }
+  return lines.slice(0, 8);
+}
+
+function keyPointsSection(model, locale) {
+  const lines = keyPointLines(model, locale);
+  if (lines.length < 2) return "";
+  return `<section class="msp-section mpa-keypoints" id="one-cikanlar"><h2 class="msp-section-title">${escapeHtml(T[locale].keyPoints)}</h2><article class="card"><ul class="mpa-list">${lines.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}</ul></article></section>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -420,9 +572,14 @@ export function previewPageHtml(model, locale, { layout, disambiguate = false } 
   const sections = [
     infoSection(model, locale),
     `<section class="msp-section mpa-story" id="mac-hikayesi"><h2 class="msp-section-title">${escapeHtml(t.story)}</h2><article class="card"><p>${escapeHtml(storyParagraph(model, locale))}</p></article></section>`,
+    keyPointsSection(model, locale),
+    predictionSection(model, locale),
     standingsSection(model, locale),
     formSection(model, locale),
+    venueFormSection(model, locale),
+    trendsSection(model, locale),
     h2hSection(model, locale),
+    scorersSection(model, locale),
     model.phase === "early" ? "" : absencesSection(model, locale),
     model.phase === "early" ? "" : lineupsSection(model, locale)
   ].filter(Boolean);
@@ -487,7 +644,7 @@ export function matchPagePreviewLinkHtml(entry, locale) {
   const href = `${base}${locale === "en" ? `${PREVIEW_DIR_EN}/${entry.enSlug}` : `${PREVIEW_DIR_TR}/${entry.slug}`}`;
   const label = locale === "en" ? "Match preview" : "Maç önü analizi";
   const text = locale === "en"
-    ? "Kick-off time, TV channel, standings, form, head-to-head, injuries and probable line-ups"
-    : "Maç saati, kanal, puan durumu, form, aralarındaki maçlar, sakat-cezalılar ve muhtemel 11'ler";
+    ? "Prediction, kick-off time, TV channel, standings, home and away form, goal trends, injuries and probable line-ups"
+    : "Tahmin, maç saati, kanal, puan durumu, iç saha-deplasman formu, gol eğilimleri, sakat-cezalılar ve muhtemel 11'ler";
   return `<section class="msp-section msp-preview-link" data-match-preview-link><a class="match-related-card" href="${escapeHtml(href)}"><span>${escapeHtml(label)}</span><strong>${escapeHtml(text)}</strong></a></section>`;
 }

@@ -21,6 +21,7 @@ const { handleLiveLatency } = require("../server/liveLatencyRoute");
 const { handleDailyHealthCheck } = require("../server/dailyHealthCheckRoute");
 const { handleLiveScoreStream } = require("../server/liveScoreStreamRoute");
 const { handlePushSubscription } = require("../server/pushSubscriptionRoute");
+const { handleMatchPush } = require("../server/matchPushRoute");
 const { handleColumnsPublish } = require("../server/columnsPublishRoute");
 const { handleOnThisDayCron } = require("../server/onThisDayCronRoute");
 const { handleNewsletter } = require("../server/newsletterRoute");
@@ -399,6 +400,11 @@ module.exports = async function handler(req, res) {
   // yalnızca okuma yöntemlerine (GET/HEAD) izin veriyor.
   if (routeName(req) === "push-subscribe") {
     return handlePushSubscription(req, res);
+  }
+
+  // Maç bazlı push aboneliği (★ favori + 🔔 bildirim açık maçlar).
+  if (routeName(req) === "match-push") {
+    return handleMatchPush(req, res);
   }
 
   // Köşe yazısı yayın uç noktası: yalnızca POST, EDITOR_TOKEN ile korunur.
