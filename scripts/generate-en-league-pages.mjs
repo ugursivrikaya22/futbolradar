@@ -33,6 +33,7 @@ const { competitions } = require("../services/competitionCatalog.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { istanbulDay } = require("../services/matchStatus.js");
 const { enPathForMatch, loadRegistry } = require("../services/matchSeoPages.js");
+const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const { DOMAIN, writeDynamicRoutePairs } = require("../services/i18n.js");
 
 const BASE = "../../";
@@ -88,6 +89,7 @@ function card(match, league) {
     homeScore: final ? match.score.home : null,
     awayScore: final ? match.score.away : null,
     actionHref: matchHref(match),
+    broadcast: cardBroadcastLabel(match, "en"),
     locale: "en"
   });
 }
