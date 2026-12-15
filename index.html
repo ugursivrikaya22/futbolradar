@@ -363,6 +363,13 @@ render();if(Date.now()<hideAt){timer=setInterval(function(){var now=Date.now();i
   </div>
 </section>
       <!-- featured-match-spotlight:end -->
+<!-- Haftanın 11'i: üstte ayrı kart. İçerik scripts/generate-column-pages.mjs tarafından her derlemede
+     yazılır (en yeni "Haftanın 11'i" yazısı, 8 gün). Yazı yoksa ya da süresi dolduysa bölüm gizlenir. -->
+<section class="container home-team-of-week" id="haftanin-11i" data-team-of-week aria-label="Haftanın 11'i" hidden>
+          <!-- prerender:home-team-of-week:start -->
+<!-- prerender:home-team-of-week:end -->
+        </section>
+<script>(function(){var s=document.querySelector("[data-team-of-week]");if(!s)return;var a=s.querySelector("[data-expires]");if(a&&Date.parse(a.getAttribute("data-expires"))<=Date.now())s.hidden=true})();</script>
 <!-- prerender:match-quotes:start -->
 <div class="match-quotes-ticker" data-component="MatchQuotesTicker" role="region" aria-label="Maç Sonu Açıklamaları">
       <div class="container-wide match-quotes-ticker__inner">
