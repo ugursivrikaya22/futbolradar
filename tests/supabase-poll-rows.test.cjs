@@ -2,7 +2,22 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const { pollRowsFrom } = require("../services/supabase/pollRows.js");
-const raw = require("../data/home-polls.json");
+// Yayındaki takvim boş olabilir (anketler kaldırıldığında); dönüşüm kuralları
+// sabit bir örnek takvimle denetlenir.
+const raw = {
+  polls: [
+    {
+      id: "test-ilk-dort",
+      type: "top-four",
+      surface: "home",
+      startsAt: "2026-08-01T00:00:00+03:00",
+      endsAt: "2026-09-01T00:00:00+03:00",
+      optionSource: "super-lig-teams",
+      question: { tr: "Bu Sezon Süper Lig'i İlk 4'te Kim Bitirir?", en: "Who Will Finish in the Süper Lig Top 4 This Season?" },
+      subtitle: { tr: "Okuyucu tahmini.", en: "A reader prediction." }
+    }
+  ]
+};
 const teams = require("../data/teams.json");
 
 test("iki dilli soru/alt başlık '[object Object]' olarak yazılmaz", () => {
@@ -14,14 +29,14 @@ test("iki dilli soru/alt başlık '[object Object]' olarak yazılmaz", () => {
       assert.ok(!row[key].includes("[object"), `${row.id}.${key}: ${row[key]}`);
     }
   }
-  const relegation = polls.find((row) => row.id === "super-lig-2026-2027-dusen");
-  assert.equal(relegation.question_tr, "Bu Sezon Süper Lig'den Kim Düşer?");
-  assert.equal(relegation.question_en, "Who Will Be Relegated from the Süper Lig This Season?");
+  const top4 = polls.find((row) => row.id === "test-ilk-dort");
+  assert.equal(top4.question_tr, "Bu Sezon Süper Lig'i İlk 4'te Kim Bitirir?");
+  assert.equal(top4.question_en, "Who Will Finish in the Süper Lig Top 4 This Season?");
 });
 
 test("optionSource super-lig-teams seçenekleri poll_options satırına dönüşür", () => {
   const { options } = pollRowsFrom(raw, { teams });
-  const rows = options.filter((row) => row.poll_id === "super-lig-2026-2027-dusen");
+  const rows = options.filter((row) => row.poll_id === "test-ilk-dort");
   assert.ok(rows.length >= 2, "seçenek üretilmeli");
   assert.ok(rows.every((row) => typeof row.label_tr === "string" && !row.label_tr.includes("[object")));
   const list = Array.isArray(teams) ? teams : teams.teams;
