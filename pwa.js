@@ -8,11 +8,11 @@
  *      Android/masaüstü Chrome `beforeinstallprompt` olayını kullanır;
  *      iOS Safari bu olayı hiç ateşlemediği için ayrı, adım adım bir
  *      talimat kartı gösterir (bkz. `showIosInstallCard`).
- *   3. Favori takım seçimi — hem service worker'a hangi sayfaların
- *      önbelleğe alınacağını söyler hem de push aboneliğini başlatır.
- *   4. Push aboneliği — VAPID genel anahtarı derleme zamanında
- *      `scripts/inject-pwa.mjs` tarafından `<meta name="fr-vapid-public-key">`
- *      olarak gömülür (anahtar yoksa özellik sessizce kapalı kalır).
+ *   3. Favori takım seçimi — service worker'a hangi sayfaların önbelleğe
+ *      alınacağını söyler (bildirim açmaz).
+ *   4. Maç bazlı push aboneliği (`window.FutbolRadarMatchPush`) — yalnızca
+ *      favoriye alınıp 🔔 ile bildirimi açılan maçlar. VAPID genel anahtarı
+ *      sayfaya gömülmez; `/api/match-push` GET yanıtından alınır.
  *
  * iOS KURALI: Web Push, Safari'de yalnızca sayfa ana ekrana eklenip
  * (`display-mode: standalone`) açıldıktan SONRA çalışır. Bu yüzden iOS'ta
@@ -25,19 +25,10 @@
   var LS_BANNER_SHOWN = "fr_pwa_banner_shown";
   var LS_FAVORITE_TEAM = "fr_favorite_team";
   var LS_PUSH_SUBSCRIBED_TEAM = "fr_push_subscribed_team";
-  var TYPES = {goal:'Gol', fulltime:'İlk yarı ve maç sonu', 'red-card':'Kırmızı kart', lineup:'İlk 11 açıklanması', kickoff:'Maç başlangıcı'};
+  // Maç bazlı telefon bildirimi: { kartKimliği: { ids, href, expiresAt } } — bu cihazda
+  // hem favoride (★) hem bildirimi açık (🔔) olan maçlar.
+  var LS_MATCH_PUSH = "futbolradar:match-push:v1";
   var IOS_NOTE = "iPhone/iPad'de bildirimler yalnızca siteyi Safari'de Paylaş → \"Ana Ekrana Ekle\" ile ekleyip oradan açınca çalışır.";
-  var PREF_KEY = 'fr_push_types';
-  var changingInPanel = false;
-  function preferences() {
-    try { var saved = JSON.parse(readLocal(PREF_KEY)); if (Array.isArray(saved)) return Object.keys(TYPES).filter(function(t){return saved.indexOf(t)>=0;}); } catch(e) {}
-    return Object.keys(TYPES);
-  }
-  function favoriteTeams(slug) {
-    var store = window.FutbolRadarFavorites;
-    var teams = store ? store.getState().teams : [];
-    return teams.length ? teams : (slug ? [slug] : []);
-  }
   
   var TEAMS_WITH_DEDICATED_PAGES = ["besiktas", "fenerbahce", "galatasaray", "trabzonspor"];
 
@@ -128,7 +119,6 @@
   var LS_BANNER_DISMISSED_AT = "fr_pwa_banner_dismissed_at";
   var LS_PAGEVIEWS = "fr_pwa_pageviews";
   var LS_INSTALLED = "fr_pwa_installed";
-  var LS_PUSH_NUDGE_DISMISSED_AT = "fr_push_nudge_dismissed_at";
   var DISMISS_DAYS = 14;
   var ENGAGEMENT_FALLBACK_MS = 25000;
 
@@ -192,7 +182,7 @@
    * iOS Safari `beforeinstallprompt` ateşlemez; bu kart onun yerine geçer.
    * İki ayrı bağlamdan çağrılır: etkileşim sonrası genel bant VE bir
    * kullanıcı henüz ana ekrana eklemeden bildirim açmaya çalıştığında
-   * (bkz. `subscribeToPush`).
+   * (bkz. `enableMatchPush`).
    */
   function showIosInstallCard() {
     var toast = showToast(
@@ -202,7 +192,7 @@
       '<li>"Ana Ekrana Ekle" seçeneğini seç</li>' +
       '<li>Sağ üstten "Ekle"ye dokun</li>' +
       "</ol>" +
-      '<p class="fr-pwa-note">Gol, ilk yarı ve maç sonu bildirimleri iOS\'ta (16.4+) yalnızca ana ekrana eklendikten sonra çalışır.</p></div>' +
+      '<p class="fr-pwa-note">Maç bildirimleri (gol, kırmızı kart, penaltı) iPhone\'da (iOS 16.4+) yalnızca ana ekrana eklendikten sonra çalışır.</p></div>' +
       '<button class="fr-pwa-dismiss" data-action="dismiss" aria-label="Kapat">✕</button>',
       [{ selector: '[data-action="dismiss"]', onClick: function () { dismissBanner(toast); } }]
     );
@@ -227,7 +217,6 @@
     if (engagementElapsed) return;
     engagementElapsed = true;
     maybeShowEngagementBanner();
-    maybeShowPushNudge();
   }
 
   function armInstallBanner() {
@@ -266,36 +255,20 @@
     window.setTimeout(markEngaged, ENGAGEMENT_FALLBACK_MS);
   }
 
-  /**
-   * BİLDİRİM DÜRTMESİ: tarayıcı izin penceresi ASLA kendiliğinden açılmaz.
-   * Yalnızca (a) VAPID anahtarı gömülüyse, (b) izin henüz sorulmamışsa,
-   * (c) kullanıcı abone değilse ve (d) ana ekrana kurulmuş uygulamada ya da
-   * favori takım seçmiş bir ziyaretçide küçük bir kart gösterilir; "Aç"
-   * düğmesi 🔔 panelini açar, izin isteği oradaki tıklamayla gelir.
-   */
-  function maybeShowPushNudge() {
-    if (activeBanner || !vapidPublicKey()) return;
-    if (typeof Notification === "undefined" || Notification.permission !== "default") return;
-    if (readLocal(LS_PUSH_SUBSCRIBED_TEAM) || dismissedRecently(LS_PUSH_NUDGE_DISMISSED_AT)) return;
-    if (isIos() && !isStandalone()) return;
-    if (!isStandalone() && !readLocal(LS_FAVORITE_TEAM)) return;
-    var toast = showToast(
-      "<div><p><strong>Maç bildirimlerini aç</strong></p><p>Takip ettiğin takım ve maçlar için gol, ilk yarı ve maç sonu bildirimi.</p>" +
-      '<button class="fr-pwa-primary" data-action="open">Bildirimleri ayarla</button></div>' +
-      '<button class="fr-pwa-dismiss" data-action="dismiss" aria-label="Kapat">✕</button>',
-      [
-        { selector: '[data-action="open"]', onClick: function () { toast.remove(); activeBanner = null; var fab = document.querySelector(".fr-pwa-fab"); if (fab) fab.click(); } },
-        { selector: '[data-action="dismiss"]', onClick: function () { writeLocal(LS_PUSH_NUDGE_DISMISSED_AT, String(Date.now())); toast.remove(); activeBanner = null; } }
-      ]
-    );
-    toast.setAttribute("role", "dialog");
-    toast.setAttribute("aria-label", "Maç bildirimleri");
-    activeBanner = toast;
-  }
+  // ---------------------------------------------------------------------
+  // MAÇ BAZLI TELEFON BİLDİRİMİ (Web Push)
+  //
+  // KURAL: bildirim YALNIZCA okurun favoriye aldığı (★) VE bildirimini açtığı
+  // (🔔) maçlardan gelir. 🔔 açılınca maç favoriye de eklenir; ★ kaldırılınca
+  // ya da 🔔 kapatılınca o maçın sunucudaki aboneliği silinir. Maç bitince
+  // sunucu aboneliği kendisi siler. Takım bazlı telefon bildirimi yoktur.
+  //
+  // Bu modül her sayfada yüklü (pwa.js), böylece favori "Takip Ettiklerim"
+  // sayfasında kaldırılsa da sunucudaki abonelik düşer.
+  // ---------------------------------------------------------------------
 
-  // ---------------------------------------------------------------------
-  // Favori takım + push aboneliği
-  // ---------------------------------------------------------------------
+  var EN_PAGE = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0;
+  function t(trText, enText) { return EN_PAGE ? enText : trText; }
 
   function urlBase64ToUint8Array(base64) {
     var padding = "=".repeat((4 - (base64.length % 4)) % 4);
@@ -304,26 +277,6 @@
     var output = new Uint8Array(raw.length);
     for (var i = 0; i < raw.length; i += 1) output[i] = raw.charCodeAt(i);
     return output;
-  }
-
-  function vapidPublicKey() {
-    var meta = document.querySelector('meta[name="fr-vapid-public-key"]');
-    return meta ? meta.getAttribute("content") || "" : "";
-  }
-
-  /**
-   * Sunucu bildirim göndermeye hazır mı? Genel anahtar sayfaya gömülü olsa
-   * da özel anahtar yalnızca sunucuda; izin istemeden önce sorulur ki
-   * okuyucuya izin verdirip sessizce hiçbir şey göndermeyelim.
-   */
-  function pushServerStatus() {
-    return fetch("/api/push-subscribe", { headers: { Accept: "application/json" } })
-      .then(function (response) { return response.ok ? response.json() : null; })
-      .then(function (json) {
-        var data = json && json.data;
-        return { configured: Boolean(data && data.configured), publicKey: (data && data.publicKey) || vapidPublicKey() };
-      })
-      .catch(function () { return { configured: false, publicKey: "" }; });
   }
 
   function sameKey(buffer, key) {
@@ -335,30 +288,178 @@
     return true;
   }
 
-  /** Mevcut aboneliği yeniden kullan; anahtar değişmişse eskisini bırakıp yenisini aç. */
+  function pushSupported() {
+    return "serviceWorker" in navigator && "PushManager" in window && typeof Notification !== "undefined";
+  }
+
+  function readPushState() {
+    try {
+      var raw = JSON.parse(readLocal(LS_MATCH_PUSH) || "{}");
+      return raw && typeof raw === "object" && !Array.isArray(raw) ? raw : {};
+    } catch (error) { return {}; }
+  }
+
+  function writePushState(state) {
+    writeLocal(LS_MATCH_PUSH, JSON.stringify(state));
+    try { document.dispatchEvent(new CustomEvent("futbolradar:match-push-change", { detail: { matchIds: Object.keys(state) } })); } catch (error) { /* eski tarayıcı */ }
+  }
+
+  /** Sunucu hazır mı (VAPID ortam değişkeni + abonelik deposu)? Genel anahtar buradan gelir. */
+  var serverStatusPromise = null;
+  function pushServerStatus() {
+    if (!serverStatusPromise) {
+      serverStatusPromise = fetch("/api/match-push", { headers: { Accept: "application/json" } })
+        .then(function (response) { return response.ok ? response.json() : null; })
+        .then(function (json) {
+          var data = json && json.data;
+          return { configured: Boolean(data && data.configured && data.publicKey), publicKey: (data && data.publicKey) || "" };
+        })
+        .catch(function () { serverStatusPromise = null; return { configured: false, publicKey: "" }; });
+    }
+    return serverStatusPromise;
+  }
+
+  function serviceWorkerRegistration() {
+    return navigator.serviceWorker.getRegistration("/").then(function (registration) {
+      return registration || navigator.serviceWorker.register("/sw.js");
+    }).then(function () { return navigator.serviceWorker.ready; });
+  }
+
+  /** Mevcut tarayıcı aboneliğini yeniden kullan; anahtar değişmişse yenisini aç. */
   function ensureSubscription(registration, key) {
     return registration.pushManager.getSubscription().then(function (existing) {
-      if (existing && sameKey(existing.options && existing.options.applicationServerKey, key)) {
-        return { subscription: existing, fresh: false };
-      }
+      if (existing && sameKey(existing.options && existing.options.applicationServerKey, key)) return existing;
       var drop = existing ? existing.unsubscribe().catch(function () { return false; }) : Promise.resolve(false);
       return drop.then(function () {
         return registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlBase64ToUint8Array(key) });
-      }).then(function (subscription) { return { subscription: subscription, fresh: true }; });
+      });
     });
   }
 
-  function showUnsubscribeButton(panel) {
-    if (!panel || panel.querySelector('[data-action="unsubscribe"]')) return;
-    var button = document.createElement("button");
-    button.type = "button";
-    button.className = "fr-pwa-unsubscribe";
-    button.setAttribute("data-action", "unsubscribe");
-    button.textContent = "Bildirimleri Kapat";
-    button.addEventListener("click", function () { unsubscribeFromPush(panel); });
-    var subscribe = panel.querySelector('[data-action="subscribe"]');
-    if (subscribe && subscribe.parentNode) subscribe.parentNode.insertBefore(button, subscribe.nextSibling);
+  function currentSubscription() {
+    if (!pushSupported()) return Promise.resolve(null);
+    return navigator.serviceWorker.getRegistration("/").then(function (registration) {
+      return registration ? registration.pushManager.getSubscription() : null;
+    }).catch(function () { return null; });
   }
+
+  function sendJson(method, body) {
+    return fetch("/api/match-push", { method: method, headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  }
+
+  function favoritesStore() { return window.FutbolRadarFavorites || null; }
+
+  function cleanIds(record) {
+    var ids = [String(record && record.id || "")].concat(Array.isArray(record && record.aliases) ? record.aliases.map(String) : []);
+    return ids.filter(function (id, index) { return id && ids.indexOf(id) === index; }).slice(0, 10);
+  }
+
+  /**
+   * 🔔 açıldı: maçı favoriye ekle, izin iste, aboneliği sunucuya yaz.
+   * Kullanıcı tıklamasının içinde ÇAĞRILMALI (izin penceresi ancak öyle açılır).
+   * Dönüş: Promise<{ ok, reason }>.
+   */
+  function enableMatchPush(record) {
+    var id = String(record && record.id || "");
+    if (!id) return Promise.resolve({ ok: false, reason: "invalid" });
+    var store = favoritesStore();
+    if (store && !store.hasMatch(id)) {
+      store.toggleMatch({ id: id, home: record.homeTeam, away: record.awayTeam, href: record.href });
+    }
+    if (isIos() && !isStandalone()) {
+      if (!activeBanner) showIosInstallCard();
+      return Promise.resolve({ ok: false, reason: "ios-install" });
+    }
+    if (!pushSupported()) return Promise.resolve({ ok: false, reason: "unsupported" });
+    var permission = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
+    return Promise.all([permission, pushServerStatus()]).then(function (results) {
+      if (results[0] !== "granted") return { ok: false, reason: "denied" };
+      var status = results[1];
+      if (!status.configured) return { ok: false, reason: "unavailable" };
+      return serviceWorkerRegistration()
+        .then(function (registration) { return ensureSubscription(registration, status.publicKey); })
+        .then(function (subscription) {
+          return sendJson("POST", { subscription: subscription.toJSON(), matchIds: cleanIds(record), href: record.href || location.pathname });
+        })
+        .then(function (response) {
+          return response.json().catch(function () { return null; }).then(function (json) {
+            if (!response.ok) {
+              var code = json && json.error && json.error.code;
+              return { ok: false, reason: code === "MATCH_OVER" ? "over" : (code === "MATCH_UNKNOWN" ? "unknown" : "failed") };
+            }
+            // Bu arada favoriden çıkarıldıysa (yarış) aboneliği hemen geri al.
+            if (store && !store.hasMatch(id)) { disableMatchPush(id, cleanIds(record)); return { ok: false, reason: "not-favourite" }; }
+            var state = readPushState();
+            state[id] = { ids: cleanIds(record), href: record.href || "", expiresAt: (json && json.data && json.data.expiresAt) || null };
+            writePushState(state);
+            return { ok: true };
+          });
+        });
+    }).catch(function () { return { ok: false, reason: "failed" }; });
+  }
+
+  /** 🔔 kapandı ya da ★ kaldırıldı: bu maçın telefon bildirimi durur. */
+  function disableMatchPush(id, ids) {
+    id = String(id || "");
+    var state = readPushState();
+    var entry = state[id];
+    if (entry) { delete state[id]; writePushState(state); }
+    var matchIds = (entry && entry.ids) || ids || [id];
+    return currentSubscription().then(function (subscription) {
+      if (!subscription) return true;
+      return sendJson("DELETE", { endpoint: subscription.endpoint, matchIds: matchIds }).then(function (response) { return response.ok; });
+    }).catch(function () { return false; });
+  }
+
+  function isMatchPushOn(id) {
+    return Object.prototype.hasOwnProperty.call(readPushState(), String(id || ""));
+  }
+
+  /** Favori listesinden düşen maçların aboneliğini sil (başka sayfa/sekme dahil). */
+  function dropUnfavourited(matches) {
+    var favourites = {};
+    (matches || []).forEach(function (m) { if (m && m.id) favourites[String(m.id)] = true; });
+    Object.keys(readPushState()).forEach(function (id) { if (!favourites[id]) disableMatchPush(id); });
+  }
+
+  /**
+   * Açılışta eşitleme: süresi geçen maçlar yerelden düşer; sunucudaki liste
+   * bu cihazın gerçek durumuna indirilir (PUT keep). Eski takım bazlı abonelik
+   * kaydı varsa sunucudan silinir — takım bazlı telefon bildirimi artık yok.
+   */
+  function reconcileMatchPush() {
+    var state = readPushState();
+    var changed = false;
+    var now = Date.now();
+    var store = favoritesStore();
+    var favourites = store ? store.getState().matches.map(function (m) { return String(m.id); }) : null;
+    Object.keys(state).forEach(function (id) {
+      var expires = Date.parse(state[id] && state[id].expiresAt || "");
+      if ((Number.isFinite(expires) && expires < now) || (favourites && favourites.indexOf(id) < 0)) { delete state[id]; changed = true; }
+    });
+    if (changed) writePushState(state);
+    var legacyTeam = readLocal(LS_PUSH_SUBSCRIBED_TEAM);
+    if (!legacyTeam && !Object.keys(state).length && (typeof Notification === "undefined" || Notification.permission !== "granted")) return;
+    currentSubscription().then(function (subscription) {
+      if (!subscription) return;
+      if (legacyTeam) {
+        fetch("/api/push-subscribe", { method: "DELETE", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ endpoint: subscription.endpoint }) })
+          .then(function (response) { if (response.ok) writeLocal(LS_PUSH_SUBSCRIBED_TEAM, ""); }).catch(function () {});
+      }
+      var keep = Object.keys(state).map(function (id) { return { matchIds: state[id].ids || [id] }; });
+      sendJson("PUT", { endpoint: subscription.endpoint, keep: keep }).catch(function () {});
+    });
+  }
+
+  window.FutbolRadarMatchPush = {
+    enable: enableMatchPush,
+    disable: disableMatchPush,
+    isOn: isMatchPushOn,
+    supported: pushSupported,
+    needsHomeScreen: function () { return isIos() && !isStandalone(); },
+    isIos: isIos,
+    IOS_NOTE: t("iPhone'da bildirim yalnızca siteyi ana ekrana ekleyince çalışır.", "On iPhone, notifications only work after adding the site to the Home Screen.")
+  };
 
   function notifyServiceWorkerOfFavoriteTeam(slug) {
     if (!("serviceWorker" in navigator)) return;
@@ -374,79 +475,6 @@
     if (note) note.textContent = text;
   }
 
-  function subscribeToPush(slug, panel) {
-    if (isIos() && !isStandalone()) {
-      panel.remove();
-      showIosInstallCard();
-      return;
-    }
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || typeof Notification === "undefined") {
-      setPanelNote(panel, "Bu tarayıcı bildirimi desteklemiyor.");
-      return;
-    }
-
-    setPanelNote(panel, "Bildirimler açılıyor…");
-    // İzin isteği kullanıcı tıklamasının hemen ardından gelmeli (Safari/Firefox
-    // aksi halde reddeder); sunucu durumu izinle paralel sorulur.
-    var permissionRequest = Notification.permission === "granted" ? Promise.resolve("granted") : Notification.requestPermission();
-    Promise.all([permissionRequest, pushServerStatus()]).then(function (results) {
-      var permission = results[0];
-      var status = results[1];
-      if (permission !== "granted") {
-        setPanelNote(panel, "Bildirim izni verilmedi. Tarayıcı ayarlarından bu site için bildirime izin verebilirsin.");
-        return null;
-      }
-      if (!status.configured || !status.publicKey) {
-        setPanelNote(panel, "Bildirim sunucusuna şu anda ulaşılamıyor. Biraz sonra tekrar dene.");
-        return null;
-      }
-      var fresh = false;
-      return navigator.serviceWorker.ready
-        .then(function (registration) { return ensureSubscription(registration, status.publicKey); })
-        .then(function (result) {
-          fresh = result.fresh;
-          return fetch("/api/push-subscribe", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ subscription: result.subscription.toJSON(), favoriteTeam: slug, favoriteTeams: favoriteTeams(slug), notificationTypes: preferences(), welcome: fresh || !readLocal(LS_PUSH_SUBSCRIBED_TEAM) })
-          });
-        })
-        .then(function (response) {
-          if (!response.ok) throw new Error("push-subscribe-failed");
-          writeLocal(LS_PUSH_SUBSCRIBED_TEAM, slug);
-          setPanelNote(panel, "Bildirimler açık.");
-          showUnsubscribeButton(panel);
-        });
-    }).catch(function () {
-      setPanelNote(panel, "Bildirim aboneliği başarısız oldu. Biraz sonra tekrar dene.");
-    });
-  }
-
-  function unsubscribeFromPush(panel) {
-    if (!("serviceWorker" in navigator)) return;
-    navigator.serviceWorker.ready.then(function (registration) {
-      return registration.pushManager.getSubscription();
-    }).then(function (subscription) {
-      if (!subscription) return null;
-      // Önce sunucudaki kayıt silinir, sonra tarayıcı aboneliği bırakılır:
-      // sıra tersine olsaydı silme isteği başarısız olduğunda sunucuda
-      // sahipsiz bir kayıt kalırdı.
-      return fetch("/api/push-subscribe", {
-        method: "DELETE",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: subscription.endpoint })
-      }).then(function (response) {
-        if (!response.ok) throw new Error("push-unsubscribe-failed");
-        return subscription.unsubscribe();
-      });
-    }).then(function () {
-      writeLocal(LS_PUSH_SUBSCRIBED_TEAM, "");
-      setPanelNote(panel, "Bildirimler kapatıldı.");
-    }).catch(function () {
-      setPanelNote(panel, "Bildirim kapatılamadı.");
-    });
-  }
-
   function loadTeams() {
     return fetch("/data/teams.json", { headers: { Accept: "application/json" } })
       .then(function (response) { return response.ok ? response.json() : []; })
@@ -459,42 +487,31 @@
     panel.className = "fr-pwa-panel";
 
     var currentFavorite = readLocal(LS_FAVORITE_TEAM);
-    var subscribedTeam = readLocal(LS_PUSH_SUBSCRIBED_TEAM);
     var options = teams.map(function (team) {
       var selected = team.id === currentFavorite ? " selected" : "";
       return '<option value="' + team.id + '"' + selected + ">" + team.name + "</option>";
     }).join("");
 
-    var selectedTypes = preferences();
-    var controls = '<fieldset><legend>Bildirim türleri</legend>' + Object.keys(TYPES).map(function(type) {
-      return '<label style="display:flex;align-items:center;gap:8px;min-height:44px"><input type="checkbox" data-push-type="' + type + '"' + (selectedTypes.indexOf(type)>=0?' checked':'') + '>' + TYPES[type] + '</label>';
-    }).join('') + '</fieldset>';
+    // Takım seçimi yalnızca sayfa kişiselleştirmesi ve çevrimdışı önbellek
+    // içindir. TELEFON BİLDİRİMİ TAKIM BAZLI DEĞİL: yalnızca favoriye alınıp
+    // bildirimi açılan maçlardan gelir.
     panel.innerHTML =
       "<strong>Favori Takımın</strong>" +
-      "<select>" + options + "</select>" + controls +
-      '<button type="button" data-action="subscribe">Bildirimleri Aç</button>' +
-      (subscribedTeam ? '<button type="button" class="fr-pwa-unsubscribe" data-action="unsubscribe">Bildirimleri Kapat</button>' : "") +
-      '<p class="fr-pwa-note" role="status">' + (subscribedTeam ? "Bildirimler açık." : "Gol, ilk yarı ve maç sonu bildirimi almak için takımını seç ve aç.") + "</p>" +
+      "<select>" + options + "</select>" +
+      '<button type="button" data-action="save">Kaydet</button>' +
+      '<p class="fr-pwa-note" role="status">Telefon bildirimi maç bazlıdır: maçı ★ Favori\'ye ekle, yanındaki 🔔 ile bildirimini aç. Gol, kırmızı kart ve penaltıda bildirim gelir.</p>' +
       '<p class="fr-pwa-note">' + IOS_NOTE + "</p>";
 
     var select = panel.querySelector("select");
-    panel.querySelector('[data-action="subscribe"]').addEventListener("click", function () {
+    panel.querySelector('[data-action="save"]').addEventListener("click", function () {
       var slug = select.value;
       if (!slug) return;
-      writeLocal(PREF_KEY, JSON.stringify(Array.from(panel.querySelectorAll('[data-push-type]:checked')).map(function(input){return input.dataset.pushType;})));
-      changingInPanel = true;
       writeLocal(LS_FAVORITE_TEAM, slug);
       // Ana sayfa kutusu ve "Takip Ettiklerim" aynı seçimi görsün (tek favori deposu).
       if (window.FutbolRadarFavorites) window.FutbolRadarFavorites.setPrimaryTeam(slug);
-      changingInPanel = false;
       notifyServiceWorkerOfFavoriteTeam(slug);
-      subscribeToPush(slug, panel);
+      setPanelNote(panel, "Favori takım kaydedildi.");
     });
-
-    var unsubscribeButton = panel.querySelector('[data-action="unsubscribe"]');
-    if (unsubscribeButton) {
-      unsubscribeButton.addEventListener("click", function () { unsubscribeFromPush(panel); });
-    }
 
     return panel;
   }
@@ -508,7 +525,7 @@
     fab.setAttribute("aria-label", en ? "Favourite team and notifications" : "Favori takım ve bildirimler");
     fab.setAttribute("aria-expanded", "false");
     fab.setAttribute("aria-controls", "fr-favourite-panel");
-    fab.textContent = "🔔";
+    fab.textContent = "★";
     document.body.appendChild(fab);
 
     var openPanel = null;
@@ -554,28 +571,17 @@
   }
 
   function watchFavorites() {
-    var previous = favoriteTeams(readLocal(LS_FAVORITE_TEAM)).slice();
-    document.addEventListener('futbolradar:favorites-ready', function(){ previous = favoriteTeams(readLocal(LS_FAVORITE_TEAM)).slice(); }, {once:true});
-    document.addEventListener('futbolradar:favorites-change', function(event) {
-      var next = event.detail && event.detail.teams || [];
-      var added = next.filter(function(id){return previous.indexOf(id)<0;});
-      previous = next.slice();
-      if (changingInPanel) return;
-      if (added.length && navigator.userActivation && navigator.userActivation.isActive) {
-        var panel = showToast('<div><p class="fr-pwa-note" role="status">Favori takım bildirimleri hazırlanıyor…</p></div><button class="fr-pwa-dismiss" aria-label="Kapat">✕</button>', [{selector:'button',onClick:function(){panel.remove();}}]);
-        subscribeToPush(next[0], panel);
-      } else if (readLocal(LS_PUSH_SUBSCRIBED_TEAM) && 'serviceWorker' in navigator) {
-        navigator.serviceWorker.ready.then(function(reg){return reg.pushManager.getSubscription();}).then(function(sub){
-          if (!sub) return;
-          return fetch('/api/push-subscribe', {method:next.length?'POST':'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify(next.length?{subscription:sub.toJSON(),favoriteTeam:next[0],favoriteTeams:next,notificationTypes:preferences()}:{endpoint:sub.endpoint})}).then(function(response){if(response.ok)writeLocal(LS_PUSH_SUBSCRIBED_TEAM,next[0]||'');});
-        }).catch(function(){});
-      }
+    // ★ kaldırılan maçın telefon bildirimi durur (bu sekme ya da başka sekme).
+    document.addEventListener("futbolradar:favorites-change", function (event) {
+      var state = event.detail || {};
+      if (Array.isArray(state.matches)) dropUnfavourited(state.matches);
     });
   }
 
   function boot() {
     watchFavorites();
     registerServiceWorker();
+    reconcileMatchPush();
     armInstallBanner();
     setupFavoriteTeamWidget();
   }

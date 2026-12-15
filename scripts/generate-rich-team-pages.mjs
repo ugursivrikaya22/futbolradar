@@ -220,7 +220,6 @@ export function buildPage(data, entry) {
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="FutbolRadar" />
-<meta name="fr-vapid-public-key" content="" />
 <script defer src="/pwa.js"></script>
 <!-- pwa:end -->
 <!-- theme-boot:start -->

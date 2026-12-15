@@ -105,8 +105,8 @@ check("sayfa: maç kartı ABD, İngiltere ve Türkiye satırı + dört saat", ()
 });
 
 check("sayfa: veri kaynağı görünmez, 'not been announced' yok, JSON-LD geçerli", () => {
-  for (const entry of Object.values(rights.competitions).flatMap((row) => [row.us, row.uk])) {
-    for (const source of entry.sources) assert.ok(!page.includes(source.url), source.url);
+  for (const entry of Object.values(rights.competitions).flatMap((row) => [row.us, row.uk]).filter(Boolean)) {
+    for (const source of entry.sources || []) assert.ok(!page.includes(source.url), source.url);
   }
   assert.ok(!/not been announced/i.test(page));
   assert.ok(!/api-football|thesportsdb|sportmonks/i.test(page));

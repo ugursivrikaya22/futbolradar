@@ -14032,6 +14032,29 @@ main > *:nth-child(n + 5) { animation-delay: 160ms; }
   background: rgba(13, 148, 136, 0.06);
 }
 
+/* Canlı kartta X'te paylaş: koyu, tek dokunuşluk ve her zaman görünür. */
+.fixture-card-share {
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: #0f1419;
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.fixture-card-share:hover,
+.fixture-card-share:focus-visible {
+  background: #272c30;
+  color: #fff;
+}
+
 /* Masaüstünde eylem düğmesi bir basamak alçak. `--tap` (40px) dokunmatik
    hedef alt sınırı; fare kullanılan genişliklerde o sınır geçerli değil ve
    40px kartın yüksekliğinin altıda birini yiyordu. Dokunmatik genişliklerde
@@ -25128,6 +25151,8 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 
 /* Beşiktaş–Galatasaray derbi alanı. Ana sayfanın en üstü; maç bitince kalkar. */
 .derby-home {
+  position: relative;
+  z-index: 2;
   margin: 0;
   padding: 12px 12px 0;
   box-sizing: border-box;
@@ -25152,6 +25177,12 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   font-size: clamp(28px, 8vw, 44px);
   line-height: 1.1;
   font-weight: 800;
+}
+.derby-home__score {
+  display: inline-block;
+  margin: 0 0.2em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 .derby-home__countdown {
   display: flex;

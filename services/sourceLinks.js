@@ -38,7 +38,10 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "fifa.com",
     // Belçika Kraliyet Futbol Federasyonu (RBFA/KBVB): Kırmızı Şeytanlar
     // kadro duyurusu ve resmî maç kayıtları (static.rbfa.be alt alan adı).
-    "rbfa.be"
+    "rbfa.be",
+    // Major League Soccer'ın resmî sitesi: MLS sezon verileri (seyirci,
+    // izlenme), play-off sonuçları ve final duyurusu için (14 Aralık 2026).
+    "mlssoccer.com"
   ]),
 
   // Resmî kulüp siteleri
@@ -181,6 +184,9 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "sport.sky.de",
     "talksport.com",
     "si.com",
+    // Front Office Sports: ABD spor iş dünyası yayını; MLS Cup izlenme
+    // rakamları (Nielsen) için BİLİNÇLİ eklendi (14 Aralık 2026).
+    "frontofficesports.com",
     "nbcnews.com",
     "nbcsports.com",
     "sports.yahoo.com",

@@ -255,3 +255,13 @@ Expected API response shape:
   "data": []
 }
 ```
+
+## Maç bazlı push bildirimi
+
+Telefon bildirimi yalnızca okurun favoriye aldığı (★) **ve** bildirimini açtığı (🔔) maçlardan gelir: gol, kırmızı kart, penaltı. Takım bazlı bildirim kaldırıldı.
+
+1. Supabase SQL Editor'de `supabase/migrations/20261214120000_push_match_subscriptions.sql` çalıştırılır (tekilleştirme için `0015_push_reminder_log.sql` de uygulanmış olmalı).
+2. Vercel ortam değişkenleri: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (ve isteğe bağlı `VAPID_SUBJECT`). Anahtarlar depoya **yazılmaz**; genel anahtar tarayıcıya `/api/match-push` GET yanıtıyla gider.
+3. Olaylar mevcut canlı skor akışından (`services/liveScoreStream.js` → `services/pushNotifier.js`) yakalanır; yeni veri isteği yoktur. Maç bitince (ya da başlama + 4 saat dolunca) abonelikler silinir; `/api/cron/match-push-cleanup` saatlik temizlik yapar.
+4. Uçtan uca deneme: `npm run test:match-push-e2e`.
+
