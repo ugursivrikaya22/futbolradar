@@ -281,7 +281,11 @@ async function call(method, body) {
 }
 const SUB = { endpoint: "https://push.example/device", keys: { p256dh: "pk", auth: "au" } };
 
-test("subscription endpoint: GET exposes only the env public key; POST/DELETE/PUT validate the match", async () => {
+test("subscription endpoint: GET exposes only the env public key; POST/DELETE/PUT validate the match", async (t) => {
+  // Saat maçın oynandığı ana sabitlenir; aksi hâlde test maç tarihi geçince kırılır.
+  const realNow = Date.now;
+  Date.now = () => Date.parse("2026-12-14T18:00:00.000Z");
+  t.after(() => { Date.now = realNow; });
   let res = await call("GET");
   assert.deepEqual(res.body.data, { configured: true, publicKey: "BTestPublicKey" });
   delete process.env.VAPID_PRIVATE_KEY;
