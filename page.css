@@ -24536,6 +24536,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
    Sekme mekaniği standings-tabs ile aynı (radyo + label[role=tab]);
    yalnızca bu bileşenin kimlikleri için seçili/odak/panel kuralları. */
 .trend-category-shell { margin-top: 18px; }
+/* Kategori sekmesi basılmadıysa (veri yok) kabuk da yer kaplamaz. */
+.trend-category-shell:not(:has([data-trend-player-tabs])) { display: none; }
 .trend-category-rule,
 .trend-category-source { margin: 0; color: var(--muted); font-size: var(--fs-sm, 0.86rem); }
 .trend-category-source { font-size: var(--fs-xs, 0.76rem); }
@@ -25278,3 +25280,49 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 @media (max-width: 520px) { .nav-watch { padding: 5px 8px; font-size: 11px; letter-spacing: -.01em; } .nav-watch-icon { display: none; } }
 /* 1366 px ve üstünde menü tek satır açık: "Where to Watch" menü listesinde görünür, düğme gerekmez. */
 @media (min-width: 1366px) { .nav-watch { display: none; } }
+
+/* ── HAFTANIN 11'İ (ana sayfa, üstte ayrı kart) ──────────────────────────
+   İçerik: scripts/generate-column-pages.mjs → `home-team-of-week` slot'u.
+   Öne çıkan köşe kartıyla aynı dil; altın vurgu onu köşe yazısından ayırır.
+   Renkler tema değişkenlerinden; koyu tema kendiliğinden uyar. */
+.home-team-of-week { margin-top: var(--sp-4); margin-bottom: var(--sp-4); }
+.home-team-of-week[hidden] { display: none; }
+.home-team-of-week__card {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid #d4a017;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgba(212, 160, 23, 0.12), rgba(11, 143, 90, 0.05) 60%, transparent),
+    var(--surface, #fff);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-team-of-week__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
+.home-team-of-week__kicker { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--radius-pill); background: rgba(212, 160, 23, 0.18); color: var(--text); font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; }
+.home-team-of-week__title { margin: 0; font-size: clamp(1.375rem, 5.6vw, 2.25rem); font-weight: 900; line-height: 1.18; letter-spacing: -0.01em; }
+.home-team-of-week__title a { color: inherit; text-decoration: none; }
+.home-team-of-week__title a:hover { color: var(--green-text, #086a43); }
+.home-team-of-week__title a:focus-visible,
+.home-team-of-week__cta:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 6px; }
+.home-team-of-week__excerpt { margin: 0; color: var(--text-soft, var(--muted)); font-size: var(--fs-md); line-height: 1.55; }
+.home-team-of-week__quote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid rgba(212, 160, 23, 0.6); font-size: var(--fs-sm); font-weight: 700; font-style: italic; }
+.home-team-of-week__foot { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); padding-top: var(--sp-1); }
+.home-team-of-week__ask { color: var(--muted); font-size: var(--fs-sm); font-weight: 800; }
+.home-team-of-week__cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 48px; padding: 0 var(--sp-6); border-radius: var(--radius-pill);
+  background: var(--green-fill, #087a4d); color: #fff; font-size: var(--fs-base); font-weight: 800; text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.home-team-of-week__cta:hover { background: var(--green-deep, #086a43); color: #fff; }
+@media (min-width: 721px) {
+  .home-team-of-week__card { padding: var(--sp-6) var(--sp-8); }
+  .home-team-of-week__excerpt { font-size: var(--fs-lg); max-width: 68ch; }
+  .home-team-of-week__foot { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { .home-team-of-week__cta { transition: none; } }

@@ -267,6 +267,55 @@ export function featuredColumnHtml(columns, now = Date.now(), { maxAgeMs = Infin
           </article>`;
 }
 
+/**
+ * ANA SAYFA "HAFTANIN 11'İ" KARTI.
+ *
+ * Haftanın 11'i köşe yazı olarak yayımlanıyor ama ana sayfada köşe
+ * listesinin içinde, sayfanın altında kalıyordu. Bu kart onu canlı skor
+ * ve maç vitrininin hemen altına, puan durumunun üstüne çıkarır.
+ *
+ * Seçim elle yapılmaz: `articleSection` ya da etiketi "Haftanın 11'i" olan
+ * yayımlanmış yazılar içinden tarihi en yeni olan. Yeni hafta gelene kadar
+ * yerinde kalsın diye ömrü 8 gündür; daha eskiyse kart boş döner ve bölüm
+ * `hidden` olur. Gelecek tarihli (zamanlanmış) yazı seçilmez.
+ */
+export const TEAM_OF_WEEK_LABEL = "Haftanın 11'i";
+export const TEAM_OF_WEEK_MAX_AGE_MS = 8 * 24 * 3600 * 1000;
+
+function isTeamOfWeekColumn(column) {
+  if (!column) return false;
+  const label = TEAM_OF_WEEK_LABEL.toLocaleLowerCase("tr");
+  if (String(column.articleSection || "").toLocaleLowerCase("tr") === label) return true;
+  return Array.isArray(column.tags) && column.tags.some((tag) => String(tag).toLocaleLowerCase("tr") === label);
+}
+
+export function pickTeamOfWeekColumn(columns, now = Date.now()) {
+  return pickFeaturedColumn((columns || []).filter(isTeamOfWeekColumn), now);
+}
+
+export function teamOfWeekHomeHtml(columns, now = Date.now(), { maxAgeMs = TEAM_OF_WEEK_MAX_AGE_MS } = {}) {
+  const column = pickTeamOfWeekColumn(columns, now);
+  if (!column) return "";
+  const published = Date.parse(column.date);
+  if (now - published >= maxAgeMs) return "";
+  const href = escapeHtml(`./${cleanPublicPath(column.path)}`);
+  const summary = column.excerpt || column.spot;
+  const quote = column.pullQuote && column.pullQuote.text;
+  return `<article class="home-team-of-week__card" data-card="team-of-week" data-expires="${new Date(published + maxAgeMs).toISOString()}">
+            <div class="home-team-of-week__meta">
+              <span class="home-team-of-week__kicker">⭐ ${escapeHtml(TEAM_OF_WEEK_LABEL)}</span>
+              <time datetime="${escapeHtml(column.date)}">${escapeHtml(formatDate(column.date, column.locale))}</time>
+            </div>
+            <h2 class="home-team-of-week__title" id="home-team-of-week-title"><a href="${href}">${escapeHtml(column.title)}</a></h2>
+            ${summary ? `<p class="home-team-of-week__excerpt">${escapeHtml(summary)}</p>` : ""}
+            ${quote ? `<p class="home-team-of-week__quote">${escapeHtml(quote)}</p>` : ""}
+            <div class="home-team-of-week__foot">
+              <span class="home-team-of-week__ask">Sizin 11'iniz hangisi?</span>
+              <a class="home-team-of-week__cta" href="${href}" aria-label="Haftanın 11'ini gör: ${escapeHtml(column.title)}">Haftanın 11'ini Gör <span aria-hidden="true">→</span></a>
+            </div>
+          </article>`;
+}
+
 export function groupAuthors(columns) {
   const authors = new Map();
 
@@ -847,8 +896,11 @@ export function generateColumnPages() {
     const hiddenSlugs = columns.filter((column) => column.hideFromHome).map((column) => path.basename(String(column.path || column.id), ".html")).join(" ");
     html = html.replace(/(<div class="column-grid column-grid-home" data-api-target="home-columns")( data-hide-slugs="[^"]*")?/, (_, head) => hiddenSlugs ? `${head} data-hide-slugs="${escapeHtml(hiddenSlugs)}"` : head);
 
+    // Haftanın 11'i üstteki kendi kartında görünüyorsa öne çıkan köşe alanında tekrar etmesin.
+    const teamOfWeekShown = teamOfWeekHomeHtml(homeColumns, Date.now()) ? pickTeamOfWeekColumn(homeColumns, Date.now()) : null;
+    const featuredPool = teamOfWeekShown ? homeColumns.filter((column) => column !== teamOfWeekShown) : homeColumns;
     // Öne çıkan köşe yazısı: en yeni yayımlanmış yazı, her derlemede yeniden seçilir.
-    const featured = featuredColumnHtml(homeColumns, Date.now(), { maxAgeMs: FEATURED_MAX_AGE_MS });
+    const featured = featuredColumnHtml(featuredPool, Date.now(), { maxAgeMs: FEATURED_MAX_AGE_MS });
     html = replaceSlot(html, "home-featured-column", featured);
     const featuredTag = (html.match(/<section\b[^>]*\bdata-featured-column\b[^>]*>/) || [])[0];
     if (featuredTag) {
@@ -858,6 +910,18 @@ export function generateColumnPages() {
         : (hasHidden ? featuredTag : featuredTag.replace(/>$/, " hidden>"));
       html = html.replace(featuredTag, nextTag);
     }
+    // Haftanın 11'i: üstte ayrı kart (8 gün yerinde kalır, sonra bölüm gizlenir).
+    const teamOfWeek = teamOfWeekHomeHtml(homeColumns, Date.now());
+    html = replaceSlot(html, "home-team-of-week", teamOfWeek);
+    const teamOfWeekTag = (html.match(/<section\b[^>]*\bdata-team-of-week\b[^>]*>/) || [])[0];
+    if (teamOfWeekTag) {
+      const hasHidden = /\s+hidden(?=[\s>])/.test(teamOfWeekTag);
+      const nextTag = teamOfWeek.trim()
+        ? teamOfWeekTag.replace(/\s+hidden(?=[\s>])/, "")
+        : (hasHidden ? teamOfWeekTag : teamOfWeekTag.replace(/>$/, " hidden>"));
+      html = html.replace(teamOfWeekTag, nextTag);
+    }
+
     html = html.replace(
       /(<a class="section-link" href="\.\/kose-yazilari\.html">)[^<]*(<\/a>)/,
       "$1Tüm Köşe Yazıları$2"
