@@ -104,7 +104,7 @@ test("düşen ön izlemenin yerine sonuç gelir; skor yoksa uydurulmaz", () => {
   assert.deepEqual(result.items.map((item) => item.id), ["c"]);
   assert.equal(result.results.length, 1, "aynı maç için tek sonuç satırı");
   assert.equal(result.results[0].homeScore, 1);
-  assert.equal(result.results[0].sourceName, "Lisanslı veri sağlayıcı", "sonucun kaynağı var");
+  assert.equal(result.results[0].sourceName, "FutbolRadar", "sonucun kaynağı var");
   const noScore = applyStripRules(items.slice(0, 1), { now: NOW, matches: [{ ...DERBY, status: "SCHEDULED", kickoff: "2026-11-30T19:00:00+03:00", score: { home: null, away: null } }] });
   assert.equal(noScore.items.length, 0, "maç saati geçti → ön izleme düşer");
   assert.equal(noScore.results.length, 0, "skor yoksa sonuç satırı üretilmez");
