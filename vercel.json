@@ -35,8 +35,8 @@
       "schedule": "47 * * * *"
     },
     {
-      "path": "/api/cron/matchday-reminder",
-      "schedule": "5 6-19 * * *"
+      "path": "/api/cron/match-push-cleanup",
+      "schedule": "10 * * * *"
     },
     {
       "path": "/api/cron/search-demand",
@@ -3538,7 +3538,32 @@
     },
     {
       "source": "/tarih/:slug.html",
-      "destination": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarihte-bugun/:slug.html",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december).html",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december)",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:slug([a-z]+-\\d{1,2}).html",
+      "destination": "/en/on-this-day/:slug",
       "permanent": true
     },
     {
@@ -4835,6 +4860,39 @@
       "permanent": true
     },
     {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "sec-fetch-site"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/(scripts|services|server|lib|docs|tests|supabase|components|marketing|editorial|\\.github|\\.claude|\\.cron)/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/(package\\.json|package-lock\\.json|tsconfig\\.json|vercel\\.json|DEPLOYMENT\\.md)",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
       "source": "/mac-analizi-galatasaray-fenerbahce.html",
       "destination": "/derbi-radari.html",
       "permanent": true
@@ -4982,6 +5040,10 @@
   ],
   "rewrites": [
     {
+      "source": "/medya/:path*",
+      "destination": "/api/medya/:path*"
+    },
+    {
       "source": "/media/football/:path*",
       "destination": "https://media.api-sports.io/football/:path*"
     },
@@ -5018,8 +5080,8 @@
       "destination": "/futbolcu/:slug.html"
     },
     {
-      "source": "/tarih/:slug",
-      "destination": "/tarih/:slug.html"
+      "source": "/tarihte-bugun/:slug",
+      "destination": "/tarihte-bugun/:slug.html"
     },
     {
       "source": "/tarihte-bugun",
@@ -5532,7 +5594,7 @@
   ],
   "headers": [
     {
-      "source": "/(public|api|data|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
+      "source": "/(public|api|data|veri|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -5721,6 +5783,33 @@
         {
           "key": "Cache-Control",
           "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/veri/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/veri/update-status.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/veri/referee-agenda.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
         }
       ]
     },

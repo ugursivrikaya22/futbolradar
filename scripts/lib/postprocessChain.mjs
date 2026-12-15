@@ -117,6 +117,10 @@ export const POSTPROCESS_CHAIN = [
   { id: "following-page", script: "generate-following-page.mjs", args: [], timeoutMinutes: 2 },
   // /puan-durumu-simulator: resmî tablo + kalan fikstür gömülü; saatlik tablo güncellemesini izlemeli.
   { id: "standings-simulator-page", script: "generate-standings-simulator-page.mjs", args: [], timeoutMinutes: 2 },
+  // /super-lig-puan-durumu-simulatoru.html: TFF fikstür + skorları gömülü (ağ isteği yok);
+  // puan durumu/fikstür sayfalarına bağlantı kutusu da yazar → o sayfalar üretildikten,
+  // ortak yerleşimden ÖNCE.
+  { id: "league-simulator-pages", script: "generate-league-simulator-pages.mjs", args: [], timeoutMinutes: 2 },
   // /uefa-ulke-puani-siralamasi: UEFA ülke tablosu data/uefa-country-coefficients.json'dan; API çağrısı yok.
   { id: "uefa-country-table", script: "inject-uefa-country-table.mjs", args: [], timeoutMinutes: 2 },
   // /tarihte-bugun + /en/on-this-day: tarihe bağlı, her koşuda yeniden üretilir (yalnız yerel arşiv verisi).
@@ -208,6 +212,10 @@ export const POSTPROCESS_CHAIN = [
   // Meta uzunlukları üreticiler ne yazarsa yazsın son sözü burada bulur;
   // damga adımından ÖNCE koşmalı (içeriği değiştirir).
   { id: "normalize-meta", script: "normalize-meta.mjs", args: [], timeoutMinutes: 5 },
+  // Search Console CTR deneyi: seçili sayfaların yalnızca <title> ve meta
+  // açıklaması (data/ctr-meta-overrides.json). normalize-meta'dan SONRA ki
+  // üreticiler ve kısaltma ne yazarsa yazsın son söz bu kayıtta olsun.
+  { id: "ctr-meta-overrides", script: "apply-ctr-meta-overrides.mjs", args: [], timeoutMinutes: 2 },
   // Demetler app.js'ten TÜRETİLİR; app.js değiştiyse önce yeniden üretilmeli,
   // sonra sayfalara bağlanmalı. İkisi de damga adımından ÖNCE: damga
   // sayfadaki adresi okuyup sürümlüyor, adres önce doğru olmalı.

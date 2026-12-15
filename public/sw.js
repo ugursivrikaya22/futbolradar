@@ -180,10 +180,11 @@ self.addEventListener("fetch", (event) => {
 });
 
 /**
- * PUSH — gol ve maç başı bildirimleri.
+ * PUSH — maç bazlı bildirimler (gol, kırmızı kart, penaltı).
  *
+ * Yalnızca okurun favoriye alıp 🔔 ile bildirimini açtığı maçlardan gelir.
  * Gövde `services/pushNotifier.js` `buildPayload()`ın ürettiği JSON:
- * `{ title, body, tag, url }`. Biçim bozuksa bildirim sessizce atlanır —
+ * `{ title, body, tag, url }`; `url` maçın kendi sayfasıdır. Biçim bozuksa bildirim sessizce atlanır —
  * kırık bir bildirim göstermek, hiç göstermemekten kötü.
  */
 self.addEventListener("push", (event) => {

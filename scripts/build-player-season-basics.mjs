@@ -46,7 +46,16 @@ const history = readJson("data/player-match-history.json", { rows: [] });
 const matchesFile = readJson("data/matches.json", []);
 const matches = Array.isArray(matchesFile) ? matchesFile : (matchesFile.matches || []);
 const archive = (readJson("data/historical-match-archive.json", { records: [] }).records || []);
-const fixtures = archive.map((record) => record && record.match).filter(Boolean).concat(matches);
+// RESMÎ LİG FİKSTÜRÜ DE SAYILIR (data/super-lig-fixtures.json — TFF).
+// Maç kayıtları ücretli sağlayıcı kapandığından beri yeni bitmiş maçları
+// almıyor; yalnızca onlara bakılırsa "kulübün maçlarının kaçı kapsanıyor"
+// oranı olduğundan yüksek çıkar ve bayat önbellekle "süre almadı" denir.
+// Bitmiş lig maçları buradan da eklenir; kapsama oranı gerçeği yansıtır.
+const officialFixtures = (readJson("data/super-lig-fixtures.json", { rounds: [] }).rounds || [])
+  .flatMap((round) => (round && round.matches) || [])
+  .filter((match) => match && match.status === "FINISHED" && match.kickoff)
+  .map((match) => ({ id: match.id, homeTeam: match.homeTeam, awayTeam: match.awayTeam, kickoff: match.kickoff, league: "Süper Lig", status: "FINISHED", score: match.score || null }));
+const fixtures = archive.map((record) => record && record.match).filter(Boolean).concat(matches, officialFixtures);
 
 // Yalnızca SAYFA ÜRETEN (kanonik) kayıtlar: kopya kayıt kanoniğe yönlenir.
 const pagePlayers = players.filter((player) => playerUrls.resolveId(player.id) === player.id);

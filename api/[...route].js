@@ -21,9 +21,11 @@ const { handleLiveLatency } = require("../server/liveLatencyRoute");
 const { handleDailyHealthCheck } = require("../server/dailyHealthCheckRoute");
 const { handleLiveScoreStream } = require("../server/liveScoreStreamRoute");
 const { handlePushSubscription } = require("../server/pushSubscriptionRoute");
+const { handleMatchPush } = require("../server/matchPushRoute");
 const { handleColumnsPublish } = require("../server/columnsPublishRoute");
 const { handleOnThisDayCron } = require("../server/onThisDayCronRoute");
 const { handleNewsletter } = require("../server/newsletterRoute");
+const { handleMedia } = require("../server/mediaProxyRoute");
 const {
   DEFAULT_TIMEOUT_MS,
   enforceRateLimit,
@@ -306,6 +308,14 @@ async function handleMatchAnalysis(req, res, query) {
 }
 
 module.exports = async function handler(req, res) {
+  // Takım logosu / oyuncu fotoğrafı vekili: `/medya/<tür>/<dosya>` (vercel.json
+  // yeniden yazması). Görseller ziyaretçiye yalnızca kendi alan adımızdan
+  // gider; bkz. server/mediaProxyRoute.js. Yeniden yazılan istekte `req.url`
+  // özgün yolu (`/medya/...`) taşıyabildiği için yol doğrudan sınanıyor
+  // (aynı gerekçe: aşağıdaki canlı haber yolu).
+  if (/^\/(?:api\/)?medya\//.test(new URL(req.url || "/", "http://localhost").pathname)) {
+    return handleMedia(req, res);
+  }
   if (routeName(req) === "match-news" || /^\/haber\/galatasaray-kasimpasa-9-ekim-2026-canli-haber(?:\.html)?$/.test(new URL(req.url || "/", "http://localhost").pathname)) {
     return require("../server/matchNewsRoute").handleMatchNews(req, res);
   }
@@ -401,6 +411,11 @@ module.exports = async function handler(req, res) {
     return handlePushSubscription(req, res);
   }
 
+  // Maç bazlı push aboneliği (★ favori + 🔔 bildirim açık maçlar).
+  if (routeName(req) === "match-push") {
+    return handleMatchPush(req, res);
+  }
+
   // Köşe yazısı yayın uç noktası: yalnızca POST, EDITOR_TOKEN ile korunur.
   if (routeName(req) === "columns-publish") {
     return handleColumnsPublish(req, res);
@@ -447,3 +462,6 @@ module.exports = async function handler(req, res) {
 // SSE responses rotate before this ceiling. Keeping the stream in the
 // existing catch-all avoids adding another Vercel function on the Hobby plan.
 module.exports.config = { maxDuration: 300 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

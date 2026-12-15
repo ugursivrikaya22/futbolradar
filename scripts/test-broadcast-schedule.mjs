@@ -37,10 +37,9 @@ console.log("broadcast-schedule");
 
 // ── 1. LİG YAYIN HAKKI TABLOSU (2026-2027) ──────────────────────────────
 //
-// Maç bazında kayıt yoksa YALNIZCA bütün maçları tek yayıncıda olan lig
-// için yayıncı adı yazılır: Süper Lig → beIN SPORTS (beIN SPORTS'un resmî
-// duyurusu). Numara (beIN SPORTS 1 …) ancak resmî akıştan okunursa yazılır.
-// Diğer liglerde maç bazında doğrulama yoksa kutu hiç çizilmez.
+// Maç bazında kayıt yoksa doğrulanmış lig yayıncısı yazılır. Numara
+// (beIN SPORTS 1 …) ancak resmî akıştan okunursa yazılır. Tabloda olmayan
+// ligde kutu hiç çizilmez. A1 Sports doğrulanmadı; Süper Lig beIN SPORTS.
 {
   const { LEAGUE_BROADCASTERS, leagueBroadcastChannels, leagueBroadcastSource } = require("../services/broadcastTable.js");
   const at = (extra) => ({ kickoff: "2027-05-30T20:00:00+03:00", homeTeam: "Ev", awayTeam: "Dep", status: "SCHEDULED", ...extra });
@@ -50,23 +49,30 @@ console.log("broadcast-schedule");
   assert.equal(label.channel, "beIN SPORTS");
   assert.equal(label.text, "Yayın: beIN SPORTS");
   assert.equal(broadcastLabel(superLig, "en").text, "TV: beIN SPORTS");
-  assert.deepEqual(Object.keys(LEAGUE_BROADCASTERS), ["super-lig"], "tabloda yalnızca Süper Lig");
+  assert.ok(!JSON.stringify(LEAGUE_BROADCASTERS).includes("A1"), "doğrulanmayan A1 Sports tabloda yok");
+  for (const id of ["super-lig", "1-lig", "premier-league", "la-liga", "serie-a", "bundesliga", "ligue-1", "sampiyonlar-ligi", "avrupa-ligi", "konferans-ligi"]) {
+    assert.ok(LEAGUE_BROADCASTERS[id], `${id} Türkiye tablosunda olmalı`);
+  }
   const source = leagueBroadcastSource(superLig);
   assert.equal(source.name, "beIN SPORTS resmî yayın hakları duyurusu");
   assert.match(source.url, /^https:\/\/beinsports\.com\.tr\//);
-  // Lig satırı kayda yazıldıktan sonra da (API / sayfa üretimi) kaynak kaybolmaz.
   const { applyVerifiedBroadcast: apply, broadcastSource } = require("../services/broadcastSchedule.js");
   assert.equal(broadcastSource(apply(superLig)).name, "beIN SPORTS resmî yayın hakları duyurusu", "kayda yazılmış lig satırı kaynağını korur");
   assert.equal(broadcastSource(at({ competitionId: "super-lig", league: "Süper Lig", broadcast: { turkey: "beIN SPORTS 2" } })), null, "kaynağı bilinmeyen maç kaydında kaynak satırı yok");
-  // Maç bazında doğrulama olmayan diğer liglerde etiket yok — tahmini kanal yok.
+  assert.equal(broadcastLabel(at({ competitionId: "1-lig", league: "Trendyol 1. Lig", providerLeagueId: 204 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ league: "Premier League", providerLeagueId: 39 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ league: "Premier League", providerLeagueId: 39 }), "en").channel, "NBC / USA Network / Peacock");
+  assert.equal(broadcastLabel(at({ league: "La Liga", providerLeagueId: 140 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "La Liga", providerLeagueId: 140 }), "en").channel, "ESPN+");
+  assert.equal(broadcastLabel(at({ league: "Serie A", providerLeagueId: 135 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "Bundesliga", providerLeagueId: 78 }), "tr").channel, "S Sport Plus");
+  assert.equal(broadcastLabel(at({ league: "Ligue 1", providerLeagueId: 61 }), "tr").channel, "beIN SPORTS");
+  assert.equal(broadcastLabel(at({ competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" }), "tr").channel, "TRT");
+  assert.equal(broadcastLabel(at({ competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" }), "en").channel, "Paramount+ / TUDN / DAZN");
+  assert.equal(broadcastLabel(at({ competitionId: "konferans-ligi", league: "UEFA Conference League" }), "tr").channel, "TRT");
+  assert.equal(broadcastLabel(at({ league: "La Liga" }), "tr").channel, "S Sport Plus", "sağlayıcı numarası yoksa lig adı yeter");
   for (const extra of [
-    { competitionId: "1-lig", league: "Trendyol 1. Lig" },
-    { league: "Premier League", providerLeagueId: 39 },
-    { league: "La Liga" },
-    { league: "Serie A", providerLeagueId: 135 },
-    { league: "Bundesliga", providerLeagueId: 78 },
-    { competitionId: "sampiyonlar-ligi", league: "UEFA Champions League" },
-    { competitionId: "konferans-ligi", league: "UEFA Conference League" },
+    { league: "Premier League", providerLeagueId: 585 },
     { league: "FA Cup", providerLeagueId: 45 },
     { league: "Eredivisie", providerLeagueId: 88 },
     { league: "Türkiye Kupası", competitionId: "turkiye-kupasi" },
@@ -76,7 +82,7 @@ console.log("broadcast-schedule");
     assert.equal(broadcastLabel(at(extra), "tr"), null, `${extra.league || "ligsiz"}: yayın kutusu çizilmez`);
     assert.deepEqual(leagueBroadcastChannels(at(extra)), []);
   }
-  console.log("  ok  lig yayın hakkı tablosu yalnızca Süper Lig; diğer liglerde tahmin yok");
+  console.log("  ok  doğrulanmış lig yayıncıları yazılıyor; doğrulanmayan ligde kutu yok");
 }
 
 // ── 2. BİLİNMEYEN DURUMDA KUTU HİÇ YOK ───────────────────────────────────
@@ -110,8 +116,8 @@ console.log("broadcast-schedule");
   // API yolu (applyVerifiedBroadcast) istemciye giden kayda da kanalı yazar.
   const leagueOnly = applyVerifiedBroadcast({ homeTeam: "Ev", awayTeam: "Dep", kickoff: "2027-05-30T20:00:00+03:00", competitionId: "super-lig", league: "Süper Lig" });
   assert.equal(leagueOnly.broadcast && leagueOnly.broadcast.turkey, "beIN SPORTS", "API kaydı Süper Lig yayın hakkını taşır");
-  const european = applyVerifiedBroadcast({ homeTeam: "Crvena Zvezda", awayTeam: "Trabzonspor", kickoff: "2026-12-17T23:00:00+03:00", competitionId: "konferans-ligi" });
-  assert.ok(!european.broadcast, "doğrulanmamış Avrupa maçında kanal yazılmaz");
+  const european = applyVerifiedBroadcast({ homeTeam: "Ev Kulübü", awayTeam: "Deplasman Kulübü", kickoff: "2027-03-11T23:00:00+03:00", competitionId: "konferans-ligi" });
+  assert.equal(european.broadcast && european.broadcast.turkey, "TRT", "Konferans Ligi genel yayıncısı TRT");
   const manual = applyVerifiedBroadcast({ providerId: "1635659", homeTeam: "Fenerbahçe", awayTeam: "AS Roma", kickoff: "2026-09-10T19:45:00+03:00", competitionId: "avrupa-ligi" });
   assert.equal(manual.broadcast.turkey, "TRT 1", "API kaydı doğrulanmış kanalı taşır");
   assert.ok(!("broadcastSourceUrl" in manual), "API kaydı kaynak adresi taşımaz");
@@ -398,7 +404,28 @@ console.log("broadcast-schedule");
   assert.match(home, /<a class="section-link" href="\.\/bugun-hangi-mac-hangi-kanalda\.html">/, "kutu yeni sayfaya bağlanır");
   assert.ok(home.includes("<!-- prerender:home-broadcast-box:start -->") && home.includes("<!-- prerender:home-broadcast-box:end -->"), "kutu gövdesi derlemede doldurulur (slot)");
   const prerender = fs.readFileSync(path.join(root, "scripts", "prerender-core-pages.mjs"), "utf8");
-  assert.ok(prerender.includes('"home-broadcast-box": homeBroadcastBoxHtml('), "ön işleyici kutuyu her derlemede yazar");
+  assert.match(prerender, /"home-broadcast-box": \(\(\) => \{[\s\S]{0,400}?homeBroadcastBoxHtml\(/, "ön işleyici kutuyu her derlemede yazar");
+  assert.match(prerender, /dropFinishedMatches\(todays\)/, "biten maç ana sayfa kutusundan düşer");
+
+  // Biten ya da başlama saati üzerinden 150 dk geçmiş maç ana sayfa kutusunda kalmaz.
+  {
+    const { dropFinishedMatches, isMatchOver } = await import("./lib/broadcastBoxes.mjs");
+    const kg = { id: "kg", homeTeam: "Kasımpaşa", awayTeam: "Göztepe", league: "Süper Lig", kickoff: "2026-12-07T20:00:00+03:00", time: "20:00" };
+    const at = (iso) => Date.parse(iso);
+    assert.equal(isMatchOver(kg, at("2026-12-07T21:30:00+03:00")), false, "maç sürerken kutuda");
+    assert.equal(isMatchOver(kg, at("2026-12-07T22:30:00+03:00")), true, "kickoff + 150 dk'da düşer");
+    assert.equal(isMatchOver({ ...kg, status: "FINISHED" }, at("2026-12-07T21:55:00+03:00")), true, "durum 'bitti' ise hemen düşer");
+    assert.equal(isMatchOver({ ...kg, providerStatus: "FT" }, at("2026-12-07T21:55:00+03:00")), true, "sağlayıcı FT ise düşer");
+    assert.deepEqual(dropFinishedMatches([kg, { ...kg, id: "late", kickoff: "2026-12-07T22:45:00+03:00" }], at("2026-12-07T22:44:00+03:00")).map((m) => m.id), ["late"]);
+    const played = homeBroadcastBoxHtml([], { playedCount: 1 });
+    assert.match(played, /tamamlandı/, "günün maçları bitince 'tamamlandı' yazar");
+    assert.doesNotMatch(played, /maç bulunmuyor/);
+    const live = homeBroadcastBoxHtml([kg]);
+    assert.match(live, /data-ends="2026-12-07T19:30:00\.000Z"/, "satır tarayıcıda düşmesi için bitiş saati taşır");
+    const inline = live.match(/<script>([\s\S]*?)<\/script>/);
+    assert.ok(inline, "satır içi bekçi betiği var");
+    assert.doesNotThrow(() => new Function(inline[1]), "bekçi betiği derlenir");
+  }
 
   // Kayıtlar: yönlendirme kuralı, site haritaları, tarama/sitemap üreticileri.
   const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));

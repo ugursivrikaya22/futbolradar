@@ -249,6 +249,10 @@ check("oyuncu sayfası üreticisi dizini sayfalardan önce yeniler; ağ çağrı
   const call = generator.indexOf('"build-player-season-basics.mjs"');
   assert.ok(call > 0, "üretici dizin betiğini çağırmıyor");
   assert.ok(call < generator.indexOf("function pageHtml("), "dizin, sayfa üretiminden önce yenilenmeli");
+  // Kapsama oranı resmî lig fikstürüne göre hesaplanır: maç kayıtları yeni
+  // bitmiş maçları almıyorsa oran olduğundan yüksek çıkmamalı.
+  assert.ok(fs.readFileSync(path.join(root, "scripts", "build-player-season-basics.mjs"), "utf8").includes("data/super-lig-fixtures.json"),
+    "dizin üreteci resmî lig fikstürünü saymıyor");
   for (const file of ["scripts/build-player-season-basics.mjs", "services/playerSeasonBasics.js"]) {
     assert.ok(!/\bfetch\(|https?\.request|node:https/.test(fs.readFileSync(path.join(root, file), "utf8")), `${file} ağa çıkmamalı`);
   }

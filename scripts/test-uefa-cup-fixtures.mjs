@@ -92,13 +92,16 @@ check("Şampiyonlar Ligi de ücretli eşitlemede; football-data eşitlemesi onu 
   assert.ok(!("sampiyonlar-ligi" in coverageSummary([], today)));
 });
 
-check("anahtar kullanan adımlar TFF işinde değil, kendi iş akışında", () => {
+check("Avrupa iş akışı anahtarsızdır ve sözleşme denetimi önce çalışır", () => {
   const official = fs.readFileSync(".github/workflows/official-data.yml", "utf8");
   const european = fs.readFileSync(".github/workflows/european-fixtures.yml", "utf8");
   assert.doesNotMatch(official, /secrets\.|sync-uefa-cup-fixtures|sync-european-fixtures/);
-  assert.match(european, /node scripts\/sync-uefa-cup-fixtures\.mjs --apply --min-refresh-hours=12/);
+  assert.doesNotMatch(european, /secrets\.|node scripts\/sync-uefa-cup-fixtures\.mjs/);
+  assert.match(european, /FUTBOLRADAR_PAID_PROVIDER_REQUESTS: "disabled"/);
+  assert.match(european, /FUTBOLRADAR_FOOTBALL_DATA_FIXTURES: "disabled"/);
+  assert.ok(european.indexOf("node scripts/test-uefa-cup-fixtures.mjs") < european.indexOf("node scripts/sync-european-fixtures.mjs --apply"));
   assert.match(european, /node scripts\/test-uefa-cup-fixtures\.mjs/);
-  for (const file of ["/data/fixture-calendar.json", "/public/data/fixture-calendar.json", "/data/european-team-names.json", "/data/operations-policy.json"]) {
+  for (const file of ["/.github/workflows/official-data.yml", "/data/ucl-editorial-fixtures.json", "/data/fixture-calendar.json", "/public/data/fixture-calendar.json", "/data/european-team-names.json", "/data/operations-policy.json"]) {
     assert.ok(european.includes(`${file}\n`), `${file} seyrek checkout listesinde yok`);
   }
 });
