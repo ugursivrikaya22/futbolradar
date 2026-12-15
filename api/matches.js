@@ -138,6 +138,7 @@ module.exports = async function handler(req, res) {
   } }));
 };
 
+module.exports.isCurrentListQuery = isCurrentListQuery;
+
 // Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
 module.exports = require("../server/publicResponse").withPublicResponse(module.exports);
-module.exports.isCurrentListQuery = isCurrentListQuery;
