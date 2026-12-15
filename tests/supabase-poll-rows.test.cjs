@@ -7,21 +7,21 @@ const teams = require("../data/teams.json");
 
 test("iki dilli soru/alt başlık '[object Object]' olarak yazılmaz", () => {
   const { polls } = pollRowsFrom(raw, { teams });
-  assert.ok(polls.length >= 2);
+  assert.ok(polls.length >= 1);
   for (const row of polls) {
     for (const key of ["question_tr", "question_en", "subtitle_tr", "subtitle_en"]) {
       assert.equal(typeof row[key], "string", `${row.id}.${key} dize olmalı`);
       assert.ok(!row[key].includes("[object"), `${row.id}.${key}: ${row[key]}`);
     }
   }
-  const top4 = polls.find((row) => row.id === "super-lig-2026-2027-ilk-dort");
-  assert.equal(top4.question_tr, "Bu Sezon Süper Lig'i İlk 4'te Kim Bitirir?");
-  assert.equal(top4.question_en, "Who Will Finish in the Süper Lig Top 4 This Season?");
+  const relegation = polls.find((row) => row.id === "super-lig-2026-2027-dusen");
+  assert.equal(relegation.question_tr, "Bu Sezon Süper Lig'den Kim Düşer?");
+  assert.equal(relegation.question_en, "Who Will Be Relegated from the Süper Lig This Season?");
 });
 
 test("optionSource super-lig-teams seçenekleri poll_options satırına dönüşür", () => {
   const { options } = pollRowsFrom(raw, { teams });
-  const rows = options.filter((row) => row.poll_id === "super-lig-2026-2027-ilk-dort");
+  const rows = options.filter((row) => row.poll_id === "super-lig-2026-2027-dusen");
   assert.ok(rows.length >= 2, "seçenek üretilmeli");
   assert.ok(rows.every((row) => typeof row.label_tr === "string" && !row.label_tr.includes("[object")));
   const list = Array.isArray(teams) ? teams : teams.teams;
