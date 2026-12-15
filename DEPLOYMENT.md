@@ -263,5 +263,6 @@ Telefon bildirimi yalnızca okurun favoriye aldığı (★) **ve** bildirimini a
 1. Supabase SQL Editor'de `supabase/migrations/20261214120000_push_match_subscriptions.sql` çalıştırılır (tekilleştirme için `0015_push_reminder_log.sql` de uygulanmış olmalı).
 2. Vercel ortam değişkenleri: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (ve isteğe bağlı `VAPID_SUBJECT`). Anahtarlar depoya **yazılmaz**; genel anahtar tarayıcıya `/api/match-push` GET yanıtıyla gider.
 3. Olaylar mevcut canlı skor akışından (`services/liveScoreStream.js` → `services/pushNotifier.js`) yakalanır; yeni veri isteği yoktur. Maç bitince (ya da başlama + 4 saat dolunca) abonelikler silinir; `/api/cron/match-push-cleanup` saatlik temizlik yapar.
+   İki giriş aynı karşılaştırmayı paylaşır: SSE canlı akışı açıkken hub'ın kendi yoklaması, açık değilken de `/api/matches`in zaten okuduğu bugünkü/canlı liste (`LiveScoreHub.observe`). Sitede o an hiçbir okur yoksa canlı skor da okunmaz; bu durumda olay, 10 dakika içinde gelen bir sonraki okumada gecikmeli gider; daha uzun boşlukta kaçırılır (eski olay "yeni" diye gönderilmez).
 4. Uçtan uca deneme: `npm run test:match-push-e2e`.
 
