@@ -25326,3 +25326,26 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   .home-team-of-week__foot { flex-direction: row; align-items: center; justify-content: space-between; }
 }
 @media (prefers-reduced-motion: reduce) { .home-team-of-week__cta { transition: none; } }
+
+/* ── Ana sayfa: maçın önemine göre kart boyu ────────────────────────────
+   Sınıfı services/homeMatchPriority.js#homeCardTier verir (homeTier).
+   "big"  = sabitlenen büyük maç: vurgulu çerçeve, büyük takım adları.
+   "mega" = derbi / Şampiyonlar Ligi'nde iki büyük kulüp / Avrupa'da Türk
+            büyüğü: masaüstünde iki sütun kaplar. Sıra değişmez, yalnızca boy. */
+.fixture-card--big,
+.fixture-card--mega {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green-tint), 0 6px 18px -10px var(--green-deep);
+}
+.fixture-card--big .fixture-row-name { font-weight: 700; }
+.fixture-card--mega .fixture-row-name { font-weight: 800; font-size: 1.12em; }
+.fixture-card--mega .fixture-card-league { font-weight: 700; color: var(--green-text); }
+.fixture-card--mega { border-width: 2px; background-image: linear-gradient(180deg, var(--green-tint), transparent 70%); }
+@media (min-width: 700px) {
+  #bugunun-maclari-preview .matches-grid > .fixture-card--mega,
+  #todays-matches-preview .matches-grid > .fixture-card--mega,
+  .superlig-today-grid > .fixture-card--mega {
+    grid-column: span 2;
+  }
+  .fixture-card--mega .fixture-row-name { font-size: 1.22em; }
+}

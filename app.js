@@ -3885,7 +3885,10 @@
    */
   function renderHomeFixtureCard(match) {
     var quickLinks = '<div class="fixture-card-quicklinks">' + quickLinkButtonsHtml(match) + "</div>";
-    return renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    var html = renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    // Maçın önemine göre kart boyu (services/homeMatchPriority.js#homeCardTier).
+    var tier = homeCardTierOf(match);
+    return tier ? html.replace('<article class="fixture-card', '<article class="fixture-card fixture-card--' + tier) : html;
   }
 
   // featured-match-selection:start
@@ -5782,6 +5785,18 @@
   function homePriorityOf(match) {
     var value = Number(match && match.homePriority);
     return isFinite(value) ? value : 0;
+  }
+
+  // Kart boyu sunucuda damgalanır (`homeTier`); damga yoksa aynı eşikler.
+  var HOME_CARD_MEGA_SCORE = 140;
+  function homeCardTierOf(match) {
+    var tier = match && match.homeTier;
+    if (tier === "mega" || tier === "big") return tier;
+    if (tier === "") return "";
+    var score = homePriorityOf(match);
+    if (score >= HOME_CARD_MEGA_SCORE) return "mega";
+    if (score >= HOME_PIN_MIN_SCORE) return "big";
+    return "";
   }
 
   function selectTodayMatchCards(matches, options) {
