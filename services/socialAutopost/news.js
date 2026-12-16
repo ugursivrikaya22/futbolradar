@@ -11,8 +11,11 @@
  * kategori adları (ör. "Transfer Gündemi") etiket yapılmaz.
  */
 const { SITE, MAX_WEIGHT, weightedLength, fitText } = require("../xAutopost/compose");
+const { hasOfficialSource, trustTierOf, TRUST_TIER, hostOf, sourceUrlsOf } = require("../sourceTrust");
+const { isAllowedSourceUrl } = require("../sourceLinks");
 
 const NEWS_FILE = "data/news.json";
+const TICKER_FILE = "data/news-ticker.json";
 const DEFAULT_WINDOW_HOURS = 24;
 const MAX_HASHTAGS = 3;
 // Takım/turnuva olmayan, sitenin kendi bölüm adları: etiket yapılmaz.
@@ -98,6 +101,120 @@ function composeNewsTweet(c) {
   return text;
 }
 
+/* ------------------------- son dakika (X) ------------------------- */
+
+/** Bant kategorilerinden "haber" sayılanlar (maç sonucu/program X'te ayrı işlerde). */
+const BREAKING_CATEGORIES = new Set(["official", "club-agenda", "squad-update", "manager-quote", "player-quote"]);
+/** Kesinleşmemiş bilgiyi ele veren ifadeler: varsa paylaşılmaz. */
+const UNCONFIRMED_RE = /iddia|öne sürül|söylenti|aktarıldı|aktarımına göre|kulis|ileri sürül|\bclaim|rumou?r/i;
+/** Son 24 saatte paylaşılanla bu kadar örtüşen haber tekrar sayılır (Jaccard). */
+const SIMILARITY_THRESHOLD = 0.5;
+
+/**
+ * Kaynak güveni. Geçer: resmî kaynak (kulüp/federasyon/UEFA alan adı ya da
+ * editörün beyan ettiği publisher) YA DA beyaz listedeki en az İKİ farklı
+ * yayın YA DA (minTrust "high" iken) tek ama yüksek güvenli yayın (ajans /
+ * ulusal spor basını; services/sourceTrust.js HIGH_TRUST_DOMAINS).
+ * Muhabir/düşük kademeli tek kaynak asla geçmez.
+ */
+function sourceEligibility(record, { minTrust = "high" } = {}) {
+  const urls = sourceUrlsOf(record).concat(record && record.source && record.source.publisher ? [record.source.publisher] : []);
+  if (urls.some((u) => trustTierOf(u) === TRUST_TIER.OFFICIAL) || hasOfficialSource(record)) return { ok: true, basis: "official" };
+  const hosts = new Set(urls.filter((u) => isAllowedSourceUrl(u)).map((u) => String(hostOf(u) || "").replace(/^www\./, "")).filter(Boolean));
+  hosts.delete("futbolradar.com");
+  if (hosts.size >= 2) return { ok: true, basis: "two-sources" };
+  if (minTrust === "high" && urls.some((u) => isAllowedSourceUrl(u) && trustTierOf(u) === TRUST_TIER.HIGH)) return { ok: true, basis: "high-trust" };
+  return { ok: false, reason: hosts.size ? "tek-kaynak-düşük-güven" : "kaynaksız" };
+}
+
+function topicTokens(text) {
+  return new Set(String(text || "")
+    .normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/ı/g, "i").toLowerCase()
+    .replace(/https?:\/\/\S+/g, " ").replace(/#\S+/g, " ")
+    .split(/[^a-z0-9]+/).filter((w) => w.length >= 3));
+}
+
+/** İki metnin sözcük benzerliği (Jaccard, 0–1). */
+function topicSimilarity(a, b) {
+  const A = topicTokens(a); const B = topicTokens(b);
+  if (!A.size || !B.size) return 0;
+  let common = 0;
+  for (const w of A) if (B.has(w)) common += 1;
+  return common / (A.size + B.size - common);
+}
+
+/**
+ * SON DAKİKA ADAYLARI (X): doğrulanmış haberler (data/news.json) + kayan
+ * yazının kesin kayıtları (data/news-ticker.json `confirmed`). Kaynak güveni
+ * ve "kesinleşmemiş ifade" süzgecinden geçer; aynı olay iki dosyada varsa
+ * yalnızca biri (kendi /haber/ sayfası olan) kalır. Eskiden yeniye sıralı.
+ */
+function breakingCandidates({ news, newsTicker }, { now = new Date(), windowHours = 3, minTrust = "high" } = {}) {
+  const t = now.getTime();
+  const out = []; const rejected = [];
+  for (const c of newsCandidates(news, { now, windowHours })) {
+    if (UNCONFIRMED_RE.test(`${c.title} ${c.summary}`)) { rejected.push({ key: c.key, reason: "kesinleşmemiş-ifade" }); continue; }
+    const e = sourceEligibility({ sources: c.item.sources });
+    if (!e.ok) { rejected.push({ key: c.key, reason: e.reason }); continue; }
+    out.push({ ...c, basis: e.basis, topic: c.title });
+  }
+  const items = newsTicker && Array.isArray(newsTicker.items) ? newsTicker.items : [];
+  for (const it of items) {
+    if (!it || !it.id || !it.text || it.confidence !== "confirmed" || !BREAKING_CATEGORIES.has(it.category)) continue;
+    if (it.origin === "news.json") continue; // haberin yansıması: haberin kendisi zaten aday
+    const at = Date.parse(it.timestamp);
+    if (!Number.isFinite(at) || at > t || t - at > windowHours * 3600e3) continue;
+    const key = `news:t:${it.id}`;
+    if (UNCONFIRMED_RE.test(it.text)) { rejected.push({ key, reason: "kesinleşmemiş-ifade" }); continue; }
+    const e = sourceEligibility(it, { minTrust });
+    if (!e.ok) { rejected.push({ key, reason: e.reason }); continue; }
+    const team = typeof it.team === "string" ? it.team.trim() : "";
+    const tag = team ? toHashtag(team) : null;
+    out.push({ key, kind: "news", at, url: null, title: String(it.text).trim(), summary: "", hashtags: tag ? [tag] : [], team, basis: e.basis, topic: it.text, item: it });
+  }
+  // Benzer olaylardan biri: sayfası olan önce, sonra en yeni.
+  out.sort((a, b) => (Number(Boolean(b.url)) - Number(Boolean(a.url))) || (b.at - a.at));
+  const unique = [];
+  for (const c of out) if (!unique.some((u) => topicSimilarity(u.topic, c.topic) >= SIMILARITY_THRESHOLD)) unique.push(c);
+  unique.sort((a, b) => a.at - b.at);
+  return { items: unique, rejected };
+}
+
+/** Aynı kalıp art arda tekrarlanmasın: anahtardan seçilen dört başlık kalıbı. */
+const BREAKING_TEMPLATES = [
+  (team, body) => `🚨 SON DAKİKA${team ? ` | ${team}` : ""}\n${body}`,
+  (team, body) => `📌 ${body}`,
+  (team, body) => `⚡ ${team ? `${team} | ` : ""}${body}`,
+  (team, body) => `🗞️ Gündem${team ? ` | ${team}` : ""}\n${body}`
+];
+
+function templateFor(key) {
+  let h = 0;
+  for (const ch of String(key)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return BREAKING_TEMPLATES[h % BREAKING_TEMPLATES.length];
+}
+
+/**
+ * Son dakika tweeti: kalıp + haberin kendi cümlesi + (isteğe bağlı) bağlantı +
+ * etiketler (#futbolradar her zaman). Bağlantı varsayılan KAPALI: X'te
+ * bağlantılı gönderi ~13 kat pahalı.
+ */
+/** Vefat/yas haberinde "SON DAKİKA"/⚡ gibi heyecanlı kalıp kullanılmaz. */
+const SOMBER_RE = /hayatını kaybet|yaşamını yitir|vefat|başsağlığı|cenaze|taziye/i;
+
+function composeBreakingTweet(c, { includeLink = false } = {}) {
+  const tpl = SOMBER_RE.test(String(c.title || "")) ? ((team, body) => body) : templateFor(c.key);
+  const team = c.team || (c.item && typeof c.item.team === "string" ? c.item.team.trim() : "");
+  const tags = [...new Set([...(c.hashtags || []), "#futbolradar"])].join(" ");
+  const link = includeLink && c.url ? c.url : "";
+  const build = (body) => [tpl(team, body), link, tags].filter(Boolean).join("\n\n");
+  const raw = String(c.title).replace(/\s+/g, " ").trim();
+  const body = /[.!?…”"»]$/.test(raw) ? raw : `${raw}.`;
+  let text = fitText(build, body);
+  if (weightedLength(text) > MAX_WEIGHT) text = fitText((b) => [tpl(team, b), link, "#futbolradar"].filter(Boolean).join("\n\n"), body);
+  return text;
+}
+
 function escapeHtml(s) {
   return String(s == null ? "" : s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
@@ -118,4 +235,4 @@ function plainToTelegram(text) {
   return escapeHtml(text).replace(/(https:\/\/www\.futbolradar\.com\/\S+)/g, (u) => `<a href="${u}">${u}</a>`);
 }
 
-module.exports = { vocabularyOf, NEWS_FILE, DEFAULT_WINDOW_HOURS, MAX_HASHTAGS, GENERIC, toHashtag, hashtagsFor, newsUrl, newsCandidates, composeNewsTweet, composeNewsTelegram, plainToTelegram, escapeHtml };
+module.exports = { breakingCandidates, composeBreakingTweet, sourceEligibility, topicSimilarity, SIMILARITY_THRESHOLD, BREAKING_CATEGORIES, TICKER_FILE, vocabularyOf, NEWS_FILE, DEFAULT_WINDOW_HOURS, MAX_HASHTAGS, GENERIC, toHashtag, hashtagsFor, newsUrl, newsCandidates, composeNewsTweet, composeNewsTelegram, plainToTelegram, escapeHtml };
