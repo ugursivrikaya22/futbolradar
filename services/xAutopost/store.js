@@ -48,6 +48,11 @@ function createStore({ request = defaultRequest(), table = TABLE, idColumn = "tw
       const rows = await request(`${TABLE_NAME}?select=post_key&status=in.(posted,pending)&post_key=like.${encodeURIComponent(like)}`, { method: "GET" });
       return Array.isArray(rows) ? rows.length : 0;
     },
+    /** `iso`dan beri gönderilen/gönderimdeki satırlar (metin + zaman): benzerlik ve aralık kontrolü. */
+    async recent(iso, kind) {
+      const rows = await request(`${TABLE_NAME}?select=post_key,text,created_at&status=in.(posted,pending)&created_at=gte.${encodeURIComponent(iso)}${kind ? `&kind=eq.${kind}` : ""}`, { method: "GET" });
+      return Array.isArray(rows) ? rows : [];
+    },
     /** Bugün (İstanbul) gönderilen + gönderimde olan tweet sayısı — günlük tavan. */
     async countSince(iso, kind) {
       const rows = await request(`${TABLE_NAME}?select=post_key&status=in.(posted,pending)&created_at=gte.${encodeURIComponent(iso)}${kind ? `&kind=eq.${kind}` : ""}`, { method: "GET" });

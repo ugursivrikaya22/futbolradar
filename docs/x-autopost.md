@@ -48,6 +48,24 @@ Yeni API-Football isteği yok: dosyalar `SITE_URL/data/...`den okunur (saatlik i
 7. Önce bayrak KAPALI bırakıp Vercel loglarında `[x-autopost] KURU KOŞU` çıktısını kontrol et.
 8. Açmak için `X_AUTOPOST_ENABLED=1` ekle ve yeniden deploy et. Kapatmak: değişkeni sil/0 yap.
 
+### OAuth 2.0 (1 Aralık 2026 ve sonrası açılan uygulamalar)
+X yeni uygulamalara OAuth 1.0a kullanıcı anahtarı (Access Token + Secret) **vermiyor**; konsolda
+"OAuth 1.0a is not available for apps created on or after December 1, 2026" yazar. Bu durumda
+yukarıdaki 3. ve 6. adımların yerine:
+1. Uygulama → *Settings / User authentication settings*: **Read and write**, tür **Web App, Automated App or Bot**,
+   Callback ve Website: `https://futbolradar.com`.
+2. *Keys and tokens* → **Access Token → Generate**: `tweet.read`, `tweet.write`, `users.read` ve
+   **Include refresh token (offline.access)** işaretli; DM izinleri gerekmez. Çıkan **Refresh Token**'ı kopyala.
+3. **Client ID** ve **Client Secret** (*Rotate* ile yeni secret) kopyala.
+4. Supabase SQL Editor'de `supabase/migrations/0018_x_oauth_tokens.sql` çalıştır (yenileme belirteci deposu).
+5. Vercel (Production): `X_OAUTH2_CLIENT_ID`, `X_OAUTH2_CLIENT_SECRET`, `X_OAUTH2_REFRESH_TOKEN`
+   (`X_API_KEY` / `X_ACCESS_TOKEN` girilmez). Kod `services/xAutopost/oauth2.js`: erişim belirteci (~2 sa) süresi
+   dolunca kendiliğinden yenilenir; X'in her yenilemede verdiği YENİ yenileme belirteci `x_oauth_tokens`
+   tablosuna yazılır. Konsolda belirteç yeniden üretilirse yalnızca `X_OAUTH2_REFRESH_TOKEN` güncellenir;
+   depodaki eski belirteç reddedilince yenisi kendiliğinden denenir.
+OAuth 1.0a dört anahtarı tamsa o kullanılır (eski uygulamalar değişmez). Belirteç yenilenemezse tweet kalıcı
+hata sayılmaz; koşu durur, sonraki koşu yeniden dener.
+
 Bayrak kapalıysa, X anahtarlarından biri ya da Supabase eksikse iş **kuru koşu** yapar:
 tweetleri loglar; X'e ve Supabase'e hiçbir şey yazmaz.
 
