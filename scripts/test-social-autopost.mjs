@@ -26,13 +26,14 @@ const SITE = "https://www.futbolradar.com";
 
 /* ---------------- sahte veri ---------------- */
 function article(slug, over = {}) {
-  return { id: slug, slug, url: `${SITE}/haber/${slug}`, status: "verified", includeInTicker: true, title: `Başlık ${slug}`, summary: "Kısa özet <b>&</b>.", team: "Fenerbahçe", category: "Şampiyonlar Ligi", tags: ["Fenerbahçe", "Süper Lig", "İsmail Kartal"], publishedAt: "2026-10-28T15:00:00+03:00", ...over };
+  return { id: slug, slug, url: `${SITE}/haber/${slug}`, status: "verified", includeInTicker: true, title: `Başlık ${slug}`, summary: "Kısa özet <b>&</b>.", team: "Fenerbahçe", category: "Şampiyonlar Ligi", tags: ["Fenerbahçe", "Süper Lig", "İsmail Kartal"], publishedAt: "2026-10-28T15:00:00+03:00",
+    sources: [{ name: "AA", url: "https://www.aa.com.tr/tr/spor/1" }, { name: "Hürriyet", url: "https://www.hurriyet.com.tr/sporarena/2" }], ...over };
 }
 const NOW = new Date("2026-10-28T18:00:00+03:00");
 const NEWS = [
   article("a-haber", { publishedAt: "2026-10-28T10:00:00+03:00" }),
-  article("b-haber", { publishedAt: "2026-10-28T12:00:00+03:00", team: "Galatasaray", category: "Süper Lig", tags: ["Galatasaray"] }),
-  article("c-haber", { publishedAt: "2026-10-28T14:00:00+03:00" }),
+  article("b-haber", { publishedAt: "2026-10-28T12:00:00+03:00", team: "Galatasaray", category: "Süper Lig", tags: ["Galatasaray"], title: "Galatasaray yeni sponsorluk anlaşması imzaladı" }),
+  article("c-haber", { publishedAt: "2026-10-28T14:00:00+03:00", title: "Trabzonspor stadyum çalışmalarına başladı" }),
   article("eski", { publishedAt: "2026-10-20T10:00:00+03:00" }),
   article("gelecek", { publishedAt: "2026-10-29T10:00:00+03:00" }),
   article("dogrulanmamis", { status: "draft" }),
@@ -82,7 +83,7 @@ function fakeTelegram({ ok = true, status = 200 } = {}) {
   };
   return { sent, fetcher };
 }
-const X_ENV = { X_NEWS_ENABLED: "1", X_API_KEY: "ck", X_API_SECRET: "cs", X_ACCESS_TOKEN: "at", X_ACCESS_TOKEN_SECRET: "ats" };
+const X_ENV = { X_NEWS_ENABLED: "1", X_API_KEY: "ck", X_API_SECRET: "cs", X_ACCESS_TOKEN: "at", X_ACCESS_TOKEN_SECRET: "ats", X_NEWS_WINDOW_HOURS: "24" };
 const TG_ENV = { TELEGRAM_ENABLED: "1", TELEGRAM_BOT_TOKEN: "TEST:TOKEN", TELEGRAM_CHAT_ID: "@futbolradar_test" };
 
 /* ---------------- hashtag ---------------- */
@@ -121,7 +122,7 @@ await test("Telegram biçimi: HTML kaçışı, kalın başlık, bağlantı", () 
 /* ---------------- X: kuru koşu, dedup, tavan, aralık ---------------- */
 await test("X kuru koşu: bayrak/anahtar yoksa hiçbir şey gönderilmez", async () => {
   const tw = fakeX();
-  const r = await xNews.runXNews({ env: {}, now: NOW, data: { news: NEWS }, fetcher: tw.fetcher, log: quiet });
+  const r = await xNews.runXNews({ env: { X_NEWS_WINDOW_HOURS: "24" }, now: NOW, data: { news: NEWS }, fetcher: tw.fetcher, log: quiet });
   assert.equal(r.mode, "dry-run"); assert.equal(tw.sent.length, 0); assert.equal(r.dryRun.length, 3);
   const r2 = await xNews.runXNews({ env: { ...X_ENV, X_API_SECRET: "" }, now: NOW, data: { news: NEWS }, store: createStore({ request: fakeSupabase(X_TABLE).request }), fetcher: tw.fetcher, log: quiet });
   assert.equal(r2.mode, "dry-run"); assert.match(r2.reason, /X_API_SECRET/); assert.equal(tw.sent.length, 0);
@@ -139,17 +140,21 @@ await test("X: koşu başına 1 tweet, en yeni önce; aynı haber ikinci kez yok
   assert.equal(r3.posted.length, 0); assert.equal(tw.sent.length, 1);
 });
 await test("X: günlük tavan (son 24 saat) ve sessiz saatler", () => {
-  const cfg = xNews.config({ X_NEWS_MAX_PER_DAY: "9" });
-  assert.equal(cfg.maxPerDay, 5, "tavan en fazla 5'e kırpılır");
-  assert.equal(xNews.gate({ postedLast24h: 5, postedInGap: 0, hour: 14, cfg }), "day-cap");
+  const cfg = xNews.config({ X_NEWS_MAX_PER_DAY: "99" });
+  assert.equal(cfg.maxPerDay, 30, "tavan en fazla 30'a kırpılır");
+  assert.equal(xNews.gate({ postedLast24h: 30, postedInGap: 0, hour: 14, cfg }), "day-cap");
   assert.equal(xNews.gate({ postedLast24h: 4, postedInGap: 0, hour: 14, cfg }), null);
+  assert.equal(xNews.gate({ postedLast24h: 0, postedLastHour: 2, postedInGap: 0, hour: 14, cfg }), "hour-cap");
   assert.equal(xNews.gate({ postedLast24h: 0, postedInGap: 1, hour: 14, cfg }), "min-gap");
   assert.equal(xNews.gate({ postedLast24h: 0, postedInGap: 0, hour: 3, cfg }), "quiet-hours");
-  assert.equal(xNews.config({}).maxPerDay, 4);
+  assert.equal(xNews.gate({ postedLast24h: 0, postedInGap: 0, hour: 23, cfg }), null, "gece 23 sessiz saat değil");
+  const d = xNews.config({});
+  assert.deepEqual([d.maxPerDay, d.maxPerHour, d.minGapMinutes, d.windowHours, d.includeLinks, d.minTrust], [10, 2, 20, 3, false, "high"]);
+  assert.equal(xNews.config({ X_NEWS_QUIET_HOURS: "off" }).quiet, null);
 });
 await test("X: tavan dolunca koşu tweet atmaz", async () => {
   const db = fakeSupabase(X_TABLE); const store = createStore({ request: db.request }); const tw = fakeX();
-  for (let i = 0; i < 4; i += 1) await store.claim({ key: `news:eski-${i}`, kind: "news", text: "x" });
+  for (let i = 0; i < 10; i += 1) await store.claim({ key: `news:eski-${i}`, kind: "news", text: "x" });
   const r = await xNews.runXNews({ env: X_ENV, now: NOW, data: { news: NEWS }, store, fetcher: tw.fetcher, log: quiet });
   assert.equal(r.skipped[0].reason, "day-cap"); assert.equal(tw.sent.length, 0);
 });
@@ -270,6 +275,88 @@ await test("store: varsayılan tablo/sütun X için değişmedi", async () => {
 });
 await test("cron: x-news ve telegram-notify işleri tanımlı", () => {
   assert.ok(JOBS.has("x-news")); assert.ok(JOBS.has("telegram-notify")); assert.ok(JOBS.has("x-autopost"));
+});
+
+/* ---------------- X son dakika: kaynak güveni, bant, benzerlik ---------------- */
+const BN_NOW = new Date("2026-12-16T15:40:00+03:00");
+const tick = (id, over = {}) => ({
+  id, category: "club-agenda", confidence: "confirmed", team: "Çorum FK",
+  text: `Kulüp ${id} konusunda açıklama yaptı`, timestamp: "2026-12-16T14:38:00+03:00",
+  source: { name: "Anadolu Ajansı", url: "https://www.aa.com.tr/tr/spor/1" }, ...over
+});
+const ticker = (items) => ({ items });
+
+await test("son dakika: iddia, söylenti ve kesinleşmemiş ifade asla aday olmaz", () => {
+  const r = news.breakingCandidates({ news: [], newsTicker: ticker([
+    tick("a", { confidence: "claim", category: "transfer-rumour" }),
+    tick("b", { confidence: "reported" }),
+    tick("c", { text: "Habertürk'ün iddiasına göre kulüp yeni hoca arıyor" })
+  ]) }, { now: BN_NOW });
+  assert.equal(r.items.length, 0);
+  assert.ok(r.rejected.some((x) => x.reason === "kesinleşmemiş-ifade"));
+});
+
+await test("son dakika: düşük güvenli tek kaynak elenir; strict modda tek ajans kaynağı da elenir", () => {
+  const low = tick("low", { source: { name: "Milli Gazete", url: "https://www.milligazete.com.tr/x" } });
+  const r = news.breakingCandidates({ news: [], newsTicker: ticker([low, tick("high")]) }, { now: BN_NOW });
+  assert.deepEqual(r.items.map((i) => [i.key, i.basis]), [["news:t:high", "high-trust"]]);
+  const strict = news.breakingCandidates({ news: [], newsTicker: ticker([tick("high")]) }, { now: BN_NOW, minTrust: "strict" });
+  assert.equal(strict.items.length, 0);
+});
+
+await test("son dakika: resmî kaynak ve iki farklı yayın strict modda da geçer", () => {
+  const off = tick("off", { category: "official", source: { name: "Galatasaray", url: "https://www.galatasaray.org/haber/1" } });
+  const two = article("tff-hakem", { title: "TFF 16. hafta hakem atamalarını duyurdu", publishedAt: "2026-12-16T15:00:00+03:00" });
+  const r = news.breakingCandidates({ news: [two], newsTicker: ticker([off]) }, { now: BN_NOW, minTrust: "strict" });
+  assert.deepEqual(r.items.map((i) => i.basis).sort(), ["official", "two-sources"]);
+});
+
+await test("son dakika: 3 saatten eski / gelecekteki kayıt ve maç sonucu kategorisi aday değil", () => {
+  const r = news.breakingCandidates({ news: [], newsTicker: ticker([
+    tick("eski", { timestamp: "2026-12-16T12:00:00+03:00" }),
+    tick("gelecek", { timestamp: "2026-12-16T16:30:00+03:00" }),
+    tick("skor", { category: "post-match" })
+  ]) }, { now: BN_NOW });
+  assert.equal(r.items.length, 0);
+});
+
+await test("son dakika: bant ve haber aynı olayı taşırsa tek aday (sayfası olan)", () => {
+  const a = article("corum-hoca", { title: "Çorum FK teknik direktör Burak Yılmaz ile yollarını ayırdı", publishedAt: "2026-12-16T14:40:00+03:00" });
+  const r = news.breakingCandidates({ news: [a], newsTicker: ticker([tick("corum", { text: "Çorum FK, teknik direktör Burak Yılmaz ile yollarını ayırdı" })]) }, { now: BN_NOW });
+  assert.deepEqual(r.items.map((i) => i.key), ["news:corum-hoca"]);
+});
+
+await test("son dakika tweeti: bağlantısız (varsayılan), kalıplı, #futbolradar etiketli, ≤280", async () => {
+  const db = fakeSupabase(X_TABLE); const store = createStore({ request: db.request }); const tw = fakeX();
+  const r = await xNews.runXNews({ env: { ...X_ENV, X_NEWS_WINDOW_HOURS: "3" }, now: BN_NOW, data: { news: [], newsTicker: ticker([tick("corum", { text: "Çorum FK, teknik direktör Burak Yılmaz ile yolların ayrıldığını açıkladı" })]) }, store, fetcher: tw.fetcher, log: quiet });
+  assert.deepEqual(r.posted.map((p) => p.key), ["news:t:corum"]);
+  const t = tw.sent[0];
+  assert.ok(!/https?:\/\//.test(t), "bağlantı varsayılan kapalı");
+  assert.ok(t.endsWith("#ÇorumFK #futbolradar"));
+  assert.ok(/^(🚨 SON DAKİKA|📌|⚡|🗞️ Gündem)/.test(t));
+  assert.ok(weightedLength(t) <= 280);
+  const somber = news.composeBreakingTweet({ key: "news:t:vefat", title: "Kulüp, eski başkanının hayatını kaybettiğini duyurdu", hashtags: [] });
+  assert.ok(!/SON DAKİKA|⚡/.test(somber), "vefat haberinde heyecanlı kalıp yok");
+  const withLink = news.composeBreakingTweet({ key: "news:x", url: `${SITE}/haber/x`, title: "Başlık", hashtags: [] }, { includeLink: true });
+  assert.ok(withLink.includes(`${SITE}/haber/x`));
+});
+
+await test("son dakika: 24 saat içinde benzer haber ikinci kez paylaşılmaz", async () => {
+  const db = fakeSupabase(X_TABLE); const store = createStore({ request: db.request }); const tw = fakeX();
+  const env = { ...X_ENV, X_NEWS_WINDOW_HOURS: "3", X_NEWS_MIN_GAP_MINUTES: "10", X_NEWS_MAX_PER_HOUR: "6" };
+  await xNews.runXNews({ env, now: BN_NOW, data: { news: [], newsTicker: ticker([tick("a", { text: "Çorum FK teknik direktör Burak Yılmaz ile yollarını ayırdı" })]) }, store, fetcher: tw.fetcher, log: quiet });
+  // Aralık kuralını devre dışı bırakmak için eski satırın zamanını geri çek.
+  db.rows.forEach((row) => { row.created_at = new Date(Date.now() - 3 * 3600e3).toISOString(); });
+  const r = await xNews.runXNews({ env, now: BN_NOW, data: { news: [], newsTicker: ticker([tick("b", { text: "Çorum FK, teknik direktör Burak Yılmaz ile yollarını ayırdı" })]) }, store, fetcher: tw.fetcher, log: quiet });
+  assert.ok(r.skipped.some((s) => s.reason === "similar-24h"), JSON.stringify(r.skipped));
+  assert.equal(tw.sent.length, 1);
+});
+
+await test("cron: x-news yarım saatte bir (saatte en fazla 2 haber)", () => {
+  const vercel = JSON.parse(require("node:fs").readFileSync(new URL("../vercel.json", import.meta.url), "utf8"));
+  const job = vercel.crons.find((c) => c.path === "/api/cron/x-news");
+  assert.equal(job.schedule, "*/30 * * * *");
+  assert.deepEqual(xNews.FILES, { news: "data/news.json", newsTicker: "data/news-ticker.json" });
 });
 
 console.log(`\n${passed} test geçti${process.exitCode ? " — HATA VAR" : ""}`);

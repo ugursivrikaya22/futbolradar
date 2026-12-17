@@ -421,7 +421,9 @@ function programFixtureCard(match, today, options = {}) {
   const headlineValue = status === "FINISHED" && finalScore ? finalScore : (match.time || "");
   const quickLinksHtml = options.quickLinks ? quickLinkButtonsHtml(match) : "";
 
-  return staticFixtureCard(match, { headlineValue, isToday, status, finalScore, quickLinksHtml });
+  // Kart boyu yalnızca ana sayfa önizlemesinde (quickLinks) uygulanır.
+  const tier = options.quickLinks ? (match.homeTier || "") : "";
+  return staticFixtureCard(match, { headlineValue, isToday, status, finalScore, quickLinksHtml, tier });
 }
 
 function isSuperLigProgramMatch(match) {
@@ -624,7 +626,7 @@ function staticFormPercent(name) {
 const staticFixtureRow = sharedFixtureRow;
 
 function staticFixtureCard(match, meta) {
-  const { headlineValue, status, finalScore, quickLinksHtml } = meta;
+  const { headlineValue, status, finalScore, quickLinksHtml, tier } = meta;
   // Ham durum yerine ortak kapı: derlemede dondurulmuş "LIVE" kaydı
   // statik karta "Canlı" rozetiyle basılmaz.
   const isLive = status === "LIVE" && isDisplayableLive(match);
@@ -664,7 +666,8 @@ function staticFixtureCard(match, meta) {
     // Oynanmış maçta hiç çizilmez (services/broadcastSchedule.js).
     broadcast: cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
-    quickLinksHtml: quickLinksHtml || ""
+    quickLinksHtml: quickLinksHtml || "",
+    tier: tier || ""
   });
 }
 
@@ -1155,7 +1158,8 @@ function leagueDirectoryHtml() {
 
 function todaySuperLigStrip() {
   const today = istanbulToday();
-  const todays = currentMatches().filter((match) => istanbulDay(match.kickoff) === today && isHomeFixture(match));
+  const { withHomePriority } = require("../services/homeMatchPriority.js");
+  const todays = withHomePriority(currentMatches().filter((match) => istanbulDay(match.kickoff) === today && isHomeFixture(match)));
   return superLigTodayStripHtml(todays, teams, "tr", {
     hrefFor: matchDetailPath,
     cardFor: (match) => programFixtureCard(match, today, { quickLinks: true })

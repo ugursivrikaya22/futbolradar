@@ -308,7 +308,11 @@ function presentColumn(entry, locale) {
     categoryLabel: categoryLabelFor(category, wanted),
     // JSON-LD articleSection. Yazı kendi bölüm adını verdiyse o basılır
     // (ör. "Derbi"); vermediyse kategori etiketi kalır.
-    articleSection: text(source.articleSection) || categoryLabelFor(category, wanted),
+    // İngilizce yüzeyde yalnızca `en.articleSection` okunur: yayılma ile
+    // Türkçe kayda düşmek "Maç önü" gibi Türkçe bölüm adını İngilizce
+    // sayfanın JSON-LD'sine ve paylaşım kartına basıyordu.
+    articleSection: (wanted === "en" ? text((entry.en || {}).articleSection) : text(source.articleSection))
+      || categoryLabelFor(category, wanted),
     tags: localizeTags(entry, wanted),
     status,
     statusLabel: STATUSES[status] ? STATUSES[status].label : status,

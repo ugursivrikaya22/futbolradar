@@ -22,6 +22,7 @@
  */
 const compose = require("./compose");
 const { authorizationHeader } = require("./oauth1");
+const { oauth2Config, oauth2Missing, createTokenStore, getUserAccessToken } = require("./oauth2");
 const { createStore } = require("./store");
 const { normalizeName } = require("../teamIdentity");
 
@@ -47,7 +48,16 @@ function config(env = process.env) {
     tokenSecret: String(env.X_ACCESS_TOKEN_SECRET || "").trim()
   };
   const enabled = /^(1|true|yes|on)$/i.test(String(env.X_AUTOPOST_ENABLED || "").trim());
-  const missing = Object.entries({ X_API_KEY: creds.consumerKey, X_API_SECRET: creds.consumerSecret, X_ACCESS_TOKEN: creds.token, X_ACCESS_TOKEN_SECRET: creds.tokenSecret }).filter(([, v]) => !v).map(([k]) => k);
+  const oauth1Missing = Object.entries({ X_API_KEY: creds.consumerKey, X_API_SECRET: creds.consumerSecret, X_ACCESS_TOKEN: creds.token, X_ACCESS_TOKEN_SECRET: creds.tokenSecret }).filter(([, v]) => !v).map(([k]) => k);
+  // KİMLİK: OAuth 1.0a dört anahtarı tamsa o; değilse OAuth 2.0 (1 Aralık 2026
+  // sonrası açılan uygulamalar yalnızca bunu alabilir). İkisi de eksikse
+  // OAuth 2.0'ın eksikleri raporlanır (yeni kurulumun yolu o).
+  const o2 = oauth2Config(env);
+  const o2Missing = oauth2Missing(o2);
+  if (oauth1Missing.length && !o2Missing.length) creds.oauth2 = o2;
+  // Eksik raporu: OAuth 1.0a anahtarlarından biri bile girilmişse onun
+  // eksikleri (yarım kalmış eski kurulum), hiçbiri yoksa OAuth 2.0'ınkiler.
+  const missing = !oauth1Missing.length || !o2Missing.length ? [] : (oauth1Missing.length < 4 ? oauth1Missing : o2Missing);
   const num = (v, d, max) => { const n = Number(v); return Number.isInteger(n) && n >= 0 ? Math.min(n, max) : d; };
   const favorites = String(env.X_FAVORITE_TEAMS || "").split(",").map((s) => s.trim()).filter(Boolean);
   return {
@@ -163,8 +173,21 @@ function buildCandidates({ calendar, seoIndex, columns, transfers, leaders }, { 
   return { goals, results, prematch: prematchList, columns: cols, fillers, todayHasMatch };
 }
 
-async function postTweet(text, creds, { fetcher = fetch, poll = null } = {}) {
-  const auth = authorizationHeader({ method: "POST", url: TWEET_ENDPOINT, ...creds });
+async function postTweet(text, creds, { fetcher = fetch, poll = null, tokenStore = null } = {}) {
+  let auth;
+  if (creds.oauth2) {
+    try {
+      auth = `Bearer ${await getUserAccessToken({ cfg: creds.oauth2, store: tokenStore || creds.tokenStore || createTokenStore(), fetcher })}`;
+    } catch (error) {
+      // Belirteç yenilenemedi: tweet KALICI hata sayılmasın (anahtar bırakılır,
+      // koşu durur, sonraki koşu yeniden dener). Çağıranlar 401'i geçici sayar.
+      const wrapped = new Error(`x-oauth2-token: ${error.message}`);
+      wrapped.status = 401;
+      throw wrapped;
+    }
+  } else {
+    auth = authorizationHeader({ method: "POST", url: TWEET_ENDPOINT, ...creds });
+  }
   const response = await fetcher(TWEET_ENDPOINT, {
     method: "POST",
     headers: { Authorization: auth, "Content-Type": "application/json" },

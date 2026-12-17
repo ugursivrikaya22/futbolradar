@@ -86,12 +86,6 @@ function watchCompetitionId(match) {
   return String(expected) === providerLeagueId ? id : "";
 }
 
-function daysBetween(fromIso, now) {
-  const from = Date.parse(fromIso);
-  if (!Number.isFinite(from)) return Infinity;
-  return (now.getTime() - from) / 86400000;
-}
-
 /**
  * Lig düzeyi hak satırı — yalnızca doğrulanmış (kaynaklı, tarihli) ve
  * yeniden doğrulama süresi aşılmamış satır döner.
@@ -101,15 +95,11 @@ function leagueRights(competitionId, region, options = {}) {
   const rights = data().rights || {};
   const row = rights.competitions && rights.competitions[competitionId];
   const entry = row && row[region];
-  if (!entry || entry.status !== "verified") return null;
-  const channels = (Array.isArray(entry.channels) ? entry.channels : []).map(text).filter(Boolean);
-  if (!channels.length) return null;
-  const sources = Array.isArray(entry.sources) ? entry.sources.filter((s) => s && /^https:\/\//.test(text(s.url))) : [];
-  if (!sources.length || !present(entry.verifiedAt)) return null;
-  // Süre aşımı: ayda bir doğrulanmayan satır yayından düşer (bayat bilgi yayınlanmaz).
-  const maxAge = Number(rights.maxAgeDays) || 45;
-  if (daysBetween(entry.verifiedAt, now) > maxAge) return null;
-  return { channels, entry };
+  // Aynı geçerlilik kuralı Türkiye satırlarıyla ortak: kaynak, verifiedAt, validUntil.
+  const { entryIsLive } = require("./broadcastTable.js");
+  const live = entryIsLive(entry, now, Number(rights.maxAgeDays) || 45);
+  if (!live) return null;
+  return { channels: live.channels, entry };
 }
 
 /** Kulüp adı karşılaştırması: önce sitenin ortak kuralı, sonra sade biçim ("Manchester Utd" = "Manchester United"). */
