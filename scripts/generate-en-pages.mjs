@@ -69,7 +69,7 @@ const { buildDailyHeadlines, scoreOf } = require("../services/dailyHeadlines.js"
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
-const { isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
+const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -284,7 +284,7 @@ const turkishOriginEnglish = publishableNews(readJson("news.json", []), { locale
   });
 
 const englishNewsList = rankEnglishNews(
-  [...englishSourced, ...turkishOriginEnglish].filter(isPublishableEnglish)
+  [...englishSourced, ...turkishOriginEnglish].map(withVerifiedSpeaker).filter(isPublishableEnglish)
 );
 
 /**
