@@ -5,15 +5,9 @@
  * `scripts/inject-favicon.mjs` ile aynı desen: işaretli bir blok `<head>`e
  * yazılır, önceki blok her seferinde sökülüp yeniden konur (idempotent).
  *
- * VAPID GENEL ANAHTARI DERLEME ZAMANINDA GÖMÜLÜR. Site tamamen statik
- * üretiliyor (`vercel.json` → `installCommand: ""`, sunucu tarafı render
- * yok); istemcinin push aboneliği açarken kullanacağı
- * `applicationServerKey`nin bir yerden gelmesi lazım. Genel anahtar SIR
- * DEĞİL (push servisine "bu bildirim bizden" demeye yarar, VAPID özel
- * anahtarı olmadan hiçbir işe yaramaz) — `<meta>` etiketiyle her sayfaya
- * gömülmesi standart Web Push pratiğidir. Anahtar tanımsızsa boş içerikle
- * yazılır; `pwa.js` bunu görüp push düğmesini "şu anda kapalı" der,
- * sayfanın geri kalanını bozmaz.
+ * VAPID ANAHTARI SAYFAYA GÖMÜLMEZ. Depo herkese açık ve anahtarlar yalnızca
+ * ortam değişkeninde durur; tarayıcı genel anahtarı abone olurken
+ * `/api/match-push` GET yanıtından alır (bkz. services/pushConfig.js).
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -25,18 +19,11 @@ const MARKER_START = "<!-- pwa:start -->";
 const MARKER_END = "<!-- pwa:end -->";
 const BLOCK_RE = /[\t ]*<!-- pwa:start -->[\s\S]*?<!-- pwa:end -->\n?/g;
 
-const vapidPublicKey = String(process.env.VAPID_PUBLIC_KEY || "").trim();
-
-function escapeAttribute(value) {
-  return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;");
-}
-
 const BLOCK = `${MARKER_START}
 <meta name="mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <meta name="apple-mobile-web-app-status-bar-style" content="default" />
 <meta name="apple-mobile-web-app-title" content="FutbolRadar" />
-<meta name="fr-vapid-public-key" content="${escapeAttribute(vapidPublicKey)}" />
 <script defer src="/pwa.js"></script>
 ${MARKER_END}`;
 
@@ -88,5 +75,5 @@ if (problems.length) {
 } else if (CHECK_ONLY) {
   console.log(`pwa: ${checked} sayfa denetlendi, hepsi güncel.`);
 } else {
-  console.log(`pwa: ${updated}/${checked} sayfa güncellendi${vapidPublicKey ? "" : " (VAPID_PUBLIC_KEY tanımsız — push düğmesi kapalı gömülecek)"}.`);
+  console.log(`pwa: ${updated}/${checked} sayfa güncellendi.`);
 }

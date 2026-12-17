@@ -82,6 +82,21 @@ its original author. Land a new commit authored by the owner instead. When
 merging a pull request, use a merge commit or rebase rather than squash —
 squashing preserves the original (wrong) author on the resulting commit.
 
+## API-Football veri güncellemeleri durduruldu (30 Kasım 2026)
+
+Site sahibinin kararıyla ücretli API-Football istekleri durduruldu:
+
+- GitHub Actions: "FutbolRadar Scheduled Updates" (`.github/workflows/match-analysis.yml`) **devre dışı** (disabled_manually).
+- Vercel: `vercel.json` takviminden şu cron'lar çıkarıldı — `/api/cron/scheduled-update`, `/api/cron/scheduled-update?phase=resume`, `/api/cron/full-update`, `/api/cron/full-update?phase=resume`. Rota (`server/cronRoute.js`) yerinde; yalnızca zamanlanmış tetikleme yok.
+- Diğer cron'lar (haber, X/Telegram, bülten, sağlık, search-demand, deploy, tarihte bugün) çalışmaya devam eder.
+- Süper Lig puan durumu `npm run build` başında `scripts/sync-superlig-standings-from-teams.mjs` ile depodaki `data/teams.json`'dan kurulur (ağ isteği yok).
+- `data/teams.json` puan durumu ücretsiz resmî kaynaktan (TFF) güncellenir: `node scripts/sync-superlig-standings-tff.mjs --apply`. Betik TFF cetvelini 1..güncel hafta maç sonuçlarından yeniden hesaplayıp birebir karşılaştırır; fark varsa ya da son 150 dakikada başlamış (sürüyor olabilecek) bir maç varsa hiçbir şey yazmaz. Vekil sunucu arkasında `NODE_USE_ENV_PROXY=1` ile çalıştırın.
+
+- **Ziyaretçi isteğiyle çalışan uçlar da kapalı.** Zamanlanmış koşular durduktan sonra da `/api/matches`, canlı skor akışı, maç detayı, kadro ve puan durumu uçları anahtar tanımlı olduğu sürece ücretli istek atıyordu. `data/operations-policy.json` → `externalSources` bunu tek yerden kapatır (`services/externalSources.js`): `paidProvider`, `footballData` ve `theSportsDb` "disabled". API anahtarı ve kod yerinde durur; yalnızca istek atılmaz. Uçlar depodaki son doğrulanmış kaydı sunar.
+- Ücretsiz resmî kaynak eşitlemesi (TFF): `.github/workflows/official-data.yml` — Süper Lig fikstürü ve sonuçları, puan durumu, gol krallığı. Anahtar kullanmaz.
+
+Yeniden açmak sahibin açık kararını gerektirir: cron'ları `vercel.json`'a geri ekleyin, `data/operations-policy.json` içinde ilgili `externalSources` değerini "enabled" yapın (ya da `FUTBOLRADAR_PAID_PROVIDER_REQUESTS=enabled` ortam değişkenini tanımlayın), `scripts/test-vercel-cron.mjs` ve `scripts/test-data-staleness.mjs` içindeki "durduruldu" denetimlerini güncelleyin ve iş akışını GitHub'da yeniden etkinleştirin.
+
 ## Environment variables
 
 Set these only in the Vercel dashboard. Do not commit real API keys.
@@ -240,3 +255,14 @@ Expected API response shape:
   "data": []
 }
 ```
+
+## Maç bazlı push bildirimi
+
+Telefon bildirimi yalnızca okurun favoriye aldığı (★) **ve** bildirimini açtığı (🔔) maçlardan gelir: gol, kırmızı kart, penaltı. Takım bazlı bildirim kaldırıldı.
+
+1. Supabase SQL Editor'de `supabase/migrations/20261214120000_push_match_subscriptions.sql` çalıştırılır (tekilleştirme için `0015_push_reminder_log.sql` de uygulanmış olmalı).
+2. Vercel ortam değişkenleri: `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` (ve isteğe bağlı `VAPID_SUBJECT`). Anahtarlar depoya **yazılmaz**; genel anahtar tarayıcıya `/api/match-push` GET yanıtıyla gider.
+3. Olaylar mevcut canlı skor akışından (`services/liveScoreStream.js` → `services/pushNotifier.js`) yakalanır; yeni veri isteği yoktur. Maç bitince (ya da başlama + 4 saat dolunca) abonelikler silinir; `/api/cron/match-push-cleanup` saatlik temizlik yapar.
+   İki giriş aynı karşılaştırmayı paylaşır: SSE canlı akışı açıkken hub'ın kendi yoklaması, açık değilken de `/api/matches`in zaten okuduğu bugünkü/canlı liste (`LiveScoreHub.observe`). Sitede o an hiçbir okur yoksa canlı skor da okunmaz; bu durumda olay, 10 dakika içinde gelen bir sonraki okumada gecikmeli gider; daha uzun boşlukta kaçırılır (eski olay "yeni" diye gönderilmez).
+4. Uçtan uca deneme: `npm run test:match-push-e2e`.
+

@@ -1,4 +1,5 @@
 const { buildSeasonSnapshot } = require("../apiFootballPlayerMetrics.js");
+const { cleanProviderName } = require("../templateLeaks.js");
 const {
   APIFOOTBALL_API_KEY_ENV_NAMES,
   APIFOOTBALL_LEAGUE_ID_ENV_NAMES,
@@ -15,6 +16,7 @@ const { canonicalStatus } = require("../matchStatus");
 const { fetchWithCache, ttlFor } = require("../providerCache");
 const { modeFor } = require('../operationsPolicy');
 const operationsConfig = require('../../data/operations-policy.json');
+const { DISABLED_MESSAGE, externalSourceEnabled } = require('../externalSources');
 // Bağımlılığı olmayan bir okuyucu; leagueResolver'ı require etmek sağlayıcı
 // ile resolver arasında döngü yaratırdı.
 const { readCachedLeague } = require("../leagueCache");
@@ -91,7 +93,17 @@ function getConfig() {
   };
 }
 
+/**
+ * İSTEKLER KAPALIYSA YAPILANDIRILMAMIŞ SAYILIR. Anahtar ortamda durur ama
+ * sağlayıcı zincirine girmez (services/providers/index.js), betikler
+ * "yapılandırılmamış" deyip çıkar ve hiçbir istek atılmaz.
+ */
+function requestsEnabled() {
+  return externalSourceEnabled("paidProvider");
+}
+
 function hasConfig() {
+  if (!requestsEnabled()) return false;
   const config = getConfig();
   return Boolean(config.apiKey && config.baseUrl);
 }
@@ -396,6 +408,8 @@ async function providerFetch(path, params, options = {}) {
 }
 
 async function providerFetchUncached(path, params) {
+  // SON KAPI: hangi yoldan gelinirse gelinsin, kapalıyken ağa çıkılmaz.
+  if (!requestsEnabled()) throw new ProviderError('PROVIDER_DISABLED', DISABLED_MESSAGE);
   if(modeFor({requested:operationsConfig.mode,rateLimit:rateLimitState})==='protected') {
     throw new ProviderError('PROVIDER_RATE_LIMIT','Korumalı çalışma: sağlayıcı çağrıları durduruldu; son doğrulanmış veri korunuyor.');
   }
@@ -703,7 +717,8 @@ function normalizeFixture(item) {
       ? { leagueCountry: String(league.country) }
       : {}),
     round: roundNumber(league),
-    venue: (fixture.venue && fixture.venue.name) || null,
+    // Sağlayıcı apostrof yerine ters tırnak yazabiliyor ("York`s LNER ...").
+    venue: cleanProviderName(fixture.venue && fixture.venue.name),
     // Hakem adı sağlayıcı fikstür yükünde hazır geliyordu ama düşürülüyordu;
     // maç bilgi kartı (stadyum/hakem/saat) bu alanı okur. Açıklanmadıysa null.
     referee: fixture.referee || null,
@@ -815,7 +830,7 @@ function normalizeTeam(item) {
     logo: team.logo || null,
     league: "",
     country: team.country || "",
-    venue: venue.name || null,
+    venue: cleanProviderName(venue.name),
     coach: null,
     squadCount: null,
     momentum: null,
@@ -1588,6 +1603,10 @@ function normalizeFixtureEvents(items) {
     return {
       time: minute,
       team: { name: teamName(item.team) },
+      // Gol bildirimi golü atanı ve takımını bu iki alandan okur
+      // (services/pushNotifier.js). Ek alanlar; mevcut okuyucular etkilenmez.
+      teamId: teamId(item.team),
+      player: player || null,
       type: item.type || "Mac olayi",
       detail: item.detail || "",
       value: details.join(" · "),
@@ -2012,6 +2031,10 @@ function credentialSources() {
 }
 
 async function probeCredentials() {
+  // Kimlik sınaması da gerçek bir istektir; kapalıyken yapılmaz.
+  if (!requestsEnabled()) {
+    return { disabled: true, endpoint: null, headerName: null, candidates: [], note: DISABLED_MESSAGE };
+  }
   const config = getConfig();
   const baseUrl = config.baseUrl.endsWith("/") ? config.baseUrl : `${config.baseUrl}/`;
   const url = new URL("status", baseUrl);

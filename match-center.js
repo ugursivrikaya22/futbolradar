@@ -419,7 +419,13 @@
     if (inFlight || finished) return;
     if (document.hidden) { schedule(LIVE_POLL_MS); return; }
     var now = Date.now();
-    if (now < kickoffMs - 90 * 60 * 1000) { schedule(Math.min(kickoffMs - 90 * 60 * 1000 - now, PRE_POLL_MS)); return; }
+    // Bu derbide gol, kart ve değişiklikler mevcut maç detayı yoklamasıyla
+    // gelir. Başlamadan 3 saat önce yoklama açılır; canlıyken aralık
+    // sayfadaki canlı süredir. Fikstür kaydı güncellenmezse olay da gelmez.
+    var slug = root.getAttribute("data-msp-slug") || "";
+    var derby = slug === "besiktas-galatasaray-30-kasim-2026" || slug === "besiktas-galatasaray-november-30-2026";
+    var leadMs = derby ? 3 * 60 * 60 * 1000 : 90 * 60 * 1000;
+    if (now < kickoffMs - leadMs) { schedule(Math.min(kickoffMs - leadMs - now, PRE_POLL_MS)); return; }
     // DİL SUNUCUYA SÖYLENİR. "Son 10 dakika" yorumu sunucuda, şablondan
     // üretiliyor (services/radarPulseBuilder.js); istek dili taşımazsa
     // sunucu Türkçe varsayar ve İNGİLİZCE sayfada Türkçe bir cümle çıkar.
@@ -432,6 +438,19 @@
         var detail = rows[0] || null;
         if (detail) render(detail);
         var status = detail ? statusOf(detail) : "scheduled";
+        // CANLI AKIŞ YEDEĞİ: maç detayı yerel (doğrulanmış ama canlı olmayan)
+        // veriden geliyorsa ve başlama saati geçtiyse, üst şeridin zaten
+        // kullandığı /api/matches listesinden bu maçın skoru alınır. Yeni bir
+        // sağlayıcı isteği açılmaz; aynı CDN önbellekli liste okunur.
+        if (status === "scheduled" && now >= kickoffMs - 5 * 60 * 1000) {
+          return liveFeedFallback().then(function (feed) {
+            if (feed) { render(feed); status = statusOf(feed); }
+            if (status === "finished") { finished = true; return; }
+            if (status === "scheduled") markPendingIfPastKickoff();
+            var staleFeed = status === "scheduled" && now - kickoffMs > GRACE_MS;
+            schedule(staleFeed ? 15 * 60 * 1000 : status === "scheduled" ? PRE_POLL_MS : LIVE_POLL_MS);
+          });
+        }
         if (status === "finished") { finished = true; return; }
         if (status === "scheduled") markPendingIfPastKickoff();
         // Başlama saati çok geçti ve sağlayıcı canlı demiyor: nadir yokla.
@@ -440,6 +459,34 @@
       })
       .catch(function () { schedule(LIVE_POLL_MS * 2); })
       .finally(function () { inFlight = false; });
+  }
+
+  /**
+   * ÜST ŞERİDİN CANLI LİSTESİNDEN BU MAÇ.
+   *
+   * Sayfadaki sağlayıcı kimliği (`fixtureId`) listedeki `providerId`/`id`
+   * ile eşleşirse skor, dakika, durum ve olaylar alınır. Eşleşme yoksa ya da
+   * skorsuz bir "canlı" kaydı gelirse hiçbir şey çizilmez (null).
+   */
+  function liveFeedFallback() {
+    var fixtureId = "";
+    try { fixtureId = new URLSearchParams(query).get("fixtureId") || ""; } catch (error) { fixtureId = ""; }
+    if (!fixtureId) return Promise.resolve(null);
+    return fetch("/api/matches", { cache: "no-store" })
+      .then(function (response) { return response.ok ? response.json() : null; })
+      .then(function (payload) {
+        var list = payload && Array.isArray(payload.data) ? payload.data : payload && Array.isArray(payload.matches) ? payload.matches : [];
+        for (var i = 0; i < list.length; i += 1) {
+          var item = list[i];
+          if (!item || (String(item.providerId || "") !== fixtureId && String(item.id || "") !== fixtureId)) continue;
+          var score = item.score;
+          if (!score || !isNumber(score.home) || !isNumber(score.away)) return null;
+          var feed = { status: item.status, providerStatus: item.providerStatus, score: score, minute: item.minute, events: item.events || [] };
+          return statusOf(feed) === "scheduled" ? null : feed;
+        }
+        return null;
+      })
+      .catch(function () { return null; });
   }
 
   /* ------------------------------------------------------------------ */

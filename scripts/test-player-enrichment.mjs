@@ -22,6 +22,8 @@
  *   7.    Uçtan uca: haftalık adımın gerçek argümanlarıyla 18 takım.
  *   8.    Bütçe yetmediğinde adımın DÜŞMEMESİ, kısmi kapsamayı raporlaması.
  */
+// Kapalı duran dış kaynak kodunu sahte ağ ile sınar (bkz. scripts/lib/dormantProvidersForTest.mjs).
+import "./lib/dormantProvidersForTest.mjs";
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 import { createRequire } from "node:module";

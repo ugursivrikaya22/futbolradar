@@ -1,0 +1,66 @@
+name: World stars (monthly list + weekly analysis)
+
+# DÜNYA YILDIZLARI.
+#   • Ayda bir (her ayın 1'i, 06:17 TSİ): 50 oyuncu listesi yeniden seçilir
+#     (scripts/select-world-stars.mjs → config/world-stars.json).
+#   • Haftada bir (Pazartesi 07:41 TSİ): "Oyun stili ve rolü" paragrafları
+#     o anki gerçek veriden yeniden kurulur ve dondurulur
+#     (scripts/refresh-world-star-analyses.mjs → data/world-stars-analysis.json).
+#
+# İstatistikler, son maçlar ve sıradaki maç bu işe bağlı DEĞİL: sayfa üreticisi
+# son işlem zincirinde koşar, yani her maç sonrası veri güncellemesiyle gelen
+# her derlemede sayfalar kendiliğinden tazelenir.
+#
+# Bu iş ücretli sağlayıcıya istek atmaz; yalnızca depodaki veriyi okur.
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+    - cron: "41 4 * * 1"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "select (liste), analysis (paragraf) ya da both"
+        required: false
+        default: "both"
+
+concurrency:
+  group: world-stars
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /api/
+            /config/
+            /data/
+            /locales/
+            /package.json
+            /.github/workflows/world-stars.yml
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Aylık liste seçimi
+        if: github.event.schedule == '17 3 1 * *' || (github.event_name == 'workflow_dispatch' && github.event.inputs.mode != 'analysis')
+        run: node scripts/select-world-stars.mjs --apply
+
+      - name: Haftalık analiz paragrafları
+        # Liste değiştiyse yeni oyuncuların paragrafı da aynı koşuda kurulsun.
+        run: node scripts/refresh-world-star-analyses.mjs --apply
+
+      - name: Değişiklikleri işle
+        run: |
+          node scripts/ci-commit-push.mjs "ci(world-stars): dünya yıldızları listesi ve haftalık analiz"

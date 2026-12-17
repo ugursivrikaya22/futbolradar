@@ -195,7 +195,7 @@ export function postMatchSummarySectionHtml(summary, { title = "Maç özeti", re
     row("Kartlar", summary.cards) +
     (summary.missedPenalties ? row("Kaçan penaltı", summary.missedPenalties) : "") +
     row("Analiz", summary.analysis.join(" ")) +
-    `<p class="muted-copy"><small>${escapeHtml(credit)} · Özet, maç verisinden otomatik derlenir; yorum içermez.</small></p>` +
+    `<p class="muted-copy"><small>${credit ? escapeHtml(credit) + " · " : ""}Özet, maç verisinden otomatik derlenir; yorum içermez.</small></p>` +
     `</div>` +
     (reportHref ? `<p class="msp-more"><a class="detail-link" href="${escapeHtml(reportHref)}">${escapeHtml(reportLabel)}</a></p>` : "") +
     `</section>`;

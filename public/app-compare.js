@@ -14,8 +14,8 @@
   // Slow discovery only. Once a match is live, SSE takes over and the
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
-  var MATCH_DETAIL_POLL_MS = 15000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  var MATCH_DETAIL_POLL_MS = 30000;
+  // veri sağlayıcı refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -782,7 +782,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -1134,7 +1135,7 @@
 
   // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
   //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
+  // Fotoğraf yalnızca lisanslı kaynaktan gelir: veri sağlayıcı aboneliğinin
   // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
   // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
   // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
@@ -1143,6 +1144,8 @@
   var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
   function isAllowedPlayerPhotoUrl(value) {
+    // Sitenin kendi görsel yolu (vercel.json → görsel sunucusu).
+    if (/^\/media\/football\/players\/\d+\.png$/.test(String(value))) return true;
     try {
       var url = new URL(String(value));
       return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
@@ -1512,11 +1515,8 @@
   }
 
   /**
-   * TEK YETKİLİ "GÖSTER Mİ" KAPISI.
-   *
-   * Eksik/geçersiz değer (null, undefined, "", NaN) için null döner — çağıran
-   * o satırı/kutuyu hiç çizmez. Sağlayıcı gerçekten 0 gönderdiyse "0" döner;
-   * ölçülmemiş bir alan asla uydurma sıfır olarak basılmaz.
+   * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
+   * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
    */
   function presentStat(value) {
     if (value === null || value === undefined || value === "") return null;
@@ -1764,6 +1764,18 @@
     return status === "stale" || status === "manual-review" || status === "mock_needs_verification" || status === "transfer_needs_monitoring";
   }
 
+  /**
+   * "GÜNCELLEME GEREKEN" LİSTESİ VE SAYACI — ZAMANA BAKAR.
+   *
+   * Kart uyarısı (playerNeedsDataRefresh) yalnızca dataStatus bayrağına bakar
+   * ve değişmedi: senkron durduğunda her karta "güncelleme önerilir" yazmak
+   * gürültü olurdu. Liste ve sayaç ise oyuncunun kendi doğrulama damgası
+   * PLAYER_STALE_DAYS günden eskiyse de dolar; hesap sayfa açıldığı ana göre
+   * yapıldığı için her gün kendiliğinden güncellenir. Kural ve sabit
+   * services/playerDataFreshness.js ile AYNIDIR (scripts/test-player-radar-status.mjs
+   * ayrışmayı denetler).
+   */
+  var PLAYER_STALE_DAYS = 14;
   function playerProfileHeroHtml(player, team) {
     var score = displayValue(player.overallRating || player.aiRating || player.rating);
     var age = playerAge(player);
@@ -2367,7 +2379,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan (veri sağlayıcı) doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -2754,7 +2766,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: veri sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -5674,7 +5686,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE veri sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.
@@ -6060,6 +6072,15 @@
     });
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
+
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
 
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {
@@ -6777,15 +6798,18 @@
         profileItemHtml("Rating durumu", statusLabel(player.ratingStatus, "rating"), "Yakında")
       ]) +
       profileRatingScoresHtml(player) +
+      // Tahmini ("estimated") puan yayımlanmaz: yalnızca ratingStatus
+      // doğrulanmış/güncel kayıtta sayı basılır, diğerinde "Yeterli veri yok".
+      // Statik profil sayfasındaki kural ile aynı (services/cardCredibility.js).
       profileSectionHtml("Rating Modeli", [
-        profileItemHtml("Overall", player.overallRating || player.aiRating || player.rating),
-        profileItemHtml("Potansiyel", player.potentialRating),
-        profileItemHtml("Teknik", player.technicalRating),
-        profileItemHtml("Fiziksel", player.physicalRating),
-        profileItemHtml("Mental", player.mentalRating),
-        profileItemHtml("Hücum", player.attackingRating),
-        profileItemHtml("Savunma", player.defensiveRating),
-        profileItemHtml("Form", player.formRating)
+        profileItemHtml("Overall", verifiedRatingValue(player, player.overallRating || player.aiRating || player.rating), "Yeterli veri yok"),
+        profileItemHtml("Potansiyel", verifiedRatingValue(player, player.potentialRating), "Yeterli veri yok"),
+        profileItemHtml("Teknik", verifiedRatingValue(player, player.technicalRating), "Yeterli veri yok"),
+        profileItemHtml("Fiziksel", verifiedRatingValue(player, player.physicalRating), "Yeterli veri yok"),
+        profileItemHtml("Mental", verifiedRatingValue(player, player.mentalRating), "Yeterli veri yok"),
+        profileItemHtml("Hücum", verifiedRatingValue(player, player.attackingRating), "Yeterli veri yok"),
+        profileItemHtml("Savunma", verifiedRatingValue(player, player.defensiveRating), "Yeterli veri yok"),
+        profileItemHtml("Form", verifiedRatingValue(player, player.formRating), "Yeterli veri yok")
       ]) +
       profileSectionHtml("Teknik Profil", [
         profileItemHtml("Mevki", player.position),

@@ -5,5 +5,13 @@
   "missedRunAlertMinutes": 180,
   "liveFreshnessTargetSeconds": 120,
   "externalOwnerChannel": "not-configured",
-  "independentExternalMonitor": "not-configured"
+  "independentExternalMonitor": "not-configured",
+  "externalSources": {
+    "paidProvider": "enabled",
+    "footballData": "disabled",
+    "theSportsDb": "disabled",
+    "footballDataFixtures": "enabled",
+    "openfootballFixtures": "enabled"
+  },
+  "externalSourcesNote": "Dış veri kaynaklarına giden istekler. 'disabled': istek atılmaz, anahtar ve kod yerinde durur. Yeniden açmak site sahibinin kararıdır (bkz. services/externalSources.js)."
 }

@@ -86,7 +86,9 @@ export function statisticsFor(
     Number(s?.season) === season
       ? (s.table || []).filter(
           (t) =>
-            t.source === "api-football" &&
+            // Sağlayıcı satırı ya da resmî kaynaktan (ör. premierleague.com)
+            // doğrulanmış satır; ikisi de aynı lig kimliği ve sezonu taşır.
+            (t.source === "api-football" || t.dataStatus === "official") &&
             String(t.leagueId) === league.leagueId &&
             Number(t.season) === season &&
             Number(t.played) > 0,

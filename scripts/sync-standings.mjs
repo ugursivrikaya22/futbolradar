@@ -42,6 +42,7 @@ function standingFields(row, previous, nowIso, season) {
     points: row.points,
     average: row.average,
     standingsSeason: season,
+    standingsSource: "api-football",
     standingsStatus: Number(row.played || 0) > 0 ? "live" : (previous.standingsStatus || "preseason")
   };
   if (providerForm.length) next.form = providerForm;
@@ -62,6 +63,8 @@ export function mergeStandings(teams, standings, options = {}) {
     const row = (team.providerId && byProviderId.get(String(team.providerId))) || byName.get(normalizeText(team.name));
     if (!row) return team;
     matched += 1;
+    // TFF (resmî) satırı sağlayıcıdan geride değilse sağlayıcı ezmesin.
+    if (team.standingsSource === "tff" && Number(row.played || 0) <= Number(team.played || 0)) return team;
     const fields = standingFields(row, team, nowIso, season);
     if (!fields) return team;
     updated += 1;

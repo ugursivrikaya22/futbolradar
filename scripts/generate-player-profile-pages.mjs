@@ -4,6 +4,7 @@ import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import {
   player360Description,
+  player360MetaDescription,
   player360FaqPage,
   player360Graph,
   player360H1,
@@ -16,7 +17,7 @@ import {
 import { turkishPlayer360 } from "./lib/player360English.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { playerNameNeedsReview } from "./lib/playerNameGate.mjs";
-import { hasSubstantivePlayerContent } from "./lib/playerIndexing.mjs";
+import { playerPageIsIndexable } from "./lib/playerIndexing.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
@@ -24,9 +25,12 @@ const { getPlayers } = require("../services/playerService.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { resolvePlayerPhoto, playerPhotoAlt } = require("../services/playerPhotoService.js");
-const { publicPlayerView, statsAreVerified, ratingIsVerified } = require("../services/cardCredibility.js");
+const { publicPlayerView, statsAreVerified, publishedOverallLabel } = require("../services/cardCredibility.js");
 const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
 const { absoluteUrl, hreflangOf } = require("../services/i18n.js");
+// Mevki etiketi TEK tablodan: sağlayıcı İngilizce verir ("Attacker"), sayfa Türkçe basar.
+const { positionLabelTr } = require("../services/playerLabels.js");
+const { localizePlayers, localizeTransfer, personDisplayName } = require("../services/turkishNames.js");
 // Kıyas eşleri ve adresleri TEK kaynaktan; kıyas sayfalarını üreten script
 // de aynı listeyi okuyor, böylece buradaki her bağlantının bir sayfası var.
 const { createComparisonSlugResolver, profileCompareCandidates } = require("../services/playerComparisonPairs.js");
@@ -37,12 +41,15 @@ const { withStoredRatings } = require("../services/playerRatingService.js");
 const { playerRatingCardHtml, ratingAdditionalProperties, ratingUpdatedAt } = require("../services/playerRatingView.js");
 const { formatFreshnessDate } = require("../services/freshnessService.js");
 // `readJson` bir fonksiyon bildirimi olduğu için burada zaten çağrılabilir.
-const players = withStoredRatings(
+// Kulüp ve ad yazımı TEK tablodan (services/turkishNames.js): sağlayıcının
+// ASCII "Besiktas"ı sayfada "Beşiktaş" olur. Kimlik ve adres değişmez.
+const players = localizePlayers(withStoredRatings(
   annotateDuplicates(getPlayers(JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8")))),
   readJson("data/player-ratings.json", { players: {} })
-);
+));
 const confirmedTransfers = JSON.parse(fs.readFileSync(path.join(root, "data", "transfers.json"), "utf8"))
-  .filter((transfer) => transfer.status === "confirmed");
+  .filter((transfer) => transfer.status === "confirmed")
+  .map(localizeTransfer);
 const transferWindows = (JSON.parse(fs.readFileSync(path.join(root, "data", "transfer-window.json"), "utf8")).windows || []);
 
 
@@ -224,14 +231,6 @@ function playerTeamMetaPhrase(player) {
 }
 
 /**
- * Meta açıklaması, doğrulanmamış kayıtlarda kulüp ve puan İDDİA ETMEZ.
- *
- * Önceki hâli "güncel takım Schalke 04 ... overall rating 81" gibi cümleler
- * üretiyordu ve bunlar arama sonuçlarında görünüyordu. Yapılandırılmış veri
- * ve meta açıklaması, görünür HTML'den daha tehlikeli: arama motoru bunları
- * olgu olarak yutar.
- */
-/**
  * Profil fotoğrafı — YALNIZCA lisanslı sağlayıcı barındırıcısından.
  *
  * resolvePlayerPhoto yalnızca media.api-sports.io adreslerini kabul ediyor;
@@ -256,23 +255,6 @@ function profileAvatarHtml(player) {
 
 // `hasSubstantivePlayerContent` (indeks kapısı) İngilizce üreticiyle ORTAK:
 // scripts/lib/playerIndexing.mjs.
-
-function playerDescription(player, view) {
-  if (view && !view.verified) {
-    const position = player.position ? `, mevki ${player.position}` : "";
-    return `${player.name}${position}. Güncel kulüp, performans ve piyasa verileri doğrulanmış ` +
-      "sağlayıcı kaydıyla eşleştiğinde bu sayfada yayımlanır.";
-  }
-  // Puan yalnızca KAPIDAN GEÇTİYSE cümleye girer. Kaydın kaynağının
-  // doğrulanmış olması, sağlayıcının göndermediği bir dereceyi
-  // doğrulamıyor; kadro senkronu derecelendirme döndürmüyor.
-  const fields = (view && view.fields) || {};
-  const rating = fields.overallRating || fields.aiRating || fields.rating;
-  const potential = fields.potentialRating;
-  const ratingPhrase = rating ? `, overall rating ${rating}` : "";
-  const potentialPhrase = potential ? `, potansiyel ${potential}` : "";
-  return `${player.name}; ${playerTeamMetaPhrase(player)}, mevki ${player.position}. Transfer geçmişi${ratingPhrase}${potentialPhrase} ve radar metrikleriyle FutbolRadar'da analiz edilir.`;
-}
 
 /**
  * Kıyas sayfalarını üreten script (generate-player-comparison-pages.mjs)
@@ -352,7 +334,7 @@ function transferHeroHtml(player, transfer, age) {
             <article><span>Eski kulüp</span><b>${escapeHtml(transfer.fromTeam)}</b></article>
             <article><span>Transfer tarihi</span><b>${escapeHtml(formatTransferDateTr(transfer.date))}</b></article>
             <article><span>Transfer bedeli</span><b>${escapeHtml(transferFeeLabel(transfer))}</b></article>
-            <article><span>Mevki</span><b>${escapeHtml(player.position || "Mevki bekleniyor")}</b></article>
+            <article><span>Mevki</span><b>${escapeHtml(positionLabelTr(player.position) || "Mevki bekleniyor")}</b></article>
             <article><span>Yaş</span><b>${escapeHtml(age)}</b></article>
           </div>
           ${statsBlock}
@@ -419,6 +401,9 @@ function playerHreflangLinks(player, canonical) {
     <!-- hreflang:end -->`;
 }
 
+/** Koşu boyunca üretilen meta açıklamalar — benzersizlik denetimi için. */
+const seenMetaDescriptions = new Set();
+
 function pageHtml(player) {
   // TEK YETKİLİ KARAR. URL ve sayfa iskeleti korunur — 110 profilin bilgi
   // mimarisi bozulmaz. Değişen tek şey, doğrulanmamış kayıtta hangi
@@ -450,7 +435,7 @@ function pageHtml(player) {
     matches: matchRecords,
     archive: archiveRecords,
     squadStatuses,
-    displayName: playerUrls.playerDisplayName(player),
+    displayName: personDisplayName(playerUrls.playerDisplayName(player)),
     comparisonSlugFor: slugForPair,
     basePrefix: "../",
     routes: {
@@ -476,29 +461,36 @@ function pageHtml(player) {
     : player360Title(model, { locale: "tr" });
   // Meta her zaman kimdir niyetine uygun üretilir; cümle ortadan kesilmez.
   // Transfer kartı görünür kahraman bölümünde kalır, açıklamayı bölmez.
-  const description = player360Description(model, { locale: "tr" });
-  const lead = description;
+  // Görünür giriş paragrafı (lead) ile meta açıklaması AYRI: meta 150–160
+  // karakter, sayfaya özgü ve sayfalar arası benzersizdir (playerMeta.mjs).
+  const lead = player360Description(model, { locale: "tr" });
+  const description = player360MetaDescription(model, { seen: seenMetaDescriptions });
   const canonical = playerUrls.playerCanonicalUrl(player.id);
-  // İNDEKS KARARI: doğrulanmış oyuncu, kesinleşmiş transferi olan oyuncu ya da
-  // en az bir KAYNAKLI içerik bölümü (sezon, maçlar, kariyer, transfer, haber,
-  // kadro durumu, kupa) taşıyan sayfa indekslenir. Hiçbiri yoksa sayfa yalnızca
-  // ad + mevkiden ibarettir: noindex,follow; `generate-static-seo-pages`
+  // İNDEKS KARARI (ortak işlev, scripts/lib/playerIndexing.mjs): kesinleşmiş
+  // transferi olan oyuncu ya da en az bir KAYNAKLI içerik bölümü (sezon,
+  // maçlar, kariyer, transfer, haber, kadro durumu, kupa) taşıyan sayfa
+  // indekslenir. `verified` tek başına yetmez: yalnızca kimlik + biyografi
+  // olan sayfa ince içeriktir, noindex,follow; `generate-static-seo-pages`
   // noindex sayfayı site haritasına zaten almaz.
   // Ad sıra bozukluğu şüphesi taşıyorsa ("Sami Bircan Ahmet") ad düzelene ya da
   // editör onaylayana kadar noindex: başlık, H1 ve kimdir cümlesi o adı basıyor.
-  const indexable = !playerNameNeedsReview(player, root) && (view.verified || Boolean(recentTransfer) || hasSubstantivePlayerContent(model));
+  const indexable = !playerNameNeedsReview(player, root) && playerPageIsIndexable({ model, hasRecentTransfer: Boolean(recentTransfer) });
   // Sıfır ya da tire basılmaz: gerçek bir ölçüm sanılabilir. Doğrulanmamış
   // kayıtta puan rozeti HİÇ çizilmez (aşağıda view.verified ile).
   //
-  // "Overall" ile aşağıdaki "Oyuncu Skoru" FARKLI ölçütlerdir: bu bir radar
-  // modeli tahmini, diğeri maç verisine dayalı, kapsam yetersizse hiç
-  // basılmayan bir skor. `ratingStatus` "estimated" olduğunda ikisi aynı
-  // sayı sanılmasın diye "(tahmini)" eklenir — Osimhen'de "Overall 36
-  // (tahmini)" yanında "Oyuncu Skoru: Hesaplanamadı" görmek, aynı oyuncu
-  // için iki çelişkili KESİN sayı görmekten farklıdır.
-  const overallIsEstimate = view.verified && !ratingIsVerified(player);
+  // TAHMİNİ PUAN YAYIMLANMAZ.
+  //
+  // Kahraman şeridi bu değeri `player.overallRating`'den DOĞRUDAN okuyor ve
+  // "estimated" kayıtlara "(tahmini)" ekleyip yine de basıyordu: Mohamed
+  // Khalil'de "Overall 15 (tahmini)", yayımlanan 529 profilin tamamında aynı
+  // desen. Oysa `ratingStatus` "estimated" tam olarak kadro senkronunun
+  // varsayılanla doldurduğu, ölçülmemiş değeri işaret ediyor
+  // (services/cardCredibility.js · MAINTAINED_RATING_STATUS) ve meta açıklaması,
+  // JSON-LD ve kıyas sayfaları bu yüzden puanı `view.fields` kapısından alıyor.
+  // Şerit de aynı kapıdan geçer; kapı puanı vermiyorsa sayı yerine neden
+  // yazılır: ölçülmüş veri yok.
   const overall = view.verified
-    ? (player.overallRating || player.aiRating || player.rating || "-") + (overallIsEstimate ? " (tahmini)" : "")
+    ? publishedOverallLabel(view)
     : null;
 
   return `<!doctype html>
@@ -589,10 +581,10 @@ function pageHtml(player) {
             <p class="lead">${escapeHtml(lead)}</p>
           </div>
           ${view.verified
-            ? `<span class="hero-meta">Overall ${escapeHtml(overall)} · ${escapeHtml(player.position)} · ${escapeHtml(age)}</span>`
+            ? `<span class="hero-meta">${escapeHtml(overall)} · ${escapeHtml(positionLabelTr(player.position))} · ${escapeHtml(age)}</span>`
             // Doğrulanmamış kayıtta puan gösterilmez. Yaş ve mevki bağımsız
             // olarak güvenli bilgiler: kulüpten ve sezondan bağımsızlar.
-            : `<span class="hero-meta">${escapeHtml(player.position || "Mevki bekleniyor")} · ${escapeHtml(age)}</span>`}
+            : `<span class="hero-meta">${escapeHtml(positionLabelTr(player.position) || "Mevki bekleniyor")} · ${escapeHtml(age)}</span>`}
         </div>
       </section>
       ${renderPlayer360Kimdir(model, { locale: "tr" })}

@@ -1,4 +1,5 @@
 const sportsDbDailyProvider = require('./sportsDbDailyProvider');
+const { externalSourceEnabled } = require('../externalSources');
 const footballProvider = require("./footballProvider");
 const apiFootballProvider = require("./apiFootballProvider");
 const mockProvider = require("./mockProvider");
@@ -68,10 +69,12 @@ function resolveProviderByName(name, resource) {
   }
 
   if (["football-data", "football-data.org", "football"].includes(normalized)) {
-    return hasLiveProviderConfig() && supportsFootballData(resource) ? footballProvider : null;
+    return externalSourceEnabled("footballData") && hasLiveProviderConfig() && supportsFootballData(resource) ? footballProvider : null;
   }
 
-  if (normalized === "thesportsdb-daily" && resource === "matches") return sportsDbDailyProvider;
+  if (normalized === "thesportsdb-daily" && resource === "matches") {
+    return externalSourceEnabled("theSportsDb") ? sportsDbDailyProvider : null;
+  }
 
   if (normalized === "mock") {
     return mockProvider;

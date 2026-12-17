@@ -143,7 +143,7 @@ function column(overrides = {}) {
 {
   assert.deepEqual(
     Object.keys(CATEGORIES).sort(),
-    ["besiktas", "fenerbahce", "futbol-gundemi", "galatasaray", "lig-analizi", "mac-yorumu", "oyuncu-portresi", "trabzonspor", "transfer-yorumu"],
+    ["besiktas", "fenerbahce", "futbol-gundemi", "galatasaray", "genel-degerlendirme", "lig-analizi", "mac-yorumu", "oyuncu-portresi", "trabzonspor", "transfer-yorumu"],
     "kategori listesi beklenen değerleri taşımalı"
   );
 }
@@ -544,4 +544,24 @@ console.log("Radar Yorumu testleri geçti (zorunlu alanlar, taslak gizliliği, y
   assert.match(shown, /"homeTeam":\{"@type":"SportsTeam","name":"Türkiye"\}/, "ev sahibi takım şemada olmalı");
   assert.match(shown, /"awayTeam":\{"@type":"SportsTeam","name":"Belçika"\}/, "deplasman takımı şemada olmalı");
   assert.match(shown, /"author":\{"@type":"Organization","name":"FutbolRadar"/, "yazar kuruluş olmalı");
+}
+
+// Haftanın 11'i ana sayfada üstte ayrı kart olarak çıkar; 8 gün sonra düşer.
+{
+  const { teamOfWeekHomeHtml, pickTeamOfWeekColumn, TEAM_OF_WEEK_MAX_AGE_MS } = await import("./generate-column-pages.mjs");
+  const now = Date.parse("2026-12-15T10:00:00+03:00");
+  const base = { path: "kose-yazilari/x.html", author: "futbolradar", locale: "tr" };
+  const tow = { ...base, id: "h11", path: "kose-yazilari/super-lig-15-hafta-haftanin-11i.html", title: "Süper Lig 15. Hafta: futbolradar Haftanın 11'i", articleSection: "Haftanın 11'i", date: "2026-12-14T22:20:00+03:00", excerpt: "Özet", pullQuote: { text: "Haftanın anı" } };
+  const oldTow = { ...tow, id: "h11-eski", path: "kose-yazilari/eski.html", date: "2026-12-09T23:20:00+03:00" };
+  const other = { ...base, id: "diger", title: "Başka yazı", date: "2026-12-14T23:00:00+03:00" };
+  const tagged = { ...base, id: "etiket", title: "Etiketli", tags: ["Süper Lig", "Haftanın 11'i"], date: "2026-12-10T10:00:00+03:00" };
+  assert.equal(pickTeamOfWeekColumn([oldTow, other, tow], now).id, "h11", "en yeni Haftanın 11'i seçilmeli, diğer yazılar değil");
+  assert.equal(pickTeamOfWeekColumn([other, tagged], now).id, "etiket", "etiketten de tanınmalı");
+  const card = teamOfWeekHomeHtml([oldTow, other, tow], now);
+  assert.match(card, /href="\.\/kose-yazilari\/super-lig-15-hafta-haftanin-11i"/, "kart uzantısız kanonik adrese gitmeli");
+  assert.match(card, /Haftanın 11&#39;ini Gör|Haftanın 11'ini Gör/, "kartta düğme olmalı");
+  assert.match(card, /data-expires="/, "kartın son geçerlilik zamanı olmalı");
+  assert.equal(teamOfWeekHomeHtml([other], now), "", "Haftanın 11'i yoksa kart boş kalmalı");
+  assert.equal(teamOfWeekHomeHtml([tow], Date.parse(tow.date) + TEAM_OF_WEEK_MAX_AGE_MS + 1), "", "8 günden eski kart düşmeli");
+  console.log("team-of-week home card: ok");
 }

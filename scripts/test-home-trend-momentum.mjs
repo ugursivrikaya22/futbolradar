@@ -86,4 +86,37 @@ ok("prerender edilmiş ana sayfa canlı sırayla ve '–' olmadan", () => {
   assert.doesNotMatch(block, /Hücum|Savunma/);
 });
 
+ok("ölçülmemiş bileşen skora girmez (hücum 0/savunma 100 ya da 55 uydurulmaz)", () => {
+  const rows = liveTeamMomentum([{ id: "s", name: "S", league: "Süper Lig", form: [win, win], played: 2, goalDifference: 3, attack: 99, defense: 99, momentum: 99 }],
+    [{ homeTeam: "S", awayTeam: "Y" }]);
+  assert.equal(rows.length, 1);
+  assert.equal(rows[0].attackScore, null);
+  assert.equal(rows[0].defenseScore, null);
+  assert.equal(rows[0].formMatches, 2, "eksik maçlar beraberlikle doldurulmamalı");
+  assert.deepEqual(rows[0].form, ["W", "W"]);
+});
+
+ok("formu olmayan takım sezon öncesi momentum alanıyla tabloya giremez", () => {
+  const rows = liveTeamMomentum([{ id: "z", name: "Z", league: "Süper Lig", momentum: 71, formScore: 7.5, attack: 74, defense: 67 }], []);
+  assert.equal(rows.length, 0);
+});
+
+ok("data/teams.json momentum/formScore canlı hesapla aynı (sabit sezon öncesi değer yok)", () => {
+  const list = Array.isArray(teams) ? teams : teams.teams;
+  const byTeam = new Map(live.map((row) => [row.team, row]));
+  for (const team of list) {
+    const row = byTeam.get(team.name);
+    assert.equal(team.momentum, row ? row.momentum : null, `${team.name} momentum bayat: node scripts/sync-momentum-data.mjs`);
+    assert.equal(team.formScore, row ? row.formScore : null, `${team.name} formScore bayat`);
+  }
+});
+
+ok("son 5 maçta daha az puan alan takım, daha çok alan ve averajı daha iyi takımın önüne geçemez", () => {
+  for (const a of live) for (const b of live) {
+    if (a.formPoints < b.formPoints && (a.goalDifference ?? -99) <= (b.goalDifference ?? -99)) {
+      assert.ok(a.momentum <= b.momentum, `${a.team} (${a.momentum}) > ${b.team} (${b.momentum})`);
+    }
+  }
+});
+
 console.log(`home-trend-momentum OK (${passed} denetim)`);

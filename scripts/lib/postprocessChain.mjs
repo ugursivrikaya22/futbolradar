@@ -60,6 +60,13 @@ export const POSTPROCESS_CHAIN = [
   // Resolve English links after match registries and Turkish pages exist.
   // Scheduled postprocessing must refresh these links as well as full builds.
   { id: "en-team-pages", script: "generate-en-team-pages.mjs", args: [], timeoutMinutes: 5 },
+  // İngilizce Türkiye Kupası sayfası `en-pages`ten ÖNCE: o adım rota haritasındaki
+  // (turkishCup) dosyanın üretilmiş olmasını şart koşuyor.
+  { id: "en-turkish-cup-page", script: "generate-en-turkish-cup-page.mjs", args: [], timeoutMinutes: 2 },
+  // İngilizce "Where to Watch" yayın rehberi (ABD / İngiltere / Türkiye kanalı).
+  // Arama dizininden ve ortak yerleşimden ÖNCE: dizin bu sayfanın maç
+  // satırlarını, şerit ve menü ise dosyanın varlığını kullanıyor.
+  { id: "en-where-to-watch-page", script: "generate-en-where-to-watch-page.mjs", args: [], timeoutMinutes: 2 },
   { id: "en-pages", script: "generate-en-pages.mjs", args: [], timeoutMinutes: 5 },
   // İngilizce haber sayfaları (`/en/news/<slug>`). ZİNCİRDE OLMAK ZORUNDA,
   // derleme kuyruğunda değil: sayfa yeni doğuyor ve ortak yerleşim,
@@ -75,6 +82,11 @@ export const POSTPROCESS_CHAIN = [
   // İngilizce oyuncu karşılaştırmaları ve arşiv sayfaları: Türkçe eşleri
   // diskten okunur, bu yüzden Türkçe üreticilerden SONRA koşar. Arşiv,
   // maç raporu bağlantıları için bir üstteki adımın çıktısına bakar.
+  // Dünya Yıldızları (TR + EN): istatistik/son maç/sıradaki maç her koşuda
+  // tazelenir. İngilizce maç raporlarından SONRA (rapor bağlantısı diskteki
+  // dosyaya bakar), `en-pages`ten ÖNCE (rota sahibi denetimi dosyayı arar),
+  // ortak yerleşim ve hreflang adımlarından ÖNCE.
+  { id: "world-stars-pages", script: "generate-world-stars-pages.mjs", args: [], timeoutMinutes: 3 },
   { id: "en-comparison-pages", script: "generate-en-player-comparison-pages.mjs", args: [], timeoutMinutes: 5 },
   { id: "en-archive-pages", script: "generate-en-archive-pages.mjs", args: [], timeoutMinutes: 5 },
   { id: "match-focus-pages", script: "generate-match-focus.mjs", args: [], timeoutMinutes: 5 },
@@ -98,10 +110,17 @@ export const POSTPROCESS_CHAIN = [
   // `shared-layout`ten ÖNCE: sayfa kendi başlığını basıyor, zincir normalleştiriyor.
   { id: "prediction-league-page", script: "generate-prediction-league-page.mjs", args: [], timeoutMinutes: 2 },
   { id: "transfer-period-page", script: "generate-transfer-period-page.mjs", args: [], timeoutMinutes: 2 },
+  // Kalıcı transfer radarı (`transfer-radari.html` + `en/transfer-radari.html`).
+  // Ortak yerleşimden önce: sayfa kendi başlığını basar, zincir normalleştirir.
+  { id: "transfer-radar-page", script: "generate-transfer-radar-page.mjs", args: [], timeoutMinutes: 2 },
   // /takip-ettiklerim (kişisel sayfa, noindex): statik kabuk; içerik tarayıcıda yerel favorilerden çizilir.
   { id: "following-page", script: "generate-following-page.mjs", args: [], timeoutMinutes: 2 },
   // /puan-durumu-simulator: resmî tablo + kalan fikstür gömülü; saatlik tablo güncellemesini izlemeli.
   { id: "standings-simulator-page", script: "generate-standings-simulator-page.mjs", args: [], timeoutMinutes: 2 },
+  // /super-lig-puan-durumu-simulatoru.html: TFF fikstür + skorları gömülü (ağ isteği yok);
+  // puan durumu/fikstür sayfalarına bağlantı kutusu da yazar → o sayfalar üretildikten,
+  // ortak yerleşimden ÖNCE.
+  { id: "league-simulator-pages", script: "generate-league-simulator-pages.mjs", args: [], timeoutMinutes: 2 },
   // /uefa-ulke-puani-siralamasi: UEFA ülke tablosu data/uefa-country-coefficients.json'dan; API çağrısı yok.
   { id: "uefa-country-table", script: "inject-uefa-country-table.mjs", args: [], timeoutMinutes: 2 },
   // /tarihte-bugun + /en/on-this-day: tarihe bağlı, her koşuda yeniden üretilir (yalnız yerel arşiv verisi).
@@ -171,15 +190,32 @@ export const POSTPROCESS_CHAIN = [
   // koşuda yeniden basılmalı; aksi hâlde ilk saatlik koşu onu siler. Yalnızca
   // `generated.matchId` taşıyan YAYIMLANMIŞ yazılar için iş yapar, yoksa no-op.
   { id: "match-column-link", script: "inject-match-column-link.mjs", args: [], timeoutMinutes: 3 },
+  // Maç raporu / maç sayfası / köşe yazısı gövdesinde Dünya Yıldızı adı
+  // geçince ilk geçiş oyuncu sayfasına bağlanır. Sayfalar her derlemede
+  // yeniden üretildiği için bağlantı da her koşuda basılır; `<head>`,
+  // başlıklar ve JSON-LD'ye dokunmaz. İdempotent.
+  { id: "world-star-links", script: "inject-world-star-links.mjs", args: [], timeoutMinutes: 6 },
   // Ana sayfa anketi: canlı skor kahramanının hemen ardına, vitrin kartları
   // maç/transfer bölümlerinin arasına, sabit kutu altlığın ardına.
   // `shared-layout`ten SONRA koşar (blok gövdeye yazılıyor, `<head>`e değil)
   // ve damga adımından ÖNCE.
   { id: "home-poll", script: "inject-home-poll.mjs", args: [], timeoutMinutes: 5 },
+  // Beşiktaş-Galatasaray derbi anketi (30 Kasım 2026): TR/EN ana sayfa ve
+  // derbinin TR/EN maç sayfası. İşaretli blok, idempotent; kapanıştan sonra da
+  // yerinde kalır (sonuçlar yüzde olarak gösterilir).
+  { id: "derby-poll", script: "inject-derby-poll.mjs", args: [], timeoutMinutes: 3 },
   { id: "motm-poll", script: "inject-motm-poll.mjs", args: [], timeoutMinutes: 5 },
+  // Şablondan sızan artıklar (ters tırnak, "${...}", "undefined", etiketsiz
+  // "Veri kapsamı `") görünür metinden temizlenir; meta kısaltmasından ÖNCE,
+  // böylece açıklama onarılmış metinden kesilir. İdempotent.
+  { id: "template-leaks", script: "clean-template-leaks.mjs", args: [], timeoutMinutes: 8 },
   // Meta uzunlukları üreticiler ne yazarsa yazsın son sözü burada bulur;
   // damga adımından ÖNCE koşmalı (içeriği değiştirir).
   { id: "normalize-meta", script: "normalize-meta.mjs", args: [], timeoutMinutes: 5 },
+  // Search Console CTR deneyi: seçili sayfaların yalnızca <title> ve meta
+  // açıklaması (data/ctr-meta-overrides.json). normalize-meta'dan SONRA ki
+  // üreticiler ve kısaltma ne yazarsa yazsın son söz bu kayıtta olsun.
+  { id: "ctr-meta-overrides", script: "apply-ctr-meta-overrides.mjs", args: [], timeoutMinutes: 2 },
   // Demetler app.js'ten TÜRETİLİR; app.js değiştiyse önce yeniden üretilmeli,
   // sonra sayfalara bağlanmalı. İkisi de damga adımından ÖNCE: damga
   // sayfadaki adresi okuyup sürümlüyor, adres önce doğru olmalı.
@@ -204,6 +240,10 @@ export const POSTPROCESS_CHAIN = [
   // Birleşik urlset → türe göre çocuk haritalar + sitemap-index.xml (üretici sırasına dokunulmaz).
   { id: "sitemap-index", script: "sync-sitemap-index.mjs", args: [], timeoutMinutes: 2 },
   { id: "served-links", script: "normalize-served-links.mjs", args: [], timeoutMinutes: 2 },
+  // Veri sağlayıcının ticari adı yayımlanan sayfalarda görünmez. Bütün
+  // üretici ve enjektörlerden SONRA (hangi şablon basmış olursa olsun),
+  // damgadan ÖNCE. Kurallar: services/providerName.js.
+  { id: "provider-name", script: "scrub-provider-name.mjs", args: [], timeoutMinutes: 5 },
   { id: "asset-version", script: "inject-asset-version.mjs", args: [], timeoutMinutes: 5 }
 ];
 

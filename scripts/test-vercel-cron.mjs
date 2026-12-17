@@ -68,10 +68,15 @@ await test("vercel.json: Pro cron takvimi, ayrı küçük cron işlevi, data/ pa
     for (const p of parts) assert.match(p, field, cron.schedule);
   }
   const bySchedule = Object.fromEntries(config.crons.map((c) => [c.path, c.schedule]));
-  assert.equal(bySchedule["/api/cron/scheduled-update"], "7 * * * *");
+  // API-Football istekleri durduruldu (30 Kasım 2026, site sahibinin kararı):
+  // veri güncelleme cron'ları (saatlik/günlük, resume dahil) kasıtlı olarak
+  // takvimde YOK. Yeniden açmak sahibin açık kararını gerektirir; bkz.
+  // DEPLOYMENT.md "API-Football veri güncellemeleri durduruldu".
+  for (const paused of ["/api/cron/scheduled-update", "/api/cron/scheduled-update?phase=resume", "/api/cron/full-update", "/api/cron/full-update?phase=resume"]) {
+    assert.equal(bySchedule[paused], undefined, `${paused} durduruldu; takvime eklenmemeli`);
+  }
   assert.equal(bySchedule["/api/cron/health"], "47 * * * *");
   assert.equal(bySchedule["/api/cron/search-demand"], "15 6 * * 1-5");
-  assert.equal(bySchedule["/api/cron/full-update"], "0 2 * * *");
   assert.ok(bySchedule["/api/cron/deploy"], "deploy cron'u var");
   assert.equal(bySchedule["/api/cron-on-this-day"], "0 0 * * *");
   assert.equal(new Set(config.crons.map((c) => c.path)).size, config.crons.length, "yinelenen path yok");
@@ -85,6 +90,10 @@ await test("vercel.json: Pro cron takvimi, ayrı küçük cron işlevi, data/ pa
   assert.ok(fn.maxDuration <= 800);
   assert.ok(!/data\//.test(fn.includeFiles), "includeFiles data/ içermemeli");
   assert.match(fn.excludeFiles, /data\/\*\*/);
+  // Vercel şeması includeFiles/excludeFiles için en fazla 256 karakter kabul eder;
+  // aşınca yayın derleme başlamadan reddedilir (6 Aralık 2026, #978 sonrası).
+  assert.ok(fn.excludeFiles.length <= 256, `excludeFiles ${fn.excludeFiles.length} karakter (sınır 256)`);
+  assert.ok(fn.includeFiles.length <= 256, `includeFiles ${fn.includeFiles.length} karakter (sınır 256)`);
   assert.ok(fs.existsSync(path.join(root, "api", "cron", "[job].js")));
   assert.ok(!fs.readFileSync(path.join(root, "api", "[...route].js"), "utf8").includes("cronRoute"), "catch-all cron motorunu yüklememeli");
 });

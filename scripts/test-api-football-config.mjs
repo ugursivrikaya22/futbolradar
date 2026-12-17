@@ -23,6 +23,8 @@
  *   8. Sezon env'den okunur, yoksa tarihten türetilir (bugün 2026).
  */
 
+// Kapalı duran dış kaynak kodunu sahte ağ ile sınar (bkz. scripts/lib/dormantProvidersForTest.mjs).
+import "./lib/dormantProvidersForTest.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import http from "node:http";

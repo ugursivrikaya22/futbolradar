@@ -24,13 +24,27 @@ function isValidItem(item) {
   if (!isAllowedSourceHost(hostOf(item.sourceUrl))) return false;
   const from = Date.parse(item.showFrom);
   const to = Date.parse(item.expiresAt);
-  return Number.isFinite(from) && Number.isFinite(to) && from < to;
+  return Number.isFinite(from) && Number.isFinite(to) && from < to && from < effectiveExpiresMs(item);
+}
+
+/**
+ * Maç bitince bant düşer: başlama saati (kickoff) biliniyorsa pencere en geç
+ * kickoff + MATCH_WINDOW_MINUTES'te kapanır (90 dk + devre arası + uzatmalar).
+ * Elle girilen expiresAt daha erkense o geçerlidir.
+ */
+export const MATCH_WINDOW_MINUTES = 150;
+
+export function effectiveExpiresMs(item) {
+  const to = Date.parse(item?.expiresAt);
+  const kick = Date.parse(item?.kickoff || "");
+  if (!Number.isFinite(kick)) return to;
+  return Math.min(to, kick + MATCH_WINDOW_MINUTES * 60000);
 }
 
 /** Süresi henüz dolmamış geçerli öğeler (şimdi görünmeyen gelecek pencereler dahil). */
 export function selectHomeMatchBannerSchedule(data, now = new Date()) {
   const items = Array.isArray(data?.items) ? data.items : [];
-  return items.filter((item) => isValidItem(item) && Date.parse(item.expiresAt) > now.getTime());
+  return items.filter((item) => isValidItem(item) && effectiveExpiresMs(item) > now.getTime());
 }
 
 export function selectHomeMatchBannerItems(data, now = new Date()) {
@@ -56,10 +70,11 @@ const payloadOf = (item) => ({
   cta: item.cta || "Maç sayfasını aç",
   url: item.url,
   showFrom: item.showFrom,
-  expiresAt: item.expiresAt,
+  expiresAt: new Date(effectiveExpiresMs(item)).toISOString(),
   sourceUrl: item.sourceUrl,
   sourceName: item.sourceName,
   fixtureId: item.fixtureId ? String(item.fixtureId) : "",
+  kickoff: item.kickoff || "",
 });
 
 const LIVE_ENDPOINT = "/api/matches?league=203";
@@ -79,12 +94,12 @@ function liveMarkup(item, base, hidden) {
   return `<div class="home-match-banner__live" data-lsw data-lsw-fixture="${esc(fixtureId)}" data-lsw-endpoint="${LIVE_ENDPOINT}" data-lsw-poll="60" data-lsw-base="${esc(base)}"${hidden ? " hidden" : ""}>
       <div class="lsw__body" data-lsw-body aria-live="polite"><p class="lsw-empty">Canlı skor, dakika ve golcüler maç başlayınca burada güncellenir.</p></div>
       <p class="lsw__note" data-lsw-note hidden></p>
-      <p class="lsw__credit">Veri: API-Football</p>
+      <p class="lsw__credit">Veri: lisanslı veri sağlayıcı</p>
     </div>`;
 }
 
 function bannerMarkup(item, href, hidden, live = "") {
-  return `<section class="home-match-banner" data-home-match-banner data-expires="${esc(item.expiresAt)}" aria-label="${esc(item.headline)}"${hidden ? " hidden" : ""}>
+  return `<section class="home-match-banner" data-home-match-banner data-expires="${esc(new Date(effectiveExpiresMs(item)).toISOString())}" aria-label="${esc(item.headline)}"${hidden ? " hidden" : ""}>
   <div class="home-match-banner__card">
     <div class="home-match-banner__text">
       ${item.eyebrow ? `<span class="home-match-banner__eyebrow">${esc(item.eyebrow)}</span>` : `<span class="home-match-banner__eyebrow" hidden></span>`}
@@ -101,7 +116,7 @@ function bannerMarkup(item, href, hidden, live = "") {
 export function renderHomeMatchBanner(items, { base = "./", now = new Date() } = {}) {
   const list = Array.isArray(items) ? items.filter(isValidItem) : [];
   if (!list.length) return "";
-  const current = list.find((item) => Date.parse(item.showFrom) <= now.getTime() && now.getTime() < Date.parse(item.expiresAt)) || null;
+  const current = list.find((item) => Date.parse(item.showFrom) <= now.getTime() && now.getTime() < effectiveExpiresMs(item)) || null;
   const shown = current || list[0];
   const href = `${base}${shown.url.slice(1)}`;
   const payload = JSON.stringify(list.map(payloadOf)).replaceAll("<", "\\u003c");
@@ -112,7 +127,9 @@ ${bannerMarkup(shown, href, !current, live)}
 <script type="application/json" id="home-match-banner-data">${payload}</script>
 <script>(function(){var d=document.getElementById("home-match-banner-data");if(!d)return;var items;try{items=JSON.parse(d.textContent)}catch(e){return}var base=${JSON.stringify(base)};
 function pick(){var now=Date.now();for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from<=now&&now<to)return items[i];}return null}
-function apply(item){var b=document.querySelector("[data-home-match-banner]");if(!b)return;b.setAttribute("data-expires",item.expiresAt);b.setAttribute("aria-label",item.headline);var h=b.querySelector(".home-match-banner__headline");if(h)h.textContent=item.headline;var e=b.querySelector(".home-match-banner__eyebrow");if(e){if(item.eyebrow){e.textContent=item.eyebrow;e.removeAttribute("hidden")}else{e.textContent="";e.setAttribute("hidden","")}}var p=b.querySelector(".home-match-banner__detail");if(p){if(item.detail){p.textContent=item.detail;p.removeAttribute("hidden")}else{p.textContent="";p.setAttribute("hidden","")}}var a=b.querySelector(".home-match-banner__cta");if(a){a.setAttribute("href",base+String(item.url||"").replace(/^\\//,""));a.textContent=item.cta||"Maç sayfasını aç"}var s=b.querySelector(".home-match-banner__source a");if(s){s.setAttribute("href",item.sourceUrl);s.textContent=item.sourceName}var l=b.querySelector("[data-lsw]");if(l){if(item.fixtureId&&item.fixtureId===l.getAttribute("data-lsw-fixture"))l.removeAttribute("hidden");else l.setAttribute("hidden","")}b.removeAttribute("hidden")}
+function dayOf(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms))}
+function relabel(text,kickoff){var kick=Date.parse(kickoff||"");if(!isFinite(kick))return text;var today=dayOf(Date.now()),kickDay=dayOf(kick),tomorrow=dayOf(Date.now()+86400000);var word=kickDay===today?"Bugün":(kickDay===tomorrow?"Yarın":"");if(!word)return text;return String(text||"").replace(/^(Bugün|Yarın)\\b/,word)}
+function apply(item){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var headline=relabel(item.headline,item.kickoff);b.setAttribute("data-expires",item.expiresAt);b.setAttribute("aria-label",headline);var h=b.querySelector(".home-match-banner__headline");if(h)h.textContent=headline;var e=b.querySelector(".home-match-banner__eyebrow");if(e){if(item.eyebrow){e.textContent=item.eyebrow;e.removeAttribute("hidden")}else{e.textContent="";e.setAttribute("hidden","")}}var p=b.querySelector(".home-match-banner__detail");if(p){if(item.detail){p.textContent=item.detail;p.removeAttribute("hidden")}else{p.textContent="";p.setAttribute("hidden","")}}var a=b.querySelector(".home-match-banner__cta");if(a){a.setAttribute("href",base+String(item.url||"").replace(/^\\//,""));a.textContent=item.cta||"Maç sayfasını aç"}var s=b.querySelector(".home-match-banner__source a");if(s){s.setAttribute("href",item.sourceUrl);s.textContent=item.sourceName}var l=b.querySelector("[data-lsw]");if(l){if(item.fixtureId&&item.fixtureId===l.getAttribute("data-lsw-fixture"))l.removeAttribute("hidden");else l.setAttribute("hidden","")}b.removeAttribute("hidden")}
 function tick(){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var item=pick();if(!item){b.remove();return}apply(item);var now=Date.now(),next=Infinity;for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from>now&&from<next)next=from;if(to>now&&to<next)next=to}if(isFinite(next))setTimeout(tick,Math.max(50,Math.min(next-now+50,2147483647)))}
 tick();})();</script>${live ? `\n<script src="/live-score-widget.js" defer></script>` : ""}`;
 }

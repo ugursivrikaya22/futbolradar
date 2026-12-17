@@ -44,6 +44,7 @@ const CATEGORIES = Object.freeze({
   "lig-analizi": "Lig analizi",
   "oyuncu-portresi": "Oyuncu portresi",
   "futbol-gundemi": "Futbol gündemi",
+  "genel-degerlendirme": "Genel değerlendirme",
   "besiktas": "Beşiktaş",
   "fenerbahce": "Fenerbahçe",
   "galatasaray": "Galatasaray",
@@ -305,6 +306,13 @@ function presentColumn(entry, locale) {
     date: text(entry.date),
     category,
     categoryLabel: categoryLabelFor(category, wanted),
+    // JSON-LD articleSection. Yazı kendi bölüm adını verdiyse o basılır
+    // (ör. "Derbi"); vermediyse kategori etiketi kalır.
+    // İngilizce yüzeyde yalnızca `en.articleSection` okunur: yayılma ile
+    // Türkçe kayda düşmek "Maç önü" gibi Türkçe bölüm adını İngilizce
+    // sayfanın JSON-LD'sine ve paylaşım kartına basıyordu.
+    articleSection: (wanted === "en" ? text((entry.en || {}).articleSection) : text(source.articleSection))
+      || categoryLabelFor(category, wanted),
     tags: localizeTags(entry, wanted),
     status,
     statusLabel: STATUSES[status] ? STATUSES[status].label : status,
@@ -332,11 +340,13 @@ function presentColumn(entry, locale) {
     hideFromHome: Boolean(entry.hideFromHome),
     // Yazının konu aldığı maç için doğrulanmış etkinlik künyesi (SportsEvent).
     sportsEvent: entry.sportsEvent && typeof entry.sportsEvent === "object" ? entry.sportsEvent : null,
+    generated: entry.generated && typeof entry.generated === "object" ? entry.generated : null,
     // İsteğe bağlı vitrin alanları. Boşsa sayfa eskisi gibi basılır; doluysa
     // üretici pull-quote, istatistik kutusu ve maç kartını ekler.
     pullQuote: presentPullQuote(source.pullQuote),
     stats: presentStats(source.stats),
     matchCard: presentMatchCard(source.matchCard),
+    matchSummary: text(source.matchSummary),
     keywords: presentKeywords(source.keywords),
     body: Array.isArray(source.body) ? source.body.map(text).filter(Boolean) : [],
     // GÜNCELLEME NOTLARI — süren bir gündemi izleyen yazılar için.
@@ -353,6 +363,15 @@ function presentColumn(entry, locale) {
     sources: (Array.isArray(source.sources) ? source.sources : [])
       .map((row) => ({ label: text(row && row.label), url: text(row && row.url) }))
       .filter((row) => row.label && /^https:\/\//.test(row.url)),
+    // İLGİLİ SAYFALAR kutusu — yazının sonunda, site içi bağlantılar.
+    // Hedef yalnızca site içi göreli bir .html yoludur (gövdedeki iç
+    // bağlantı notasyonuyla aynı kural). İngilizce yüzey yalnızca
+    // `en.relatedLinks` okur: Türkçe adresler İngilizce sayfaya sızmasın.
+    relatedLinks: (Array.isArray(wanted === "en" ? (entry.en || {}).relatedLinks : entry.relatedLinks)
+      ? (wanted === "en" ? entry.en.relatedLinks : entry.relatedLinks)
+      : [])
+      .map((row) => ({ label: text(row && row.label), href: text(row && row.href) }))
+      .filter((row) => row.label && /^[a-zA-Z0-9][a-zA-Z0-9_\-./]*\.html(?:#[a-zA-Z0-9_-]+)?$/.test(row.href)),
     path: columnPath(entry, wanted),
     // Karşı dilin adresi: hreflang ve dil değiştirme bağlantısı bunu okur.
     counterpartPath: hasEnglish(entry)

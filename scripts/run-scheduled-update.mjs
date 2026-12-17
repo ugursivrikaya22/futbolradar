@@ -12,10 +12,13 @@ import fs from "node:fs";
 import path from "node:path";
 import { spawn } from "node:child_process";
 import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
 import { POSTPROCESS_CHAIN } from "./lib/postprocessChain.mjs";
 import operationsPolicy from '../services/operationsPolicy.js';
 import { captureData, retainUnchangedData } from './lib/operationalData.mjs';
 
+const require = createRequire(import.meta.url);
+const cronStore = require("../services/cron/runStore.js");
 const root = process.cwd();
 const STATUS_PATH = path.join(root, "outputs", "operations", "update-status.json");
 const PUBLISHED_STATUS_PATH = path.join(root, "data", "update-status.json");
@@ -258,9 +261,12 @@ function installExitHook() {
 export async function runProcess(command, args, options = {}) {
   const timeoutMs = options.timeoutMs || 5 * 60 * 1000;
   const killGraceMs = options.killGraceMs ?? 5_000;
+  const preload = process.env.FUTBOLRADAR_CRON_MODULE_PRELOAD;
+  const usePreload = Boolean(preload) && (command === NODE || path.basename(String(command)) === "node");
+  const argv = usePreload ? ["--require", preload, ...args] : args;
   return await new Promise((resolve) => {
     const started = Date.now();
-    const child = spawn(command, args, {
+    const child = spawn(command, argv, {
       cwd: options.cwd || root,
       env: process.env,
       stdio: ["ignore", "pipe", "pipe"],
@@ -459,6 +465,11 @@ function sourceSteps(type, providerReady, match = "", backfill = "") {
     // başlayınca durur. Öne çıkarılan maç yoksa hiç istek atmaz.
     nodeStep("featured-match-context", "sync-featured-match-context.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 1, timeoutMs: 2 * 60 * 1000, skip: noProvider }),
     nodeStep("standings", "sync-standings.mjs", ["--apply"], { kind: "source", source: "api-football", attempts: 2, timeoutMs: 4 * 60 * 1000, skip: noProvider }),
+    // SÜPER LİG PUAN DURUMU — TFF (ücretsiz, resmî). API-Football adımından
+    // SONRA çalışır ve tabloyu TFF değerleriyle belirler; her hafta son maç
+    // bitip TFF tabloyu güncelleyince bir sonraki koşuda siteye yansır.
+    // Ücretli istek yok; değişiklik yoksa dosya yazılmaz.
+    nodeStep("standings-tff", "sync-superlig-standings-tff.mjs", ["--apply"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
     // Gol/asist krallığı: `/players/topscorers` + `/players/topassists`
     // ligin kendisiyle sorgulandığı için players.json'un turnuva-toplamı
     // gol/asist alanlarından BAĞIMSIZ, yalnızca Süper Lig'e ait bir kaynak.
@@ -527,7 +538,14 @@ function fullMaintenanceSteps(providerReady) {
     nodeStep("canonical-players", "sync-turkish-player-profiles.mjs", ["--league=super-lig", "--apply", "--offline", "--skip-squad-refresh"], { kind: "transform", timeoutMs: 8 * 60 * 1000 }),
     nodeStep("confirmed-transfers", "sync-confirmed-transfers.mjs", ["--apply"], { kind: "transform", timeoutMs: 3 * 60 * 1000 }),
     nodeStep("weekly-player-enrichment", "sync-turkish-player-profiles.mjs", ["--league=super-lig", "--stale-days=14", "--request-budget=80", "--apply", "--skip-squad-refresh"], { kind: "source", source: "api-football", timeoutMs: 15 * 60 * 1000, skip: !monday ? "Deep player enrichment runs in the Monday full update only." : noProvider }),
-    nodeStep("weekly-photo-validation", "validate-player-photos.mjs", ["--apply", "--concurrency=3", "--stale-days=14"], { kind: "source", source: "player-photo-hosts", timeoutMs: 12 * 60 * 1000, skip: !monday ? "Photo refresh runs in the Monday full update only." : false })
+    nodeStep("weekly-photo-validation", "validate-player-photos.mjs", ["--apply", "--concurrency=3", "--stale-days=14"], { kind: "source", source: "player-photo-hosts", timeoutMs: 12 * 60 * 1000, skip: !monday ? "Photo refresh runs in the Monday full update only." : false }),
+    // OYUNCU RADARI GÜNLÜK DURUM KONTROLÜ. Oyuncu verisine dokunmaz,
+    // sağlayıcıya istek atmaz: data/player-radar-status.json'a kontrol
+    // zamanını ve "güncelleme gereken" listesini yazar. Sayfadaki "Son
+    // kontrol" bundan basılır (prerender-core-pages.mjs → playerRadarStamp).
+    // Oyuncu adımlarının HEPSİNDEN sonra koşar; sağlayıcı yoksa da koşar,
+    // çünkü verinin eskidiğini görünür kılmak tam da o durumda gerekir.
+    nodeStep("player-radar-status", "refresh-player-radar-status.mjs", ["--apply"], { kind: "transform", timeoutMs: 60 * 1000 })
   ];
 }
 
@@ -677,6 +695,7 @@ function hourlyBuildSteps(diff) {
     nodeStep("render-update-admin", "generate-update-admin.mjs", [], { kind: "build", required: true, timeoutMs: 4 * 60 * 1000 }),
     nodeStep("render-core-pages", "prerender-core-pages.mjs", [], { kind: "build", required: true, timeoutMs: 8 * 60 * 1000 }),
     nodeStep("render-broadcast-schedule", "generate-broadcast-schedule-page.mjs", [], { kind: "build", required: true, timeoutMs: 3 * 60 * 1000 }),
+    nodeStep("render-en-where-to-watch", "generate-en-where-to-watch-page.mjs", [], { kind: "build", required: true, timeoutMs: 3 * 60 * 1000 }),
     nodeStep("render-league-pages", "generate-league-pages.mjs", [], { kind: "build", required: true, timeoutMs: 8 * 60 * 1000 }),
     nodeStep("sync-public-assets", "sync-public-assets.mjs", [], { kind: "build", required: true, timeoutMs: 4 * 60 * 1000 })
   );
@@ -726,16 +745,40 @@ function appendGithubSummary(record) {
   fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${lines.join("\n")}\n`, "utf8");
 }
 
-// PAYLAŞILAN SAATLİK KİLİT (Supabase `cron_runs`, migration 0012).
+// PAYLAŞILAN KİLİT (Supabase `cron_runs`, migration 0012).
 //
-// Vercel Cron (`/api/cron/scheduled-update`) ile bu koşu aynı saatte
-// başlayabilir. Aynı anahtar (`hourly:YYYY-MM-DDTHH` / `full:YYYY-MM-DD`)
-// için ilk INSERT kazanır; Vercel almışsa bu koşu API-Football'a HİÇ
-// gitmeden atlar. Yalnızca zamanlanmış (schedule) koşularda uygulanır —
-// elle tetiklenen, --force, --match, --backfill koşuları engellenmez.
-// Supabase yapılandırılmamış / tablo yok / erişilemiyorsa bugünkü davranış
-// sürer (fail-open). Kilit alınırsa Vercel'in yazdığı daha yeni veri
-// eserleri depo verisinin üzerine koşullu uygulanır (services/cron/hydrate.js).
+// Vercel Cron ile bu koşu aynı anahtarı (`hourly:YYYY-MM-DDTHH` /
+// `full:YYYY-MM-DD`) deneyebilir. İlk INSERT kazanır. Vercel'in satırı
+// Actions'ı ancak hâlâ canlı bir çekimse durdurur. `failed` (ve yayın
+// yapmamış diğer terminal durumlar) kilidi BIRAKILIR: 26 Kasım'dan beri
+// Vercel `full:YYYY-MM-DD` satırını `failed` bırakıyor, Actions ise durumu
+// okumadan atlayıp skor/puan durumunu yazmadan yeşil bitiyordu.
+//
+// Yalnızca zamanlanmış (schedule) koşularda uygulanır — elle tetiklenen,
+// --force, --match, --backfill koşuları engellenmez. Supabase
+// yapılandırılmamış / tablo yok / erişilemiyorsa fail-open. Kilit alınır
+// ya da devralınırsa Vercel'in yazdığı daha yeni veri eserleri depo
+// verisinin üzerine koşullu uygulanır (services/cron/hydrate.js).
+export const VERCEL_LOCK_FRESH_MS = cronStore.LOCK_TTL_MS;
+
+/**
+ * @param {{acquired?: boolean, row?: {runner?: string, status?: string, changed?: boolean, heartbeat_at?: string, started_at?: string}|null}} claim
+ * @param {number} [now]
+ * @returns {{skip: boolean, reclaim: boolean, reason: string}}
+ */
+export function sharedLockDecision(claim, now = Date.now()) {
+  if (!claim || claim.acquired) return { skip: false, reclaim: false, reason: "lock-acquired" };
+  const row = claim.row;
+  if (!row || row.runner !== "vercel") {
+    return { skip: false, reclaim: false, reason: row ? "lock-held-by-github-actions" : "lock-missing" };
+  }
+  if (cronStore.lockIsHeld(row, now)) {
+    return { skip: true, reclaim: false, reason: row.status === "running" ? "vercel-running" : "vercel-published" };
+  }
+  const why = row.status === "failed" || row.status === "skipped" ? row.status : "expired";
+  return { skip: false, reclaim: true, reason: `vercel-${why}-releasable` };
+}
+
 async function claimSharedRunLock(args, key, env = process.env) {
   if (env.GITHUB_EVENT_NAME !== "schedule" || args.force || args.match || args.backfill) return { skip: false, reason: "not-scheduled" };
   if (!supabaseConfigured()) return { skip: false, reason: "supabase-not-configured" };
@@ -744,13 +787,18 @@ async function claimSharedRunLock(args, key, env = process.env) {
   try {
     const store = req("../services/cron/runStore.js");
     const claim = await store.acquireRun({ key, type: args.type, runner: "github-actions" });
-    if (!claim.acquired && claim.row && claim.row.runner === "vercel") {
-      return { skip: true, reason: `Shared lock ${key} is held by Vercel Cron (${claim.row.status}); skipping to avoid duplicate API-Football requests.` };
+    const decision = sharedLockDecision(claim);
+    if (decision.skip) {
+      return { skip: true, reason: `Shared lock ${key} is held by Vercel Cron (${claim.row && claim.row.status}); skipping to avoid duplicate API-Football requests.` };
     }
-    if (claim.acquired) {
+    if (decision.reclaim) {
+      await store.updateRun({ key, patch: { runner: "github-actions", status: "running", finished_at: null } });
+      console.log(`[scheduled-update] Shared lock ${key} held by Vercel Cron (${claim.row && claim.row.status}) is releasable; GitHub Actions will refresh results.`);
+    }
+    if (claim.acquired || decision.reclaim) {
       await req("../services/cron/hydrate.js").hydrateDataDir({ root, gitAware: true, headSha: process.env.GITHUB_SHA, log: (m) => console.log(m) });
     }
-    return { skip: false, reason: claim.acquired ? "lock-acquired" : "lock-held-by-github-actions" };
+    return { skip: false, reason: decision.reclaim ? "reclaimed-vercel-lock" : (claim.acquired ? "lock-acquired" : decision.reason) };
   } catch (error) {
     console.warn(`[scheduled-update] shared lock unavailable (fail-open): ${redact(error.message || String(error))}`);
     return { skip: false, reason: "lock-unavailable" };
@@ -883,6 +931,17 @@ async function main() {
     if (spec.id === "match-archive" && result.status === "failed") archiveFailed = true;
   }
 
+  // MAÇ ÖNÜ ANALİZİ DENETİMİ — HER KOŞUDA, VERİ DEĞİŞMESE DE.
+  //
+  // Kural: kapsamdaki her maçın analizi yayında olur ve maça 3 saat kala
+  // güncellenir. Önümüzdeki 48 saatte analizi olmayan, sicile girmemiş ya da
+  // aşaması eskimiş (3 saat kuralı) bir maç varsa betik
+  // data/match-preview-audit.json'a `pending` yazar; dosya anlamca değiştiği
+  // için aşağıdaki `shouldBuild` doğru olur ve analiz BU koşuda üretilip
+  // yayınlanır. Sorun yoksa dosya anlamca aynı kalır ve gereksiz derleme
+  // tetiklenmez. Sağlayıcıya istek atmaz.
+  await runStep(nodeStep("match-preview-audit", "audit-match-previews.mjs", ["--apply"], { kind: "transform", timeoutMs: 2 * 60 * 1000 }), steps);
+
   const transformedData = retainUnchangedData(dataBefore);
   const afterTransforms = collectionSnapshot();
   const preBuildDiff = snapshotDiff(before, afterTransforms);
@@ -895,6 +954,11 @@ async function main() {
       if (result.status === "failed") criticalFailure = true;
     }
   }
+
+  // Senkron bittiğinde bile veri 48 saatten eskiyse (sağlayıcı kotası, düşen
+  // kaynak) uyarı düşer; sayfalar sessizce eski veriyle yayında kalmasın.
+  // Bu adım koşuyu ASLA başarısız yapmaz.
+  await runStep({ id: "data-staleness", command: NODE, args: [path.join(root, "scripts", "check-data-staleness.mjs")], kind: "validation", required: false, timeoutMs: 60 * 1000 }, steps);
 
   if (shouldBuild && !criticalFailure) {
     const buildSpecs = args.type === "full"
@@ -910,6 +974,9 @@ async function main() {
       }
     }
     if (!criticalFailure) {
+      // Derleme analizleri üretti mi? Üretemediği maç günlük rapora ve loga
+      // yazılır (data/match-preview-audit.json → failures/log). Bloklamaz.
+      await runStep(nodeStep("match-preview-verify", "audit-match-previews.mjs", ["--verify", "--apply"], { kind: "validation", required: false, timeoutMs: 2 * 60 * 1000 }), steps);
       // QA (scripts/qa.mjs) BLOKLAMAZ — RAPORLAR.
       //
       // QA sayfa düzeyinde SEO/bütünlük denetimidir (başlık tekilliği,

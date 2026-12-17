@@ -22,6 +22,8 @@
  * ÇİFTE KOŞU YOK: `cron_runs` tablosunda saat anahtarı (`hourly:YYYY-MM-DDTHH`,
  * İstanbul saati) için ilk INSERT kazanır. GitHub Actions koşusu da aynı
  * anahtarı dener (bkz. run-scheduled-update.mjs `claimSharedRunLock`).
+ * Başarısız veya TTL'si dolmuş kilit tutulmaz (services/cron/runStore.js
+ * `lockIsHeld`). Git yazarı Actions'tır; Vercel eserleri Supabase'e yazar.
  *
  * HTML ÜRETİMİ BURADA YOK: sayfa üretimi (hourlyBuildSteps, npm run build)
  * fonksiyonda koşamaz (süre + salt-okunur dosya sistemi). Değişen veri
@@ -239,18 +241,25 @@ export async function runChunk({
   if (phase === "resume") {
     row = await store.getRun({ key, request: req });
     if (!row) return { status: "skipped", key, reason: "no-run-to-resume" };
+    if (!store.lockIsHeld(row, t0) && row.status !== "running") {
+      return { status: "skipped", key, reason: `already-${row.status}` };
+    }
   } else {
     if (type === "hourly") {
       const fullKey = store.runKey("full", new Date(t0));
       const full = await store.getRun({ key: fullKey, request: req });
-      if (full && full.runner === "vercel" && full.status === "running" && t0 - Date.parse(full.heartbeat_at) < FULL_STALE_MS) {
+      if (full && store.lockIsHeld(full, t0) && full.status === "running") {
         return { status: "skipped", key, reason: "full-update-in-progress" };
       }
     }
     const claim = await store.acquireRun({ key, type, runner: "vercel", request: req });
     row = claim.row;
-    if (!claim.acquired && !(row && row.runner === "vercel" && row.status === "running")) {
+    if (!claim.acquired && store.lockIsHeld(row, t0)) {
       return { status: "skipped", key, reason: `held-by-${row ? row.runner : "unknown"}:${row ? row.status : "?"}` };
+    }
+    if (!claim.acquired) {
+      await store.updateRun({ key, request: req, patch: { runner: "vercel", status: "running", finished_at: null, cursor: {}, changed: false } });
+      row = { ...(row || {}), runner: "vercel", status: "running", cursor: {} };
     }
   }
   if (row.runner !== "vercel") return { status: "skipped", key, reason: `held-by-${row.runner}` };
@@ -262,6 +271,9 @@ export async function runChunk({
   const save = async (patch = {}) => store.updateRun({ key, request: req, patch: { cursor, invocations: (row.invocations || 0) + 1, ...patch } });
 
   const ctx = await prepare({ key, log });
+  process.env.FUTBOLRADAR_CRON_WORKDIR = ctx.workdir;
+  process.env.FUTBOLRADAR_BUNDLE_ROOT = process.cwd();
+  process.env.FUTBOLRADAR_CRON_MODULE_PRELOAD = path.join(process.cwd(), "scripts", "lib", "cronModulePaths.cjs");
   const readJson = (rel, fallback) => { try { return JSON.parse(fs.readFileSync(path.join(ctx.workdir, rel), "utf8")); } catch { return fallback; } };
 
   if (cursor.stage === "init") {
@@ -353,9 +365,16 @@ export async function runChunk({
     return { status: "running", key, stage: cursor.stage, index: cursor.index, total: cursor.steps.length, changedFiles: cursor.changedFiles.length };
   }
 
-  const criticalFailure = cursor.records.some((r) => r.required && r.status === "failed");
-  await save({ status: criticalFailure ? "failed" : "complete", changed: cursor.changedFiles.length > 0 && !criticalFailure, finished_at: new Date(now()).toISOString() });
-  return { status: criticalFailure ? "failed" : "complete", key, changedFiles: cursor.changedFiles.length, records: cursor.records.length };
+  const outcome = chunkTerminalStatus(cursor.records, cursor.changedFiles.length);
+  await save({ status: outcome.status, changed: outcome.changed, finished_at: new Date(now()).toISOString() });
+  return { status: outcome.status, key, changedFiles: cursor.changedFiles.length, records: cursor.records.length };
+}
+
+/** Çöken bir çekim `complete` + changedFiles:0 diye kapanmasın; kilit düşsün. */
+export function chunkTerminalStatus(records, changedFiles) {
+  const list = Array.isArray(records) ? records : [];
+  const criticalFailure = list.some((record) => record && record.status === "failed" && (record.required || record.id === "live-fixtures" || record.id === "api-football-preflight"));
+  return { status: criticalFailure ? "failed" : "complete", changed: changedFiles > 0 && !criticalFailure };
 }
 
 /* ------------------------------------------------------------------ */

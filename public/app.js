@@ -15,7 +15,7 @@
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
   var MATCH_DETAIL_POLL_MS = 30000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  // veri sağlayıcı refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -818,7 +818,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -1355,7 +1356,7 @@
 
   // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
   //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
+  // Fotoğraf yalnızca lisanslı kaynaktan gelir: veri sağlayıcı aboneliğinin
   // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
   // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
   // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
@@ -1364,6 +1365,8 @@
   var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
   function isAllowedPlayerPhotoUrl(value) {
+    // Sitenin kendi görsel yolu (vercel.json → görsel sunucusu).
+    if (/^\/media\/football\/players\/\d+\.png$/.test(String(value))) return true;
     try {
       var url = new URL(String(value));
       return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
@@ -1601,7 +1604,7 @@
     var list = Array.isArray(players) ? players : [];
     var highest = topPlayer(list, playerAiScore);
     var rising = list.filter(function (player) { return playerMatchesSignal(player, "yukselen"); }).length;
-    var needsUpdate = list.filter(playerNeedsDataRefresh).length;
+    var needsUpdate = list.filter(playerNeedsUpdateListing).length;
     var youngPotential = list.filter(function (player) {
       return Number(playerAge(player) || 99) <= 23 || radarMetric(player, "potential") >= 82;
     }).length;
@@ -1799,6 +1802,26 @@
 
   function displayValue(value) {
     return value === undefined || value === null || value === "" ? "-" : value;
+  }
+
+  /**
+   * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
+   * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
+   */
+  function momentumText(value) {
+    return value === undefined || value === null || value === "" || !isFinite(Number(value)) ? "Veri bekleniyor" : value;
+  }
+
+  function momentumSigned(value) {
+    var text = momentumText(value);
+    return typeof text === "string" ? text : (Number(text) > 0 ? "+" + text : String(text));
+  }
+
+  /** "Son 5" sütunu: son maçlardan alınan puan / alınabilecek puan. */
+  function momentumFormPoints(item) {
+    var form = Array.isArray(item && item.form) ? item.form : [];
+    if (!form.length || item.formPoints === undefined || item.formPoints === null) return "Veri bekleniyor";
+    return item.formPoints + "/" + form.length * 3;
   }
 
   /**
@@ -2052,6 +2075,37 @@
   function playerNeedsDataRefresh(player) {
     var status = normalizeSearchText(player && player.dataStatus);
     return status === "stale" || status === "manual-review" || status === "mock_needs_verification" || status === "transfer_needs_monitoring";
+  }
+
+  /**
+   * "GÜNCELLEME GEREKEN" LİSTESİ VE SAYACI — ZAMANA BAKAR.
+   *
+   * Kart uyarısı (playerNeedsDataRefresh) yalnızca dataStatus bayrağına bakar
+   * ve değişmedi: senkron durduğunda her karta "güncelleme önerilir" yazmak
+   * gürültü olurdu. Liste ve sayaç ise oyuncunun kendi doğrulama damgası
+   * PLAYER_STALE_DAYS günden eskiyse de dolar; hesap sayfa açıldığı ana göre
+   * yapıldığı için her gün kendiliğinden güncellenir. Kural ve sabit
+   * services/playerDataFreshness.js ile AYNIDIR (scripts/test-player-radar-status.mjs
+   * ayrışmayı denetler).
+   */
+  var PLAYER_STALE_DAYS = 14;
+  var PLAYER_STAMP_FIELDS = ["lastVerifiedAt", "lastProviderSeenAt", "lastSyncedAt", "lastUpdatedAt", "lastUpdated"];
+
+  function playerNeedsUpdateListing(player) {
+    if (playerNeedsDataRefresh(player)) {
+      return true;
+    }
+    var newest = null;
+    PLAYER_STAMP_FIELDS.forEach(function (field) {
+      var ms = Date.parse(player && player[field]);
+      if (isFinite(ms) && (newest === null || ms > newest)) {
+        newest = ms;
+      }
+    });
+    if (newest === null) {
+      return true;
+    }
+    return Math.floor((Date.now() - newest) / 86400000) > PLAYER_STALE_DAYS;
   }
 
   function transferStatusBadgeHtml(player) {
@@ -2748,7 +2802,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan (veri sağlayıcı) doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -3266,7 +3320,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: veri sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -6361,7 +6415,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE veri sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.
@@ -6748,6 +6802,15 @@
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
 
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
+
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {
         closeStream();
@@ -7121,6 +7184,32 @@
     }).join("") + "</nav>";
   }
 
+  /**
+   * Fikstür kaynak notu: kaynak (TFF), son güncelleme ve kaydın süresi
+   * dolduysa "güncelleniyor". Derlemedeki karşılığı
+   * scripts/prerender-core-pages.mjs → fixtureSourceNoteHtml; metin aynı.
+   */
+  function fixtureSourceNoteHtml(payload) {
+    var freshness = (payload && payload.freshness) || {};
+    var raw = freshness.verifiedAt || freshness.fetchedAt || "";
+    var validUntil = Date.parse(freshness.validUntil || "");
+    var stale = freshness.status === "stale" || (Number.isFinite(validUntil) && validUntil < Date.now());
+    var label = formatUpdatedAt(raw);
+    var stamp = label ? '<time datetime="' + escapeHtml(new Date(raw).toISOString()) + '">' + escapeHtml(label) + "</time>" : "bilinmiyor";
+    var source = "";
+    if (freshness.provider === "TFF") {
+      source = " Kaynak: " + (freshness.sourceUrl
+        ? '<a href="' + escapeHtml(freshness.sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Türkiye Futbol Federasyonu (TFF)</a>'
+        : "Türkiye Futbol Federasyonu (TFF)") + ".";
+    }
+    var heading = stale ? "Fikstür ve sonuçlar güncelleniyor" : "Fikstür ve maç sonuçları";
+    var body = stale
+      ? "Kaynaktan yeni veri alınamadı; aşağıdaki kayıt son doğrulanmış hâlidir ve güncel olmayabilir. Son güncelleme: " + stamp + "."
+      : "Maç sonuçları ile tarih ve saat atamaları resmî kayıttan alınır. Son güncelleme: " + stamp + ".";
+    return '<section class="fixture-note card" data-fixture-source-note data-stale="' + (stale ? "true" : "false") + '"><span class="card-kicker">' +
+      escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>" + heading + "</h2><p>" + body + source + "</p></section>";
+  }
+
   function renderSuperLigFixturesOverview(payload) {
     var teams = Array.isArray(payload.teams) ? payload.teams : [];
     var watchList = Array.isArray(payload.watchList) ? payload.watchList : [];
@@ -7128,9 +7217,6 @@
     var teamSummary = confirmedCount >= teams.length
       ? confirmedCount + " takımlı sezon havuzu açıklandı; onaylı eşleşmeler maç sayfalarına bağlandı."
       : confirmedCount + " takım sezon havuzunda yer alıyor; kalan bilgiler resmî listeyle tamamlanacak.";
-    var fixtureMessage = payload.fixtureStatus === "partially-confirmed"
-      ? "İlk iki haftanın eşleşmeleri açıklandı. Kesin tarih, saat ve kadro bilgileri geldikçe aynı maç sayfaları güncellenir."
-      : "Fikstür bilgileri resmî eşleşme kayıtlarıyla güncellenir.";
 
     return (
       '<section class="fixture-overview">' +
@@ -7138,7 +7224,7 @@
         return '<article class="metric-tile"><strong>' + escapeHtml(displayValue(item.value)) + "</strong><span>" + escapeHtml(displayValue(item.label)) + "</span></article>";
       }).join("") +
       "</section>" +
-      '<section class="fixture-note card"><span class="card-kicker">' + escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>Fikstür takibi</h2><p>" + escapeHtml(fixtureMessage) + "</p></section>" +
+      fixtureSourceNoteHtml(payload) +
       '<section class="section"><div class="section-heading"><div><span class="eyebrow">Takım havuzu</span><h2>Doğrulanan ve izlenen takımlar</h2></div><p>' + escapeHtml(teamSummary) + "</p></div>" +
       '<div class="fixture-team-grid">' + teams.map(renderFixtureTeam).join("") + "</div></section>"
     );
@@ -7256,7 +7342,7 @@
     return (
       '<article class="team-card" id="team-' + escapeHtml(team.id) + '-card" data-card="team-radar" data-team="' + escapeHtml(team.id) + '">' +
       '<header><div><h3>' + escapeHtml(team.name) + "</h3><span>Son 5 maç formu</span></div>" +
-      '<strong class="momentum-number">' + escapeHtml(team.momentum) + "</strong></header>" +
+      '<strong class="momentum-number">' + escapeHtml(momentumText(team.momentum)) + "</strong></header>" +
       formDotsHtml(team.form) +
        barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7308,7 +7394,7 @@
 
     return (
       '<article class="card" id="' + escapeHtml(team.id) + '" data-card="team" data-team="' + escapeHtml(team.id) + '">' +
-      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(team.momentum) + "</strong></div>" +
+      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(momentumText(team.momentum)) + "</strong></div>" +
       formDotsHtml(team.form) +
       barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7327,7 +7413,7 @@
 
     return (
       '<div class="table-row' + featured + '" data-card="standing-row" data-team="' + escapeHtml(team.id) + '">' +
-      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(displayValue(team.momentum)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(momentumText(team.momentum)) + "</span>" +
       "</div>"
     );
   }
@@ -8105,15 +8191,18 @@
         profileItemHtml("Rating durumu", statusLabel(player.ratingStatus, "rating"), "Yakında")
       ]) +
       profileRatingScoresHtml(player) +
+      // Tahmini ("estimated") puan yayımlanmaz: yalnızca ratingStatus
+      // doğrulanmış/güncel kayıtta sayı basılır, diğerinde "Yeterli veri yok".
+      // Statik profil sayfasındaki kural ile aynı (services/cardCredibility.js).
       profileSectionHtml("Rating Modeli", [
-        profileItemHtml("Overall", player.overallRating || player.aiRating || player.rating),
-        profileItemHtml("Potansiyel", player.potentialRating),
-        profileItemHtml("Teknik", player.technicalRating),
-        profileItemHtml("Fiziksel", player.physicalRating),
-        profileItemHtml("Mental", player.mentalRating),
-        profileItemHtml("Hücum", player.attackingRating),
-        profileItemHtml("Savunma", player.defensiveRating),
-        profileItemHtml("Form", player.formRating)
+        profileItemHtml("Overall", verifiedRatingValue(player, player.overallRating || player.aiRating || player.rating), "Yeterli veri yok"),
+        profileItemHtml("Potansiyel", verifiedRatingValue(player, player.potentialRating), "Yeterli veri yok"),
+        profileItemHtml("Teknik", verifiedRatingValue(player, player.technicalRating), "Yeterli veri yok"),
+        profileItemHtml("Fiziksel", verifiedRatingValue(player, player.physicalRating), "Yeterli veri yok"),
+        profileItemHtml("Mental", verifiedRatingValue(player, player.mentalRating), "Yeterli veri yok"),
+        profileItemHtml("Hücum", verifiedRatingValue(player, player.attackingRating), "Yeterli veri yok"),
+        profileItemHtml("Savunma", verifiedRatingValue(player, player.defensiveRating), "Yeterli veri yok"),
+        profileItemHtml("Form", verifiedRatingValue(player, player.formRating), "Yeterli veri yok")
       ]) +
       profileSectionHtml("Teknik Profil", [
         profileItemHtml("Mevki", player.position),
@@ -8233,7 +8322,7 @@
   function renderMomentumRow(item) {
     return (
       '<div class="table-row" data-card="momentum" data-team="' + escapeHtml(item.team) + '">' +
-      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(displayValue(item.attackScore || item.formScore)) + "</span><span>" + escapeHtml(displayValue(item.defenseScore || item.goalSignal)) + "</span><span>" + escapeHtml(displayValue(item.trend || item.risk)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(momentumText(item.formScore)) + "</span><span>" + escapeHtml(momentumSigned(item.goalDifference)) + "</span><span>" + escapeHtml(momentumFormPoints(item)) + "</span>" +
       "</div>"
     );
   }
@@ -8533,6 +8622,18 @@
     });
     return out.join("");
   }
+
+  // home-freshness:start
+  // Ana sayfa vitrini: öne çıkan haber 48 saatten eskiyse yerini yenisine bırakır.
+  // Kural services/homeFreshness.js ile aynıdır (scripts/test-home-freshness.mjs eşitliği doğrular).
+  var FEATURED_MAX_AGE_MS = 48 * 3600000;
+  function isFreshFeaturedItem(publishedAt, nowMs, maxAgeMs) {
+    var now = typeof nowMs === "number" ? nowMs : Date.now();
+    var limit = typeof maxAgeMs === "number" ? maxAgeMs : FEATURED_MAX_AGE_MS;
+    var time = Date.parse(publishedAt);
+    return isFinite(time) && time <= now && now - time < limit;
+  }
+  // home-freshness:end
 
   function publicNewsItems(news) {
     return (Array.isArray(news) ? news : [])
@@ -8835,7 +8936,7 @@
     }
 
     if (signal === "needs-update") {
-      return playerNeedsDataRefresh(player);
+      return playerNeedsUpdateListing(player);
     }
 
     return true;
@@ -10209,7 +10310,7 @@
     // ilan eden ifadeler üretiyordu; kadrosu henüz yayımlanmamış takımlarda
     // sayfa kendi eksiğini duyurmamalı.
     var parts = [];
-    var teamMomentum = tdNumber(team.momentum || team.rating);
+    var teamMomentum = tdNumber(team.momentum);
     if (teamMomentum !== null) {
       parts.push("momentum " + teamMomentum);
     }
@@ -10247,7 +10348,7 @@
     }
 
     if (meta) {
-      meta.textContent = displayValue(team.league) + " - Momentum " + displayValue(team.momentum || team.rating);
+      meta.textContent = displayValue(team.league) + " - Momentum " + momentumText(team.momentum);
     }
   }
 
@@ -13181,6 +13282,34 @@
     });
   }
 
+  /**
+   * Analiz kaydı yoksa "bulunamadı" GÖSTERİLMEZ: kapsamdaki her maçın kalıcı
+   * maç önü analizi sayfası var (/mac-onu-analiz/<slug>). Kimlik
+   * data/match-preview-index.json'dan çözülür; kapsam dışı maçta kalıcı maç
+   * sayfasına, hiç kayıt yoksa bölüm gizlenir.
+   */
+  function renderMatchPreviewFallback(target, fixtureId) {
+    var key = String(fixtureId || "");
+    fetch("/data/match-preview-index.json", { credentials: "same-origin" }).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).catch(function () {
+      return null;
+    }).then(function (index) {
+      var value = index && (index["af:" + key] || index["nat:" + key] || index["id:" + key] || index["tsdb:" + key]);
+      if (!value) {
+        target.innerHTML = "";
+        target.hidden = true;
+        return;
+      }
+      var isPreview = value.indexOf("p:") === 0;
+      var slug = value.slice(2);
+      var href = isPreview ? "/mac-onu-analiz/" + encodeURIComponent(slug) : "/mac/" + encodeURIComponent(slug);
+      setContent(target, '<a class="match-related-card" href="' + escapeHtml(href) + '" data-match-preview-fallback>' +
+        "<span>" + (isPreview ? "Maç önü analizi" : "Maç sayfası") + "</span>" +
+        "<strong>" + (isPreview ? "Maç saati, kanal, puan durumu, form, aralarındaki maçlar, sakat-cezalılar ve muhtemel 11'ler" : "Maç saati, kanal, kadrolar ve sonuç") + "</strong></a>");
+    });
+  }
+
   function initMatchAnalysis(target) {
     if (!target) {
       return;
@@ -13214,7 +13343,7 @@
           target.dataset.state = "fallback";
           return;
         }
-        setEmpty(target, "Maç öncesi analiz bulunamadı", "Bu maç için henüz doğrulanmış analiz oluşturulmadı.");
+        renderMatchPreviewFallback(target, fixtureId);
         return;
       }
 
@@ -13274,7 +13403,7 @@
 
   function statisticLeaderList(entries, type, suffix, decimals) {
     if (!entries.length) {
-      return '<div class="stats-empty"><strong>İstatistik bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
+      return '<div class="stats-empty"><strong>Veri bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
     }
 
     return '<ol class="stats-leader-list">' + entries.map(function (entry, index) {
@@ -13781,8 +13910,19 @@
             }
             if (todayMatchesTarget) {
               var remainingHtml = renderTodayMatchesPreview(matches, latestSuperLigTeams);
+              var todayKey = todayInIstanbul();
+              var todayRows = matches.filter(function (match) { return matchDateValue(match) === todayKey; });
               applyEmptyHide(todayMatchesTarget, Boolean(remainingHtml));
-              if (remainingHtml) setContent(todayMatchesTarget, remainingHtml);
+              if (remainingHtml) {
+                setContent(todayMatchesTarget, remainingHtml);
+              } else if (html || todayRows.length) {
+                // Günün maçları şeritte ya da yanıtta varken "doğrulanmış
+                // maç yok" yedeği kalmasın. Başka güne ait kart da basılmaz.
+                var staleEmpty = todayMatchesTarget.querySelector('[data-card="empty-state"]');
+                if (staleEmpty) staleEmpty.remove();
+                todayMatchesTarget.dataset.matchesDay = todayKey;
+                todayMatchesTarget.dataset.state = "ready";
+              }
             }
           })
           .catch(function () {
@@ -13932,11 +14072,18 @@
     );
 
 
+    var newsPreviewTarget = document.querySelector('[data-api-target="news-preview"]');
     renderIntoWhenNear(
-      document.querySelector('[data-api-target="news-preview"]'),
+      newsPreviewTarget,
       "newsLite",
       function (news) {
-        return publicNewsItems(news).slice(0, 3).map(renderNewsCard).join("");
+        // Yalnızca 48 saatten taze haber öne çıkar; hiç yoksa bölüm gizlenir
+        // (boş dönen çıktı statik yedeği geri getirir, bu yüzden bölüm burada kapatılır).
+        var html = publicNewsItems(news)
+          .filter(function (item) { return isFreshFeaturedItem(item.publishedAt); })
+          .slice(0, 3).map(renderNewsCard).join("");
+        applyEmptyHide(newsPreviewTarget, Boolean(html));
+        return html;
       },
       "Güncel futbol gündemi yüklenemedi"
     );

@@ -21,9 +21,11 @@ const { handleLiveLatency } = require("../server/liveLatencyRoute");
 const { handleDailyHealthCheck } = require("../server/dailyHealthCheckRoute");
 const { handleLiveScoreStream } = require("../server/liveScoreStreamRoute");
 const { handlePushSubscription } = require("../server/pushSubscriptionRoute");
+const { handleMatchPush } = require("../server/matchPushRoute");
 const { handleColumnsPublish } = require("../server/columnsPublishRoute");
 const { handleOnThisDayCron } = require("../server/onThisDayCronRoute");
 const { handleNewsletter } = require("../server/newsletterRoute");
+const { handleMedia } = require("../server/mediaProxyRoute");
 const {
   DEFAULT_TIMEOUT_MS,
   enforceRateLimit,
@@ -208,43 +210,30 @@ async function handlePlayerRankings(req, res, query) {
 }
 
 /**
- * Full Süper Lig season, grouped into weeks. Always starts from the
- * curated data/super-lig-fixtures.json (season metadata, team pool,
- * verified venues) and only ever swaps in `rounds` from a live provider —
- * every other editorial field is left untouched. No limit/page parameter
- * is applied; a provider fetch failure or empty result simply keeps the
- * curated rounds instead of guessing.
+ * Full Süper Lig season, grouped into weeks.
+ *
+ * TEK KAYIT: data/super-lig-fixtures.json. Eşleşmeler, tarih/saatler ve
+ * bitmiş maçların skorları bu dosyaya TFF'nin resmî fikstür ve sonuç
+ * listesinden yazılır (scripts/sync-super-lig-fixtures-tff.mjs). Bu uç
+ * HİÇBİR dış sağlayıcıya istek atmaz: eskiden ziyaretçi isteğiyle ücretli
+ * sağlayıcıdan sezon fikstürü çekip dosyadaki haftaların yerine koyuyordu;
+ * sayfa ile uç iki ayrı kaynağı gösterebiliyordu. Tazelik bilgisi
+ * (`freshness`) yanıtta olduğu gibi durur; süresi dolmuşsa istemci
+ * "güncelleniyor" notunu ve son güncelleme zamanını gösterir.
  */
 async function handleSuperLigFixtures(req, res, query) {
   const fixturesData = require("../data/super-lig-fixtures.json");
-  const result = await resolveFromProviders({
-    resource: "super-lig-fixtures",
-    query,
-    run: (provider, providerQuery) => {
-      if (typeof provider.getSeasonFixtures !== "function") {
-        return [];
-      }
-
-      return provider.getSeasonFixtures(providerQuery);
-    },
-    // A live season feed is only usable once it actually groups into weeks;
-    // anything less keeps the curated, editorially verified rounds.
-    isUsable: (data) => Array.isArray(data) && data.length > 0 && groupMatchesIntoWeeks(data).length > 0
-  });
-
-  const liveRounds = Array.isArray(result.data) && result.data.length ? groupMatchesIntoWeeks(result.data) : [];
-  const useLive = liveRounds.length > 0 && result.provider && result.provider !== mockProvider;
-
+  const provider = (fixturesData.freshness && fixturesData.freshness.provider) || "FutbolRadar";
   return sendSuccess(
     res,
     {
       ...fixturesData,
-      rounds: useLive ? liveRounds : getFixtureWeeks(fixturesData),
-      roundsSource: useLive ? "provider" : "curated"
+      rounds: getFixtureWeeks(fixturesData),
+      roundsSource: "official-record"
     },
-    useLive ? result.provider.source : mockProvider.source,
-    undefined,
-    providerMeta(result, { roundsSource: useLive ? "provider" : "curated" })
+    provider,
+    fixturesData.lastVerifiedAt || undefined,
+    { roundsSource: "official-record", provider, cache: "stored", attempts: [] }
   );
 }
 
@@ -319,6 +308,14 @@ async function handleMatchAnalysis(req, res, query) {
 }
 
 module.exports = async function handler(req, res) {
+  // Takım logosu / oyuncu fotoğrafı vekili: `/medya/<tür>/<dosya>` (vercel.json
+  // yeniden yazması). Görseller ziyaretçiye yalnızca kendi alan adımızdan
+  // gider; bkz. server/mediaProxyRoute.js. Yeniden yazılan istekte `req.url`
+  // özgün yolu (`/medya/...`) taşıyabildiği için yol doğrudan sınanıyor
+  // (aynı gerekçe: aşağıdaki canlı haber yolu).
+  if (/^\/(?:api\/)?medya\//.test(new URL(req.url || "/", "http://localhost").pathname)) {
+    return handleMedia(req, res);
+  }
   if (routeName(req) === "match-news" || /^\/haber\/galatasaray-kasimpasa-9-ekim-2026-canli-haber(?:\.html)?$/.test(new URL(req.url || "/", "http://localhost").pathname)) {
     return require("../server/matchNewsRoute").handleMatchNews(req, res);
   }
@@ -414,6 +411,11 @@ module.exports = async function handler(req, res) {
     return handlePushSubscription(req, res);
   }
 
+  // Maç bazlı push aboneliği (★ favori + 🔔 bildirim açık maçlar).
+  if (routeName(req) === "match-push") {
+    return handleMatchPush(req, res);
+  }
+
   // Köşe yazısı yayın uç noktası: yalnızca POST, EDITOR_TOKEN ile korunur.
   if (routeName(req) === "columns-publish") {
     return handleColumnsPublish(req, res);
@@ -460,3 +462,6 @@ module.exports = async function handler(req, res) {
 // SSE responses rotate before this ceiling. Keeping the stream in the
 // existing catch-all avoids adding another Vercel function on the Hobby plan.
 module.exports.config = { maxDuration: 300 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

@@ -33,8 +33,10 @@ const require = createRequire(import.meta.url);
 const retryBuffer = new Int32Array(new SharedArrayBuffer(4));
 
 const { competitions } = require("../services/competitionCatalog.js");
+const { standingsStampHtml } = require("../services/standingsStamp.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { matchDetailPath } = require("../services/matchProgram.js");
+const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const { istanbulDay } = require("../services/matchStatus.js");
 
 const DOMAIN = "https://www.futbolradar.com";
@@ -107,6 +109,7 @@ function leaguePageCard(match) {
     homeScore: finalScore ? match.score.home : null,
     awayScore: finalScore ? match.score.away : null,
     actionHref: `../${matchDetailPath(match).replace(/^\.\//, "")}`,
+    broadcast: cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
     locale: "tr"
   });
@@ -164,6 +167,7 @@ function standingsSectionHtml(standingsEntry, competition) {
           <tbody>${rows}</tbody>
         </table>
       </div>
+      ${standingsStampHtml(standingsEntry.updatedAt, "tr", standingsEntry.source)}
       ${dedicatedLink}
       ${importanceNavHtml(competition.id, { locale: "tr", from: "lig" })}
     </section>`;
@@ -177,11 +181,10 @@ function isThinLeague({ upcoming, results, standingsEntry }) {
   return !upcoming.length && !results.length && !standingsEntry;
 }
 
-// Transfer Radarı (transfer-radari.html) sekmesi olan ligler:
-// lig sayfası ilgili sekmeye iç bağlantı verir.
+// Kalıcı sayfa transfer-radari.html. Lig sayfası o ligin bölümüne gider.
 const TRANSFER_RADAR_TABS = Object.freeze({
   "super-lig": "super-lig",
-  "premier-league": "premier-lig",
+  "premier-league": "premier-league",
   "la-liga": "la-liga",
   "serie-a": "serie-a",
   bundesliga: "bundesliga",
@@ -191,7 +194,7 @@ const TRANSFER_RADAR_TABS = Object.freeze({
 function transferRadarLinkHtml(competition) {
   const tab = TRANSFER_RADAR_TABS[competition.id];
   if (!tab) return "";
-  return `<p><a class="section-link" href="../transfer-radari.html#lig-${tab}">${escapeHtml(competition.name)} transferleri: Transfer Radarı</a></p>`;
+  return `<p><a class="section-link" href="../transfer-radari.html#${tab}">${escapeHtml(competition.name)} transferleri: Transfer Radarı</a></p>`;
 }
 
 export function leaguePageHtml(competition, { upcoming, results, standingsEntry, view = "overview" }) {

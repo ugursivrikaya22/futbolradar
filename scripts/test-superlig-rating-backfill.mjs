@@ -15,6 +15,8 @@
  * değiştiren bir ön yükleme ile çalıştırır. Sahte yanıtlar yalnızca bu
  * testin geçici dizininde durur; depo verisine yazılmaz.
  */
+// Kapalı duran dış kaynak kodunu sahte ağ ile sınar (bkz. scripts/lib/dormantProvidersForTest.mjs).
+import "./lib/dormantProvidersForTest.mjs";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";

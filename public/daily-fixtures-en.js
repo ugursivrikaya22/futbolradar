@@ -233,24 +233,21 @@
   function refresh() {
     var date = new URLSearchParams(location.search).get('date') || dayFormat.format(new Date());
     var homeOnly = target.hasAttribute('data-home-only');
-    var request = homeOnly
-      ? fetchLiveAll()
-      : json('/api/matches?locale=en&date=' + encodeURIComponent(date));
+    // Gün listesi çalışma anındaki /api/matches yanıtıdır. Statik "no
+    // verified matches" yedeği, bu yanıtın İstanbul gününde maç varken
+    // ekranda kalmaz. live=all yalnızca skoru yamar; boş canlı akış
+    // günün programını silmez.
+    var request = json('/api/matches?locale=en' + (homeOnly ? '' : '&date=' + encodeURIComponent(date)));
     request.then(function (payload) {
       if (!payload.ok || !Array.isArray(payload.data)) throw new Error('unavailable');
       return { rows: payload.data, confirmed: payload.meta && payload.meta.fixtureHealth && payload.meta.fixtureHealth.state === 'empty-confirmed' };
     }).catch(function () {
-      // Homepage already has the build-time list. Do not fall back to the
-      // multi-megabyte calendar when the light live feed is down.
+      // Gün ucu yoksa derlemenin bastığı yedek kalır. Boş bir "maç yok"
+      // cümlesi, ucun hiç yanıt vermediği durumda uydurulmaz.
       if (homeOnly) return { keepStatic: true, rows: [] };
       return json('/data/fixture-calendar.json').then(function (calendar) { return { rows: calendar.matches || [], confirmed: false }; });
     }).then(function (result) {
-      if (result.keepStatic) return;
-      if (homeOnly && payloadIsLiveFeed(result.rows)) {
-        mergeHomeLive(result.rows);
-        target.dataset.fixtureDate = date;
-        return;
-      }
+      if (result.keepStatic) return result;
       var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && day(row) === date; });
       updateQuickStats(countsOf(rows));
       if (homeOnly) rows = rows.filter(function (row) {
@@ -284,6 +281,12 @@
       }
       document.dispatchEvent(new CustomEvent('futbolradar:rendered', {detail:{target:target}}));
       document.dispatchEvent(new CustomEvent('futbolradar:score-snapshot', {detail:{matches:rows}}));
+      return result;
+    }).then(function (result) {
+      if (!homeOnly || !result || result.keepStatic) return;
+      return fetchLiveAll().then(function (payload) {
+        if (payload && payload.ok && Array.isArray(payload.data) && payloadIsLiveFeed(payload.data)) mergeHomeLive(payload.data);
+      }).catch(function () {});
     }).catch(function () {
       if (target.dataset.fixtureDate && target.dataset.fixtureDate !== date) target.textContent = 'The match schedule is being updated. Please check again shortly.';
     }).finally(function () {

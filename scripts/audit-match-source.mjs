@@ -18,7 +18,7 @@ fs.mkdirSync('outputs/autopilot/source-responses', { recursive: true });
 for (const day of days) {
   report.requests++;
   try {
-    const response = await fetch(`https://www.futbolradar.com/api/matches?date=${day}`, { signal: AbortSignal.timeout(20000) });
+    const response = await fetch(`https://www.futbolradar.com/api/matches?date=${day}&ham=1`, { signal: AbortSignal.timeout(20000) });
     const value = await response.json();
     if (!response.ok || !value.ok || value.meta?.provider !== 'api-football' || value.meta?.degraded || !Array.isArray(value.data)) throw new Error('Provider evidence unavailable/degraded');
     fs.writeFileSync(`outputs/autopilot/source-responses/${day}.json`, JSON.stringify(value));

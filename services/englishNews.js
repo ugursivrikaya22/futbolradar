@@ -48,6 +48,12 @@ const ENGLISH_FEEDS = Object.freeze([
   { id: "premier-league", name: "Premier League", url: googleNewsFeed("site:premierleague.com"), competition: "Premier League", priority: 3, trusted: true, expectDomains: ["premierleague.com"] },
   { id: "bundesliga", name: "Bundesliga", url: googleNewsFeed("site:bundesliga.com"), competition: "Bundesliga", priority: 3, trusted: true, expectDomains: ["bundesliga.com"] },
   // La Liga / Serie A / Ligue 1 kurumlarının İngilizce duyuruları.
+  /*
+   * MLS — ABD okuru için. Lig kendi RSS'ini yayınlamıyor; diğer
+   * kurumlar gibi `site:` daraltmalı Google News yolu kullanılır,
+   * künye mlssoccer.com'un kendi sayfasına gider.
+   */
+  { id: "mls-official", name: "MLS", url: googleNewsFeed("site:mlssoccer.com"), competition: "MLS", priority: 3, trusted: true, expectDomains: ["mlssoccer.com"] },
   { id: "league-officials", name: "League offices", url: googleNewsFeed("site:laliga.com OR site:legaseriea.it OR site:ligue1.com"), competition: "European football", priority: 3, trusted: true, expectDomains: ["laliga.com", "legaseriea.it", "ligue1.com"] },
 
   // Yayıncılar — yüksek güven kademesi.
@@ -139,7 +145,8 @@ const PRIORITY_COMPETITIONS = Object.freeze([
   "Serie A",
   "Bundesliga",
   "Ligue 1",
-  "Süper Lig"
+  "Süper Lig",
+  "MLS"
 ]);
 
 /** Başlıktan turnuva çıkarımı. Sıra önemli: özel olan genel olandan önce. */
@@ -153,6 +160,7 @@ const COMPETITION_PATTERNS = Object.freeze([
   [/\bbundesliga\b/i, "Bundesliga"],
   [/\bligue ?1\b/i, "Ligue 1"],
   [/\bsuper ?lig\b|\bsüper ?lig\b/i, "Süper Lig"],
+  [/\bmls\b|\bmajor league soccer\b/i, "MLS"],
   [/\bworld cup\b|\beuro 20\d\d\b|\bnations league\b/i, "International"],
   [/\bfa cup\b|\bcarabao\b|\bcopa del rey\b|\bcoppa italia\b|\bdfb[- ]pokal\b/i, "Domestic cups"]
 ]);
@@ -170,6 +178,12 @@ const CLUB_PATTERNS = Object.freeze([
   [/\batl[ée]tico madrid\b/i, "Atlético Madrid"],
   [/\bjuventus\b/i, "Juventus"],
   [/\bac milan\b|\bmilan\b/i, "AC Milan"],
+  // "Inter Miami" Serie A'daki Inter'e düşmesin diye Inter'den ÖNCE.
+  [/\binter miami\b/i, "Inter Miami"],
+  [/\bla galaxy\b/i, "LA Galaxy"],
+  [/\blafc\b/i, "LAFC"],
+  [/\bwhitecaps\b/i, "Vancouver Whitecaps"],
+  [/\bnew england revolution\b/i, "New England Revolution"],
   [/\binter\b(?! ?milan ?fan)/i, "Inter"],
   [/\bnapoli\b/i, "Napoli"],
   [/\bbayern\b/i, "Bayern Munich"],
@@ -209,7 +223,12 @@ const CLUB_COMPETITION = Object.freeze({
   Galatasaray: "Süper Lig",
   "Fenerbahçe": "Süper Lig",
   "Beşiktaş": "Süper Lig",
-  Trabzonspor: "Süper Lig"
+  Trabzonspor: "Süper Lig",
+  "Inter Miami": "MLS",
+  "LA Galaxy": "MLS",
+  LAFC: "MLS",
+  "Vancouver Whitecaps": "MLS",
+  "New England Revolution": "MLS"
 });
 
 /** Turnuva adı olmayan, yalnızca "bir yerlerde futbol" diyen etiketler. */
@@ -419,6 +438,11 @@ const COMPETITION_INTERNAL_LINKS = Object.freeze({
     { label: "Süper Lig standings", href: "../super-lig-standings.html" },
     { label: "Match centre", href: "../match-centre.html" },
     { label: "All football news", href: "../news.html" }
+  ],
+  MLS: [
+    { label: "MLS table and fixtures", href: "../league/mls.html" },
+    { label: "Match centre", href: "../match-centre.html" },
+    { label: "All soccer news", href: "../news.html" }
   ]
 });
 
@@ -598,6 +622,50 @@ function extractPersonName(rawTitle) {
 }
 
 /**
+ * KONUŞAN KİŞİ DOĞRULANMADAN "X speaks on ..." BAŞLIĞI ÜRETİLMEZ.
+ *
+ * `extractPersonName` yalnızca "iki ardışık büyük harfli sözcük" arar; bu,
+ * kişinin GERÇEKTEN konuştuğunu göstermez. Ölçüldü: BBC'nin "Blatant
+ * handball? Foul? Hair pull? - Man City fury in Arsenal draw" başlığından
+ * "Foul Hair" adında bir kişi çıktı ve "Foul Hair speaks on the Manchester
+ * City agenda" yayımlandı. Aynı kalıpla "Cookie Policy", "Email
+ * Unsubscribe" gibi sayfa adları da "konuşan kişi" oldu.
+ *
+ * Kural: çıkarılan ad özgün başlıkta AYNEN geçmeli VE özgün başlık o ada
+ * bir söz atfetmeli — adın hemen ardından bir konuşma fiili ("Elliot
+ * Anderson says ...") ya da konuşma fiilinin ardından en çok iki sözcük
+ * sonra ad ("..., says whistleblower Rui Pinto"). İkisi de yoksa kişi
+ * doğrulanmamış sayılır ve başlık kişisiz kalıba düşer. Ad uydurulmaz,
+ * tahmin edilmez.
+ */
+const SPEECH_VERBS = [
+  "says", "said", "admits", "admitted", "insists", "insisted", "reveals", "revealed",
+  "claims", "claimed", "explains", "explained", "warns", "warned", "urges", "urged",
+  "vows", "vowed", "hails", "hailed", "praises", "praised", "slams", "slammed",
+  "blasts", "blasted", "confirms", "confirmed", "denies", "denied", "tells", "told",
+  "speaks", "spoke", "responds", "responded", "defends", "defended", "criticises",
+  "criticised", "criticizes", "criticized", "apologises", "apologised", "apologizes",
+  "apologized", "believes", "hopes", "reflects", "backs", "insisting", "admitting"
+];
+const SPEECH_VERB_PATTERN = SPEECH_VERBS.join("|");
+
+function escapeRegExp(value) {
+  return String(value).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isVerifiedSpeaker(person, rawTitle) {
+  const name = text(person).trim();
+  const title = text(rawTitle).replace(/\s+/g, " ").trim();
+  if (!name || !title) return false;
+  const quoted = escapeRegExp(name);
+  // Ad özgün başlıkta sözcük sınırlarıyla aynen geçmeli.
+  if (!new RegExp(`(^|[^\\p{L}])${quoted}(?![\\p{L}])`, "u").test(title)) return false;
+  const after = new RegExp(`(^|[^\\p{L}])${quoted}\\s+(${SPEECH_VERB_PATTERN})\\b`, "iu");
+  const before = new RegExp(`\\b(${SPEECH_VERB_PATTERN})\\s+(?:[\\p{L}'’-]+\\s+){0,2}${quoted}(?![\\p{L}])`, "iu");
+  return after.test(title) || before.test(title);
+}
+
+/**
  * BESLEME NEYİ VAAT ETTİYSE ONU GETİRMELİ.
  *
  * `site:uefa.com` araması yalnızca UEFA getirmiyor: Google News aynı
@@ -711,8 +779,11 @@ function buildEnglishArticle({ item, feed = {}, now = new Date() }) {
   const publisher = text(item.sourceName || feed.name || feed.id || "The source").trim() || "The source";
   const subject = club || competition;
 
-  const person = extractPersonName(rawTitle);
+  const extractedPerson = extractPersonName(rawTitle);
   const template = EVENT_TEMPLATES[eventType] || EVENT_TEMPLATES.statement;
+  // "X speaks on ..." kalıbı yalnızca özgün başlık X'e söz atfediyorsa kurulur.
+  const isStatement = template === EVENT_TEMPLATES.statement;
+  const person = isStatement && !isVerifiedSpeaker(extractedPerson, rawTitle) ? null : extractedPerson;
   const title = template.title({ subject, competition, publisher, person });
   const lead = template.lead({ subject, competition, publisher, person });
 
@@ -928,8 +999,75 @@ function maskPublisherNames(value) {
   return text(value).replace(PUBLISHER_NAMES_WITH_FUNCTION_WORDS, " ");
 }
 
+/**
+ * KAYITLI HABERE DE AYNI KURAL. Kural konmadan önce yazılmış "X speaks on"
+ * kayıtları silinmez (adresleri yayında); kişi özgün başlıkta doğrulanmıyorsa
+ * başlık, özet ve ilk paragraf kişisiz kalıpla yeniden kurulur. Slug korunur.
+ */
+function rawTitleOf(article) {
+  const publisher = text(article && article.sourceName).trim();
+  const name = text(article && Array.isArray(article.sources) && article.sources[0] && article.sources[0].name);
+  const prefix = `${publisher} — `;
+  if (publisher && name.startsWith(prefix)) return name.slice(prefix.length);
+  const cut = name.indexOf(" — ");
+  return cut >= 0 ? name.slice(cut + 3) : name;
+}
+
+function withVerifiedSpeaker(article) {
+  if (!article || article.eventType !== "statement" || !article.person) return article;
+  if (isVerifiedSpeaker(article.person, rawTitleOf(article))) return article;
+  const subject = text(article.team || article.competition).trim();
+  const publisher = text(article.sourceName).trim() || "The source";
+  if (!subject) return article;
+  const template = EVENT_TEMPLATES.statement;
+  const oldLead = template.lead({ subject, publisher, person: article.person });
+  const lead = template.lead({ subject, publisher, person: null });
+  const swap = (value) => (typeof value === "string" ? value.split(oldLead).join(lead) : value);
+  const person = article.person;
+  return {
+    ...article,
+    title: template.title({ subject, publisher, person: null }),
+    summary: swap(article.summary),
+    spot: swap(article.spot),
+    body: Array.isArray(article.body) ? article.body.map(swap) : article.body,
+    person: null,
+    tags: Array.isArray(article.tags) ? article.tags.filter((tag) => tag !== person) : article.tags
+  };
+}
+
+/**
+ * YAYINDAN KALDIRILAN HABERLER.
+ *
+ * Kaldırılan bir haber bir sonraki besleme taramasında aynı kaynak
+ * bağlantısından başka bir slug ile geri gelmesin diye hem slug hem de
+ * özgün kaynak adresi tutulur.
+ */
+const REMOVED_ENGLISH_NEWS = Object.freeze([
+  {
+    // Kişi adı uydurulmuş başlık: "Foul Hair speaks on the Manchester City agenda".
+    slug: "manchester-city-foul-hair-statement-ebf9d11d",
+    sourceUrl: "https://www.bbc.co.uk/sport/football/articles/c9m2j7nxg8kmo"
+  }
+]);
+
+function normalizedSourceUrl(value) {
+  return text(value).trim().split(/[?#]/)[0].replace(/\/+$/, "");
+}
+
+function isRemovedEnglishNews(article) {
+  if (!article) return false;
+  const urls = [
+    article.discovery && article.discovery.sourceUrl,
+    ...(Array.isArray(article.sources) ? article.sources.map((source) => source && source.url) : [])
+  ].map(normalizedSourceUrl).filter(Boolean);
+  return REMOVED_ENGLISH_NEWS.some(
+    (entry) => entry.slug === article.slug || urls.includes(normalizedSourceUrl(entry.sourceUrl))
+  );
+}
+
 function isPublishableEnglish(article) {
   if (!article || !article.slug) return false;
+  if (isRemovedEnglishNews(article)) return false;
   if (!Array.isArray(article.sources) || !article.sources.length) return false;
   if (!text(article.title).trim() || !text(article.summary).trim()) return false;
   const composed = [article.title, article.summary, ...(article.body || [])].join(" ");
@@ -994,6 +1132,10 @@ module.exports = {
   detectEventType,
   extractPersonName,
   hasLatinPublisherName,
+  isRemovedEnglishNews,
+  isVerifiedSpeaker,
+  REMOVED_ENGLISH_NEWS,
+  withVerifiedSpeaker,
   internalLinksFor,
   withUniqueEnglishMetadata,
   isPublishableEnglish,

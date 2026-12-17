@@ -54,6 +54,7 @@ const {
   writeDynamicRoutePairs
 } = require("../services/i18n.js");
 const { canonicalStatus, istanbulDay, liveVerdict } = require("../services/matchStatus.js");
+const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const { slug: teamSlug, sameClub } = require("../services/superLigTeams.js");
 const { enPathForMatch, loadRegistry } = require("../services/matchSeoPages.js");
 const matchPages = loadRegistry().pages;
@@ -234,6 +235,8 @@ function nextMatchHtml(match, team) {
     actionHref: enPathForMatch(match, matchPages)
       ? "../../" + enPathForMatch(match, matchPages)
       : "../match-detail.html?id=" + encodeURIComponent(match.id || match.fixtureId || match.providerId || "") + "&date=" + encodeURIComponent(String(match.kickoff || "").slice(0, 10)),
+    // TV channel: only when verified (official schedule or Süper Lig rights); otherwise no line.
+    broadcast: cardBroadcastLabel(match, LOCALE),
     withMatchClick: false
   });
 }

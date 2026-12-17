@@ -15,24 +15,16 @@
       "schedule": "0 0 * * *"
     },
     {
-      "path": "/api/cron/scheduled-update",
-      "schedule": "7 * * * *"
-    },
-    {
       "path": "/api/cron/x-autopost",
       "schedule": "*/15 * * * *"
     },
     {
       "path": "/api/cron/x-news",
-      "schedule": "20 */2 * * *"
+      "schedule": "*/30 * * * *"
     },
     {
       "path": "/api/cron/telegram-notify",
       "schedule": "35 * * * *"
-    },
-    {
-      "path": "/api/cron/scheduled-update?phase=resume",
-      "schedule": "27 * * * *"
     },
     {
       "path": "/api/cron/deploy",
@@ -43,20 +35,12 @@
       "schedule": "47 * * * *"
     },
     {
-      "path": "/api/cron/matchday-reminder",
-      "schedule": "5 6-19 * * *"
+      "path": "/api/cron/match-push-cleanup",
+      "schedule": "10 * * * *"
     },
     {
       "path": "/api/cron/search-demand",
       "schedule": "15 6 * * 1-5"
-    },
-    {
-      "path": "/api/cron/full-update",
-      "schedule": "0 2 * * *"
-    },
-    {
-      "path": "/api/cron/full-update?phase=resume",
-      "schedule": "20,40 2 * * *"
     }
   ],
   "git": {
@@ -3554,7 +3538,32 @@
     },
     {
       "source": "/tarih/:slug.html",
-      "destination": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarih/:slug",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/tarihte-bugun/:slug.html",
+      "destination": "/tarihte-bugun/:slug",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december).html",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:day(\\d{1,2})-:month(january|february|march|april|may|june|july|august|september|october|november|december)",
+      "destination": "/en/on-this-day/:month-:day",
+      "permanent": true
+    },
+    {
+      "source": "/en/on-this-day/:slug([a-z]+-\\d{1,2}).html",
+      "destination": "/en/on-this-day/:slug",
       "permanent": true
     },
     {
@@ -4851,6 +4860,39 @@
       "permanent": true
     },
     {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "sec-fetch-site"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/data/:path*",
+      "has": [
+        {
+          "type": "header",
+          "key": "user-agent",
+          "value": ".*Mozilla.*"
+        }
+      ],
+      "destination": "/veri/:path*",
+      "permanent": false
+    },
+    {
+      "source": "/(scripts|services|server|lib|docs|tests|supabase|components|marketing|editorial|\\.github|\\.claude|\\.cron)/:path*",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
+      "source": "/(package\\.json|package-lock\\.json|tsconfig\\.json|vercel\\.json|DEPLOYMENT\\.md)",
+      "destination": "/404",
+      "permanent": false
+    },
+    {
       "source": "/mac-analizi-galatasaray-fenerbahce.html",
       "destination": "/derbi-radari.html",
       "permanent": true
@@ -4946,11 +4988,6 @@
       "permanent": true
     },
     {
-      "source": "/transfer-radari",
-      "destination": "/transfer-radari.html",
-      "permanent": true
-    },
-    {
       "source": "/galatasaray-transfer-radar.html",
       "destination": "/super-lig-transferleri-2026-2027.html",
       "permanent": true
@@ -4968,16 +5005,6 @@
     {
       "source": "/fenerbahce-transfer-radar",
       "destination": "/super-lig-transferleri-2026-2027.html",
-      "permanent": true
-    },
-    {
-      "source": "/en/transfer-radar.html",
-      "destination": "/en/news.html",
-      "permanent": true
-    },
-    {
-      "source": "/en/transfer-radar",
-      "destination": "/en/news.html",
       "permanent": true
     },
     {
@@ -5013,6 +5040,14 @@
   ],
   "rewrites": [
     {
+      "source": "/medya/:path*",
+      "destination": "/api/medya/:path*"
+    },
+    {
+      "source": "/media/football/:path*",
+      "destination": "https://media.api-sports.io/football/:path*"
+    },
+    {
       "source": "/premier-lig-istatistikleri",
       "destination": "/premier-lig-istatistikleri.html"
     },
@@ -5045,8 +5080,8 @@
       "destination": "/futbolcu/:slug.html"
     },
     {
-      "source": "/tarih/:slug",
-      "destination": "/tarih/:slug.html"
+      "source": "/tarihte-bugun/:slug",
+      "destination": "/tarihte-bugun/:slug.html"
     },
     {
       "source": "/tarihte-bugun",
@@ -5095,6 +5130,10 @@
     {
       "source": "/en/turkey-national-team",
       "destination": "/en/turkey-national-team.html"
+    },
+    {
+      "source": "/en/turkish-cup",
+      "destination": "/en/turkish-cup.html"
     },
     {
       "source": "/milli-takim",
@@ -5341,6 +5380,30 @@
       "destination": "/en/top-scorers.html"
     },
     {
+      "source": "/transfer-radari",
+      "destination": "/transfer-radari.html"
+    },
+    {
+      "source": "/en/transfer-radari",
+      "destination": "/en/transfer-radari.html"
+    },
+    {
+      "source": "/dunya-yildizlari",
+      "destination": "/dunya-yildizlari.html"
+    },
+    {
+      "source": "/dunya-yildizlari/:slug",
+      "destination": "/dunya-yildizlari/:slug.html"
+    },
+    {
+      "source": "/en/world-stars",
+      "destination": "/en/world-stars.html"
+    },
+    {
+      "source": "/en/world-stars/:slug",
+      "destination": "/en/world-stars/:slug.html"
+    },
+    {
       "source": "/en/top-assists",
       "destination": "/en/top-assists.html"
     },
@@ -5493,6 +5556,10 @@
       "destination": "/mac/:slug.html"
     },
     {
+      "source": "/mac-onu-analiz/:slug",
+      "destination": "/mac-onu-analiz/:slug.html"
+    },
+    {
       "source": "/en/matches",
       "destination": "/en/matches.html"
     },
@@ -5503,6 +5570,10 @@
     {
       "source": "/en/match/:slug",
       "destination": "/en/match/:slug.html"
+    },
+    {
+      "source": "/en/match-preview/:slug",
+      "destination": "/en/match-preview/:slug.html"
     },
     {
       "source": "/anket/:slug",
@@ -5523,7 +5594,7 @@
   ],
   "headers": [
     {
-      "source": "/(public|api|data|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
+      "source": "/(public|api|data|veri|docs|scripts|services|tests|supabase|server|components|locales)/:path*",
       "headers": [
         {
           "key": "X-Robots-Tag",
@@ -5716,6 +5787,33 @@
       ]
     },
     {
+      "source": "/veri/:path*",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "public, max-age=0, s-maxage=300, stale-while-revalidate=600"
+        }
+      ]
+    },
+    {
+      "source": "/veri/update-status.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    },
+    {
+      "source": "/veri/referee-agenda.json",
+      "headers": [
+        {
+          "key": "Cache-Control",
+          "value": "no-store, max-age=0"
+        }
+      ]
+    },
+    {
       "source": "/data/update-status.json",
       "headers": [
         {
@@ -5762,8 +5860,8 @@
   "functions": {
     "api/cron/[job].js": {
       "maxDuration": 800,
-      "includeFiles": "{scripts/**,services/**,lib/**,server/**,.cron/data-manifest.json}",
-      "excludeFiles": "{data/**,.git/**,public/**,outputs/**,node_modules/**,en/**,mac/**,mac-raporu/**,karsilastirma/**,futbolcu/**,haber/**,oyuncular/**,arsiv/**,kose-yazilari/**,takimlar/**,mac-dosyasi/**,assets/**,*.html,*.xml,scripts/**/*.html,scripts/**/fixtures/**}"
+      "includeFiles": "{scripts/**,services/**,lib/**,server/**,api/_utils.js,.cron/data-manifest.json}",
+      "excludeFiles": "{data/**,.git/**,public/**,outputs/**,node_modules/**,en/**,mac*/**,karsilastirma/**,futbolcu/**,haber/**,oyuncular/**,arsiv/**,kose-yazilari/**,takimlar/**,assets/**,*.html,*.xml,scripts/**/*.html,scripts/**/fixtures/**}"
     }
   }
 }

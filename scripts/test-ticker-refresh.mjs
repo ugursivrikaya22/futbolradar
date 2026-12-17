@@ -258,7 +258,7 @@ const idsOf = (payload) => (payload.items || []).map((row) => row.id);
   assert.deepEqual(idsOf(ticker), ["elle-yazilmis"], "kaynağı kalmayan yansıma silinmeli, elle yazılmış kayıt korunmalı");
 }
 
-// ── 8. isFeatured → important: önemli haber 5 güne kadar bantta kalır ─────
+// ── 8. isFeatured da 48 saat şerit penceresini aşamaz (Kasım 2026) ─────
 //
 // data/news.json → isFeatured:true, mirrorFromNews üzerinden bant öğesine
 // important:true olarak taşınır (services/newsTicker.js →
@@ -296,10 +296,22 @@ const idsOf = (payload) => (payload.items || []).map((row) => row.id);
 
   assert.deepEqual(
     idsOf(ticker),
-    ["news-onemli-haber"],
-    "isFeatured:true işaretli 4 günlük haber bantta kalmalı, işaretsiz aynı yaştaki haber düşmeli"
+    [],
+    "isFeatured:true işaretli olsa da 4 günlük haber şeritten (ve gündem dosyasından) düşmeli; haber sayfası kalır"
   );
-  assert.equal(ticker.items[0].important, true, "isFeatured, yansıyan öğede important:true olarak taşınmalı");
+  const { ticker: recent } = run({
+    news: [{
+      id: "onemli-taze",
+      title: "Önemli ve taze haber",
+      publishedAt: offsetHours(-10),
+      url: "https://example.com/onemli-taze",
+      sourceName: "Kaynak",
+      status: "verified",
+      isFeatured: true,
+      ticker: { category: "club-agenda", confidence: "confirmed" }
+    }]
+  });
+  assert.equal(recent.items[0].important, true, "isFeatured, yansıyan öğede important:true olarak taşınmalı");
 }
 
 // ── 9. ticker.publisher → source.publisher: "official" kategorisi için ────
