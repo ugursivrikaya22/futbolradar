@@ -594,15 +594,15 @@ if (fs.existsSync(profileDir)) {
     const next = html
       .replace(/href="\.\.\/\.\.\/karsilastirma\/([^"\/]+?)\.html"/g, (match, slug) =>
         (expected.has(`${slug}.html`) ? `href="../compare/${slug}.html"` : match))
-      // ÖNCEKİ DERLEMEDEN KALAN BAĞLANTI. Profil bu koşuda yeniden yazılmadıysa
-      // (yayın kapısından geçmeyen oyuncu) eski `../compare/<slug>` bağlantısını
-      // taşır; çift bu koşuda düştüyse İngilizce sayfa yukarıda silindi. Türkçe
-      // eşi duruyorsa ona dönülür, o da yoksa kıyas kartı tümüyle kaldırılır.
-      .replace(/<a class="p360-peer" href="\.\.\/compare\/([^"\/]+?)\.html">[\s\S]*?<\/a>/g, (match, slug) => {
+      // ÖNCEKİ KOŞUDAN KALAN İNGİLİZCE KIYAS BAĞLANTISI: veri değişip çift
+      // artık üretilmiyorsa (`expected` dışında) bağlantı kırık kalırdı ve
+      // üretim kapısı (audit-interaction-routes --strict) derlemeyi düşürürdü.
+      // Türkçe sayfa duruyorsa ona, yoksa kıyas seçicisine döner.
+      .replace(/href="\.\.\/compare\/([^"\/]+?)\.html"/g, (match, slug) => {
         if (expected.has(`${slug}.html`)) return match;
-        return pageExists(`karsilastirma/${slug}.html`)
-          ? match.replace(`href="../compare/${slug}.html"`, `href="../../karsilastirma/${slug}.html"`)
-          : "";
+        return fs.existsSync(path.join(TR_DIR, `${slug}.html`))
+          ? `href="../../karsilastirma/${slug}.html"`
+          : `href="../../oyuncu-karsilastir.html"`;
       });
     if (next !== html) {
       fs.writeFileSync(target, next, "utf8");

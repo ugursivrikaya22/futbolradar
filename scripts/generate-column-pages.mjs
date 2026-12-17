@@ -307,6 +307,7 @@ export function teamOfWeekHomeHtml(columns, now = Date.now(), { maxAgeMs = TEAM_
               <time datetime="${escapeHtml(column.date)}">${escapeHtml(formatDate(column.date, column.locale))}</time>
             </div>
             <h2 class="home-team-of-week__title" id="home-team-of-week-title"><a href="${href}">${escapeHtml(column.title)}</a></h2>
+            ${column.teamOfWeek && /\.svg$/i.test(column.featuredImage || "") ? `<a class="home-team-of-week__pitch" href="${href}" tabindex="-1" aria-hidden="true"><img src="./${escapeHtml(column.featuredImage)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /></a>` : ""}
             ${summary ? `<p class="home-team-of-week__excerpt">${escapeHtml(summary)}</p>` : ""}
             ${quote ? `<p class="home-team-of-week__quote">${escapeHtml(quote)}</p>` : ""}
             <div class="home-team-of-week__foot">
