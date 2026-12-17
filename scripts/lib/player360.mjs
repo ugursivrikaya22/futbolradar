@@ -61,6 +61,18 @@ function formatDate(value, locale) {
   return dateFormatter(locale).format(parsed);
 }
 
+/** 65000000 → "65 milyon €" (tr) / "€65m" (en). */
+export function formatMarketValue(eur, locale) {
+  const m = Number(eur) / 1e6;
+  if (!Number.isFinite(m) || m <= 0) return null;
+  if (m < 1) {
+    const k = Math.round(Number(eur) / 1000);
+    return locale === "en" ? `€${k}k` : `${new Intl.NumberFormat("tr-TR").format(k)} bin €`;
+  }
+  const n = new Intl.NumberFormat(locale === "en" ? "en-GB" : "tr-TR", { maximumFractionDigits: 1 }).format(m);
+  return locale === "en" ? `€${n}m` : `${n} milyon €`;
+}
+
 function formatNumber(value, locale) {
   if (typeof value !== "number" || !Number.isFinite(value)) return String(value ?? "");
   return new Intl.NumberFormat(locale === "en" ? "en-GB" : "tr-TR").format(value);
@@ -114,8 +126,19 @@ function identityRows(identity, locale) {
   push("height", identity.height);
   push("foot", identity.preferredFoot);
   push("contractUntil", formatDate(identity.contractUntil, locale) || identity.contractUntil);
+  push("marketValue", formatMarketValue(identity.marketValueEur, locale), null, true);
 
   return rows;
+}
+
+/** Piyasa değerinin tarihi ve kaynağı — değer yoksa hiç çizilmez. */
+function marketValueNote(identity, locale) {
+  if (!identity || !(identity.marketValueEur > 0) || !identity.marketValueAsOf) return "";
+  const source = identity.marketValueSource;
+  const link = source && source.url
+    ? ` · <a href="${escapeHtml(source.url)}" rel="nofollow noopener noreferrer" target="_blank">${escapeHtml(source.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`
+    : "";
+  return `<p class="p360-source" data-market-value-asof="${escapeHtml(identity.marketValueAsOf)}">${escapeHtml(text("player360.identity.marketValueNote", locale, formatDateLong(identity.marketValueAsOf, locale)))}${link}</p>`;
 }
 
 function renderIdentity(model, locale) {
@@ -135,6 +158,7 @@ function renderIdentity(model, locale) {
         ${logo}
         <dl class="p360-id-grid">${rows.join("")}</dl>
         ${official}
+        ${marketValueNote(model.identity, locale)}
       </section>`;
 }
 
@@ -211,6 +235,8 @@ function renderSummary(model, locale) {
   if (player360ValuePresent(identity.age)) card(text("player360.identity.age", locale), String(identity.age).trim());
   if (player360ValuePresent(identity.nationality)) card(text("player360.identity.nationality", locale), String(identity.nationality).trim());
   if (player360ValuePresent(identity.team)) card(text("player360.identity.club", locale), String(identity.team).trim());
+  const marketValue = formatMarketValue(identity.marketValueEur, locale);
+  if (marketValue) card(text("player360.identity.marketValue", locale), marketValue);
 
   const stats = model.seasonStats;
   let hasSeasonCards = false;

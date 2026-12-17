@@ -21,32 +21,55 @@ const { resolveCompetitionId, findCompetition } = require("./competitionCatalog.
 const SEASON = "2026-2027";
 
 /**
- * Lig kimliği (data/competitions.json `id`) → Türkiye yayıncısı.
+ * Lig / kupa yayıncıları tek dosyada: data/broadcast-rights-intl.json.
+ * Türkiye `tr`, ABD `us`, İngiltere `uk`. Kaynak adresi, verifiedAt ve
+ * validUntil sitede gösterilmez. Süresi dolan ya da kaynaksız satır yok sayılır.
  *
- * YALNIZCA TÜM MAÇLARI TEK YAYINCIDA OLAN LİG. Trendyol Süper Lig'in
- * 2026-2027 sezonundaki bütün maçları beIN SPORTS'ta (beIN SPORTS'un resmî
- * duyurusu: "Trendyol Süper Lig 3 sezon daha sadece beIN SPORTS'ta"). Bu
- * yüzden maç bazında kanal numarası henüz açıklanmamış bir Süper Lig maçı
- * için "beIN SPORTS" yazmak tahmin değil, yayın hakkı bilgisidir; numara
- * (beIN SPORTS 1, 2 …) ancak yayıncının akışından okunduğunda yazılır.
- *
- * Diğer liglerde (UEFA kupaları, Premier League, LaLiga …) her maç her
- * kanalda yayınlanmıyor; orada kanal YALNIZCA maç bazında resmî akıştan
- * gelir (scripts/scan-broadcast-schedule.mjs). Tabloya lig eklemeden önce
- * "bu ligin bütün maçları bu yayıncıda mı" sorusunun cevabı resmî kaynakla
- * evet olmalı.
+ * Maç bazında kanal (özel kayıt, elle doğrulama, yayın akışı) bu tablonun
+ * önündedir. Tabloda olmayan ligde satır çizilmez.
  */
-const LEAGUE_BROADCASTERS = Object.freeze({
-  "super-lig": Object.freeze(["beIN SPORTS"])
-});
+const rightsTable = require("../data/broadcast-rights-intl.json");
 
-/** Lig tablosu satırının sitede görünen kaynağı. */
-const LEAGUE_SOURCES = Object.freeze({
-  "super-lig": Object.freeze({
-    name: "beIN SPORTS resmî yayın hakları duyurusu",
-    url: "https://beinsports.com.tr/haber/trendyol-super-lig-3-sezon-daha-sadece-bein-sportsta"
+function entryIsLive(entry, now = new Date(), maxAgeDays = Number(rightsTable.maxAgeDays) || 45) {
+  if (!entry || entry.status !== "verified") return null;
+  const channels = (Array.isArray(entry.channels) ? entry.channels : []).map((value) => String(value || "").trim()).filter(Boolean);
+  if (!channels.length) return null;
+  const sources = (Array.isArray(entry.sources) ? entry.sources : []).filter((source) => source && /^https:\/\//.test(String(source.url || "").trim()));
+  if (!sources.length || !entry.verifiedAt || Number.isNaN(Date.parse(entry.verifiedAt))) return null;
+  const clock = now instanceof Date ? now : new Date(now);
+  if (Number.isNaN(clock.getTime())) return null;
+  if (entry.validUntil) {
+    const until = Date.parse(`${String(entry.validUntil).slice(0, 10)}T23:59:59Z`);
+    if (!Number.isFinite(until) || clock.getTime() > until) return null;
+  }
+  if ((clock.getTime() - Date.parse(entry.verifiedAt)) / 86400000 > maxAgeDays) return null;
+  return { channels, sources };
+}
+
+function liveRegionEntry(competitionId, region, now = new Date()) {
+  const row = rightsTable.competitions && rightsTable.competitions[competitionId];
+  const live = entryIsLive(row && row[region], now);
+  if (!live) return null;
+  return { channels: live.channels, sources: live.sources, entry: row[region] };
+}
+
+function verifiedTrRows(now = new Date()) {
+  return Object.entries(rightsTable.competitions || {}).flatMap(([id, row]) => {
+    const live = entryIsLive(row && row.tr, now);
+    return live ? [[id, live]] : [];
+  });
+}
+
+const LEAGUE_BROADCASTERS = Object.freeze(Object.fromEntries(
+  verifiedTrRows(new Date()).map(([id, live]) => [id, Object.freeze([...live.channels])])
+));
+
+const LEAGUE_SOURCES = Object.freeze(Object.fromEntries(
+  verifiedTrRows(new Date()).map(([id, live]) => {
+    const source = live.sources[0];
+    return [id, Object.freeze({ name: String(source.name || "").trim(), url: String(source.url || "").trim() })];
   })
-});
+));
 
 /**
  * Katalogda kaydı olmayan iki kupa için tanıyıcılar. API-Football kimlikleri
@@ -109,22 +132,27 @@ function tableCompetitionId(match) {
   return String(expected) === providerLeagueId ? id : "";
 }
 
-/** Ligin yayıncı kanalları (dizi). Tabloda yoksa boş dizi. */
-function leagueBroadcastChannels(match) {
+/** Ligin yayıncı kanalları (dizi). Tabloda yoksa veya satırın süresi dolduysa boş dizi. */
+function leagueBroadcastChannels(match, now = new Date()) {
   const id = tableCompetitionId(match);
-  return id && LEAGUE_BROADCASTERS[id] ? [...LEAGUE_BROADCASTERS[id]] : [];
+  const live = id ? liveRegionEntry(id, "tr", now) : null;
+  return live ? [...live.channels] : [];
 }
 
-/** Lig tablosu satırının kaynağı ({ name, url }); tabloda yoksa null. */
-function leagueBroadcastSource(match) {
+/** Lig tablosu satırının kaynağı ({ name, url }); tabloda yoksa null. Adres sitede basılmaz. */
+function leagueBroadcastSource(match, now = new Date()) {
   const id = tableCompetitionId(match);
-  return id && LEAGUE_SOURCES[id] ? { ...LEAGUE_SOURCES[id] } : null;
+  const live = id ? liveRegionEntry(id, "tr", now) : null;
+  const source = live && live.sources[0];
+  return source ? { name: String(source.name || "").trim(), url: String(source.url || "").trim() } : null;
 }
 
 module.exports = {
   SEASON,
   LEAGUE_BROADCASTERS,
   LEAGUE_SOURCES,
+  entryIsLive,
+  liveRegionEntry,
   leagueBroadcastChannels,
   leagueBroadcastSource,
   tableCompetitionId

@@ -1,5 +1,5 @@
 {
-  "_comment": "ABD VE İNGİLTERE YAYIN HAKLARI TABLOSU — 2026-27 SEZONU. Yalnızca status=\"verified\" satırlar sitede görünür; kaynak adresleri ve tarihler yalnızca burada durur, sitede gösterilmez. Satır maxAgeDays günden eski doğrulanmışsa yayından otomatik düşer; scripts/check-broadcast-rights-intl.mjs ayda bir (.github/workflows/broadcast-rights-reverify.yml) kaynakları yeniden kontrol eder ve reverifyEveryDays aşılınca uyarır. evidence: official-page = resmî sayfa açılıp okundu; official-search = resmî alan adındaki sayfa arama dökümünden doğrulandı; trade-press = yalnızca sektör basını (yayınlanmaz).",
+  "_comment": "LİG VE KUPA YAYIN HAKLARI — 2026-27. tr = Türkiye sayfaları, us = İngilizce sayfalar (ABD), uk = Where to Watch İngiltere satırı. Yalnızca status=verified, https kaynaklı ve validUntil (yoksa verifiedAt+maxAgeDays) içindeki satırlar sitede görünür. Kaynak adresi, verifiedAt ve validUntil sitede gösterilmez. Doğrulanamayan lig eklenmez.",
   "season": "2026-2027",
   "reverifyEveryDays": 31,
   "maxAgeDays": 45,
@@ -13,7 +13,7 @@
         ],
         "platform": "beIN SPORTS (linear) and beIN SPORTS streaming; also on Fubo",
         "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
             "name": "beIN SPORTS USA — How and where to watch the Turkish Süper Lig (13 Aug 2026)",
@@ -23,7 +23,8 @@
             "name": "beIN SPORTS Türkiye — Süper Lig yerel ve uluslararası haklar 2026-27 sonuna kadar",
             "url": "https://beinsports.com.tr/haber/trendyol-super-lig-3-sezon-daha-sadece-bein-sportsta"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "unverified",
@@ -34,6 +35,26 @@
           {
             "name": "beIN SPORTS Türkiye",
             "url": "https://beinsports.com.tr/haber/trendyol-super-lig-3-sezon-daha-sadece-bein-sportsta"
+          }
+        ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "beIN SPORTS"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "note": "All Süper Lig matches are on beIN SPORTS through the end of 2026-27. Checked against the TFF and beIN announcements.",
+        "sources": [
+          {
+            "name": "beIN SPORTS resmî yayın hakları duyurusu",
+            "url": "https://beinsports.com.tr/haber/trendyol-super-lig-3-sezon-daha-sadece-bein-sportsta"
+          },
+          {
+            "name": "TFF — Süper Lig ve 1. Lig üç yıl daha beIN SPORTS'ta",
+            "url": "https://www.tff.org/default.aspx?ftxtID=44977&pageID=285"
           }
         ]
       }
@@ -50,7 +71,7 @@
         "platform": "NBC, USA Network, NBCSN; streaming on Peacock",
         "term": "2022-23 to 2027-28",
         "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
             "name": "NBC Sports Pressbox — six-year extension through 2027-28",
@@ -59,8 +80,13 @@
           {
             "name": "NBC Sports Pressbox — 2026-27 season across NBCUniversal platforms",
             "url": "https://www.nbcsports.com/pressbox/press-releases/the-premier-league-is-back-the-2026-27-season-begins-in-three-days-across-nbcuniversal-platforms-featuring-nbc-sports-premier-league-live-studio-team-on-the-ground-in-the-u-k"
+          },
+          {
+            "name": "NBC Sports — how to watch the 2026-27 Premier League on NBC, USA Network and Peacock",
+            "url": "https://www.nbcsports.com/soccer/news/how-to-watch-stream-soccer-on-nbc-peacock-for-2026-27-premier-league-bundesliga-serie-a-usmnt-uswnt"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -82,6 +108,21 @@
             "url": "https://www.premierleague.com/en/about/faq/broadcast"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "beIN SPORTS"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "beIN SPORTS — Premier Lig yayın hakları 2027-28 sonuna kadar",
+            "url": "https://beinsports.com.tr/haber/ingiltere-premier-league-heyecani-3-sezon-daha-bein-sportsta"
+          }
+        ]
       }
     },
     "la-liga": {
@@ -94,7 +135,7 @@
         "platform": "All 380 matches on ESPN+ (ESPN app); selected matches on ESPN, ESPN2, ABC; ESPN Deportes in Spanish",
         "term": "2021-22 to 2028-29",
         "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
             "name": "ESPN Press Room — ESPN and LaLiga rights agreement through 2028-29",
@@ -103,8 +144,13 @@
           {
             "name": "ESPN Press Room — 2026-27 LaLiga season",
             "url": "https://espnpressroom.com/press-release/espn-presents-the-2026-27-laliga-season-beginning-aug-15/"
+          },
+          {
+            "name": "LaLiga — 2026/27 season on ESPN in the United States",
+            "url": "https://www.laliga.com/en-GB/news/laliga-returns-to-espn-on-august-15-for-the-2026-27-season-after-leading-all-leagues-with-24-players-represented-in-the-world-cup-final"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -122,6 +168,21 @@
             "url": "https://www.laliga.com/en-GB/news/laliga-announces-landmark-broadcast-deals-with-premier-sports-and-disney-in-the-uk-and-ireland"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "S Sport Plus"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "S Sport Plus — LaLiga 2026/27",
+            "url": "https://www.ssportplus.com/la-liga/"
+          }
+        ]
       }
     },
     "serie-a": {
@@ -135,13 +196,14 @@
         "platform": "All 380 matches on Paramount+; selected matches on CBS, CBS Sports Network, CBS Sports Golazo Network",
         "term": "through 2026-27",
         "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
             "name": "Paramount Press Express — CBS Sports and Lega Serie A extend through 2026/2027",
             "url": "https://www.paramountpressexpress.com/paramount-plus/releases/?view=112947-cbs-sports-and-lega-serie-a-extend-us-media-rights-partnership-through-20262027-season-with-all-matches-to-continue-to-be-streamed-on-paramount"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -162,6 +224,21 @@
             "url": "https://www.dazn.com/en-GB/help/articles/30198606873885-watch-serie-a-live-on-dazn-in-the-uk-and-ireland"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "S Sport Plus"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "S Sport Plus — Serie A 2026/27",
+            "url": "https://www.ssportplus.com/serie-a/"
+          }
+        ]
       }
     },
     "bundesliga": {
@@ -175,7 +252,7 @@
         "platform": "At least 30 matches per season on USA Network; all other matches stream free on Fandango (Versant / USA Sports)",
         "term": "2026-27 to 2030-31",
         "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
             "name": "USA Sports and Bundesliga — exclusive multi-year U.S. media rights agreement (14 Jul 2026)",
@@ -184,8 +261,13 @@
           {
             "name": "Bundesliga — new U.S. deals with Versant's USA Sports and Telemundo",
             "url": "https://www.bundesliga.com/en/bundesliga/news/bundesliga-broadens-broadcast-accessibility-for-fans-in-us-with-new-deals-versants-usa-sports-nbcuniversals-telemundo-38268"
+          },
+          {
+            "name": "USA Network — Bundesliga on USA Network and Fandango, 2026-27",
+            "url": "https://www.usanetwork.com/usa-insider/how-to-watch-bundesliga-on-usa-network-streaming-on-fandango"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -206,6 +288,21 @@
             "url": "https://bundesliga.com/en/bundesliga/news/bundesliga-media-expands-pioneering-uk-and-ireland-youtube-watch-along-coverage-with-jamie-vardy-partnership-goldbridge-2026-27-38838"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "S Sport Plus"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "S Sport Plus — Bundesliga 2026/27",
+            "url": "https://www.ssportplus.com/bundesliga/"
+          }
+        ]
       }
     },
     "ligue-1": {
@@ -217,18 +314,15 @@
         ],
         "platform": "beIN SPORTS channels and streaming",
         "term": "2024-25 to 2028-29",
-        "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
-            "name": "beIN MEDIA GROUP — Ligue 1 renewal incl. USA through 2028-29",
-            "url": "https://www.beinsports.com/en-mena/football/ligue-1/articles/bein-media-group-extends-long-term-deal-for-ligue-1-ligue-2-2024-08-16"
-          },
-          {
-            "name": "Ligue 1 — international broadcasters",
+            "name": "Ligue 1 — international broadcasters (Turkey and United States: beIN Sports)",
             "url": "https://ligue1.com/en/international-broadcasters"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -248,6 +342,21 @@
             "url": "https://ligue1.com/en/articles/l1_article_654-ligue-1-now-available-to-watch-in-uk-and-ireland-with-ligue-1-pass"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "beIN SPORTS"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "Ligue 1 — international broadcasters (Turkey and United States: beIN Sports)",
+            "url": "https://ligue1.com/en/international-broadcasters"
+          }
+        ]
       }
     },
     "sampiyonlar-ligi": {
@@ -256,22 +365,20 @@
         "status": "verified",
         "channels": [
           "Paramount+",
-          "CBS Sports"
+          "TUDN",
+          "DAZN"
         ],
-        "platform": "All matches on Paramount+; selected matches on CBS, CBS Sports Network, CBS Sports Golazo Network",
+        "platform": "Paramount+, TUDN, DAZN",
         "term": "2024-25 to 2029-30",
-        "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
-            "name": "CBS Sports — six-year UEFA club competitions deal",
-            "url": "https://www.cbssports.com/soccer/news/uefa-and-cbs-sportsparamount-reach-six-year-deal-to-air-champions-league-europa-and-conference-league/"
-          },
-          {
-            "name": "Paramount+ — UEFA Champions League schedule",
-            "url": "https://www.paramountplus.com/sneak-peak/uefa-champions-league-schedule/"
+            "name": "UEFA — where to watch the 2026/27 Champions League (United States)",
+            "url": "https://www.uefa.com/uefachampionsleague/news/0253-0d82037aaedd-f371c464f919-1000--where-to-watch-the-champions-league-tv-broadcast-partners-li/"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -293,6 +400,21 @@
             "url": "https://editorial.uefa.com/resources/028b-1a727528be93-053ae40293d4-1000/2024-27_ucl_media_rights_sales_2024.03.19.pdf"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "TRT"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "UEFA — where to watch the 2026/27 Champions League (Türkiye: TRT)",
+            "url": "https://www.uefa.com/uefachampionsleague/news/0253-0d82037aaedd-f371c464f919-1000--where-to-watch-the-champions-league-tv-broadcast-partners-li/"
+          }
+        ]
       }
     },
     "avrupa-ligi": {
@@ -301,18 +423,20 @@
         "status": "verified",
         "channels": [
           "Paramount+",
-          "CBS Sports"
+          "DAZN",
+          "TUDN"
         ],
-        "platform": "Paramount+; selected matches on CBS Sports Network / CBS Sports Golazo Network",
+        "platform": "Paramount+, DAZN, TUDN",
         "term": "2024-25 to 2029-30",
-        "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
-            "name": "CBS Sports — six-year UEFA club competitions deal",
-            "url": "https://www.cbssports.com/soccer/news/uefa-and-cbs-sportsparamount-reach-six-year-deal-to-air-champions-league-europa-and-conference-league/"
+            "name": "UEFA — where to watch the 2026/27 Europa League (United States)",
+            "url": "https://www.uefa.com/uefaeuropaleague/news/028d-1ae6d62165d6-69b17b354deb-1000--where-to-watch-the-europa-league-tv-broadcast-partners-li/"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -333,6 +457,21 @@
             "url": "https://editorial.uefa.com/resources/028e-1b0b5f868111-89afd1f3c143-1000/2024-27_uel_uecl_media_rights_sales_2024.06.03.pdf"
           }
         ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "TRT"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "UEFA — where to watch the 2026/27 Europa League (Türkiye: TRT)",
+            "url": "https://www.uefa.com/uefaeuropaleague/news/028d-1ae6d62165d6-69b17b354deb-1000--where-to-watch-the-europa-league-tv-broadcast-partners-li/"
+          }
+        ]
       }
     },
     "konferans-ligi": {
@@ -340,18 +479,20 @@
       "us": {
         "status": "verified",
         "channels": [
-          "Paramount+"
+          "Paramount+",
+          "TUDN"
         ],
-        "platform": "Paramount+",
+        "platform": "Paramount+, TUDN",
         "term": "2024-25 to 2029-30",
-        "evidence": "official-search",
-        "verifiedAt": "2026-12-06",
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
         "sources": [
           {
-            "name": "CBS Sports — six-year UEFA club competitions deal",
-            "url": "https://www.cbssports.com/soccer/news/uefa-and-cbs-sportsparamount-reach-six-year-deal-to-air-champions-league-europa-and-conference-league/"
+            "name": "UEFA — where to watch the 2026/27 Conference League (United States)",
+            "url": "https://www.uefa.com/uefaconferenceleague/news/0285-18f79eae3aac-5c7eb199a66d-1000--where-to-watch-the-conference-league-tv-broadcast-partne/"
           }
-        ]
+        ],
+        "validUntil": "2027-01-14"
       },
       "uk": {
         "status": "verified",
@@ -370,6 +511,39 @@
           {
             "name": "UEFA — 2024-27 UEL/UECL media rights sales",
             "url": "https://editorial.uefa.com/resources/028e-1b0b5f868111-89afd1f3c143-1000/2024-27_uel_uecl_media_rights_sales_2024.06.03.pdf"
+          }
+        ]
+      },
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "TRT"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "UEFA — where to watch the 2026/27 Conference League (Türkiye: TRT)",
+            "url": "https://www.uefa.com/uefaconferenceleague/news/0285-18f79eae3aac-5c7eb199a66d-1000--where-to-watch-the-conference-league-tv-broadcast-partne/"
+          }
+        ]
+      }
+    },
+    "1-lig": {
+      "name": "Trendyol 1. Lig",
+      "tr": {
+        "status": "verified",
+        "channels": [
+          "beIN SPORTS"
+        ],
+        "evidence": "official-page",
+        "verifiedAt": "2026-12-14",
+        "validUntil": "2027-01-14",
+        "sources": [
+          {
+            "name": "TFF — Süper Lig ve 1. Lig üç yıl daha beIN SPORTS'ta",
+            "url": "https://www.tff.org/default.aspx?ftxtID=44977&pageID=285"
           }
         ]
       }

@@ -377,3 +377,56 @@ test('monitor CLI contract: operational issues exit 1, warnings alone do not', (
   assert.match(src, /if\(report\.issues\.length\) process\.exitCode=1;/);
   assert.doesNotMatch(src, /warnings\.length\) process\.exitCode/);
 });
+
+// ---------------------------------------------------------------------------
+// Updater deliberately disabled in GitHub (match-analysis.yml disabled_manually)
+// ---------------------------------------------------------------------------
+function pausedWorld(now) {
+  const iso = (min) => new Date(now - min * 60000).toISOString();
+  const old = 400 * 60;
+  const calendar = {fetchedAt: iso(old), fixtureHealth: {date: '2026-09-21', lastSuccessfulSyncAt: iso(old)}, matches: [{id: 'm1', homeTeam: 'A', awayTeam: 'B'}]};
+  const full = record({id: 21, finishedAt: iso(old), day: '2026-09-21', sources: [liveSource({summary: {degraded: false, lastSuccessfulSyncAt: iso(old)}})]});
+  const ledger = {...ledgerOf(full), lastVerifiedFull: full};
+  return {calendar, ledger, runs: [run(1, 'completed', 'success', iso(old))]};
+}
+function withWorkflowState(github, state) {
+  return (url) => url.endsWith('/actions/workflows/match-analysis.yml') ? {state} : github(url);
+}
+
+test('toleratePausedPipeline only softens updater codes, and only while the live API is fresh', () => {
+  const issues = ['scheduler-missed', 'full-update-overdue', 'source-stale-standings', 'fixtures-stale', 'wrong-fixture-day', 'runtime-api-degraded', 'deployment-failed'];
+  const soft = policy.toleratePausedPipeline({issues, warnings: ['x'], paused: true, runtimeFresh: true});
+  assert.deepEqual(soft.issues, ['runtime-api-degraded', 'deployment-failed']);
+  assert.deepEqual(soft.warnings, ['x', 'scheduler-missed', 'full-update-overdue', 'source-stale-standings', 'fixtures-stale', 'wrong-fixture-day']);
+  assert.deepEqual(policy.toleratePausedPipeline({issues, warnings: [], paused: true, runtimeFresh: false}).issues, issues);
+  assert.deepEqual(policy.toleratePausedPipeline({issues, warnings: [], paused: false, runtimeFresh: true}).issues, issues);
+});
+
+test('disabled updater + fresh live API: stale static data is a warning, not a red failure', async () => {
+  const now = at('2026-10-08T08:30:00Z'), {calendar, ledger, runs} = pausedWorld(now);
+  const github = withWorkflowState(fakeGithub({runs, now}), 'disabled_manually');
+  const report = await monitor({root: sandbox({ledger, calendar}), now, github, fetcher: fakeFetcher({calendar, api: goodApi})});
+  assert.deepEqual(report.issues, []);
+  assert.equal(report.status, 'delayed');
+  assert(report.warnings.includes('scheduler-missed'));
+  assert(report.warnings.includes('fixtures-stale'));
+  assert(report.checks.some(c => c.name === 'scheduler-paused' && c.state === 'paused'));
+});
+
+test('disabled updater does not hide a broken live API', async () => {
+  const now = at('2026-10-08T08:30:00Z'), {calendar, ledger, runs} = pausedWorld(now);
+  const github = withWorkflowState(fakeGithub({runs, now}), 'disabled_manually');
+  const degraded = {...goodApi, meta: {degraded: true, freshness: {stale: true}}};
+  const report = await monitor({root: sandbox({ledger, calendar}), now, github, fetcher: fakeFetcher({calendar, api: degraded})});
+  assert(report.issues.includes('runtime-api-degraded'));
+  assert(report.issues.includes('scheduler-missed'));
+  assert(report.issues.includes('fixtures-stale'));
+});
+
+test('an active updater that stopped running is still a red failure', async () => {
+  const now = at('2026-10-08T08:30:00Z'), {calendar, ledger, runs} = pausedWorld(now);
+  const github = withWorkflowState(fakeGithub({runs, now}), 'active');
+  const report = await monitor({root: sandbox({ledger, calendar}), now, github, fetcher: fakeFetcher({calendar, api: goodApi})});
+  assert(report.issues.includes('scheduler-missed'));
+  assert(!report.checks.some(c => c.name === 'scheduler-paused'));
+});

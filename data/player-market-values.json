@@ -1,0 +1,2414 @@
+{
+  "_comment": "Oyuncu profili ve Dünya Yıldızları sayfalarındaki piyasa değerleri. Değerler Transfermarkt tahminidir; Transfermarkt'a buradan erişilemediği için izinli basın kaynaklarındaki aktarımlardan derlenir. Her satır kendi tarihini (asOf) ve kaynağını taşır; kaynaksız ya da tarihsiz değer yazılmaz, tahmin yapılmaz. confirmed: ikinci, bağımsız bir kaynak aynı rakamı veriyor. Güncelleme: scripts/apply-player-market-values.mjs bu dosyayı data/players.json'a işler.",
+  "updatedAt": "2026-12-17",
+  "valueSource": {
+    "name": "Transfermarkt",
+    "url": "https://www.transfermarkt.com.tr/"
+  },
+  "updates": [
+    {
+      "scope": "world",
+      "asOf": "2026-12-16",
+      "note": "Transfermarkt Aralık 2026 güncellemesi (Premier Lig, LaLiga, Bundesliga, Ligue 1 dahil dünya listesi)."
+    },
+    {
+      "scope": "super-lig",
+      "asOf": "2026-09-30",
+      "note": "Transfermarkt'ın son Süper Lig güncellemesi 30 Eylül 2026; 17 Aralık itibarıyla yenisi yok. Yeni güncelleme gelince Süper Lig satırları tek seferde değiştirilir."
+    }
+  ],
+  "players": [
+    {
+      "id": "lamine-yamal",
+      "name": "Lamine Yamal",
+      "club": "Barcelona",
+      "valueEur": 250000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "erling-haaland",
+      "name": "Erling Haaland",
+      "club": "Manchester City",
+      "valueEur": 220000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "jude-bellingham",
+      "name": "Jude Bellingham",
+      "club": "Real Madrid",
+      "valueEur": 200000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "kylian-mbappe",
+      "name": "Kylian Mbappé",
+      "club": "Real Madrid",
+      "valueEur": 200000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "michael-olise",
+      "name": "Michael Olise",
+      "club": "Bayern München",
+      "valueEur": 200000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "fermin",
+      "name": "Fermín",
+      "club": "Barcelona",
+      "valueEur": 120000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "morgan-rogers",
+      "name": "Morgan Rogers",
+      "club": "Chelsea",
+      "valueEur": 120000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Transfermarkt dünya sıralaması (16 Aralık 2026)",
+        "url": "https://www.milligazete.com.tr/arda-gulerin-piyasa-degeri-kac-milyon-euro-oldu-transfermarkt-dunya-siralamasi-yeni-bonservis-degeri-ve-real-madrid-sozlesmesi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "cole-palmer",
+      "name": "Cole Palmer",
+      "club": "Chelsea",
+      "valueEur": 110000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "rayan-cherki",
+      "name": "Rayan Cherki",
+      "club": "Manchester City",
+      "valueEur": 110000000,
+      "asOf": "2026-12-16",
+      "scope": "world",
+      "source": {
+        "name": "Fotomaç — Dünyanın en değerli 25 futbolcusu belli oldu (16 Aralık 2026)",
+        "url": "https://www.fotomac.com.tr/futbol/2026/12/16/dunyanin-en-degerli-25-futbolcusu-belli-oldu-arda-guler-listeye-damga-vurdu"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "v-osimhen-galatasaray",
+      "name": "V. Osimhen",
+      "club": "Galatasaray",
+      "valueEur": 65000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "victor-osimhen",
+      "name": "Victor Osimhen",
+      "club": "Galatasaray",
+      "valueEur": 65000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "harry-kane",
+      "name": "Harry Kane",
+      "club": "Bayern München",
+      "valueEur": 60000000,
+      "asOf": "2026-10-02",
+      "scope": "world",
+      "source": {
+        "name": "Ajansspor — Bundesliga'da piyasa değerleri güncellendi: Musiala, Can Uzun, Ozan Kabak (2 Oct 2026)",
+        "url": "https://ajansspor.com/haber/bundesligada-piyasa-degerleri-guncellendi-musiala-can-uzun-ozan-kabak-735862"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-greenwood-fenerbahce",
+      "name": "M. Greenwood",
+      "club": "Fenerbahçe",
+      "valueEur": 40000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "mason-greenwood",
+      "name": "Mason Greenwood",
+      "club": "Fenerbahçe",
+      "valueEur": 40000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "rafael-leao",
+      "name": "Rafael Leão",
+      "club": "Galatasaray",
+      "valueEur": 40000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "dusan-vlahovic",
+      "name": "Dušan Vlahović",
+      "club": "Beşiktaş",
+      "valueEur": 32000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "d-vlahovic-besiktas",
+      "name": "Dušan Vlahović",
+      "club": "Beşiktaş",
+      "valueEur": 32000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "b-yilmaz-galatasaray",
+      "name": "B. Yılmaz",
+      "club": "Galatasaray",
+      "valueEur": 30000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "baris-alper-yilmaz",
+      "name": "Barış Alper Yılmaz",
+      "club": "Galatasaray",
+      "valueEur": 30000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-batrakov-galatasaray",
+      "name": "A. Batrakov",
+      "club": "Galatasaray",
+      "valueEur": 28000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "NTVSpor — Süper Lig'in en değerli 11'i güncellendi! Kadro değeri 37 milyon euro arttı (2026-09-30)",
+        "url": "https://www.ntvspor.net/futbol/galeri-super-ligin-en-degerli-11i-guncellendi-kadro-degeri-37-milyon-euro-artti-430502"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "orkun-kokcu",
+      "name": "Orkun Kökçü",
+      "club": "Beşiktaş",
+      "valueEur": 28000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Hürriyet — Piyasa değerleri güncellendi: Süper Lig'in en değerli 11'i belli oldu (2026-10-01)",
+        "url": "https://www.hurriyet.com.tr/sporarena/galeri-piyasa-degerleri-guncellendi-super-ligin-en-degerli-11i-belli-oldu-43325886"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "o-kokcu-besiktas",
+      "name": "Orkun Kökçü",
+      "club": "Beşiktaş",
+      "valueEur": 28000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Hürriyet — Piyasa değerleri güncellendi: Süper Lig'in en değerli 11'i belli oldu (2026-10-01)",
+        "url": "https://www.hurriyet.com.tr/sporarena/galeri-piyasa-degerleri-guncellendi-super-ligin-en-degerli-11i-belli-oldu-43325886"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "gabriel-sara",
+      "name": "Gabriel Sara",
+      "club": "Galatasaray",
+      "valueEur": 27000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "NTVSpor — Süper Lig'in en değerli 11'i güncellendi! Kadro değeri 37 milyon euro arttı (2026-09-30)",
+        "url": "https://www.ntvspor.net/futbol/galeri-super-ligin-en-degerli-11i-guncellendi-kadro-degeri-37-milyon-euro-artti-430502"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "m-guendouzi-fenerbahce",
+      "name": "M. Guendouzi",
+      "club": "Fenerbahçe",
+      "valueEur": 27000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Sporx — 642.7 milyon euroluk derbi: Galatasaray - Fenerbahçe (2026-10-26)",
+        "url": "https://www.sporx.com/642-7-milyon-euroluk-derbi-galatasaray-fenerbahce-SXHBQ1180672SXQ"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "matteo-guendouzi",
+      "name": "Mattéo Guendouzi",
+      "club": "Fenerbahçe",
+      "valueEur": 27000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Sporx — 642.7 milyon euroluk derbi: Galatasaray - Fenerbahçe (2026-10-26)",
+        "url": "https://www.sporx.com/642-7-milyon-euroluk-derbi-galatasaray-fenerbahce-SXHBQ1180672SXQ"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "ernest-poku",
+      "name": "Ernest Poku",
+      "club": "Beşiktaş",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true,
+      "note": "Ajansspor (2026-09-30, Beşiktaş update article) prints Poku at 25,000,000 (−3M); Fanatik, Milli Gazete, Haberler.com and Sabah all give 22,000,000 (25M→22M)."
+    },
+    {
+      "id": "e-poku-besiktas",
+      "name": "Ernest Poku",
+      "club": "Beşiktaş",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true,
+      "note": "Ajansspor (2026-09-30, Beşiktaş update article) prints Poku at 25,000,000 (−3M); Fanatik, Milli Gazete, Haberler.com and Sabah all give 22,000,000 (25M→22M)."
+    },
+    {
+      "id": "franculino-dju-trabzonspor",
+      "name": "Franculino Djú",
+      "club": "Trabzonspor",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "franculino-dju",
+      "name": "Franculino Djú",
+      "club": "Trabzonspor",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "world",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (10 Dec 2026; Transfermarkt update of 30 Sep 2026)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "l-ugochukwu-galatasaray",
+      "name": "L. Ugochukwu",
+      "club": "Galatasaray",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "lesley-ugochukwu",
+      "name": "Lesley Ugochukwu",
+      "club": "Galatasaray",
+      "valueEur": 22000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "dorgeles-nene",
+      "name": "Dorgeles Nene",
+      "club": "Fenerbahçe",
+      "valueEur": 20000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Sporx — 642.7 milyon euroluk derbi: Galatasaray - Fenerbahçe (2026-10-26)",
+        "url": "https://www.sporx.com/642-7-milyon-euroluk-derbi-galatasaray-fenerbahce-SXHBQ1180672SXQ"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "n-dorgeles-fenerbahce",
+      "name": "N. Dorgeles",
+      "club": "Fenerbahçe",
+      "valueEur": 20000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Sporx — 642.7 milyon euroluk derbi: Galatasaray - Fenerbahçe (2026-10-26)",
+        "url": "https://www.sporx.com/642-7-milyon-euroluk-derbi-galatasaray-fenerbahce-SXHBQ1180672SXQ"
+      },
+      "secondarySource": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "w-singo-galatasaray",
+      "name": "W. Singo",
+      "club": "Galatasaray",
+      "valueEur": 20000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "wilfried-singo",
+      "name": "Wilfried Singo",
+      "club": "Galatasaray",
+      "valueEur": 20000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-brown-fenerbahce",
+      "name": "A. Brown",
+      "club": "Fenerbahçe",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "archie-brown",
+      "name": "Archie Brown",
+      "club": "Fenerbahçe",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "chibuike-nwaiwu",
+      "name": "Chibuike Nwaiwu",
+      "club": "Trabzonspor",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Nwaiwu füze gibi fırladı (2026-10-01)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/01/nwaiwu-fuze-gibi-firladi"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "c-nwaiwu-trabzonspor",
+      "name": "Chibuike Nwaiwu",
+      "club": "Trabzonspor",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Nwaiwu füze gibi fırladı (2026-10-01)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/01/nwaiwu-fuze-gibi-firladi"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "e-bitshiabu-galatasaray",
+      "name": "E. Bitshiabu",
+      "club": "Galatasaray",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "NTVSpor — Süper Lig'in en değerli 11'i güncellendi! Kadro değeri 37 milyon euro arttı (2026-09-30)",
+        "url": "https://www.ntvspor.net/futbol/galeri-super-ligin-en-degerli-11i-guncellendi-kadro-degeri-37-milyon-euro-artti-430502"
+      },
+      "secondarySource": {
+        "name": "Yeni Şafak — Süper Lig'in en değerli 11'i güncellendi: Hiç oynamayan isim kadroda (2026-10-04)",
+        "url": "https://www.yenisafak.com/galeri/spor/super-ligin-en-degerli-11i-guncellendi-hic-oynamayan-isim-kadroda-4861421"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "k-akturkoglu-fenerbahce",
+      "name": "K. Aktürkoğlu",
+      "club": "Fenerbahçe",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "l-trossard-besiktas",
+      "name": "Leandro Trossard",
+      "club": "Beşiktaş",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "leandro-trossard",
+      "name": "Leandro Trossard",
+      "club": "Beşiktaş",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "kerem-akturkoglu",
+      "name": "Muhammed Kerem Aktürkoğlu",
+      "club": "Fenerbahçe",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "y-akgun-galatasaray",
+      "name": "Y. Akgün",
+      "club": "Galatasaray",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "yunus-akgun",
+      "name": "Yunus Akgün",
+      "club": "Galatasaray",
+      "valueEur": 18000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "j-oosterwolde-fenerbahce",
+      "name": "J. Oosterwolde",
+      "club": "Fenerbahçe",
+      "valueEur": 17000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "jayden-oosterwolde",
+      "name": "Jayden Oosterwolde",
+      "club": "Fenerbahçe",
+      "valueEur": 17000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "mohamed-salah",
+      "name": "Mohamed Salah",
+      "club": "Trabzonspor",
+      "valueEur": 17000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "d-sanchez-galatasaray",
+      "name": "D. Sánchez",
+      "club": "Galatasaray",
+      "valueEur": 16000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "davinson-sanchez",
+      "name": "Davinson Sánchez",
+      "club": "Galatasaray",
+      "valueEur": 16000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "a-simsir-trabzonspor",
+      "name": "Aral Şimşir",
+      "club": "Trabzonspor",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "f-miretti-besiktas",
+      "name": "Fabio Miretti",
+      "club": "Beşiktaş",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "fabio-miretti",
+      "name": "Fabio Miretti",
+      "club": "Beşiktaş",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "hyeon-gyu-oh",
+      "name": "Hyeon-gyu Oh",
+      "club": "Beşiktaş",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "oh-hyeon-gyu-besiktas",
+      "name": "Hyeon-gyu Oh",
+      "club": "Beşiktaş",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, Transfermarkt data of 2026-09-30)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": {
+        "name": "Sabah Trend — Süper Lig'in en pahalı 30 futbolcusu belli oldu (2026-12-08)",
+        "url": "https://www.sabah.com.tr/trend/galeri/spor/super-ligin-en-pahali-30-futbolcusu-belli-oldu-yildizlar-listeyi-salladi"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "i-yuksek-fenerbahce",
+      "name": "İ. Yüksek",
+      "club": "Fenerbahçe",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "ismail-yuksek",
+      "name": "İsmail Yüksek",
+      "club": "Fenerbahçe",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Milli Gazete — Süper Lig'in en pahalı 30 futbolcusu kimler? (2026-12-10, uses the 30 Sep 2026 Transfermarkt update)",
+        "url": "https://www.milligazete.com.tr/super-ligin-en-pahali-30-futbolcusu-kimler-ilk-10da-hangi-yildizlar-var-en-genc-oyuncu-kim-zirvede-hangi-isim-bulunuyor"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "l-sane-galatasaray",
+      "name": "L. Sané",
+      "club": "Galatasaray",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "leroy-sane",
+      "name": "Leroy Sané",
+      "club": "Galatasaray",
+      "valueEur": 15000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "emmanuel-agbadou",
+      "name": "Emmanuel Agbadou",
+      "club": "Beşiktaş",
+      "valueEur": 14000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "e-agbadou-besiktas",
+      "name": "Emmanuel Agbadou",
+      "club": "Beşiktaş",
+      "valueEur": 14000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "u-cakir-galatasaray",
+      "name": "U. Çakır",
+      "club": "Galatasaray",
+      "valueEur": 13000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "ugurcan-cakir",
+      "name": "Uğurcan Çakır",
+      "club": "Galatasaray",
+      "valueEur": 13000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "j-olaitan-besiktas",
+      "name": "Junior Olaitan",
+      "club": "Beşiktaş",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "k-peprah-oppong-fenerbahce",
+      "name": "K. Peprah Oppong",
+      "club": "Fenerbahçe",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "kojo-peprah-oppong",
+      "name": "Kojo Peprah Oppong",
+      "club": "Fenerbahçe",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "marco-asensio",
+      "name": "Marco Asensio",
+      "club": "Fenerbahçe",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "n-saviolo-trabzonspor",
+      "name": "Noah Saviolo",
+      "club": "Trabzonspor",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "r-sallai-galatasaray",
+      "name": "R. Sallai",
+      "club": "Galatasaray",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "roland-sallai",
+      "name": "Roland Sallai",
+      "club": "Galatasaray",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "wagner-pina",
+      "name": "Wagner Pina",
+      "club": "Trabzonspor",
+      "valueEur": 12000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "alexander-nubel",
+      "name": "Alexander Nübel",
+      "club": "Beşiktaş",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-nubel-besiktas",
+      "name": "Alexander Nübel",
+      "club": "Beşiktaş",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "arseniy-batagov",
+      "name": "Arseniy Batagov",
+      "club": "Trabzonspor",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": {
+        "name": "Haberler.com — Transfermarkt güncel değerleri ne... (2026-09-30)",
+        "url": "https://www.haberler.com/haber/transfermarkt-guncel-degerleri-ne-galatasaray-20285797-haberi/"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-batagov-trabzonspor",
+      "name": "Arseniy Batagov",
+      "club": "Trabzonspor",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": {
+        "name": "Haberler.com — Transfermarkt güncel değerleri ne... (2026-09-30)",
+        "url": "https://www.haberler.com/haber/transfermarkt-guncel-degerleri-ne-galatasaray-20285797-haberi/"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "d-gul-galatasaray",
+      "name": "D. Gül",
+      "club": "Galatasaray",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "n-ake-fenerbahce",
+      "name": "N. Aké",
+      "club": "Fenerbahçe",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "nathan-ake",
+      "name": "Nathan Aké",
+      "club": "Fenerbahçe",
+      "valueEur": 10000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "emirhan-topcu",
+      "name": "Emirhan Topçu",
+      "club": "Beşiktaş",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "e-topcu-besiktas",
+      "name": "Emirhan Topçu",
+      "club": "Beşiktaş",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "l-torreira-galatasaray",
+      "name": "L. Torreira",
+      "club": "Galatasaray",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "lucas-torreira",
+      "name": "Lucas Torreira",
+      "club": "Galatasaray",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "o-aydin-fenerbahce",
+      "name": "O. Aydın",
+      "club": "Fenerbahçe",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "oguz-aydin",
+      "name": "Oğuz Aydın",
+      "club": "Fenerbahçe",
+      "valueEur": 9000000,
+      "asOf": "2026-09-30",
+      "scope": "world",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku (30 Sep 2026)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "andre-onana",
+      "name": "André Onana",
+      "club": "Trabzonspor",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-onana-trabzonspor",
+      "name": "André Onana",
+      "club": "Trabzonspor",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "ederson-fenerbahce",
+      "name": "Ederson",
+      "club": "Fenerbahçe",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "ederson-santana-de-moraes",
+      "name": "Ederson Santana de Moraes",
+      "club": "Fenerbahçe",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "fabinho-trabzonspor",
+      "name": "Fabinho",
+      "club": "Trabzonspor",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "m-skriniar-fenerbahce",
+      "name": "M. Škriniar",
+      "club": "Fenerbahçe",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "milan-skriniar",
+      "name": "Milan Škriniar",
+      "club": "Fenerbahçe",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "semih-kilicsoy",
+      "name": "Semih Kılıçsoy",
+      "club": "Beşiktaş",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "s-kilicsoy-besiktas",
+      "name": "Semih Kılıçsoy",
+      "club": "Beşiktaş",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "tiago-djalo",
+      "name": "Tiago Djaló",
+      "club": "Beşiktaş",
+      "valueEur": 8000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "gift-orban",
+      "name": "Gift Orban",
+      "club": "Amed",
+      "valueEur": 7000000,
+      "asOf": "2026-12-04",
+      "scope": "world",
+      "source": {
+        "name": "Fanatik (EN) — Statement from Amed Sportif Faaliyetler regarding Gift Orban (4 Dec 2026)",
+        "url": "https://www.fanatik.com.tr/en/statement-from-amed-sportif-faaliyetler-regarding-gift-orban-he-had-been-linked-with-fenerbahce-2646934"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "ilhan-fakili",
+      "name": "İlhan Fakılı",
+      "club": "Beşiktaş",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "i-fakili-besiktas",
+      "name": "İlhan Fakılı",
+      "club": "Beşiktaş",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "ridvan-yilmaz",
+      "name": "Rıdvan Yılmaz",
+      "club": "Beşiktaş",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "r-yilmaz-besiktas",
+      "name": "Rıdvan Yılmaz",
+      "club": "Beşiktaş",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "secondarySource": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "v-muriqi-fenerbahce",
+      "name": "V. Muriqi",
+      "club": "Fenerbahçe",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "vedat-muriqi",
+      "name": "Vedat Muriqi",
+      "club": "Fenerbahçe",
+      "valueEur": 7000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu! Greenwood, Salah, Vlahovic ve Osimhen'e şok (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "salih-ozcan",
+      "name": "Salih Özcan",
+      "club": "Beşiktaş",
+      "valueEur": 6000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "s-ozcan-besiktas",
+      "name": "Salih Özcan",
+      "club": "Beşiktaş",
+      "valueEur": 6000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "A Spor — Süper Lig'de piyasa değeri savaşı! Beşiktaş, Fenerbahçe'yi geçti (2026-10-05)",
+        "url": "https://www.aspor.com.tr/besiktas/2026/10/05/besiktasta-piyasa-degeri-patlamasi-fenerbahceyi-geride-birakti"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "wilfred-ndidi",
+      "name": "Wilfred Ndidi",
+      "club": "Beşiktaş",
+      "valueEur": 6000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "w-ndidi-besiktas",
+      "name": "Wilfred Ndidi",
+      "club": "Beşiktaş",
+      "valueEur": 6000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "a-bardakci-galatasaray",
+      "name": "A. Bardakcı",
+      "club": "Galatasaray",
+      "valueEur": 5500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "abdulkerim-bardakci",
+      "name": "Abdülkerim Bardakcı",
+      "club": "Galatasaray",
+      "valueEur": 5500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "b-mendy-trabzonspor",
+      "name": "Batista Mendy",
+      "club": "Trabzonspor",
+      "valueEur": 5000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Fotomaç — Yeni değer 184.3 milyon euro (2026-10-04)",
+        "url": "https://www.fotomac.com.tr/trabzonspor/2026/10/04/yeni-deger-1843-milyon-euro"
+      },
+      "secondarySource": {
+        "name": "Fanatik — Süper Lig'in süper yıldızlarının yeni değerleri belli oldu (2026-09-30)",
+        "url": "https://www.fanatik.com.tr/futbol/galeri-super-ligin-super-yildizlarinin-yeni-degerleri-belli-oldu-greenwood-salah-vlahovic-ve-osimhene-sok-2639446"
+      },
+      "confirmed": true
+    },
+    {
+      "id": "nelson-semedo",
+      "name": "Nélson Semedo",
+      "club": "Fenerbahçe",
+      "valueEur": 4000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "y-demir-fenerbahce",
+      "name": "Y. Demir",
+      "club": "Fenerbahçe",
+      "valueEur": 4000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "benjamin-bouchouari",
+      "name": "Benjamin Bouchouari",
+      "club": "Trabzonspor",
+      "valueEur": 3500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "b-bouchouari-trabzonspor",
+      "name": "Benjamin Bouchouari",
+      "club": "Trabzonspor",
+      "valueEur": 3500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-lemina-galatasaray",
+      "name": "M. Lemina",
+      "club": "Galatasaray",
+      "valueEur": 3500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "mario-lemina",
+      "name": "Mario Lemina",
+      "club": "Galatasaray",
+      "valueEur": 3500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "b-elmaz-fenerbahce",
+      "name": "B. Elmaz",
+      "club": "Fenerbahçe",
+      "valueEur": 3000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "cenk-ozkacar",
+      "name": "Cenk Özkaçar",
+      "club": "Trabzonspor",
+      "valueEur": 3000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "c-ozkacar-trabzonspor",
+      "name": "Cenk Özkaçar",
+      "club": "Trabzonspor",
+      "valueEur": 3000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "i-kahveci-fenerbahce",
+      "name": "İ. Kahveci",
+      "club": "Fenerbahçe",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "irfan-can-kahveci",
+      "name": "İrfan Can Kahveci",
+      "club": "Fenerbahçe",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "world",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku (30 Sep 2026)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "k-karatas-galatasaray",
+      "name": "K. Karataş",
+      "club": "Galatasaray",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "kazimcan-karatas",
+      "name": "Kazımcan Karataş",
+      "club": "Galatasaray",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "milot-rashica",
+      "name": "Milot Rashica",
+      "club": "Beşiktaş",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-rashica-besiktas",
+      "name": "Milot Rashica",
+      "club": "Beşiktaş",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "o-mimovic-fenerbahce",
+      "name": "O. Mimović",
+      "club": "Fenerbahçe",
+      "valueEur": 2500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "dogan-alemdar",
+      "name": "Doğan Alemdar",
+      "club": "Beşiktaş",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "d-alemdar-besiktas",
+      "name": "Doğan Alemdar",
+      "club": "Beşiktaş",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "j-yilmaz-galatasaray",
+      "name": "J. Yılmaz",
+      "club": "Galatasaray",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "kartal-yilmaz",
+      "name": "Kartal Kayra Yılmaz",
+      "club": "Beşiktaş",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "k-yilmaz-besiktas",
+      "name": "Kartal Kayra Yılmaz",
+      "club": "Beşiktaş",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Güncellemede değeri artan Beşiktaş, Fenerbahçe'yi geride bıraktı (2026-09-30)",
+        "url": "https://ajansspor.com/haber/guncellemede-degeri-artan-besiktas-fenerbahceyi-geride-birakti-735750"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "ruslan-malinovskyi",
+      "name": "Ruslan Malinovskyi",
+      "club": "Trabzonspor",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "r-malinovskyi-trabzonspor",
+      "name": "Ruslan Malinovskyi",
+      "club": "Trabzonspor",
+      "valueEur": 2000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "c-canak-trabzonspor",
+      "name": "Cihan Çanak",
+      "club": "Trabzonspor",
+      "valueEur": 1800000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "i-gundogan-galatasaray",
+      "name": "İ. Gündoğan",
+      "club": "Galatasaray",
+      "valueEur": 1500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "ilkay-gundogan",
+      "name": "İlkay Gündoğan",
+      "club": "Galatasaray",
+      "valueEur": 1500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "k-ayhan-galatasaray",
+      "name": "K. Ayhan",
+      "club": "Galatasaray",
+      "valueEur": 1000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "kaan-ayhan",
+      "name": "Kaan Ayhan",
+      "club": "Galatasaray",
+      "valueEur": 1000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Galatasaray'ın yıldızlarına \"güncelleme\" şoku (2026-09-30)",
+        "url": "https://ajansspor.com/haber/galatasarayin-yildizlarina-guncelleme-soku-735742"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-kabasakal-trabzonspor",
+      "name": "Melih Kabasakal",
+      "club": "Trabzonspor",
+      "valueEur": 1000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "samet-akaydin",
+      "name": "Samet Akaydın",
+      "club": "Trabzonspor",
+      "valueEur": 1000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "s-akaydin-trabzonspor",
+      "name": "Samet Akaydın",
+      "club": "Trabzonspor",
+      "valueEur": 1000000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "okay-yokuslu",
+      "name": "Okay Yokuşlu",
+      "club": "Trabzonspor",
+      "valueEur": 800000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "o-yokuslu-trabzonspor",
+      "name": "Okay Yokuşlu",
+      "club": "Trabzonspor",
+      "valueEur": 800000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "onuralp-cevikkan",
+      "name": "Onuralp Çevikkan",
+      "club": "Trabzonspor",
+      "valueEur": 800000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "o-cevikkan-trabzonspor",
+      "name": "Onuralp Çevikkan",
+      "club": "Trabzonspor",
+      "valueEur": 800000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "ahmet-dogan-yildirim",
+      "name": "Ahmet Doğan Yıldırım",
+      "club": "Trabzonspor",
+      "valueEur": 500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "a-yildirim-trabzonspor",
+      "name": "Ahmet Doğan Yıldırım",
+      "club": "Trabzonspor",
+      "valueEur": 500000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "umut-nayir",
+      "name": "Umut Nayir",
+      "club": "Trabzonspor",
+      "valueEur": 400000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "u-nayir-trabzonspor",
+      "name": "Umut Nayir",
+      "club": "Trabzonspor",
+      "valueEur": 400000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Trabzonspor'un genç savunmacısı Nwaiwu, piyasa değeri güncellemesine damga vurdu (2026-09-30)",
+        "url": "https://ajansspor.com/haber/trabzonsporun-genc-savunmacisi-nwaiwu-piyasa-degeri-guncellemesine-damga-vurdu-735751"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-gunok-fenerbahce",
+      "name": "M. Günok",
+      "club": "Fenerbahçe",
+      "valueEur": 300000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "m-yandas-fenerbahce",
+      "name": "M. Yandaş",
+      "club": "Fenerbahçe",
+      "valueEur": 200000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    },
+    {
+      "id": "mert-hakan-yandas",
+      "name": "Mert Hakan Yandaş",
+      "club": "Fenerbahçe",
+      "valueEur": 200000,
+      "asOf": "2026-09-30",
+      "scope": "super-lig",
+      "source": {
+        "name": "Ajansspor — Piyasa değeri güncellemesinde Fenerbahçe'ye Greenwood şoku! (2026-09-30)",
+        "url": "https://ajansspor.com/haber/piyasa-degeri-guncellemesinde-fenerbahceye-greenwood-soku-735744"
+      },
+      "secondarySource": null,
+      "confirmed": false
+    }
+  ]
+}
