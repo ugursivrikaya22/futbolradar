@@ -215,9 +215,38 @@ function englishTable(caption, valueLabel, rows) {
         </article>`;
 }
 
+// Veride yarışma ve milli takım adları Türkçe; İngilizce sayfada karşılıkları gösterilir.
+const EN_COMPETITIONS = {
+  "UEFA Şampiyonlar Ligi": "UEFA Champions League",
+  "Şampiyonlar Ligi": "UEFA Champions League",
+  "UEFA Avrupa Ligi": "UEFA Europa League",
+  "Avrupa Ligi": "UEFA Europa League",
+  "UEFA Konferans Ligi": "UEFA Conference League",
+  "Konferans Ligi": "UEFA Conference League",
+  "UEFA Uluslar Ligi": "UEFA Nations League",
+  "Uluslar Ligi": "UEFA Nations League",
+  "Hazırlık Maçı": "Friendly",
+  "Türkiye Kupası": "Turkish Cup"
+};
+const EN_COUNTRIES = {
+  "İtalya": "Italy",
+  "Belçika": "Belgium",
+  "Fransa": "France",
+  "Almanya": "Germany",
+  "İspanya": "Spain",
+  "İngiltere": "England",
+  "Hollanda": "Netherlands",
+  "Gürcistan": "Georgia",
+  "Bulgaristan": "Bulgaria",
+  "İsveç": "Sweden",
+  "Romanya": "Romania"
+};
+export const englishCompetition = (value) => EN_COMPETITIONS[value] || value || "";
+export const englishTeamName = (value) => EN_COUNTRIES[value] || value || "";
+
 export function renderEnglishHub(data) {
   const links = englishLinks();
-  const teamName = (value) => (value && typeof value === "object" ? value.name || value.shortName : value) || "";
+  const teamName = (value) => englishTeamName((value && typeof value === "object" ? value.name || value.shortName : value) || "");
   const playerRows = (entries, decimals) => entries.map(({ item, value }) => ({
     name: item.name || "",
     // Mevki etiketleri veride Türkçe; İngilizce sayfada yalnızca kulüp gösterilir.
@@ -227,7 +256,7 @@ export function renderEnglishHub(data) {
   }));
   const teamRows = (entries, decimals) => entries.map(({ item, value }) => ({
     name: item.name || item.team || "",
-    meta: item.league || "",
+    meta: englishCompetition(item.league),
     value: decimals == null ? String(value) : value.toFixed(decimals),
     href: links.team(item.name || item.team)
   }));
@@ -241,7 +270,7 @@ export function renderEnglishHub(data) {
     .slice(0, 6)
     .map((match) => ({
       name: `${teamName(match.homeTeam)} – ${teamName(match.awayTeam)}`,
-      meta: [match.league, String(match.kickoff || match.date || "").slice(0, 10)].filter(Boolean).join(" · "),
+      meta: [englishCompetition(match.league), String(match.kickoff || match.date || "").slice(0, 10)].filter(Boolean).join(" · "),
       value: `${match.score.home} - ${match.score.away}`,
       href: ""
     }));
