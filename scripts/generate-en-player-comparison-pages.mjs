@@ -591,8 +591,19 @@ if (fs.existsSync(profileDir)) {
     if (!file.endsWith(".html")) continue;
     const target = path.join(profileDir, file);
     const html = fs.readFileSync(target, "utf8");
-    const next = html.replace(/href="\.\.\/\.\.\/karsilastirma\/([^"\/]+?)\.html"/g, (match, slug) =>
-      (expected.has(`${slug}.html`) ? `href="../compare/${slug}.html"` : match));
+    const next = html
+      .replace(/href="\.\.\/\.\.\/karsilastirma\/([^"\/]+?)\.html"/g, (match, slug) =>
+        (expected.has(`${slug}.html`) ? `href="../compare/${slug}.html"` : match))
+      // ÖNCEKİ DERLEMEDEN KALAN BAĞLANTI. Profil bu koşuda yeniden yazılmadıysa
+      // (yayın kapısından geçmeyen oyuncu) eski `../compare/<slug>` bağlantısını
+      // taşır; çift bu koşuda düştüyse İngilizce sayfa yukarıda silindi. Türkçe
+      // eşi duruyorsa ona dönülür, o da yoksa kıyas kartı tümüyle kaldırılır.
+      .replace(/<a class="p360-peer" href="\.\.\/compare\/([^"\/]+?)\.html">[\s\S]*?<\/a>/g, (match, slug) => {
+        if (expected.has(`${slug}.html`)) return match;
+        return pageExists(`karsilastirma/${slug}.html`)
+          ? match.replace(`href="../compare/${slug}.html"`, `href="../../karsilastirma/${slug}.html"`)
+          : "";
+      });
     if (next !== html) {
       fs.writeFileSync(target, next, "utf8");
       relinkedProfiles += 1;
