@@ -551,7 +551,12 @@ function buildIdentity(player, view, options) {
     height,
     preferredFoot: player.preferredFoot || null,
     contractUntil: player.contractUntil || null,
-    league: player.league || null
+    league: player.league || null,
+    // Piyasa değeri yalnızca kapıdan (künyeli ya da doğrulanmış) geçtiyse
+    // taşınır; tarihi ve kaynağı da onunla gider.
+    marketValueEur: Number(fields.marketValueEur) > 0 ? Number(fields.marketValueEur) : null,
+    marketValueAsOf: Number(fields.marketValueEur) > 0 ? (fields.marketValueAsOf || null) : null,
+    marketValueSource: Number(fields.marketValueEur) > 0 ? (fields.marketValueSource || null) : null
   };
 }
 
