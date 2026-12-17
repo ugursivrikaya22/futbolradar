@@ -102,7 +102,7 @@ const T = {
     homeAway: (home) => (home ? "home" : "away"), readReport: "Match report",
     analysis: "Playing style and role", analysisNote: (dt) => `Built only from the numbers and refreshed once a week (last refresh: ${dt}).`,
     next: "Where they play this week", kickoff: "Kick-off", channel: "TV channel (Türkiye)", tsi: "Turkey time (GMT+3)", watchLink: "Where to watch (TR)",
-    compare: "Compare with another star", stat: "Stat", per90g: "Goals per 90", per90ga: "Goal involvements per 90",
+    compare: "Compare with another star", stat: "Metric", per90g: "Goals per 90", per90ga: "Goal involvements per 90",
     compareIntro: (other) => `Same position, closest goal involvement: ${other}.`, openPage: (name) => `${name} page`,
     readMore: "Read next", teamPage: (team) => `${team} team page`, profilePage: (name) => `${name} player profile`,
     transferRadar: "Transfer radar", hubLink: "All world stars",

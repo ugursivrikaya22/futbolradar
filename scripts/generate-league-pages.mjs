@@ -36,6 +36,7 @@ const { competitions } = require("../services/competitionCatalog.js");
 const { standingsStampHtml } = require("../services/standingsStamp.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { matchDetailPath } = require("../services/matchProgram.js");
+const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const { istanbulDay } = require("../services/matchStatus.js");
 
 const DOMAIN = "https://www.futbolradar.com";
@@ -108,6 +109,7 @@ function leaguePageCard(match) {
     homeScore: finalScore ? match.score.home : null,
     awayScore: finalScore ? match.score.away : null,
     actionHref: `../${matchDetailPath(match).replace(/^\.\//, "")}`,
+    broadcast: cardBroadcastLabel(match, "tr"),
     withMatchClick: true,
     locale: "tr"
   });
