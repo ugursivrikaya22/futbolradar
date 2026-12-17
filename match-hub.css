@@ -50,7 +50,7 @@
 
 .mh-sticky__inner {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
   align-items: center;
   gap: 10px;
   padding: 9px 20px;
@@ -66,6 +66,13 @@
   font-size: 14px; font-weight: 700; white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
+.mh-sticky__share {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 36px; padding: 0 14px; border-radius: 999px;
+  background: #0f1419; color: #fff; font-size: 13px; font-weight: 700;
+  text-decoration: none; white-space: nowrap;
+}
+.mh-sticky__share:hover, .mh-sticky__share:focus-visible { background: #272c30; color: #fff; }
 .mh-sticky__core { display: flex; flex-direction: column; align-items: center; gap: 2px; }
 .mh-sticky__score { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
 .mh-sticky__state {
@@ -318,7 +325,9 @@
 .mh-lazy__hint { font-size: 13px; color: var(--muted, #6b7c76); margin: 0; }
 
 @media (max-width: 720px) {
-  .mh-sticky__inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); padding: 8px 10px; }
+  .mh-sticky__inner { grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto; gap: 6px; padding: 8px 10px; }
+  .mh-sticky__share { padding: 0 10px; min-width: 44px; justify-content: center; }
+  .mh-sticky__share span { display: none; }
   .mh-sticky__team b { font-size: 12px; }
   .mh-sticky__score { font-size: 19px; }
   .mh-ev { grid-template-columns: 42px 24px minmax(0, 1fr); padding: 10px 4px; }

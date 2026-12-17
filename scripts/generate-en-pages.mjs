@@ -69,7 +69,7 @@ const { buildDailyHeadlines, scoreOf } = require("../services/dailyHeadlines.js"
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
-const { isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
+const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -284,7 +284,7 @@ const turkishOriginEnglish = publishableNews(readJson("news.json", []), { locale
   });
 
 const englishNewsList = rankEnglishNews(
-  [...englishSourced, ...turkishOriginEnglish].filter(isPublishableEnglish)
+  [...englishSourced, ...turkishOriginEnglish].map(withVerifiedSpeaker).filter(isPublishableEnglish)
 );
 
 /**
@@ -1154,6 +1154,10 @@ function playerRadarSection() {
     }).join("")
     : `<article class="card data-empty" data-card="empty-state"><strong>Waiting for data</strong><span>Trend player cards are only built from verified current-season records with a provider identity. This area fills in automatically once the squad sync delivers that data.</span></article>`;
 
+  // Veri yoksa bölüm hiç basılmaz: ne kart ne kategori varken yalnızca
+  // "Waiting for data" kutuları kalıyordu.
+  const trendBlock = trendPlayerCategoriesBlock();
+  if (!shortlist.length && !trendBlock) return "";
   return `<section class="container section section-player-radar" id="oyuncu-radar-preview" aria-labelledby="players-title" data-slider>
           ${sliderSectionHead({
     kicker: "Trending players",
@@ -1168,7 +1172,7 @@ function playerRadarSection() {
           <div class="slider-shell">
             <div class="slider-rail" id="player-radar-grid">${body}</div>
           </div>
-          <div class="trend-category-shell" id="trend-player-categories">${trendPlayerCategoriesBlock()}</div>
+          ${trendBlock ? `<div class="trend-category-shell" id="trend-player-categories">${trendBlock}</div>` : ""}
         </section>`;
 }
 

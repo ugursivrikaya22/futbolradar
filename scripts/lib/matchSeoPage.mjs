@@ -344,9 +344,9 @@ export const STR = {
     timeBodyPast: (h, a, hour) => `${h} vs ${a} kicked off at ${hour} Türkiye time (UTC+3).`,
     channelTitle: (h, a) => `Where to watch ${h} vs ${a}?`,
     channelTitlePast: (h, a) => `Which channel showed ${h} vs ${a}?`,
-    channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in Türkiye.`,
-    channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in Türkiye.`,
-    channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in Türkiye.`,
+    channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in the United States.`,
+    channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in the United States.`,
+    channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in the United States.`,
     lineups: "Probable line-ups",
     officialLineups: "Starting line-ups",
     lineupUnavailable: "Verified starting line-up data is not available for this match.",
@@ -1485,7 +1485,7 @@ export function faqEntries(entry, ctx) {
   // Kanal `services/broadcastSchedule.js` zincirinden geliyor: maç bazında
   // özel kayıt, yoksa lig yayıncı tablosu. Bilinmiyorsa kanal sorusu SSS'ye
   // hiç eklenmez — tahmini kanal ya da "açıklanmadı" cevabı yazılmaz.
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  const channel = broadcastLabel(broadcastChannel(entry, locale), locale);
   const competition = competitionName ? competitionLabel(competitionName, locale) : "";
   // Oynanmış maçta "yayınlanacak" demek sayfayı da şemayı da yanlış
   // yapıyordu; zaman kipi maçın durumunu izler.
@@ -1553,14 +1553,14 @@ export function faqEntries(entry, ctx) {
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
-  const channel = broadcastLabel(broadcastChannel(entry), ctx.locale);
+  const channel = broadcastLabel(broadcastChannel(entry, ctx.locale), ctx.locale);
   if (!channel) return "";
   const en = ctx.locale === "en";
   const title = en ? `Where to watch ${ctx.homeTeam} vs ${ctx.awayTeam}` : `${ctx.homeTeam} - ${ctx.awayTeam} hangi kanalda izlenir?`;
   const body = en
-    ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in Türkiye.`
+    ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in the United States.`
     : `${ctx.homeTeam} - ${ctx.awayTeam} maçı Türkiye'de ${channel} ekranlarından canlı yayınlanacak.`;
-  const source = broadcastSource(entry);
+  const source = broadcastSource(entry, ctx.locale);
   const sourceName = source ? broadcastSourceLabel(source.name, ctx.locale) : "";
   const sourceLine = sourceName ? `<p class="msp-broadcast-source" data-broadcast-source><small>${escapeHtml(en ? "Source" : "Kaynak")}: ${escapeHtml(sourceName)}</small></p>` : "";
   return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p>${sourceLine}</article></section>`;
@@ -1656,8 +1656,8 @@ export function radarPulseSectionHtml(ctx) {
  * Notification API var) çizer. Düğmeyi koşulsuz basmak, bildirim
  * gönderilemeyecek bir tarayıcıda okuyucudan izin istemek olurdu.
  *
- * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz: takip aboneliği o
- * kimliğe yazılıyor (bkz. server/pushSubscriptionRoute.js#isFollowKey).
+ * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz. (Telefon bildirimi artık
+ * maç kartındaki ★ + 🔔 ile açılır; bkz. server/matchPushRoute.js.)
  */
 export function matchFollowHtml(ctx) {
   const { locale, followFixtureId, pollSlug } = ctx;
@@ -1790,7 +1790,7 @@ export function countdownHtml(entry, ctx) {
   const kickoffIso = istanbulIso(entry.kickoff);
   if (!kickoffIso) return "";
 
-  const channel = broadcastChannel(entry);
+  const channel = broadcastChannel(entry, locale);
   return `<section class="msp-countdown" data-msp-countdown data-msp-countdown-kickoff="${escapeHtml(kickoffIso)}" aria-label="${escapeHtml(text.countdownTitle)}">` +
     `<p class="msp-countdown-when"><time datetime="${escapeHtml(kickoffIso)}">${escapeHtml(longDate(entry.kickoff, locale))}</time>` +
     `<b>${escapeHtml(clock(entry.kickoff))}</b><small>${escapeHtml(text.tsi)}</small></p>` +
@@ -1924,7 +1924,7 @@ export function heroHtml(entry, ctx) {
   const halftime = state === "post" && entry.score && scoreValue(entry.score.halftimeHome) !== null && scoreValue(entry.score.halftimeAway) !== null
     ? `<span class="msp-ht" data-msp-halftime>${escapeHtml(text.halftime)}: ${escapeHtml(entry.score.halftimeHome)}-${escapeHtml(entry.score.halftimeAway)}</span>`
     : `<span class="msp-ht" data-msp-halftime hidden></span>`;
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  const channel = broadcastLabel(broadcastChannel(entry, locale), locale);
   const kickoffIso = istanbulIso(entry.kickoff);
 
   return `<section class="msp-hero is-${escapeHtml(state)}" data-msp-hero data-msp-state="${escapeHtml(state)}" aria-label="${escapeHtml(`${homeTeam} - ${awayTeam}`)}">

@@ -12,6 +12,8 @@ const PROVIDER_CADENCE_MS = 15000;
 const NO_LIVE_CADENCE_MS = 60000;
 const LOW_QUOTA_CADENCE_MS = 60000;
 const EXHAUSTED_QUOTA_CADENCE_MS = 5 * 60 * 1000;
+// Bu süreden uzun aralıkla gelen görüntü karşılaştırılmaz, taban çizgisi olur.
+const OBSERVE_GAP_MS = 10 * 60 * 1000;
 const LIVE_STATUS_CODES = new Set(["LIVE", "IN_PLAY", "1H", "2H", "HT", "HALFTIME", "ET", "BT", "P", "INT", "PAUSED"]);
 
 function isoOrNull(value) {
@@ -263,7 +265,20 @@ function detectMatchEvents(previousById, matches, everPolled) {
       const prevReds = countRedCards(prev.events);
       const nextReds = countRedCards(match.events);
       if (nextReds > prevReds) {
-        events.push({ type: "red-card", match });
+        // Kartın kendisi (oyuncu, dakika, taraf) olay akışındaki önceki
+        // anlık görüntüde olmayan en son kırmızı kart; `ordinal` maçtaki
+        // kaçıncı kırmızı kart olduğu — sunucu örnekleri arasında aynı kartı
+        // aynı kimlikle tekilleştirmeye yarar.
+        const seen = new Set((Array.isArray(prev.events) ? prev.events : []).map(eventKey));
+        const fresh = (Array.isArray(match.events) ? match.events : []).filter((event) => event && !seen.has(eventKey(event)) && countRedCards([event]) > 0);
+        const card = fresh.length ? fresh[fresh.length - 1] : null;
+        events.push({
+          type: "red-card",
+          match,
+          side: card ? sideOfEvent(card, match) : null,
+          ordinal: nextReds,
+          card: card ? { player: card.player || null, time: card.time || null } : null
+        });
       }
     }
   }
@@ -357,6 +372,7 @@ class LiveScoreHub {
     this.previousMatchesById = new Map();
     this.pendingFinish = new Map();
     this.everPolled = false;
+    this.lastObservedAt = 0;
   }
 
   subscribe(listener) {
@@ -422,24 +438,8 @@ class LiveScoreHub {
           this.emit(packet);
 
         }
-        if (this.onMatchEvents && this.everPolled) {
-          const events = detectMatchEvents(this.previousMatchesById, matches.concat(finished), this.everPolled);
-          const previousWithoutFinished = new Map(this.previousMatchesById);
-          finished.forEach((match) => previousWithoutFinished.delete(match.id));
-          const gone = detectFinishedByDisappearance(previousWithoutFinished, matches, this.pendingFinish);
-          this.pendingFinish = gone.pending;
-          events.push(...gone.events);
-          if (events.length) {
-            try {
-              const result = this.onMatchEvents(events);
-              if (result && typeof result.catch === "function") result.catch(() => {});
-            } catch (error) { /* bildirim hatası akışı kesmez */ }
-          }
-        }
-        // Bekleyen (listeden düşmüş, henüz kesinleşmemiş) maçlar bir sonraki
-        // karşılaştırmada "önceki" olarak kalmamalı; ayrı haritada tutulur.
-        this.previousMatchesById = new Map(matches.map((match) => [match.id, match]));
-        this.everPolled = true;
+        const delivery = this.dispatchMatchEvents(matches, finished, receivedMs);
+        if (delivery && typeof delivery.catch === "function") delivery.catch(() => {});
         return packet;
       })
       .catch((error) => {
@@ -467,6 +467,70 @@ class LiveScoreHub {
     return this.inFlight;
   }
 
+  /**
+   * Önceki anlık görüntüyle karşılaştırır, olayları `onMatchEvents`e verir ve
+   * yeni anlık görüntüyü "önceki" yapar. `poll()` (SSE) ve `observe()`
+   * (/api/matches) aynı durumu paylaşır. Dönüş: bildirim sözünün kendisi
+   * (yoksa null); hata asla fırlatılmaz.
+   */
+  dispatchMatchEvents(matches, finished, receivedMs) {
+    // Uzun bir boşluktan sonra gelen ilk görüntü yalnızca taban çizgisidir:
+    // saatler önceki bir durumla karşılaştırmak eski olayları "yeni" sayardı.
+    if (this.lastObservedAt && receivedMs - this.lastObservedAt > OBSERVE_GAP_MS) {
+      this.previousMatchesById = new Map();
+      this.pendingFinish = new Map();
+      this.everPolled = false;
+    }
+    let delivery = null;
+    if (this.onMatchEvents && this.everPolled) {
+      const events = detectMatchEvents(this.previousMatchesById, matches.concat(finished), this.everPolled);
+      const previousWithoutFinished = new Map(this.previousMatchesById);
+      finished.forEach((match) => previousWithoutFinished.delete(match.id));
+      const gone = detectFinishedByDisappearance(previousWithoutFinished, matches, this.pendingFinish);
+      this.pendingFinish = gone.pending;
+      events.push(...gone.events);
+      if (events.length) {
+        try {
+          delivery = this.onMatchEvents(events) || null;
+        } catch (error) { /* bildirim hatası akışı kesmez */ }
+      }
+    }
+    // Bekleyen (listeden düşmüş, henüz kesinleşmemiş) maçlar bir sonraki
+    // karşılaştırmada "önceki" olarak kalmamalı; ayrı haritada tutulur.
+    this.previousMatchesById = new Map(matches.map((match) => [match.id, match]));
+    this.everPolled = true;
+    this.lastObservedAt = receivedMs;
+    return delivery;
+  }
+
+  /**
+   * SSE AÇIK DEĞİLKEN DE OLAY YAKALAMA — YENİ VERİ İSTEĞİ YOK.
+   *
+   * Hub kendi yoklamasını yalnızca bir okur canlı akışa (SSE) bağlıyken
+   * yapar. Okurların çoğu ise maç listesini `/api/matches` ile yoklar; o uç
+   * nokta da AYNI önbellekli canlı skor yanıtını okur. Burada o yanıt, hub'ın
+   * kendi yoklamasıyla aynı karşılaştırmadan geçirilir: sağlayıcıya tek bir
+   * fazladan istek atılmaz, yalnızca zaten alınmış satırlar incelenir.
+   *
+   * Dönüş: bildirim gönderiminin sözü (yoksa null). Hata fırlatmaz.
+   */
+  observe(rows) {
+    if (!this.onMatchEvents) return null;
+    try {
+      const receivedMs = this.now();
+      const serverReceivedAt = new Date(receivedMs).toISOString();
+      const allRows = Array.isArray(rows) ? rows : [];
+      const matches = allRows.filter(isLiveMatch).map((match) => matchSnapshot(match, serverReceivedAt));
+      const finished = allRows
+        .filter((match) => !isLiveMatch(match) && FINISHED_STATUSES.has(statusCode(match)))
+        .map((match) => matchSnapshot(match, serverReceivedAt))
+        .filter((match) => this.previousMatchesById.has(match.id));
+      return this.dispatchMatchEvents(matches, finished, receivedMs);
+    } catch (error) {
+      return null;
+    }
+  }
+
   stop() {
     if (this.timer) this.clearTimer(this.timer);
     this.timer = null;
@@ -478,6 +542,7 @@ class LiveScoreHub {
     this.previousMatchesById = new Map();
     this.pendingFinish = new Map();
     this.everPolled = false;
+    this.lastObservedAt = 0;
   }
 }
 
@@ -493,8 +558,52 @@ function getLiveScoreHub() {
   return globalThis[key];
 }
 
+/**
+ * Vercel'in istek bağlamındaki `waitUntil` (yanıt döndükten sonra işin
+ * tamamlanmasını bekletir). `@vercel/functions` paketinin kullandığı aynı
+ * genel sembol; bağımlılık eklenmez. Yoksa (yerel/test) null.
+ */
+function platformWaitUntil() {
+  try {
+    const context = globalThis[Symbol.for("@vercel/request-context")];
+    const value = context && typeof context.get === "function" ? context.get() : null;
+    return value && typeof value.waitUntil === "function" ? value.waitUntil.bind(value) : null;
+  } catch (error) {
+    return null;
+  }
+}
+
+const OBSERVE_AWAIT_MS = 4000;
+
+/**
+ * `/api/matches`in zaten aldığı canlı satırları maç bildirimi hattına verir.
+ * Bildirim yapılandırılmamışsa ya da olay yoksa hemen döner. Gönderim
+ * Vercel'de `waitUntil` ile yanıtı bekletmeden tamamlanır; o yoksa en fazla
+ * OBSERVE_AWAIT_MS beklenir. Hiçbir koşulda hata fırlatmaz.
+ */
+async function observeLiveScoresForPush(rows, { hub, waitUntil = platformWaitUntil(), awaitMs = OBSERVE_AWAIT_MS } = {}) {
+  try {
+    if (!hub && process.env.PUSH_DELIVERY_MODE === "worker") return false;
+    if (!hub && !require("./pushNotifier").isConfigured()) return false;
+    const delivery = (hub || getLiveScoreHub()).observe(rows);
+    if (!delivery || typeof delivery.then !== "function") return false;
+    const settled = Promise.resolve(delivery).catch(() => null);
+    if (waitUntil) {
+      waitUntil(settled);
+      return true;
+    }
+    let timer;
+    await Promise.race([settled, new Promise((resolve) => { timer = setTimeout(resolve, awaitMs); })]);
+    clearTimeout(timer);
+    return true;
+  } catch (error) {
+    return false;
+  }
+}
+
 module.exports = {
   EXHAUSTED_QUOTA_CADENCE_MS,
+  observeLiveScoresForPush,
   LIVE_STATUS_CODES,
   LOW_QUOTA_CADENCE_MS,
   NO_LIVE_CADENCE_MS,
