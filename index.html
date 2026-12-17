@@ -261,6 +261,36 @@ render();if(Date.now()<hideAt){timer=setInterval(function(){var now=Date.now();i
         <div data-radar-home-body></div>
       </section>
 <!-- prerender:home-match-banner:start -->
+<style>.home-match-banner{margin:12px auto 0;padding:0 12px;max-width:1200px;box-sizing:border-box}
+.home-match-banner__card{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#a90432 0%,#fdb912 140%);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.home-match-banner__text{flex:1 1 220px;min-width:0}
+.home-match-banner__eyebrow{display:block;font-size:12px;font-weight:600;opacity:.92;letter-spacing:.02em}
+.home-match-banner__headline{margin:2px 0;font-size:clamp(19px,5.4vw,26px);line-height:1.2;font-weight:800;color:#fff;overflow-wrap:anywhere}
+.home-match-banner__detail{margin:0;font-size:14px;font-weight:600}
+.home-match-banner__cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#fff;color:#a90432;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box;text-align:center}
+.home-match-banner__source{flex-basis:100%;font-size:11px;opacity:.9}
+.home-match-banner__source a{color:#fff;display:inline-block;min-height:32px;line-height:32px}
+@media (max-width:480px){.home-match-banner__cta{width:100%}}</style>
+<section class="home-match-banner" data-home-match-banner data-expires="2026-12-14T19:30:00.000Z" aria-label="Bugün Gaziantep FK – Beşiktaş">
+  <div class="home-match-banner__card">
+    <div class="home-match-banner__text">
+      <span class="home-match-banner__eyebrow">Trendyol Süper Lig · 15. hafta</span>
+      <h2 class="home-match-banner__headline">Bugün Gaziantep FK – Beşiktaş</h2>
+      <p class="home-match-banner__detail">14 Aralık 2026 · 20.00 TSİ · Gaziantep Stadyumu · Hakem: Mehmet Türkmen</p>
+    </div>
+    
+    <a class="home-match-banner__cta" href="./mac/gaziantep-fk-besiktas-14-aralik-2026">Maç sayfasını aç: saat, hakem, yayın</a>
+    <span class="home-match-banner__source">Kaynak: <a href="https://www.tff.org/default.aspx?pageID=600" target="_blank" rel="nofollow noopener noreferrer">TFF.org</a></span>
+  </div>
+</section>
+<script type="application/json" id="home-match-banner-data">[{"id":"gaziantep-fk-besiktas-2026-12-14-bugun","eyebrow":"Trendyol Süper Lig · 15. hafta","headline":"Bugün Gaziantep FK – Beşiktaş","detail":"14 Aralık 2026 · 20.00 TSİ · Gaziantep Stadyumu · Hakem: Mehmet Türkmen","cta":"Maç sayfasını aç: saat, hakem, yayın","url":"/mac/gaziantep-fk-besiktas-14-aralik-2026","showFrom":"2026-12-14T00:00:00+03:00","expiresAt":"2026-12-14T19:30:00.000Z","sourceUrl":"https://www.tff.org/default.aspx?pageID=600","sourceName":"TFF.org","fixtureId":"","kickoff":"2026-12-14T20:00:00+03:00"}]</script>
+<script>(function(){var d=document.getElementById("home-match-banner-data");if(!d)return;var items;try{items=JSON.parse(d.textContent)}catch(e){return}var base="./";
+function pick(){var now=Date.now();for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from<=now&&now<to)return items[i];}return null}
+function dayOf(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms))}
+function relabel(text,kickoff){var kick=Date.parse(kickoff||"");if(!isFinite(kick))return text;var today=dayOf(Date.now()),kickDay=dayOf(kick),tomorrow=dayOf(Date.now()+86400000);var word=kickDay===today?"Bugün":(kickDay===tomorrow?"Yarın":"");if(!word)return text;return String(text||"").replace(/^(Bugün|Yarın)\b/,word)}
+function apply(item){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var headline=relabel(item.headline,item.kickoff);b.setAttribute("data-expires",item.expiresAt);b.setAttribute("aria-label",headline);var h=b.querySelector(".home-match-banner__headline");if(h)h.textContent=headline;var e=b.querySelector(".home-match-banner__eyebrow");if(e){if(item.eyebrow){e.textContent=item.eyebrow;e.removeAttribute("hidden")}else{e.textContent="";e.setAttribute("hidden","")}}var p=b.querySelector(".home-match-banner__detail");if(p){if(item.detail){p.textContent=item.detail;p.removeAttribute("hidden")}else{p.textContent="";p.setAttribute("hidden","")}}var a=b.querySelector(".home-match-banner__cta");if(a){a.setAttribute("href",base+String(item.url||"").replace(/^\//,""));a.textContent=item.cta||"Maç sayfasını aç"}var s=b.querySelector(".home-match-banner__source a");if(s){s.setAttribute("href",item.sourceUrl);s.textContent=item.sourceName}var l=b.querySelector("[data-lsw]");if(l){if(item.fixtureId&&item.fixtureId===l.getAttribute("data-lsw-fixture"))l.removeAttribute("hidden");else l.setAttribute("hidden","")}b.removeAttribute("hidden")}
+function tick(){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var item=pick();if(!item){b.remove();return}apply(item);var now=Date.now(),next=Infinity;for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from>now&&from<next)next=from;if(to>now&&to<next)next=to}if(isFinite(next))setTimeout(tick,Math.max(50,Math.min(next-now+50,2147483647)))}
+tick();})();</script>
 <!-- prerender:home-match-banner:end -->
         <section class="container hero" id="hero-canli-skor">
           <div>

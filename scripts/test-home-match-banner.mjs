@@ -37,6 +37,7 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "gaziantep-fk-besiktas-2026-12-14-bugun",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,8 +145,21 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), ["gaziantep-fk-besiktas-2026-12-14-bugun"]);
+const afterKg = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") });
+assert.match(afterKg, /hidden/);
+assert.match(afterKg, /Bugün Gaziantep FK – Beşiktaş/);
+
+// 14 Aralık 2026 09:00 TSİ: günün tek Süper Lig maçı Gaziantep FK – Beşiktaş.
+const gaziantepMorning = "2026-12-14T09:00:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(gaziantepMorning))), ["gaziantep-fk-besiktas-2026-12-14-bugun"]);
+const gaziantepHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(gaziantepMorning)), { base: "./", now: at(gaziantepMorning) });
+assert.match(gaziantepHtml, /Bugün Gaziantep FK – Beşiktaş/);
+assert.match(gaziantepHtml, /20\.00 TSİ · Gaziantep Stadyumu · Hakem: Mehmet Türkmen/);
+assert.match(gaziantepHtml, /href="\.\/mac\/gaziantep-fk-besiktas-14-aralik-2026"/);
+assert.match(gaziantepHtml, /href="https:\/\/www\.tff\.org\/default\.aspx\?pageID=600"[^>]*rel="nofollow noopener noreferrer"/);
+assert.doesNotMatch(gaziantepHtml, /data-lsw-fixture="/);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-14T22:30:00+03:00"))), []);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
