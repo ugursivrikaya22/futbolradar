@@ -5,7 +5,7 @@
  *   • Sıralar 1'den kesintisiz, değerler sıraya göre azalan (eşitlik serbest).
  *   • Aynı futbolcu bir listede iki kez geçmez.
  *   • Sayfa: tek H1, kanonik, FAQ ve ItemList şeması, "undefined"/"NaN" yok.
- *   • Süper Lig oyuncusu profil sayfasına bağlanır.
+ *   • Profil sayfası olan Süper Lig oyuncusu profiline bağlanır.
  */
 import assert from "node:assert/strict";
 import fs from "node:fs";
@@ -46,7 +46,16 @@ const model = buildModel({ data });
 assert.ok(model.sections.world && model.sections.turkish, "iki bölüm de çizilmeli");
 assert.ok(model.indexable, "dünya listesi varken sayfa indekslenebilir olmalı");
 const linked = model.turkish.players.filter((p) => p.href);
-assert.ok(linked.length >= 5, `Süper Lig oyuncuları profillere bağlanmalı (bağlı: ${linked.length})`);
+// Liste artık kaynağın yayımladığı kadar (Aralık 2026: ilk 10). Sabit bir
+// eşik yerine: profil sayfası olan HER Süper Lig oyuncusu bağlanmalı ve
+// listede en az dört bağlı oyuncu bulunmalı.
+const SUPER_LIG = /Galatasaray|Fenerbahçe|Beşiktaş|Trabzonspor|Başakşehir|Samsunspor|Göztepe/;
+const slugTable = JSON.parse(fs.readFileSync(path.join(root, "data", "player-url-slugs.json"), "utf8"));
+const hasProfile = (name) => (slugTable.entries || []).some((e) => e.fullName === name || e.name === name);
+for (const p of model.turkish.players) {
+  if (SUPER_LIG.test(p.club || "") && hasProfile(p.name)) assert.ok(p.href, `profili olan Süper Lig oyuncusu bağlanmalı: ${p.name}`);
+}
+assert.ok(linked.length >= 4, `Süper Lig oyuncuları profillere bağlanmalı (bağlı: ${linked.length})`);
 
 // Kaynaksız liste çizilmez.
 const noSource = buildModel({ data: { ...data, world: { ...data.world, source: { name: "x", url: "https://example.com/x" } } } });
