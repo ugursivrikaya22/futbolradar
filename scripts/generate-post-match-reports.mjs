@@ -95,12 +95,26 @@ function sameRealMatch(left, right) {
 // kayıtları ekler; bir sağlayıcı eski fikstürü güncel pencereden
 // kaldırdığında raporun ve kanonik URL'nin kaybolmaması için var, güncel
 // kayıtla çakışan bir hayalet kimlik üretmek için değil.
+// HIZ: sameRealMatch yalnızca başlama saati BİREBİR aynı kayıtları eşleyebilir,
+// bu yüzden havuz başlama saatine göre kovalanır. Eskiden her arşiv kaydı
+// için tüm havuz taranıyordu (~12 bin kayıtta O(n²), derlemede ~10 dakika).
+const kickoffKey = (match) => (match && (match.kickoff || match.date || match.utcDate)) || "";
 const poolById = new Map(curatedMatches().map((match) => [match.id, match]));
+const poolByKickoff = new Map();
+const addToKickoffIndex = (match) => {
+  const key = kickoffKey(match);
+  if (!key) return;
+  if (!poolByKickoff.has(key)) poolByKickoff.set(key, []);
+  poolByKickoff.get(key).push(match);
+};
+for (const match of poolById.values()) addToKickoffIndex(match);
 for (const archived of permanentArchive) {
   if (poolById.has(archived.id)) continue;
-  const hasLiveEquivalent = [...poolById.values()].some((live) => sameRealMatch(live, archived));
+  const sameKickoff = poolByKickoff.get(kickoffKey(archived)) || [];
+  const hasLiveEquivalent = sameKickoff.some((live) => sameRealMatch(live, archived));
   if (hasLiveEquivalent) continue;
   poolById.set(archived.id, archived);
+  addToKickoffIndex(archived);
 }
 const pool = [...poolById.values()];
 
