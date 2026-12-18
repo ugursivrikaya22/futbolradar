@@ -25397,3 +25397,64 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   }
   .fixture-card--mega .fixture-row-name { font-size: 1.22em; }
 }
+
+/* KOMPAKT MAÇ KARTI (18 Ara 2026). Maçlar / canlı skor ızgarasındaki kartlar
+   çok uzundu (≈340–470px): yıldız, bildirim, "Analizi İncele" ve "X'te paylaş"
+   alt alta dört tam satır kaplıyordu. Bu dört düğme artık ikişerli yan yana
+   ve alçak; boşluklar ve yazılar bir tık küçük. İçerik kaybı yok. Dokunmatik
+   ekranda düğme yüksekliği 40px'in altına inmez. */
+.matches-grid .fixture-card {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 6px;
+  padding: 8px 10px;
+}
+
+.matches-grid .fixture-card > * {
+  grid-column: 1 / -1;
+}
+
+.matches-grid .fixture-card > .match-star-button,
+.matches-grid .fixture-card > .match-follow-button,
+.matches-grid .fixture-card > .fixture-card-action,
+.matches-grid .fixture-card > .fixture-card-share {
+  grid-column: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matches-grid .fixture-card > .match-star-button .match-star-icon {
+  font-size: 14px;
+}
+
+.matches-grid .fixture-card-meta {
+  font-size: 0.74rem;
+}
+
+.matches-grid .fixture-card-quicklinks {
+  gap: 4px;
+}
+
+.matches-grid .fixture-card-quicklinks a {
+  min-height: 24px;
+  padding: 2px 5px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .matches-grid .fixture-card > .match-star-button,
+  .matches-grid .fixture-card > .match-follow-button,
+  .matches-grid .fixture-card > .fixture-card-action,
+  .matches-grid .fixture-card > .fixture-card-share {
+    min-height: 40px;
+    font-size: 0.78rem;
+  }
+}

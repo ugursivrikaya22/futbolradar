@@ -1805,6 +1805,54 @@
   }
 
   /**
+   * Aynı adı taşıyan farklı ülke ligleri ("Premier League" hem İngiltere hem
+   * Galler) kartta karışmasın: lig adı genel bir adsa ve maçın ülkesi o adın
+   * bilinen sahibinden farklıysa ülke parantez içinde eklenir.
+   * Örn. Galler → "Premier League (Galler)". İngiltere maçları olduğu gibi kalır.
+   */
+  var GENERIC_LEAGUE_HOME = {
+    "premier league": "england",
+    "bundesliga": "germany",
+    "serie a": "italy",
+    "ligue 1": "france",
+    "la liga": "spain",
+    "primera división": "spain",
+    "eredivisie": "netherlands",
+    "super league": "",
+    "premier division": "",
+    "first division": "",
+    "1. division": "",
+    "division 1": "",
+    "championship": "england",
+    "league one": "england",
+    "league two": "england",
+    "cup": ""
+  };
+  var COUNTRY_TR = {
+    wales: "Galler", scotland: "İskoçya", "northern-ireland": "Kuzey İrlanda", "northern ireland": "Kuzey İrlanda",
+    ireland: "İrlanda", england: "İngiltere", austria: "Avusturya", switzerland: "İsviçre", germany: "Almanya",
+    italy: "İtalya", france: "Fransa", spain: "İspanya", netherlands: "Hollanda", belgium: "Belçika",
+    greece: "Yunanistan", russia: "Rusya", ukraine: "Ukrayna", egypt: "Mısır", "south-africa": "Güney Afrika",
+    "south africa": "Güney Afrika", kenya: "Kenya", ghana: "Gana", nigeria: "Nijerya", malta: "Malta",
+    "hong-kong": "Hong Kong", "hong kong": "Hong Kong", china: "Çin", india: "Hindistan", denmark: "Danimarka",
+    sweden: "İsveç", norway: "Norveç", finland: "Finlandiya", brazil: "Brezilya", argentina: "Arjantin",
+    usa: "ABD", australia: "Avustralya", "saudi-arabia": "Suudi Arabistan", "saudi arabia": "Suudi Arabistan",
+    "united-arab-emirates": "BAE", "united arab emirates": "BAE", qatar: "Katar", turkey: "Türkiye"
+  };
+
+  function leagueLabel(match) {
+    var name = String((match && match.league) || "").trim();
+    if (!name) return displayValue(name);
+    var key = name.toLocaleLowerCase("en");
+    if (!Object.prototype.hasOwnProperty.call(GENERIC_LEAGUE_HOME, key)) return name;
+    var country = String((match && (match.leagueCountry || match.country)) || "").trim();
+    if (!country) return name;
+    var countryKey = country.toLocaleLowerCase("en");
+    if (countryKey === GENERIC_LEAGUE_HOME[key]) return name;
+    return name + " (" + (COUNTRY_TR[countryKey] || country) + ")";
+  }
+
+  /**
    * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
    * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
    */
@@ -3781,7 +3829,7 @@
       '<article class="fixture-card' + (meta.live ? " is-live" : "") + (meta.finished ? " is-final" : "") +
       '" data-card="fixture" data-match="' + escapeHtml(stableMatchId(match)) + '">' +
       '<div class="fixture-card-top">' +
-      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       '<span class="fixture-card-state ' + meta.className + '">' +
       (meta.live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") +
       escapeHtml(meta.label) +
@@ -4480,7 +4528,7 @@
       '<div class="featured-fixture' + (meta.live ? " is-live" : "") + '"' + reasonAttrs +
       ' data-kickoff="' + escapeHtml(match.kickoff || "") + '">' +
       '<div class="featured-fixture-head">' +
-      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       "<span>" + escapeHtml(match.venue || formatMatchDate(todayInIstanbul())) + "</span>" +
       "</div>" +
       '<div class="featured-fixture-board">' +
