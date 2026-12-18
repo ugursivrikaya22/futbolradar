@@ -37,6 +37,9 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "kasimpasa-fenerbahce-2026-12-18-bugun",
+  "galatasaray-alanyaspor-2026-12-19-yarin",
+  "galatasaray-alanyaspor-2026-12-19-bugun",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,8 +147,34 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), [
+  "kasimpasa-fenerbahce-2026-12-18-bugun",
+  "galatasaray-alanyaspor-2026-12-19-yarin",
+  "galatasaray-alanyaspor-2026-12-19-bugun",
+]);
+const afterWeek15 = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") });
+assert.match(afterWeek15, /hidden/);
+assert.match(afterWeek15, /Bugün Kasımpaşa – Fenerbahçe/);
+
+// 18 Aralık 2026 09:00 TSİ: bant Kasımpaşa–Fenerbahçe. Maç bitince (22.30) yarına, 19 Aralık'ta Galatasaray–Alanyaspor'a geçer.
+const fridayMorning = "2026-12-18T09:00:00+03:00";
+const fridayFullTime = "2026-12-18T22:30:00+03:00";
+const saturdayMorning = "2026-12-19T09:00:00+03:00";
+const saturdayFullTime = "2026-12-19T21:30:00+03:00";
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(fridayMorning))), ["kasimpasa-fenerbahce-2026-12-18-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(fridayFullTime))), ["galatasaray-alanyaspor-2026-12-19-yarin"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(saturdayMorning))), ["galatasaray-alanyaspor-2026-12-19-bugun"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(saturdayFullTime))), []);
+const fridayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(fridayMorning)), { base: "./", now: at(fridayMorning) });
+assert.match(fridayHtml, /Bugün Kasımpaşa – Fenerbahçe/);
+assert.match(fridayHtml, /href="\.\/mac\/kasimpasa-fenerbahce-18-aralik-2026"/);
+assert.match(fridayHtml, /20\.00 TSİ · Recep Tayyip Erdoğan Stadyumu · Hakem: Ozan Ergün/);
+assert.match(fridayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=29&amp;macId=317920"[^>]*rel="nofollow noopener noreferrer"/);
+assert.doesNotMatch(fridayHtml, /data-lsw-fixture="/);
+const saturdayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at(saturdayMorning)), { base: "./", now: at(saturdayMorning) });
+assert.match(saturdayHtml, /Bugün Galatasaray – Alanyaspor/);
+assert.match(saturdayHtml, /19\.00 TSİ · Ali Sami Yen Spor Kompleksi RAMS Park · Hakem: Atilla Karaoğlan/);
+assert.match(saturdayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=29&amp;macId=317925"[^>]*rel="nofollow noopener noreferrer"/);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
