@@ -37,6 +37,7 @@ assert.deepEqual(ids(sched), [
   "besiktas-samsunspor-2026-12-06-bugun",
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
+  "kasimpasa-fenerbahce-2026-12-18-aksam",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -144,11 +145,22 @@ assert.match(sundayHtml, /href="https:\/\/www\.tff\.org\/Default\.aspx\?pageId=2
 // 7 Aralık 2026: Kasımpaşa–Göztepe 20.00'de başladı; maç bittikten sonra (22.30+) bant ana sayfada kalmaz.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03:00"))), ["kasimpasa-goztepe-2026-12-07-bugun"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), []);
-assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00")), { now: at("2026-12-07T22:45:00+03:00") }), "");
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), ["kasimpasa-fenerbahce-2026-12-18-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:45:00+03:00"))), []);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
 const kgLive = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T21:00:00+03:00")), { now: at("2026-12-07T21:00:00+03:00") });
 assert.match(kgLive, /"expiresAt":"2026-12-07T19:30:00\.000Z"/);
 assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
+
+// 18 Aralık 2026: Kasımpaşa–Fenerbahçe 20.00 (hakem Ozan Ergün, AA kaynaklı); maç bitince bant düşer.
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T07:30:00+03:00"))), []);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T12:00:00+03:00"))), ["kasimpasa-fenerbahce-2026-12-18-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T22:31:00+03:00"))), []);
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-18T22:45:00+03:00"))), []);
+assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-18T22:45:00+03:00")), { now: at("2026-12-18T22:45:00+03:00") }), "");
+const kfHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-18T12:00:00+03:00")), { base: "./", now: at("2026-12-18T12:00:00+03:00") });
+assert.match(kfHtml, /Bu akşam Kasımpaşa – Fenerbahçe/);
+assert.match(kfHtml, /Recep Tayyip Erdoğan Stadyumu · Hakem: Ozan Ergün/);
+assert.match(kfHtml, /href="\.\/mac\/kasimpasa-fenerbahce-18-aralik-2026"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
