@@ -269,14 +269,16 @@ function filterPublishable(matches, options = {}) {
   return { eligible, excluded, pending };
 }
 
-/** İç günlük: elenen maçlar tek satırda, sayfa üreticileri ve CI için. */
+/**
+ * İç günlük: elenen maçlar TEK SATIR. Maç başına bir warn, Vercel derleme
+ * günlüğünü 4 MB sınırında kesip derlemeyi düşürüyordu.
+ */
 function logExcluded(scope, excluded) {
   if (!excluded || !excluded.length) {
     return;
   }
-  for (const item of excluded) {
-    console.warn(`[futbolradar:match-excluded] scope=${scope} id=${item.id} reason="${item.reason}"`);
-  }
+  const sample = excluded.slice(0, 8).map((item) => `${item.id}:${item.reason}`).join(",");
+  console.warn(`[futbolradar:match-excluded] scope=${scope} count=${excluded.length} sample="${sample}"`);
 }
 
 /**
@@ -288,9 +290,8 @@ function logDataGaps(scope, pending) {
   if (!pending || !pending.length) {
     return;
   }
-  for (const item of pending) {
-    console.warn(`[futbolradar:match-data-gap] scope=${scope} id=${item.id} awaiting="${item.fields.join(",")}"`);
-  }
+  const sample = pending.slice(0, 8).map((item) => `${item.id}:${item.fields.join("+")}`).join(",");
+  console.warn(`[futbolradar:match-data-gap] scope=${scope} count=${pending.length} sample="${sample}"`);
 }
 
 module.exports = {
