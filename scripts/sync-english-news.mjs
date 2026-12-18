@@ -26,7 +26,8 @@ const {
   isStillAcceptable,
   jaccard,
   rankEnglishNews,
-  withUniqueEnglishMetadata
+  withUniqueEnglishMetadata,
+  withVerifiedSpeaker
 } = require("../services/englishNews.js");
 
 const ROOT = process.cwd();
@@ -145,7 +146,7 @@ export async function synchronizeEnglishNews(options = {}) {
    * Süzgeç burada, birleştirmeden ÖNCE çalışır.
    */
   const stored = options.existing || readExisting();
-  const existing = stored.filter(isStillAcceptable);
+  const existing = stored.filter(isStillAcceptable).map(withVerifiedSpeaker);
   const purged = stored.length - existing.length;
 
   const candidates = [];

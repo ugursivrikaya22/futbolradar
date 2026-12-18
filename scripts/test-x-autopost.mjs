@@ -323,4 +323,80 @@ await test("maç öncesi kuru koşu: anahtar yoksa hiçbir şey gönderilmez", a
   assert.equal(r.mode, "dry-run"); assert.equal(tw.sent.length, 0); assert.ok(r.dryRun[0].poll);
 });
 
+/* ---------------- OAuth 2.0 (1 Aralık 2026 sonrası uygulamalar) ---------------- */
+const oauth2 = require("../services/xAutopost/oauth2.js");
+const O2_ENV = { X_AUTOPOST_ENABLED: "1", X_OAUTH2_CLIENT_ID: "cid", X_OAUTH2_CLIENT_SECRET: "csec", X_OAUTH2_REFRESH_TOKEN: "RT-SEED" };
+function memTokenStore() {
+  let row = null;
+  return {
+    get row() { return row; },
+    async read() { return row ? { ...row } : null; },
+    async insert(r) { if (row) return false; row = { id: "x-default", ...r }; return true; },
+    async swap(prev, r) { if (!row || row.refresh_token !== prev) return false; row = { ...row, ...r }; return true; }
+  };
+}
+function o2Fetcher({ refreshOk = true } = {}) {
+  const calls = []; let issued = 0;
+  const fetcher = async (url, init) => {
+    if (url === oauth2.TOKEN_ENDPOINT) {
+      const body = new URLSearchParams(init.body);
+      calls.push({ type: "token", refresh: body.get("refresh_token"), auth: init.headers.Authorization });
+      assert.equal(init.headers.Authorization, `Basic ${Buffer.from("cid:csec").toString("base64")}`);
+      assert.equal(body.get("grant_type"), "refresh_token");
+      if (!refreshOk || body.get("refresh_token") === "RT-DEAD") return { ok: false, status: 400, json: async () => ({ error: "invalid_request" }) };
+      issued += 1;
+      return { ok: true, status: 200, json: async () => ({ access_token: `AT${issued}`, refresh_token: `RT${issued + 1}`, expires_in: 7200, token_type: "bearer" }) };
+    }
+    assert.equal(url, "https://api.x.com/2/tweets");
+    calls.push({ type: "tweet", auth: init.headers.Authorization });
+    return { ok: true, status: 201, json: async () => ({ data: { id: "9001" } }) };
+  };
+  return { calls, fetcher };
+}
+
+await test("OAuth 2.0: yalnız OAuth 2.0 anahtarlarıyla canlı mod; OAuth 1.0a tamsa o kullanılır", async () => {
+  const cfg = x.config(O2_ENV);
+  assert.deepEqual(cfg.missing, []); assert.equal(cfg.live, true); assert.ok(cfg.creds.oauth2);
+  const both = x.config({ ...LIVE_ENV, ...O2_ENV });
+  assert.equal(both.creds.oauth2, undefined, "OAuth 1.0a tamsa ona dokunulmaz");
+  assert.deepEqual(x.config({ X_AUTOPOST_ENABLED: "1" }).missing, ["X_OAUTH2_CLIENT_ID", "X_OAUTH2_CLIENT_SECRET", "X_OAUTH2_REFRESH_TOKEN"]);
+});
+
+await test("OAuth 2.0: ilk tweette yeniler, belirteci saklar, süre içinde tekrar yenilemez, dönen yeni yenileme belirtecini kullanır", async () => {
+  const store = memTokenStore(); const f = o2Fetcher();
+  const creds = { ...x.config(O2_ENV).creds, tokenStore: store };
+  await x.postTweet("bir", creds, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.map((c) => c.type), ["token", "tweet"]);
+  assert.equal(f.calls[0].refresh, "RT-SEED"); assert.equal(f.calls[1].auth, "Bearer AT1");
+  assert.equal(store.row.refresh_token, "RT2", "dönen yeni yenileme belirteci saklanır");
+  await x.postTweet("iki", creds, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.map((c) => c.type), ["token", "tweet", "tweet"], "süre dolmadan yenileme yok");
+  store.row.expires_at = new Date(Date.now() - 1000).toISOString();
+  await x.postTweet("üç", creds, { fetcher: f.fetcher });
+  assert.equal(f.calls[3].refresh, "RT2", "süre dolunca saklanan belirteçle yeniler");
+  assert.equal(f.calls[4].auth, "Bearer AT2"); assert.equal(store.row.refresh_token, "RT3");
+});
+
+await test("OAuth 2.0: saklanan belirteç ölmüşse Vercel'deki yeni başlangıç belirteci denenir", async () => {
+  const store = memTokenStore(); await store.insert({ refresh_token: "RT-DEAD", access_token: null, expires_at: null });
+  const f = o2Fetcher();
+  await x.postTweet("t", { ...x.config(O2_ENV).creds, tokenStore: store }, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.filter((c) => c.type === "token").map((c) => c.refresh), ["RT-DEAD", "RT-SEED"]);
+  assert.equal(store.row.refresh_token, "RT2");
+});
+
+await test("OAuth 2.0: yenileme başarısızsa geçici hata (401), belirteç hata metnine yazılmaz, tweet kalıcı başarısız sayılmaz", async () => {
+  const f = o2Fetcher({ refreshOk: false });
+  await assert.rejects(() => x.postTweet("t", { ...x.config(O2_ENV).creds, tokenStore: memTokenStore() }, { fetcher: f.fetcher }), (e) => {
+    assert.equal(e.status, 401); assert.ok(!/RT-SEED|csec|cid/.test(e.message)); return true;
+  });
+  const db = fakeSupabase();
+  const r = await x.runXAutopost({ env: O2_ENV, now: NOW, data: data(), store: createStore({ request: db.request }), fetcher: async (url, init) => {
+    if (url === oauth2.TOKEN_ENDPOINT) return { ok: false, status: 400, json: async () => ({ error: "invalid_request" }) };
+    throw new Error("tweet atılmamalı");
+  }, log: quiet });
+  assert.equal(r.posted.length, 0);
+  assert.ok(![...db.rows.values()].some((row) => row.status === "failed"), "yenileme hatasında tweet 'failed' yazılmaz");
+});
+
 console.log(`\n${passed} test geçti${process.exitCode ? " — HATA VAR" : ""}`);

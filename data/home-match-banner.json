@@ -1,5 +1,5 @@
 {
-  "_comment": "ANA SAYFA 'BU AKŞAM' MAÇ BANDI. Elle düzenlenir; işaretleme: scripts/lib/homeMatchBanner.mjs, basım: scripts/prerender-core-pages.mjs (prerender:home-match-banner yuvası). Öğe yalnızca showFrom ≤ şimdi < expiresAt aralığında basılır; tarayıcıdaki satır içi betik de expiresAt geçince bandı gizler (bayat duyuru kalmaz). Saat/stat/hakem gibi olgular yalnızca sourceUrl'deki kaynaktan yazılır; sourceUrl alan adı services/sourceLinks.js beyaz listesinde olmalı.",
+  "_comment": "ANA SAYFA 'BU AKŞAM' MAÇ BANDI. Elle düzenlenir; işaretleme: scripts/lib/homeMatchBanner.mjs, basım: scripts/prerender-core-pages.mjs (prerender:home-match-banner yuvası). Öğe yalnızca showFrom ≤ şimdi < expiresAt aralığında basılır; tarayıcıdaki satır içi betik de expiresAt geçince bandı gizler (bayat duyuru kalmaz). Saat/stat/hakem gibi olgular yalnızca sourceUrl'deki kaynaktan yazılır; sourceUrl alan adı services/sourceLinks.js beyaz listesinde olmalı. Aynı anda birden çok pencere açıksa satırlar tek kartta alt alta, küçültülmüş basılır; analysisUrl verilirse birincil düğme maç önü analizine gider.",
   "items": [
     {
       "id": "galatasaray-stuttgart-2026-11-03",
@@ -162,6 +162,34 @@
       "expiresAt": "2026-12-08T00:00:00+03:00",
       "sourceUrl": "https://www.tff.org/Default.aspx?pageId=29&macId=317902",
       "sourceName": "TFF.org"
+    },
+    {
+      "id": "kasimpasa-fenerbahce-2026-12-18-aksam",
+      "eyebrow": "Trendyol Süper Lig · 16. hafta",
+      "headline": "Bu akşam Kasımpaşa – Fenerbahçe",
+      "kickoff": "2026-12-18T20:00:00+03:00",
+      "detail": "18 Aralık 2026 · 20.00 TSİ · Recep Tayyip Erdoğan Stadyumu · Hakem: Ozan Ergün",
+      "cta": "Maç sayfası",
+      "url": "/mac/kasimpasa-fenerbahce-18-aralik-2026",
+      "showFrom": "2026-12-18T08:00:00+03:00",
+      "expiresAt": "2026-12-19T00:00:00+03:00",
+      "sourceUrl": "https://www.aa.com.tr/tr/spor/super-ligde-16-hafta-maclarinda-gorev-alacak-hakemler-aciklandi/4162420",
+      "sourceName": "Anadolu Ajansı",
+      "analysisUrl": "/kose-yazilari/kasimpasa-fenerbahce-mac-onu-analizi-18-aralik-2026.html"
+    },
+    {
+      "id": "amedspor-goztepe-2026-12-18-aksam",
+      "eyebrow": "Trendyol Süper Lig · 16. hafta",
+      "headline": "Bu akşam Amedspor – Göztepe",
+      "kickoff": "2026-12-18T20:00:00+03:00",
+      "detail": "18 Aralık 2026 · 20.00 TSİ · Diyarbakır Stadyumu · Hakem: Oğuzhan Çakır",
+      "cta": "Maç sayfası",
+      "url": "/mac/amed-sportif-faaliyetler-goztepe-18-aralik-2026",
+      "analysisUrl": "/kose-yazilari/amedspor-goztepe-mac-onu-analizi-18-aralik-2026.html",
+      "showFrom": "2026-12-18T08:00:00+03:00",
+      "expiresAt": "2026-12-19T00:00:00+03:00",
+      "sourceUrl": "https://www.aa.com.tr/tr/spor/super-ligde-16-hafta-maclarinda-gorev-alacak-hakemler-aciklandi/4162420",
+      "sourceName": "Anadolu Ajansı"
     }
   ]
 }

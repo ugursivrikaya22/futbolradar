@@ -22,7 +22,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { execFileSync } from "node:child_process";
-import { predictionCardHtml, analysisSectionHtml } from "./lib/matchSeoPage.mjs";
+import { predictionCardHtml, analysisSectionHtml, analysisShareHtml } from "./lib/matchSeoPage.mjs";
 import { loadProbabilityContext, coverageFor } from "./lib/fixtureProbabilityData.mjs";
 import { selectUpcoming, apiFootballFixtureId, toFixture, isRejectedRecord } from "./sync-fixture-predictions.mjs";
 
@@ -221,6 +221,20 @@ check("üç kaynak da yoksa null döner — boş kutu basılmaz", () => {
   assert.equal(probability.resolveFixtureProbability({ provider: null, market: null, model: null }), null);
   assert.equal(predictionCardHtml(null, ctx), "");
   assert.equal(analysisSectionHtml(null, null, ctx), "", "radar da tahmin de yoksa bölüm hiç çizilmez");
+});
+
+check("analiz paylaşımı: X düğmesi takım adları + #futbolradar + #analiz adresiyle kurulur", () => {
+  const url = "https://www.futbolradar.com/mac/ev-takimi-deplasman-takimi-1-ocak-2027";
+  const tr = analysisShareHtml({ ...ctx, canonical: url });
+  assert.ok(/Analizi X(?:'|&#0?39;)te paylaş/.test(tr), "Türkçe etiket");
+  const href = decodeURIComponent(tr.match(/href="([^"]+)"/)[1].replace(/&amp;/g, "&"));
+  assert.ok(href.startsWith("https://x.com/intent/post?text="), "x.com intent bağlantısı");
+  assert.ok(href.includes("Ev Takımı - Deplasman Takımı maç öncesi analizi"), "metinde iki takım");
+  assert.ok(href.includes("#futbolradar"), "metinde #futbolradar");
+  assert.ok(href.includes(`url=${url}#analiz`), "bağlantı analiz bölümüne gider");
+  const en = analysisShareHtml({ ...ctxEn, canonical: url.replace("/mac/", "/en/match/") });
+  assert.ok(en.includes("Share on X") && decodeURIComponent(en).includes("Home Team vs Away Team preview"), "İngilizce sürüm");
+  assert.equal(analysisShareHtml(ctx), "", "kanonik adres yoksa düğme basılmaz");
 });
 
 /* ------------------------------------------------------------------ */

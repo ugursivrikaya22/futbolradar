@@ -8,18 +8,36 @@ Yeni npm bağımlılığı yok, yeni API-Football isteği yok: yayımlanmış `S
 ## Ne paylaşılır
 | Kanal | İçerik | Anahtar | Tavan |
 |---|---|---|---|
-| X | `data/news.json` doğrulanmış (`status: verified`), kayan yazıya açık (`includeInTicker !== false`), kesin (`ticker.confidence` yok ya da `confirmed`), kendi `/haber/<slug>` adresi olan, son 24 saatte yayımlanmış haberler | `news:<slug>` (`x_autopost_posts`, kind `news`) | koşu başına 1; son 24 sa `X_NEWS_MAX_PER_DAY` (4, en fazla 5); iki tweet arası `X_NEWS_MIN_GAP_MINUTES` (150); yalnızca 09:00–22:59 İstanbul |
+| X ("son dakika") | `data/news.json` doğrulanmış haberler **ve** `data/news-ticker.json` kesin (`confirmed`) bant kayıtları (yalnızca kulüp gündemi, resmî açıklama, kadro, teknik direktör/oyuncu sözü; maç sonucu/program hariç). Kaynak şartı aşağıda. Son `X_NEWS_WINDOW_HOURS` (3) saat | `news:<slug>` / `news:t:<bant id>` (`x_autopost_posts`, kind `news`) | koşu başına 1; son 1 sa `X_NEWS_MAX_PER_HOUR` (2); son 24 sa `X_NEWS_MAX_PER_DAY` (10); iki tweet arası `X_NEWS_MIN_GAP_MINUTES` (20); sessiz saat `X_NEWS_QUIET_HOURS` (01–08 İstanbul) |
 | Telegram | aynı haberler + biten maç sonuçları (mevcut X otomatik paylaşımının `buildCandidates#results`'ı) | `news:<slug>`, `result:af:<id>` (`telegram_posts`) | koşu başına `TELEGRAM_MAX_PER_RUN` (3); son 24 sa `TELEGRAM_MAX_PER_DAY` (15) |
 
 Maç analizleri/sonuçları X'te zaten `/api/cron/x-autopost` (PR #541) tarafından paylaşılıyor; bu iş onu tekrar etmez.
 
-Tweet biçimi: `başlık` + boş satır + `https://www.futbolradar.com/haber/<slug>` + boş satır + 1–3 hashtag.
+### X son dakika: kaynak şartı ve spam önlemleri (Aralık 2026)
+Kod: `services/socialAutopost/news.js#breakingCandidates`, `composeBreakingTweet`; koşu `xNews.js`.
+- **Kaynak şartı** (`X_NEWS_MIN_TRUST`): varsayılan `high` → resmî kaynak (kulüp/federasyon/UEFA alan adı ya da bandın
+  `source.publisher` beyanı) **veya** beyaz listedeki iki farklı yayın **veya** tek ama yüksek güvenli yayın
+  (`services/sourceTrust.js` HIGH_TRUST: AA, DHA, Habertürk, Fanatik…). `strict` → yalnızca resmî ya da iki kaynak.
+  Muhabir/düşük kademeli tek kaynak (ör. yerel site) hiçbir modda geçmez.
+- **Asla paylaşılmaz:** `transfer-rumour`, `reported`, `claim` kayıtları; metninde "iddia", "öne sürüldü", "söylenti",
+  "aktarıldı", "kulis" geçen her kayıt.
+- **Tekrar yok:** aynı anahtar ikinci kez gitmez; son 24 saatte paylaşılanla sözcük benzerliği ≥ %50 olan haber de gitmez;
+  bant ile haber aynı olayı taşırsa yalnızca biri (kendi `/haber/` sayfası olan) aday olur.
+- **Metin:** haberin kendi cümlesi; dört başlık kalıbı dönüşümlü (🚨 SON DAKİKA / 📌 / ⚡ / 🗞️ Gündem), vefat/yas haberinde
+  kalıpsız düz metin. Sonda takım etiketi + her zaman `#futbolradar`.
+- **Bağlantı varsayılan KAPALI** (`X_NEWS_INCLUDE_LINKS=1` açar). X fiyatı: bağlantılı gönderi $0.20, bağlantısız $0.015.
+  Saatte 2 / günde 10 tavanla bağlantısız en fazla ~$0.15/gün (~$4.5/ay); bağlantılı ~$2/gün (~$60/ay).
+- **Takvim:** Vercel cron `*/30 * * * *` (yarım saatte bir koşu × koşu başına 1 tweet = saatte en fazla 2).
+
+Yerel önizleme: `node scripts/social-x-news.mjs --local --dry-run [--now=…]` (`X_NEWS_WINDOW_HOURS=24` ile son günün tamamı).
+
+Eski biçim (`composeNewsTweet`, Telegram ile ortak): `başlık` + boş satır + `https://www.futbolradar.com/haber/<slug>` + boş satır + 1–3 hashtag.
 Hashtag yalnızca haberin `team`, `category` ve (haber listesinde takım/kategori olarak geçen) `tags`
 değerlerinden türetilir; genel bölüm adları ("Transfer Gündemi" vb.) ve kişi adları etiket yapılmaz.
 
 ## Zamanlama
 - **Birincil: Vercel cron** (`vercel.json` → `crons`, CRON_SECRET korumalı `api/cron/[job].js`):
-  `/api/cron/x-news` `20 */2 * * *` (UTC) ve `/api/cron/telegram-notify` `35 * * * *` (UTC).
+  `/api/cron/x-news` `*/30 * * * *` (UTC) ve `/api/cron/telegram-notify` `35 * * * *` (UTC).
 - **Yedek: GitHub Actions** `docs/github-workflows/social-x-news.yml` ve `social-telegram.yml` (elle `.github/workflows/`a taşınmalı, aşağıya bak) aynı takvimle.
   Zamanlanmış koşu yalnızca depo değişkeni `SOCIAL_AUTOPOST_RUNNER=actions` ise çalışır; elle tetikleme her zaman
   (varsayılan kuru koşu). Actions bu depoda ~21 Ekim'den beri başarısız (muhtemelen faturalama) — bu yüzden birincil değil.

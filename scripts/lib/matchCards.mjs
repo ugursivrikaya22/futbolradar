@@ -195,7 +195,7 @@ export function broadcastLineHtml(label) {
 export function fixtureCard(options) {
   const locale = normalizeLocale(options.locale);
   const leagueLabel = options.league || t("card.leagueFallback", locale);
-  return `<article class="fixture-card${options.live ? " is-live" : ""}" data-card="fixture"${options.id ? ` data-match="${escapeHtml(options.id)}"` : ""}>
+  return `<article class="fixture-card${options.tier === "mega" || options.tier === "big" ? ` fixture-card--${options.tier}` : ""}${options.live ? " is-live" : ""}" data-card="fixture"${options.id ? ` data-match="${escapeHtml(options.id)}"` : ""}>
     <div class="fixture-card-top"><span class="fixture-card-league">${leagueMarkHtml(leagueLabel)}${escapeHtml(leagueLabel)}</span><span class="fixture-card-state ${options.stateClass || ""}">${escapeHtml(options.stateLabel || "")}</span></div>
     <div class="fixture-card-rows">${fixtureRow(options.homeTeam, options.homeScore, options.awayScore)}${fixtureRow(options.awayTeam, options.awayScore, options.homeScore)}</div>
     ${broadcastLineHtml(options.broadcast)}

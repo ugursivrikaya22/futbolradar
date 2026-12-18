@@ -1,6 +1,6 @@
 {
-  "_comment": "Kalıcı transfer radarı (scripts/generate-transfer-radar-page.mjs). Her öğenin sourceUrl'i services/sourceLinks.js beyaz listesinde olmalı. status claim = iddia, reported = kulüp/teknik direktör aktarımı. Uydurma transfer, bedel veya tarih yok. 24 Kasım 2026, Europe/Istanbul.",
-  "dateModified": "2026-11-24",
+  "_comment": "Kalıcı transfer radarı (scripts/generate-transfer-radar-page.mjs). Her öğenin sourceUrl'i services/sourceLinks.js beyaz listesinde olmalı. status claim = iddia, reported = kulüp/teknik direktör aktarımı. Uydurma transfer, bedel veya tarih yok. 17 Aralık 2026, Europe/Istanbul. moves[] (isteğe bağlı): {team, direction: in|out|stay, player} — 'Kim gelir, kim gider' takım panosu bu alandan kurulur; yalnızca öğenin kendi metnindeki adlar yazılır.",
+  "dateModified": "2026-12-17",
   "leagues": [
     {
       "id": "super-lig",
@@ -43,6 +43,75 @@
   ],
   "items": [
     {
+      "id": "galatasaray-gabriel-sara-premier-lig-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Gabriel Sara'ya Premier Lig ilgisi",
+      "headlineEn": "Claim: Premier League interest in Gabriel Sara",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Galatasaray'da Gabriel Sara'nın adı ayrılık iddialarına karıştı ve Premier Lig ekipleri oyuncuya talip oldu; özellikle Everton'ın istekli olduğu bildirildi. Habere göre yönetim 30 milyon euronun altındaki teklifleri değerlendirmeye almayacak.",
+      "textEn": "According to Fanatik on 17 December 2026, Gabriel Sara has been linked with a departure from Galatasaray and Premier League clubs are interested, with Everton reported to be particularly keen. The report says the board will not consider offers below €30 million.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/gabriel-sara-premier-lige-mi-gidiyor-transferde-surpriz-gelisme-2648533",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Gabriel Sara"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-antony-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Beşiktaş, Antony'yi listesine ekledi",
+      "headlineEn": "Claim: Beşiktaş add Antony to their list",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Beşiktaş, Real Betis forması giyen Antony'yi transfer listesine ekledi ve oyuncunun temsilcisiyle görüşerek transfer şartlarını masaya yatırdı.",
+      "textEn": "According to Fanatik on 17 December 2026, Beşiktaş have added Real Betis winger Antony to their transfer list and met the player's representative to discuss terms.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/besiktas/galeri-besiktas-antonynin-pesinde-transferde-bir-bomba-daha-sartlar-masaya-yatirildi-2648439",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Antony"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-yusuf-akcicek-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Galatasaray, Yusuf Akçiçek'i yeniden gündemine alabilir",
+      "headlineEn": "Claim: Galatasaray may revisit Yusuf Akçiçek",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Galatasaray, yaz döneminde sonuçlandıramadığı Yusuf Akçiçek transferini yeniden gündemine alabilir; genç stoper için ocak ayında yeniden temas kurulabileceği ifade edildi.",
+      "textEn": "According to Fanatik on 17 December 2026, Galatasaray may revisit a move for Yusuf Akçiçek, which did not happen in the summer; the report says contact could be renewed in January.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-galatasarayda-yusuf-akcicek-defteri-yeniden-aciliyor-transferin-onundeki-engel-belli-oldu-2648453",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Yusuf Akçiçek"
+        }
+      ]
+    },
+    {
+      "id": "goztepe-jonathan-costa-2026-12-16",
+      "league": "super-lig",
+      "status": "reported",
+      "date": "2026-12-16",
+      "headlineTr": "Göztepe, Jonathan Costa ile anlaştı",
+      "headlineEn": "Göztepe agree deal for Jonathan Costa",
+      "textTr": "Habertürk'ün 16 Aralık 2026 haberine göre Göztepe, Brezilyalı 31 yaşındaki stoper Jonathan Costa ile anlaşma sağladı; Costa'nın önümüzdeki hafta İzmir'e geleceği öğrenildi. Fanatik, Costa'nın 1,5 yıllık sözleşme imzalayacağını yazdı.",
+      "textEn": "Habertürk reported on 16 December 2026 that Göztepe have reached an agreement with 31-year-old Brazilian centre-back Jonathan Costa, who is expected to arrive in İzmir next week. Fanatik wrote that Costa will sign a 1.5-year contract.",
+      "sourceName": "Habertürk",
+      "sourceUrl": "https://www.haberturk.com/spor/goztepe-den-stoper-takviyesi-jonathan-costa-ile-anlasma-saglandi-3935328"
+    },
+    {
       "id": "fenerbahce-greenwood-psg-iddia-2026-11-24",
       "league": "super-lig",
       "status": "claim",
@@ -52,7 +121,14 @@
       "textTr": "Sözcü'nün 433 Foot'a dayandırdığı iddiaya göre PSG, ocakta Fenerbahçe'den Mason Greenwood için teklif yapmayı planlıyor; Luis Enrique henüz ikna değil.",
       "textEn": "Sözcü, citing 433 Foot, reported a claim that PSG plan to bid in January for Mason Greenwood from Fenerbahçe, and that Luis Enrique is not convinced yet.",
       "sourceName": "Sözcü",
-      "sourceUrl": "https://www.sozcu.com.tr/dunya-devi-greenwoodun-pesinde-transfer-icin-tek-sart-var-p384011"
+      "sourceUrl": "https://www.sozcu.com.tr/dunya-devi-greenwoodun-pesinde-transfer-icin-tek-sart-var-p384011",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Mason Greenwood"
+        }
+      ]
     },
     {
       "id": "besiktas-hyeon-gyu-oh-30-milyon-iddia-2026-11-24",
@@ -64,7 +140,14 @@
       "textTr": "Sözcü'nün iddiasına göre Beşiktaş, Spartak Moskova ile yakın temasta olduğu belirtilen Hyeon-gyu Oh için 30 milyon euro ve üzeri teklifleri değerlendirecek.",
       "textEn": "Sözcü reported a claim that Beşiktaş will look at offers of €30 million or more for Hyeon-gyu Oh, who is described as in close contact with Spartak Moscow.",
       "sourceName": "Sözcü",
-      "sourceUrl": "https://www.sozcu.com.tr/besiktasta-surpriz-ayrilik-ihtimali-belirdi-en-az-30-milyon-euro-p383919"
+      "sourceUrl": "https://www.sozcu.com.tr/besiktasta-surpriz-ayrilik-ihtimali-belirdi-en-az-30-milyon-euro-p383919",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Hyeon-gyu Oh"
+        }
+      ]
     },
     {
       "id": "fenerbahce-brown-nene-satis-kante-iddia-2026-11-24",
@@ -76,7 +159,24 @@
       "textTr": "Fotomaç'ın Takvim'e dayandırdığı iddiaya göre Fenerbahçe devre arasında Archie Brown ve Nene'yi satacak, Kanté'nin sözleşmesinden çıkmaya çalışacak.",
       "textEn": "Fotomaç, citing Takvim, reported a claim that Fenerbahçe will sell Archie Brown and Nene in the winter break and try to leave N'Golo Kanté's contract.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/aziz-yildirim-biletlerini-kesti-fenerbahcede-o-yildizlar-devre-arasinda-yolcu"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/aziz-yildirim-biletlerini-kesti-fenerbahcede-o-yildizlar-devre-arasinda-yolcu",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Archie Brown"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Nene"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Kanté"
+        }
+      ]
     },
     {
       "id": "galatasaray-bruno-fernandes-menajer-iddia-2026-11-24",
@@ -88,7 +188,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, Manchester United'la sözleşmesi sezon sonunda bitecek Bruno Fernandes için menajeriyle görüşmelere başlayacak.",
       "textEn": "Fotomaç reported a claim that Galatasaray will open talks with the agent of Bruno Fernandes, whose Manchester United contract ends after this season.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/24/galatasarayda-bruno-fernandes-icin-geri-sayim-menajeri-ile-temaslar-basliyor"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/24/galatasarayda-bruno-fernandes-icin-geri-sayim-menajeri-ile-temaslar-basliyor",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Bruno Fernandes"
+        }
+      ]
     },
     {
       "id": "fenerbahce-mosquera-teamtalk-iddia-2026-11-24",
@@ -100,7 +207,14 @@
       "textTr": "Fotomaç'ın TEAMtalk'a dayandırdığı iddiaya göre Fenerbahçe, Arsenal'in 22 yaşındaki İspanyol stoperi Cristhian Mosquera ile ilgileniyor; Inter de talip.",
       "textEn": "Fotomaç, citing TEAMtalk, reported a claim that Fenerbahçe are interested in Arsenal's 22-year-old Spanish centre-back Cristhian Mosquera, and that Inter are interested too.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/mosquera-iddiasi"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/mosquera-iddiasi",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Cristhian Mosquera"
+        }
+      ]
     },
     {
       "id": "osimhen-ocak-kalacak-united-yaz-iddia-2026-11-23",
@@ -112,7 +226,14 @@
       "textTr": "Habertürk'ün TEAMtalk'a dayandırdığı iddiaya göre Galatasaray, Osimhen'i ocakta bırakmayacak; Manchester United yazın harekete geçecek.",
       "textEn": "Habertürk, citing TEAMtalk, reported a claim that Galatasaray will not let Victor Osimhen leave in January and that Manchester United will move in the summer.",
       "sourceName": "Habertürk",
-      "sourceUrl": "https://www.haberturk.com/spor/foto/galatasaray-dan-victor-osimhen-e-vize-cikmadi-manchester-united-a-transferi-yaza-kaldi-3929517"
+      "sourceUrl": "https://www.haberturk.com/spor/foto/galatasaray-dan-victor-osimhen-e-vize-cikmadi-manchester-united-a-transferi-yaza-kaldi-3929517",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Victor Osimhen"
+        }
+      ]
     },
     {
       "id": "genclerbirligi-nhaga-baltaci-iddia-2026-11-23",
@@ -124,7 +245,19 @@
       "textTr": "NTV Spor'un aktardığı iddiaya göre Gençlerbirliği, Nhaga'yı kiralamak ve Baltacı'nın bonservisini almak istiyor; anlaşma yok.",
       "textEn": "NTV Spor reported a claim that Gençlerbirliği want to loan Renato Nhaga and buy Metehan Baltacı's registration. There is no agreement.",
       "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-genclerbirligi-galatasarayin-yildizlarini-istiyor-baskan-resmen-acikladi-433497"
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-genclerbirligi-galatasarayin-yildizlarini-istiyor-baskan-resmen-acikladi-433497",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Metehan Baltacı"
+        }
+      ]
     },
     {
       "id": "jankat-yilmaz-goztepe-eyupspor-celta-iddia-2026-11-23",
@@ -148,7 +281,14 @@
       "textTr": "Fotomaç'ın Pianeta Milan'a dayandırdığı iddiaya göre Milan, Archie Brown'u yeniden gündemine aldı; Fenerbahçe en az 25 milyon euro istiyor.",
       "textEn": "Fotomaç, citing Pianeta Milan, reported a claim that Milan have put Archie Brown back on their list and that Fenerbahçe want at least €25 million.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/23/dunya-devleri-archie-brown-icin-siraya-girdi-iste-fenerbahcenin-istedigi-rakam"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/23/dunya-devleri-archie-brown-icin-siraya-girdi-iste-fenerbahcenin-istedigi-rakam",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Archie Brown"
+        }
+      ]
     },
     {
       "id": "trabzonspor-nwaiwu-fulham-35-milyon-iddia-2026-11-23",
@@ -160,7 +300,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Trabzonspor, Fulham'ın ilgilendiği Nwaiwu için 25 ve 28 milyon euroluk teklifleri geri çevirdi; beklenti 35 milyon euro.",
       "textEn": "Fotomaç reported a claim that Trabzonspor turned down €25 million and €28 million offers for Nwaiwu, a player Fulham are interested in, and that the expectation is €35 million.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/23/trabzonsporda-o-isim-icin-karar-verildi-en-az-35-milyon-euro"
+      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/23/trabzonsporda-o-isim-icin-karar-verildi-en-az-35-milyon-euro",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Nwaiwu"
+        }
+      ]
     },
     {
       "id": "galatasaray-nhaga-kiralik-iddia-2026-11-23",
@@ -172,7 +319,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, daha fazla süre bulması için 19 yaşındaki Renato Nhaga'yı ocakta kiralık göndermeyi planlıyor.",
       "textEn": "Fotomaç reported a claim that Galatasaray plan to loan 19-year-old Renato Nhaga in January so he can play more.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-ilk-ayrilik-yolda-transferi-cok-konusulmustu"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-ilk-ayrilik-yolda-transferi-cok-konusulmustu",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        }
+      ]
     },
     {
       "id": "galatasaray-torreira-yunus-akgun-sozlesme-iddia-2026-11-23",
@@ -184,7 +338,19 @@
       "textTr": "Sporx'in Akşam'a dayandırdığı iddiaya göre Galatasaray, Lucas Torreira ve Yunus Akgün'e yeni sözleşme önermek için düğmeye bastı.",
       "textEn": "Sporx, citing Akşam, reported a claim that Galatasaray have decided to offer new contracts to Lucas Torreira and Yunus Akgün.",
       "sourceName": "Sporx",
-      "sourceUrl": "https://www.sporx.com/futbol/superlig/galatasaray/galatasaray-da-iki-yeni-imza-karari-SXHBQ1183737SXQ"
+      "sourceUrl": "https://www.sporx.com/futbol/superlig/galatasaray/galatasaray-da-iki-yeni-imza-karari-SXHBQ1183737SXQ",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Lucas Torreira"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Yunus Akgün"
+        }
+      ]
     },
     {
       "id": "eyupspor-rashica-kartal-kayra-iddia-2026-11-23",
@@ -196,7 +362,19 @@
       "textTr": "Fotomaç'ın iddiasına göre Eyüpspor, Italiano'nun planında yer almayan Milot Rashica ile Kartal Kayra Yılmaz'a talip oldu; ocakta Beşiktaş'la temas bekleniyor.",
       "textEn": "Fotomaç reported a claim that Eyüpspor want Milot Rashica and Kartal Kayra Yılmaz, who are not in Vincenzo Italiano's plans, and that contact with Beşiktaş is expected in January.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/23/rashica-ve-kartala-talip"
+      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/23/rashica-ve-kartala-talip",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Milot Rashica"
+        },
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Kartal Kayra Yılmaz"
+        }
+      ]
     },
     {
       "id": "galatasaray-sane-ocak-ayrilik-iddia-2026-11-23",
@@ -208,7 +386,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, bu sezon 16 maçta skor katkısı veremeyen Leroy Sané ile devre arasında yollarını ayırmaya hazırlanıyor.",
       "textEn": "Fotomaç reported a claim that Galatasaray are preparing to part with Leroy Sané in the winter break after no goal contribution in 16 matches this season.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-flas-leroy-sane-karari-devre-arasinda"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-flas-leroy-sane-karari-devre-arasinda",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Leroy Sané"
+        }
+      ]
     },
     {
       "id": "galatasaray-bitshiabu-ayrilik-iddia-2026-11-22",
@@ -220,7 +405,14 @@
       "textTr": "Sporx'in iddiasına göre Galatasaray, El Chadaille Bitshiabu ile devam etmeye sıcak bakmıyor; Leipzig ve 21 yaşındaki oyuncuyla görüşme yapılacak.",
       "textEn": "Sporx reported a claim that Galatasaray are not keen to continue with El Chadaille Bitshiabu, and that there will be talks with Leipzig and the 21-year-old.",
       "sourceName": "Sporx",
-      "sourceUrl": "https://www.sporx.com/galatasaray-da-ayrilik-gorusmesi-bitshiabu-SXHBQ1183656SXQ"
+      "sourceUrl": "https://www.sporx.com/galatasaray-da-ayrilik-gorusmesi-bitshiabu-SXHBQ1183656SXQ",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "El Chadaille Bitshiabu"
+        }
+      ]
     },
     {
       "id": "besiktas-lukebakio-ethan-mbappe-iddia-2026-11-22",
@@ -232,7 +424,19 @@
       "textTr": "Fotomaç'ın Takvim'e dayandırdığı iddiaya göre Beşiktaş, Dody Lukebakio ve Ethan Mbappé'yi gündemine aldı; Benfica, Lukebakio için 20 milyon euro talep ediyor.",
       "textEn": "Fotomaç, citing Takvim, reported a claim that Beşiktaş have looked at Dody Lukebakio and Ethan Mbappé, and that Benfica want €20 million for Lukebakio.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/22/besiktastan-sag-kanat-operasyonu-lukebakio-ve-mbappe"
+      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/22/besiktastan-sag-kanat-operasyonu-lukebakio-ve-mbappe",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Dody Lukebakio"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Ethan Mbappé"
+        }
+      ]
     },
     {
       "id": "trabzonspor-muci-roma-iddia-2026-11-22",
@@ -244,7 +448,14 @@
       "textTr": "Fotomaç'ın Sabah'a dayandırdığı iddiaya göre Roma, Trabzonspor'dan Ernest Muçi'yi istiyor; 22 milyon euro'luk bonservisi ödemeye hazır olduğu yazıldı.",
       "textEn": "Fotomaç, citing Sabah, reported a claim that Roma want Ernest Muçi from Trabzonspor and are written as ready to pay a €22 million fee.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/italyan-devi-ernest-mucinin-pesinde-transferde-salah-detayi"
+      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/italyan-devi-ernest-mucinin-pesinde-transferde-salah-detayi",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Ernest Muçi"
+        }
+      ]
     },
     {
       "id": "trabzonspor-richarlison-tottenham-iddia-2026-11-22",
@@ -256,7 +467,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Trabzonspor, Richarlison için Tottenham ile pazarlık ediyor; Tottenham 15 milyon euro istiyor, bordo-mavili yönetim indirim talep etti.",
       "textEn": "Fotomaç reported a claim that Trabzonspor are negotiating with Tottenham over Richarlison, that Tottenham want €15 million, and that the Trabzonspor board asked for a lower fee.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/trabzonspor-richarlisondan-vazgecmiyor-transferde-kiran-kirana-pazarlik"
+      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/trabzonspor-richarlisondan-vazgecmiyor-transferde-kiran-kirana-pazarlik",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Richarlison"
+        }
+      ]
     },
     {
       "id": "man-utd-berrada-stad-harcama-2026-11-24",
@@ -317,6 +535,28 @@
       "textEn": "Goal, citing Marca, reported that Luis Enrique said before the Roma match that Paris Saint-Germain will not enter the winter market: \"We don't have to go into the transfer market, and we won't sign a player for six months. That isn't our way. We have a team.\" Désiré Doué and Khvicha Kvaratskhelia are out for months.",
       "sourceName": "Goal",
       "sourceUrl": "https://www.goal.com/en/news/luis-enrique-settles-psg-s-january-transfer-stance-after-doue-injury/blt87a7a8cc5a06fc83"
+    }
+  ],
+  "teams": [
+    {
+      "id": "galatasaray",
+      "tr": "Galatasaray",
+      "en": "Galatasaray"
+    },
+    {
+      "id": "fenerbahce",
+      "tr": "Fenerbahçe",
+      "en": "Fenerbahçe"
+    },
+    {
+      "id": "besiktas",
+      "tr": "Beşiktaş",
+      "en": "Beşiktaş"
+    },
+    {
+      "id": "trabzonspor",
+      "tr": "Trabzonspor",
+      "en": "Trabzonspor"
     }
   ]
 }

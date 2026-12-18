@@ -2771,6 +2771,8 @@
     }
   }
 
+  var NOTIFY_ALL_LIVE_MATCHES = false;
+
   function matchNotifySupported() {
     return typeof window !== "undefined" && "Notification" in window;
   }
@@ -2929,6 +2931,16 @@
 
   /** Canlı maç listesindeki yeni gol/kart olaylarını bildirir. */
   function notifyLiveMatchEvents(matches) {
+    // KAPATILDI (18 Aralık 2026). Bu eski yol, sayfa açıkken listedeki
+    // BÜTÜN canlı maçların gol/kartı için tarayıcı bildirimi gösteriyordu;
+    // okur bildirim iznini favori maçı için verse de tüm maçlar düşüyordu.
+    // Telefon bildirimi yalnızca favoride (★) ve çanı açık (🔔) maçlardan
+    // gelir: sunucu push'u (services/pushNotifier.js, /api/match-push) ve
+    // site açıkken live-follow.js'in takip ettiği maçlar için gösterdiği
+    // ekran içi bildirimler. Kendi kendine izin isteme de bu yüzden kalktı.
+    if (NOTIFY_ALL_LIVE_MATCHES !== true) {
+      return;
+    }
     if (!matchNotifySupported() || !Array.isArray(matches) || !matches.length) {
       return;
     }
@@ -3780,8 +3792,26 @@
       (channel ? '<p class="fixture-card-meta" data-fixture-broadcast>Yayın: ' + escapeHtml(channel) + '</p>' : '') +
       (metrics ? '<div class="fixture-card-meta">' + metrics + "</div>" : "") +
       '<a class="fixture-card-action" href="' + escapeHtml(matchDetailHref(match)) + '">Analizi İncele</a>' +
+      (meta.live ? fixtureShareHtml(match, meta) : "") +
       "</article>"
     );
+  }
+
+  /** Canlı kartta tek dokunuşla X'te paylaş; metin karttaki skordan kurulur. */
+  function fixtureShareHtml(match, meta) {
+    var home = getTeamName(matchTeam(match, "home")) || match.homeTeam || "";
+    var away = getTeamName(matchTeam(match, "away")) || match.awayTeam || "";
+    if (!home || !away || typeof location === "undefined") return "";
+    var s = match.score || {};
+    var score = (s.home !== null && s.home !== undefined ? s.home : "–") + "-" + (s.away !== null && s.away !== undefined ? s.away : "–");
+    var line = "CANLI | " + home + " " + score + " " + away + (meta.label && /\d/.test(meta.label) ? " (" + meta.label + ")" : "");
+    var url;
+    try { url = new URL(matchDetailHref(match), location.href).href; } catch (e) { url = location.origin + "/"; }
+    var href = "https://x.com/intent/post?text=" + encodeURIComponent(line + "\n\nfutbolradar'da takip et:") + "&url=" + encodeURIComponent(url);
+    return '<a class="fixture-card-share" href="' + escapeHtml(href) + '" target="_blank" rel="noopener" aria-label="' +
+      escapeHtml(home + " - " + away + " maçını X'te paylaş") + '">' +
+      '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      "X'te paylaş</a>";
   }
 
   /**
@@ -3867,7 +3897,10 @@
    */
   function renderHomeFixtureCard(match) {
     var quickLinks = '<div class="fixture-card-quicklinks">' + quickLinkButtonsHtml(match) + "</div>";
-    return renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    var html = renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    // Maçın önemine göre kart boyu (services/homeMatchPriority.js#homeCardTier).
+    var tier = homeCardTierOf(match);
+    return tier ? html.replace('<article class="fixture-card', '<article class="fixture-card fixture-card--' + tier) : html;
   }
 
   // featured-match-selection:start
@@ -5781,6 +5814,18 @@
   function homePriorityOf(match) {
     var value = Number(match && match.homePriority);
     return isFinite(value) ? value : 0;
+  }
+
+  // Kart boyu sunucuda damgalanır (`homeTier`); damga yoksa aynı eşikler.
+  var HOME_CARD_MEGA_SCORE = 140;
+  function homeCardTierOf(match) {
+    var tier = match && match.homeTier;
+    if (tier === "mega" || tier === "big") return tier;
+    if (tier === "") return "";
+    var score = homePriorityOf(match);
+    if (score >= HOME_CARD_MEGA_SCORE) return "mega";
+    if (score >= HOME_PIN_MIN_SCORE) return "big";
+    return "";
   }
 
   function selectTodayMatchCards(matches, options) {

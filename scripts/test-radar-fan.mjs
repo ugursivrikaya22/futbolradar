@@ -336,6 +336,34 @@ ok("maç bazlı abonelik anahtarı doğrulanır: uydurma maç kabul edilmez", ()
   assert.equal(matchPushIdentity.resolveMatch([""]), null);
 });
 
+{
+  // Sayfası olmayan maç (ör. fikstür takvimine girmemiş Konferans Ligi maçı):
+  // abonelik günün canlı listesiyle doğrulanır, uydurma kimlik yine reddedilir.
+  const row = { id: "1636398", providerId: "1636398", homeTeam: "FK Crvena Zvezda", awayTeam: "Trabzonspor", kickoff: "2026-12-17T23:00:00+03:00" };
+  const now = Date.parse("2026-12-17T20:50:00+03:00");
+  let calls = 0;
+  const loadRows = async () => { calls += 1; return [row]; };
+  const live = await matchPushIdentity.resolveMatchForSubscribe(["1636398"], { now, loadRows });
+  ok("sayfasız maç canlı listede varsa abonelik açılır", () => {
+    assert.ok(live, "canlı listedeki maç kabul edilmeli");
+    assert.equal(live.expiresAt, Date.parse(row.kickoff) + matchPushIdentity.MATCH_WINDOW_MS);
+    assert.ok(matchPushIdentity.keysForLiveMatch(row).includes(live.matchKey), "gönderen taraf aynı anahtarı üretmeli");
+  });
+  const fake = await matchPushIdentity.resolveMatchForSubscribe(["999999999"], { now, loadRows });
+  const team = await matchPushIdentity.resolveMatchForSubscribe(["galatasaray"], { now, loadRows });
+  const broken = await matchPushIdentity.resolveMatchForSubscribe(["1636398"], { now, loadRows: async () => { throw new Error("x"); } });
+  ok("canlı listede olmayan ya da sayısal olmayan kimlik reddedilir", () => {
+    assert.equal(fake, null);
+    assert.equal(team, null);
+    assert.equal(broken, null, "sağlayıcı hatasında abonelik açılmaz");
+    assert.equal(calls, 2, "sayısal olmayan kimlik için sağlayıcıya sorulmaz");
+  });
+  ok("silme/eşitleme sayfasız maçın anahtarını tanır", () => {
+    assert.deepEqual(matchPushIdentity.matchKeysForUpdate(["1636398"]), ["pid:1636398"]);
+    assert.deepEqual(matchPushIdentity.matchKeysForUpdate(["galatasaray"]), []);
+  });
+}
+
 ok("takip düğmesi yalnızca sağlayıcı kimliği olan maçta basılır", () => {
   assert.match(matchFollowHtml({ locale: "tr", followFixtureId: "1584408", pollSlug: entry.slug }),
     /data-match-follow-id="1584408"/);
