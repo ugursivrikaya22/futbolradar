@@ -2771,6 +2771,8 @@
     }
   }
 
+  var NOTIFY_ALL_LIVE_MATCHES = false;
+
   function matchNotifySupported() {
     return typeof window !== "undefined" && "Notification" in window;
   }
@@ -2929,6 +2931,16 @@
 
   /** Canlı maç listesindeki yeni gol/kart olaylarını bildirir. */
   function notifyLiveMatchEvents(matches) {
+    // KAPATILDI (18 Aralık 2026). Bu eski yol, sayfa açıkken listedeki
+    // BÜTÜN canlı maçların gol/kartı için tarayıcı bildirimi gösteriyordu;
+    // okur bildirim iznini favori maçı için verse de tüm maçlar düşüyordu.
+    // Telefon bildirimi yalnızca favoride (★) ve çanı açık (🔔) maçlardan
+    // gelir: sunucu push'u (services/pushNotifier.js, /api/match-push) ve
+    // site açıkken live-follow.js'in takip ettiği maçlar için gösterdiği
+    // ekran içi bildirimler. Kendi kendine izin isteme de bu yüzden kalktı.
+    if (NOTIFY_ALL_LIVE_MATCHES !== true) {
+      return;
+    }
     if (!matchNotifySupported() || !Array.isArray(matches) || !matches.length) {
       return;
     }

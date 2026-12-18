@@ -38,6 +38,7 @@ assert.deepEqual(ids(sched), [
   "trabzonspor-corum-fk-2026-12-06-aksam",
   "kasimpasa-goztepe-2026-12-07-bugun",
   "kasimpasa-fenerbahce-2026-12-18-aksam",
+  "amedspor-goztepe-2026-12-18-aksam",
   "galatasaray-alanyaspor-2026-12-19-yarin",
   "galatasaray-alanyaspor-2026-12-19-bugun",
 ]);
@@ -149,6 +150,7 @@ assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T21:30:00+03
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:30:00+03:00"))), []);
 assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00+03:00"))), [
   "kasimpasa-fenerbahce-2026-12-18-aksam",
+  "amedspor-goztepe-2026-12-18-aksam",
   "galatasaray-alanyaspor-2026-12-19-yarin",
   "galatasaray-alanyaspor-2026-12-19-bugun",
 ]);
@@ -160,7 +162,7 @@ assert.match(kgLive, /data-expires="2026-12-07T19:30:00\.000Z"/);
 
 // 18 Aralık 2026: Kasımpaşa–Fenerbahçe 20.00 (hakem Ozan Ergün, AA kaynaklı); maç bitince bant düşer.
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T07:30:00+03:00"))), []);
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T12:00:00+03:00"))), ["kasimpasa-fenerbahce-2026-12-18-aksam"]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T12:00:00+03:00"))), ["kasimpasa-fenerbahce-2026-12-18-aksam", "amedspor-goztepe-2026-12-18-aksam"]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T22:31:00+03:00"))), ["galatasaray-alanyaspor-2026-12-19-yarin"]);
 assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-18T22:45:00+03:00"))), [
   "galatasaray-alanyaspor-2026-12-19-yarin",
@@ -175,5 +177,22 @@ assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-19T21:30:00+03
 const saturdayHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-19T09:00:00+03:00")), { base: "./", now: at("2026-12-19T09:00:00+03:00") });
 assert.match(saturdayHtml, /Bugün Galatasaray – Alanyaspor/);
 assert.match(saturdayHtml, /19\.00 TSİ · Ali Sami Yen Spor Kompleksi RAMS Park · Hakem: Atilla Karaoğlan/);
+
+// Aynı akşam iki maç: Kasımpaşa–Fenerbahçe ve Amedspor–Göztepe tek kırmızı kartta alt alta, küçültülmüş.
+assert.match(kfHtml, /class="home-match-banner home-match-banner--multi"/);
+assert.match(kfHtml, /Bu akşam Kasımpaşa – Fenerbahçe[\s\S]*Bu akşam Amedspor – Göztepe/);
+assert.equal((kfHtml.match(/class="home-match-banner__card"/g) || []).length, 1);
+assert.equal((kfHtml.match(/data-banner-row /g) || []).length, 4);
+assert.equal((kfHtml.match(/data-banner-row [^>]*hidden/g) || []).length, 2);
+assert.match(kfHtml, /href="\.\/kose-yazilari\/kasimpasa-fenerbahce-mac-onu-analizi-18-aralik-2026\.html">Maç önü analizi</);
+assert.match(kfHtml, /href="\.\/kose-yazilari\/amedspor-goztepe-mac-onu-analizi-18-aralik-2026\.html">Maç önü analizi</);
+assert.match(kfHtml, /href="\.\/mac\/amed-sportif-faaliyetler-goztepe-18-aralik-2026"/);
+assert.match(kfHtml, /Diyarbakır Stadyumu · Hakem: Oğuzhan Çakır/);
+assert.doesNotMatch(kfHtml, /z-index\s*:/);
+for (const url of ["kose-yazilari/kasimpasa-fenerbahce-mac-onu-analizi-18-aralik-2026.html", "kose-yazilari/amedspor-goztepe-mac-onu-analizi-18-aralik-2026.html", "mac/amed-sportif-faaliyetler-goztepe-18-aralik-2026.html"]) {
+  assert.ok(fs.existsSync(url), `${url} yok`);
+}
+// Tek maçlık akşamda küçültme yok.
+assert.doesNotMatch(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T12:00:00+03:00")), { now: at("2026-12-07T12:00:00+03:00") }), /class="home-match-banner home-match-banner--multi"/);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");

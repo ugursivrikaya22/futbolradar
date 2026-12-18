@@ -115,6 +115,86 @@ function hreflangBlock() {
 <!-- hreflang:end -->`;
 }
 
+const WINDOW_FILE = path.join(root, "data", "transfer-window.json");
+const DIRECTIONS = [
+  { id: "in", tr: "Gelebilir", en: "Could arrive" },
+  { id: "out", tr: "Gidebilir", en: "Could leave" },
+  { id: "stay", tr: "Kalması / sözleşmesi konuşulan", en: "Staying / new deal talk" }
+];
+
+function nextWindow(dateModified) {
+  try {
+    const windows = JSON.parse(fs.readFileSync(WINDOW_FILE, "utf8")).windows || [];
+    const ref = Date.parse(`${dateModified}T12:00:00+03:00`);
+    return windows.filter((w) => Date.parse(w.closesAt) > ref).sort((a, b) => Date.parse(a.opensAt) - Date.parse(b.opensAt))[0] || null;
+  } catch (error) {
+    return null;
+  }
+}
+
+/**
+ * "KİM GELİR, KİM GİDER" TAKIM PANOSU. Yalnızca öğelerdeki moves[] alanından
+ * kurulur; her satır kendi kaynaklı kaydına (#id) bağlanır ve İddia/Haber
+ * rozetini taşır. Takımın kaydı yoksa pano bunu yazar.
+ */
+export function teamBoard(data, locale) {
+  const teams = Array.isArray(data.teams) ? data.teams : [];
+  if (!teams.length) return "";
+  const win = nextWindow(data.dateModified);
+  const DATE = locale === "en" ? DAY.en : DAY.tr;
+  const winLine = win
+    ? (locale === "en"
+      ? `The winter window opens on ${escapeHtml(DATE.format(new Date(win.opensAt)))} and closes on ${escapeHtml(DATE.format(new Date(win.closesAt)))}.`
+      : `Ara transfer dönemi · açılış: ${escapeHtml(DATE.format(new Date(win.opensAt)))} · kapanış: ${escapeHtml(DATE.format(new Date(win.closesAt)))}.`)
+    : "";
+  const cards = teams.map((team) => {
+    const moves = data.items.flatMap((item) => (item.moves || []).filter((m) => m.team === team.id).map((m) => ({ ...m, item })));
+    const lists = DIRECTIONS.map((dir) => {
+      // Aynı oyuncu birden çok kaynakta geçiyorsa tek satır, kaynaklar yan yana.
+      const byPlayer = new Map();
+      for (const m of moves.filter((x) => x.direction === dir.id)) {
+        const key = m.player.toLocaleLowerCase("tr");
+        if (!byPlayer.has(key)) byPlayer.set(key, { player: m.player, items: [] });
+        byPlayer.get(key).items.push(m.item);
+      }
+      const rows = [...byPlayer.values()];
+      if (!rows.length) return "";
+      return `<div class="transfer-board-col" data-direction="${dir.id}">
+                <h4>${escapeHtml(locale === "en" ? dir.en : dir.tr)}</h4>
+                <ul>${rows.map((r) => {
+                  const status = r.items.some((i) => i.status !== "claim") ? "reported" : "claim";
+                  const srcs = r.items.map((i) => `<a href="#${escapeHtml(i.id)}">${escapeHtml(i.sourceName)} · <time datetime="${escapeHtml(i.date)}">${escapeHtml(dayLabel(i.date, locale))}</time></a>`).join(", ");
+                  return `<li><strong>${escapeHtml(r.player)}</strong> <span class="transfer-radar-badge is-${status}">${escapeHtml(statusLabel(status, locale))}</span> <small>${srcs}</small></li>`;
+                }).join("")}</ul>
+              </div>`;
+    }).join("");
+    const empty = locale === "en" ? "No sourced item for this club yet." : "Bu takım için henüz kaynaklı kayıt yok.";
+    return `<article class="evergreen-card transfer-board-team" id="pano-${escapeHtml(team.id)}">
+              <h3>${escapeHtml(locale === "en" ? team.en : team.tr)}</h3>
+              ${lists || `<p>${escapeHtml(empty)}</p>`}
+            </article>`;
+  }).join("\n");
+  const title = locale === "en" ? "January window: who could come, who could go" : "Ocak ara transfer: kim gelir, kim gider";
+  const note = locale === "en"
+    ? "Every name links to its sourced item below. \"Claim\" means media report, not a done deal."
+    : "Her isim aşağıdaki kaynaklı kayda bağlanır. \"İddia\" basın haberidir, tamamlanmış transfer değildir.";
+  return `<section class="evergreen-section transfer-board" id="takim-panosu" aria-labelledby="takim-panosu-baslik">
+            <h2 id="takim-panosu-baslik">${escapeHtml(title)}</h2>
+            ${winLine ? `<p class="evergreen-freshness">${winLine}</p>` : ""}
+            <p class="evergreen-note">${escapeHtml(note)}</p>
+            <div class="transfer-board-grid">${cards}</div>
+          </section>`;
+}
+
+const BOARD_CSS = `<style>.transfer-board-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px}
+.transfer-board-team h3{margin:0 0 8px}
+.transfer-board-col h4{margin:10px 0 4px;font-size:14px}
+.transfer-board-col[data-direction="in"] h4{color:#0b8f5a}
+.transfer-board-col[data-direction="out"] h4{color:#c0392b}
+.transfer-board-col ul{margin:0;padding-left:18px}
+.transfer-board-col li{margin:4px 0;line-height:1.4}
+.transfer-board-col small{opacity:.75}</style>`;
+
 function leagueSections(data, locale) {
   return data.leagues.map((league) => {
     const items = data.items.filter((item) => item.league === league.id);
@@ -189,7 +269,9 @@ export function renderPage(data, locale = "tr") {
             <p class="evergreen-freshness">${updated}</p>
             ${confirmed}
           </header>
-          <nav class="evergreen-link-grid transfer-radar-jump" aria-label="${locale === "en" ? "Leagues" : "Ligler"}">${jumps}</nav>
+          <nav class="evergreen-link-grid transfer-radar-jump" aria-label="${locale === "en" ? "Leagues" : "Ligler"}">${data.teams ? `<a href="#takim-panosu">${locale === "en" ? "Club board" : "Takım panosu"}</a>` : ""}${jumps}</nav>
+          ${BOARD_CSS}
+          ${teamBoard(data, locale)}
           ${leagueSections(data, locale)}
         </div>
       </main>
