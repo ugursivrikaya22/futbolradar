@@ -1310,6 +1310,20 @@ function pageTitles(entry, state, locale, disambiguate, options = {}) {
       const ukRow = intlRegionBroadcast(entry, "uk");
       const ukText = ukRow && ukRow.channels && ukRow.channels.length ? ` In the UK: ${ukRow.channels.join(" / ")}.` : "";
       description = `Where to watch ${home} vs ${away} (${day}): ${times.et} / ${times.pt} on ${usAll} in the US.${ukText} Kick-off ${times.uk}${channel ? `; ${channel} in Türkiye` : ""}. Live score, line-ups and stats.`;
+    } else if (times) {
+      // Doğrulanmış ABD yayıncısı yok (ör. Türkiye Kupası, 1. Lig): okur yine
+      // "where to watch X vs Y" diye arıyor. Başlık bu ifadeyi taşır; saat ET/PT/UK
+      // olarak her zaman bilinir. Kanal yalnızca doğrulanmış Türkiye kanalıdır,
+      // ABD/İngiltere için kanal tahmin edilmez.
+      const withChannel = channel ? `${home} vs ${away}: Where to Watch (${channel}) & Kick-off Time` : "";
+      const plain = `${home} vs ${away}: Where to Watch, TV Channel & Kick-off Time`;
+      title = withChannel && withChannel.length <= 70 ? withChannel
+        : plain.length <= 70 ? plain
+        : `${home} vs ${away}: Where to Watch & Kick-off Time`;
+      const extras = featured
+        ? `Probable line-ups, prediction${hasLast10 ? ", last 10 matches" : ""} and live score.`
+        : "Probable line-ups, live score and stats.";
+      description = `Where to watch ${home} vs ${away} (${day}): kick-off ${times.et} / ${times.pt} / ${times.uk}${channel ? `; live on ${channel} in Türkiye` : ""}. ${extras}`;
     } else
     description = featured
       ? `${home} vs ${away}: ${day}, ${hour} Türkiye time${channel ? ` on ${channel}` : ""}. Probable line-ups, match analysis, prediction${hasLast10 ? ", last 10 matches" : ""} and live score.`
