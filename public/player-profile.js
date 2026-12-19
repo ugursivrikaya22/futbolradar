@@ -505,8 +505,9 @@
   }
 
   function scoutingList(title, block, subtitle) {
+    // Verisi olmayan alt bölüm boş kutu basmaz, hiç çizilmez.
     if (!block.available) {
-      return sectionShell(title, subtitle, emptyBlock(title + " hazır değil", block.note), "player-scouting-section");
+      return "";
     }
 
     return sectionShell(title, subtitle,
@@ -621,7 +622,7 @@
       profileItem("Kayıt durumu", data.status) +
       profileItem("Rating durumu", data.ratingStatus) +
       profileItem("Metrik kapsamı", data.metricCoverage.available + "/" + data.metricCoverage.total) +
-      profileItem("Maç kırılımı", data.matchLogAvailable ? "Sağlayıcıdan geliyor" : "Bekleniyor") +
+      (data.matchLogAvailable ? profileItem("Maç kırılımı", "Maç kayıtlarından geliyor") : "") +
       profileItem("Son güncelleme", formatDate(data.updatedAt)) +
       profileItem("Transfer kontrolü", formatDate(data.transferUpdatedAt)) +
       "</div>" +
@@ -667,6 +668,56 @@
     return set;
   }
 
+  /**
+   * PUAN YOKSA: "veri bekleniyor" kutusu YERİNE temel sezon kaydı.
+   *
+   * Kaynak `profile.seasonBasics` (services/playerSeasonBasics.js — yalnızca
+   * depodaki önbellek, ağ isteği yok). Üç durum:
+   *
+   *   • "no-minutes" → tek cümle, kutusuz.
+   *   • "played"     → maç, dakika, gol, asist (kalecide gol yemediği maç).
+   *   • kayıt yok    → bölüm HİÇ çizilmez; boş bir kutu basılmaz.
+   *
+   * Kart sayısı önbellekte olmadığı için basılmaz: ölçülmemiş sıfır yazılmaz.
+   */
+  function seasonBasicsSection(profile) {
+    var basics = profile.seasonBasics;
+    if (!basics || (basics.status !== "played" && basics.status !== "no-minutes")) {
+      return "";
+    }
+
+    var asOf = formatDate(basics.asOf);
+    var asOfNote = asOf ? '<p class="profile-note">Son veri tarihi: ' + escapeHtml(asOf) + "</p>" : "";
+
+    if (basics.status === "no-minutes") {
+      return sectionShell("Performans Verisi", basics.season ? basics.season + " sezonu" : "",
+        '<p class="profile-note player-no-minutes-note" data-season-basics="no-minutes">Bu sezon henüz resmî maçta süre almadı.</p>' +
+        asOfNote, "player-measurement-section");
+    }
+
+    var cards = [
+      ["Maç", basics.matches],
+      ["Dakika", basics.minutes],
+      ["Gol", basics.goals],
+      ["Asist", basics.assists]
+    ];
+    if (typeof basics.cleanSheets === "number") {
+      cards.push(["Gol yemediği maç", basics.cleanSheets]);
+    }
+    var partial = basics.teamMatches > basics.coveredMatches
+      ? '<p class="profile-note">Kayıtlı maç: ' + escapeHtml(basics.coveredMatches) + " / " + escapeHtml(basics.teamMatches) +
+        " (kulübün bitmiş resmî maçları). Sayılar yalnızca kayıtlı maçları kapsar.</p>"
+      : "";
+
+    return sectionShell("Performans Verisi",
+      [basics.season, basics.club ? basics.club + " formasıyla resmî maçlar" : "Resmî maçlar"].filter(Boolean).join(" · "),
+      '<div class="player-stat-grid" data-season-basics="played">' +
+      cards.map(function (card) {
+        return '<article class="player-stat-card"><span>' + escapeHtml(card[0]) + "</span><b>" + escapeHtml(card[1]) + "</b></article>";
+      }).join("") +
+      "</div>" + partial + asOfNote, "player-measurement-section");
+  }
+
   function measurementSectionsHtml(profile, options) {
     var hasAny = profile.score.available ||
       profile.season.available ||
@@ -677,11 +728,7 @@
       profile.weaknesses.available;
 
     if (!hasAny) {
-      return sectionShell("Performans Verisi", "Skor, form, sezon ve maç kırılımı",
-        emptyBlock(
-          "Performans verisi bekleniyor",
-          "Bu oyuncu için sağlayıcıdan maç ve sezon istatistiği gelmedi; skor, form eğrisi, analiz özeti ve güçlü/gelişim alanları veri geldiğinde otomatik yayımlanır."
-        ), "player-measurement-section");
+      return seasonBasicsSection(profile);
     }
 
     var omitted = omitSet(options);
