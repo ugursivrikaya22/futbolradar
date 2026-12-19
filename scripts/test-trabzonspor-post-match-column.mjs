@@ -646,10 +646,35 @@ console.log("\n[16] Elle kaldırılmış yazı geri getirilmez");
 
   const removedPath = path.join(process.cwd(), "data", "removed-columns.json");
   const original = fs.existsSync(removedPath) ? fs.readFileSync(removedPath, "utf8") : null;
+
+  // MAÇ SABİT YAZILMAZ, HAVUZDAN SEÇİLİR. Burada 19 Eylül Trabzonspor –
+  // Galatasaray maçı elle yazılıydı; maç üreticinin havuzundan düşünce koşu
+  // `sonuc=yok` dönmeye ve bu bölüm, kapıda hiçbir şey değişmeden kırılmaya
+  // başladı. Artık havuzdaki en yeni, bitişi ve skoru belli Trabzonspor maçı
+  // kullanılıyor; yazının slug'ı üreticinin kendi kuru koşu çıktısından
+  // okunuyor. Pencere geniş verilir: ölçülen şey 36 saat kuralı değil,
+  // kaldırma kapısı.
+  const { curatedMatches } = require("../services/providers/mockProvider.js");
+  const candidates = curatedMatches()
+    .filter((row) => row && row.id && /trabzonspor/i.test(`${row.homeTeam} ${row.awayTeam}`)
+      && row.status === "FINISHED" && row.score && Number.isFinite(row.score.home) && Number.isFinite(row.score.away))
+    .sort((left, right) => Date.parse(right.kickoff) - Date.parse(left.kickoff));
+  const WIDE = "--window=1000000";
+  let matchArg = null;
+  let removedSlug = null;
+  fs.writeFileSync(removedPath, "[]");
+  for (const candidate of candidates) {
+    const probe = run([`--match=${candidate.id}`, WIDE]);
+    const slug = (probe.out.match(/adres: kose-yazilari\/([a-z0-9-]+)\.html/) || [])[1];
+    if (slug) { matchArg = `--match=${candidate.id}`; removedSlug = slug; break; }
+  }
+  if (original === null) fs.rmSync(removedPath, { force: true }); else fs.writeFileSync(removedPath, original);
+  check("ön koşul: havuzda yazı üretilebilen bir Trabzonspor maçı var", Boolean(matchArg), `${candidates.length} aday`);
+
   try {
     // (a) LİSTEDEKİ SLUG YAYIMLANMAZ ve döngü için açık sonuç basılır.
-    fs.writeFileSync(removedPath, JSON.stringify(["trabzonspor-mac-analizi-19-eylul-2026"], null, 2));
-    const blocked = run(["--match=trabzonspor-galatasaray-2026-09-19"]);
+    fs.writeFileSync(removedPath, JSON.stringify([removedSlug], null, 2));
+    const blocked = run([matchArg, WIDE]);
     check("kaldırılmış yazı yayımlanmaz", blocked.out.includes("sonuc=kaldirildi"), blocked.out.slice(-200));
     check("kaldırma koşuyu düşürmez", blocked.code === 0, `çıkış kodu ${blocked.code}`);
     check("kaldırılmış yazı published sonucu basmaz", !blocked.out.includes("sonuc=published"));
@@ -657,13 +682,13 @@ console.log("\n[16] Elle kaldırılmış yazı geri getirilmez");
     // (b) BOZUK LİSTE ÜRETİCİYİ ÇÖKERTMEZ. Çıplak readFileSync bütün zinciri
     //     1 ile düşürüyordu; liste okunamıyorsa boş sayılmalı.
     fs.writeFileSync(removedPath, "{bozuk");
-    const broken = run(["--match=trabzonspor-galatasaray-2026-09-19"]);
+    const broken = run([matchArg, WIDE]);
     check("bozuk liste koşuyu düşürmez", broken.code === 0, `çıkış kodu ${broken.code}`);
     check("bozuk listede yayın kararı eskisi gibi verilir", broken.out.includes("sonuc=published") || broken.out.includes("sonuc=draft"), broken.out.slice(-200));
 
     // (c) BOŞ LİSTE HİÇBİR ŞEYİ ENGELLEMEZ.
     fs.writeFileSync(removedPath, "[]");
-    const open = run(["--match=trabzonspor-galatasaray-2026-09-19"]);
+    const open = run([matchArg, WIDE]);
     check("boş liste yayını engellemez", !open.out.includes("sonuc=kaldirildi"), open.out.slice(-200));
   } finally {
     if (original === null) fs.rmSync(removedPath, { force: true });

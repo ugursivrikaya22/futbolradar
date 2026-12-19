@@ -246,23 +246,33 @@ for (const page of pages) {
 assert.ok(checked > 50, `liderlik bölümü taşıyan sayfa sayısı beklenenden az (${checked})`);
 assert.deepEqual(missingLinks, [], `kırık oyuncu/lig bağlantısı: ${missingLinks.slice(0, 5).join(", ")}`);
 
-// Süper Lig DIŞINDAKİ hiçbir sayfada Süper Lig krallık satırı olmamalı.
-const superLigStore = require("../services/competitionLeaders.js").readStore({});
-const superLigNames = [
-  ...((superLigStore.cache["topscorers:203:2026"] || { rows: [] }).rows),
-  ...((superLigStore.cache["assists:203:2026"] || { rows: [] }).rows)
-].map((entry) => entry.name).filter(Boolean);
-
-let leaked = 0;
+// Süper Lig DIŞINDAKİ hiçbir sayfada Süper Lig krallık LİSTESİ olmamalı.
+//
+// Denetim eskiden oyuncu ADINA bakıyordu: bölümde Süper Lig krallık
+// listesindeki bir ad geçiyorsa "sızıntı" sayılıyordu. Ad bir lig kimliği
+// değildir ve üç ayrı yoldan yanlış alarm verdi:
+//   · Aynı oyuncu iki listede HAKLI olarak var: Orkun Kökçü hem Süper Lig hem
+//     Avrupa Ligi asist listesinde (82 sayfa), Franculino Djú hem ligde hem
+//     Avrupa kupasında (182 sayfa).
+//   · Tek adlı kayıt alt dize olarak eşleşiyor: "Juan" → "Juan Brunetta" (63).
+// Sızıntının kesin işareti listenin KİMLİĞİDİR: her bölüm verisinin geldiği
+// ligi `data-league-id` ile ilan eder. Süper Lig dışı bir sayfada bu kimlik
+// Süper Lig'inki (203) olamaz ve boş bırakılamaz.
+const SUPER_LIG_LEAGUE_ID = "203";
+const leaked = [];
+const unlabelled = [];
 for (const page of pages) {
   if (page.competitionId === "super-lig") continue;
   const file = path.join(root, "mac", `${page.slug}.html`);
   if (!fs.existsSync(file)) continue;
   const section = (fs.readFileSync(file, "utf8").match(SECTION_RE) || [])[0];
   if (!section || !section.includes("msp-leaders-list")) continue;
-  if (superLigNames.some((name) => section.includes(name))) leaked += 1;
+  const leagueId = (section.match(/data-league-id="([^"]*)"/) || [])[1];
+  if (!leagueId) unlabelled.push(page.slug);
+  else if (leagueId === SUPER_LIG_LEAGUE_ID) leaked.push(page.slug);
 }
-assert.equal(leaked, 0, `${leaked} Süper Lig dışı sayfada Süper Lig krallık satırı var`);
+assert.deepEqual(unlabelled.slice(0, 5), [], `${unlabelled.length} sayfada krallık bölümü lig kimliği taşımıyor`);
+assert.deepEqual(leaked.slice(0, 5), [], `${leaked.length} Süper Lig dışı sayfada Süper Lig krallık listesi var`);
 
 const expectedCompetitions = ["super-lig", "la-liga", "premier-league", "serie-a", "bundesliga", "sampiyonlar-ligi"];
 const covered = expectedCompetitions.filter((id) => seenCompetitions.has(id));
