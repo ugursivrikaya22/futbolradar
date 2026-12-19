@@ -208,6 +208,8 @@ export const STR = {
     leadersNote: "Tablo yalnızca bu maçın oynandığı lig ve sezonun verisinden üretilir; başka turnuvaların golleri buraya eklenmez.",
     leadersAll: "Tüm tabloyu gör",
     analysis: "FutbolRadar maç öncesi analizi",
+    analysisShareLabel: "Analizi X'te paylaş",
+    analysisShareText: (home, away) => `${home} - ${away} maç öncesi analizi: radar puanları ve tahmin #futbolradar`,
     analysisPending: "Maç öncesi radar analizi maç haftası yaklaştığında doğrulanmış verilerle yayımlanır.",
     radarDisclaimer: "Radar puanı maç öncesi okuma içindir; kesin sonuç veya bahis önerisi değildir.",
     radarVsPrediction: (radarSide, predictionSide) => `Radar puanında ${radarSide}, tahminde ${predictionSide} önde. İkisi farklı şeyi ölçüyor: radar yalnızca son form, hücum-savunma eğilimi ve kadro durumuna bakar; tahmin bunlara ek olarak iç saha-deplasman performansını, gol ortalamalarını ve geçmiş karşılaşmaları da hesaba katar.`,
@@ -402,6 +404,8 @@ export const STR = {
     leadersNote: "The table is built only from this match's own competition and season; goals scored in other tournaments are never added here.",
     leadersAll: "See the full table",
     analysis: "FutbolRadar pre-match analysis",
+    analysisShareLabel: "Share on X",
+    analysisShareText: (home, away) => `${home} vs ${away} preview: radar scores and prediction #futbolradar`,
     analysisPending: "The pre-match radar analysis is published with verified data as matchweek approaches.",
     radarDisclaimer: "The radar score is a pre-match reading; it is not a certain outcome or betting advice.",
     radarVsPrediction: (radarSide, predictionSide) => `The radar score favours ${radarSide}, the prediction favours ${predictionSide}. They measure different things: the radar looks only at recent form, attacking and defensive trends and squad availability; the prediction also weighs home and away performance, scoring averages and previous meetings.`,
@@ -1436,7 +1440,22 @@ export function analysisSectionHtml(radar, probability, ctx) {
 
   const radarCard = (name, side) => `<article class="card msp-radar"><h3>${escapeHtml(name)}</h3><p class="msp-radar-score">${side.score === null ? escapeHtml(locale === "en" ? "Score pending" : "Veri bekleniyor") : `<b>${escapeHtml(side.score)}</b>/100`}</p>${locale === "tr" && Array.isArray(side.components) && side.components.filter((item) => item.value !== null).length ? `<ul class="msp-radar-components">${side.components.filter((item) => item.value !== null).map((item) => `<li><span>${escapeHtml(item.label)}</span><i style="--value:${escapeHtml(Math.round(item.value))}%"><b></b></i><em>${escapeHtml(Math.round(item.value))}</em></li>`).join("")}</ul>` : ""}${locale === "tr" && side.positives && side.positives.length ? `<p class="msp-radar-note"><span>Güçlü:</span> ${escapeHtml(side.positives.slice(0, 2).join(" · "))}</p>` : ""}${locale === "tr" && side.negatives && side.negatives.length ? `<p class="msp-radar-note"><span>Dikkat:</span> ${escapeHtml(side.negatives.slice(0, 2).join(" · "))}</p>` : ""}</article>`;
 
-  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}${radarVsPredictionNote(radar, probability, ctx)}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}${radarVsPredictionNote(radar, probability, ctx)}${analysisShareHtml(ctx)}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+}
+
+/**
+ * MAÇ ÖNCESİ ANALİZİ X'TE PAYLAŞ — analiz bölümünün altında tek düğme.
+ * Metin yalnızca takım adlarından kurulur (sayı yok, bayatlamaz); bağlantı
+ * sayfanın kanonik adresine #analiz ile gider. Kanonik adres yoksa basılmaz.
+ */
+export function analysisShareHtml(ctx) {
+  const { locale, homeTeam, awayTeam, canonical } = ctx;
+  if (!canonical || !homeTeam || !awayTeam) return "";
+  const text = STR[locale];
+  const message = text.analysisShareText(homeTeam, awayTeam);
+  const url = `${canonical}#analiz`;
+  const href = `https://x.com/intent/post?text=${encodeURIComponent(message)}&url=${encodeURIComponent(url)}`;
+  return `<div class="fan-share-buttons msp-analysis-share"><a class="fan-share-button is-x" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-fan-share-target="x" data-analysis-share="x">${escapeHtml(text.analysisShareLabel)}</a></div>`;
 }
 
 /**

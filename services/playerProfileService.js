@@ -159,6 +159,16 @@ function publishablePlayer(player, view) {
     });
   }
 
+  // Künyeli piyasa değeri kapıdan ayrıca geçer (cardCredibility
+  // marketValueHasProvenance); kayıt doğrulanmamış olsa da tarih ve
+  // kaynağıyla birlikte geri konur.
+  if (view.fields.marketValueEur !== undefined && view.fields.marketValueAsOf) {
+    published.marketValueEur = view.fields.marketValueEur;
+    if (view.fields.marketValue) published.marketValue = view.fields.marketValue;
+    published.marketValueAsOf = view.fields.marketValueAsOf;
+    published.marketValueSource = view.fields.marketValueSource;
+  }
+
   // Alan bazlı: `statsVerifiedFields` taşıyan bir kayıtta yalnızca o dizide
   // olmayan alanlar düşer (bkz. cardCredibility.statsAreVerified). Böyle bir
   // dizi yoksa `statsAreVerified(player, key)` her `key` için AYNI kayıt
@@ -223,7 +233,7 @@ function credibilityBlock(view) {
     source: view.meta || null,
     note: view.verified
       ? null
-      : "Bu kayıt doğrulanmış bir sağlayıcı kaydıyla eşleştirilmediği için kulüp, performans ve piyasa değeri yayımlanmıyor. Tahmini değer gösterilmez."
+      : "Bu kayıt doğrulanmış bir sağlayıcı kaydıyla eşleştirilmediği için kulüp ve performans verileri yayımlanmıyor. Piyasa değeri yalnızca tarihli ve kaynaklı olduğunda gösterilir; tahmini değer üretilmez."
   };
 }
 
@@ -242,8 +252,11 @@ function field(value, options) {
 function marketValueField(player) {
   const eur = hasNumber(player.marketValueEur) ? Number(player.marketValueEur) : null;
   const label = eur ? formatMarketValueEur(eur) : player.marketValue || null;
-  const value = field(label, { note: "Piyasa değeri verisi yok" });
-  return { ...value, eur };
+  const value = field(label, {
+    note: "Piyasa değeri verisi yok",
+    source: player.marketValueSource ? player.marketValueSource.name : null
+  });
+  return { ...value, eur, asOf: (label && player.marketValueAsOf) || null, sourceUrl: (label && player.marketValueSource && player.marketValueSource.url) || null };
 }
 
 function contractField(player, atDate) {

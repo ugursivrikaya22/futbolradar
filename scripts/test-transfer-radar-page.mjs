@@ -96,3 +96,17 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
 }
 
 console.log("test-transfer-radar-page: ok");
+
+// Ocak ara transfer takım panosu: moves[] alanından, kaynaklı kayda bağlı.
+{
+  const { readFileSync } = await import("node:fs");
+  const tr = readFileSync("transfer-radari.html", "utf8");
+  const en = readFileSync("en/transfer-radari.html", "utf8");
+  if (!/id="takim-panosu"/.test(tr) || !/Ocak ara transfer: kim gelir, kim gider/.test(tr)) throw new Error("takım panosu yok");
+  if (!/January window: who could come, who could go/.test(en)) throw new Error("EN takım panosu yok");
+  for (const team of ["galatasaray", "fenerbahce", "besiktas", "trabzonspor"]) if (!tr.includes(`id="pano-${team}"`)) throw new Error(`pano-${team} yok`);
+  const board = tr.slice(tr.indexOf('id="takim-panosu"'), tr.indexOf('id="super-lig"'));
+  if ((board.match(/<strong>Renato Nhaga<\/strong>/g) || []).length !== 1) throw new Error("aynı oyuncu tek satır olmalı");
+  if (/API-Football/.test(board)) throw new Error("veri sağlayıcı adı görünmemeli");
+  console.log("test-transfer-radar-page: takım panosu ok");
+}

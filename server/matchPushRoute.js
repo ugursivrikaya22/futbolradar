@@ -3,7 +3,7 @@
 const { enforceRateLimit, sendError, sendSuccess, setCachePolicy } = require("../api/_utils");
 const matchPushStore = require("../services/matchPushStore");
 const pushConfig = require("../services/pushConfig");
-const { resolveMatch, safePath } = require("../services/matchPushIdentity");
+const { matchKeysForUpdate, resolveMatchForSubscribe, safePath } = require("../services/matchPushIdentity");
 
 /**
  * MAÇ BAZLI PUSH ABONELİĞİ UÇ NOKTASI — /api/match-push
@@ -86,15 +86,13 @@ async function handleMatchPush(req, res) {
     if (!isValidEndpoint(endpoint)) return sendError(res, 400, "Gecerli bir endpoint gerekli.", "INVALID_ENDPOINT", SOURCE);
     try {
       if (method === "PUT") {
-        const keep = (Array.isArray(body.keep) ? body.keep : []).slice(0, 60)
-          .map((entry) => resolveMatch(idsOf(entry && entry.matchIds)))
-          .filter(Boolean)
-          .map((match) => match.matchKey);
+        const keep = [...new Set((Array.isArray(body.keep) ? body.keep : []).slice(0, 60)
+          .flatMap((entry) => matchKeysForUpdate(idsOf(entry && entry.matchIds))))];
         await matchPushStore.retainOnly(endpoint, keep);
         return sendSuccess(res, { kept: keep.length }, SOURCE);
       }
-      const match = resolveMatch(idsOf(body.matchIds));
-      if (match) await matchPushStore.remove(endpoint, match.matchKey);
+      const keys = matchKeysForUpdate(idsOf(body.matchIds));
+      if (keys.length) for (const key of keys) await matchPushStore.remove(endpoint, key);
       else if (body.all === true) await matchPushStore.removeEndpoint(endpoint);
       return sendSuccess(res, { removed: true }, SOURCE);
     } catch (error) {
@@ -111,7 +109,7 @@ async function handleMatchPush(req, res) {
     return sendError(res, 400, "Gecerli bir push abonelik nesnesi gerekli.", "INVALID_SUBSCRIPTION", SOURCE);
   }
   const now = Date.now();
-  const match = resolveMatch(idsOf(body.matchIds), now);
+  const match = await resolveMatchForSubscribe(idsOf(body.matchIds), { now });
   if (!match) return sendError(res, 400, "Bu mac icin bildirim acilamiyor.", "MATCH_UNKNOWN", SOURCE);
   if (match.expiresAt <= now) return sendError(res, 410, "Mac sona erdi.", "MATCH_OVER", SOURCE);
 

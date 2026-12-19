@@ -65,6 +65,9 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "bvb.de",
     // Official match reports used to verify historical fixture identities.
     "liverpoolfc.com",
+    // Celtic resmî sitesi: 17 Aralık 2017 Hearts–Celtic maç raporu (gol
+    // dakikaları). services/sourceTrust.js'de zaten güvenilir kulüp.
+    "celticfc.com",
     "atleticobaleares.com",
     "raal.be",
     // El Clásico (25 Ekim 2026) yazısı: kadro, sakatlık ve resmî transfer
