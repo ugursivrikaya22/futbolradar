@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-18T19:26:33.370Z",
-  "updatedAt": "2026-12-18T19:26:33.370Z",
+  "generatedAt": "2026-12-19T01:27:13.292Z",
+  "updatedAt": "2026-12-19T01:27:13.292Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-18T22:26:33+03:00",
-    "verifiedAt": "2026-12-18T22:26:33+03:00",
-    "validUntil": "2026-12-19T22:26:33+03:00",
+    "fetchedAt": "2026-12-19T04:27:13+03:00",
+    "verifiedAt": "2026-12-19T04:27:13+03:00",
+    "validUntil": "2026-12-20T04:27:13+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -23,19 +23,6 @@
   "topScorers": [
     {
       "rank": 1,
-      "tffPlayerId": "2935333",
-      "providerId": "30415",
-      "slug": "d-vlahovic-besiktas",
-      "name": "D. Vlahović",
-      "officialName": "DUSAN VLAHOVIC",
-      "photo": "https://media.api-sports.io/football/players/30415.png",
-      "team": "Beşiktaş",
-      "teamLogo": "https://media.api-sports.io/football/teams/549.png",
-      "goals": 14,
-      "source": "tff"
-    },
-    {
-      "rank": 2,
       "tffPlayerId": "2935123",
       "providerId": "368260",
       "slug": "g-orban-amed",
@@ -44,6 +31,19 @@
       "photo": "https://media.api-sports.io/football/players/368260.png",
       "team": "Amed",
       "teamLogo": "https://media.api-sports.io/football/teams/3579.png",
+      "goals": 16,
+      "source": "tff"
+    },
+    {
+      "rank": 2,
+      "tffPlayerId": "2935333",
+      "providerId": "30415",
+      "slug": "d-vlahovic-besiktas",
+      "name": "D. Vlahović",
+      "officialName": "DUSAN VLAHOVIC",
+      "photo": "https://media.api-sports.io/football/players/30415.png",
+      "team": "Beşiktaş",
+      "teamLogo": "https://media.api-sports.io/football/teams/549.png",
       "goals": 14,
       "source": "tff"
     },
@@ -140,6 +140,19 @@
     },
     {
       "rank": 10,
+      "tffPlayerId": "2420938",
+      "providerId": "12939",
+      "slug": "d-sabia-amed",
+      "name": "D. Sabia",
+      "officialName": "DIAA SABI'A",
+      "photo": "https://media.api-sports.io/football/players/12939.png",
+      "team": "Amed",
+      "teamLogo": "https://media.api-sports.io/football/teams/3579.png",
+      "goals": 7,
+      "source": "tff"
+    },
+    {
+      "rank": 11,
       "tffPlayerId": "2935187",
       "providerId": "103958",
       "slug": "c-ramirez-corum-fk",
@@ -152,7 +165,7 @@
       "source": "tff"
     },
     {
-      "rank": 11,
+      "rank": 12,
       "tffPlayerId": "2419602",
       "providerId": "11012",
       "slug": "a-sowe-rizespor",
@@ -165,7 +178,7 @@
       "source": "tff"
     },
     {
-      "rank": 12,
+      "rank": 13,
       "tffPlayerId": "2935003",
       "providerId": "237847",
       "slug": "andre-henrique-goztepe",
@@ -178,7 +191,7 @@
       "source": "tff"
     },
     {
-      "rank": 13,
+      "rank": 14,
       "tffPlayerId": "2292522",
       "providerId": "264627",
       "slug": "b-kutlu-kocaelispor",
@@ -187,19 +200,6 @@
       "photo": "https://media.api-sports.io/football/players/264627.png",
       "team": "Kocaelispor",
       "teamLogo": "https://media.api-sports.io/football/teams/7411.png",
-      "goals": 6,
-      "source": "tff"
-    },
-    {
-      "rank": 14,
-      "tffPlayerId": "2420938",
-      "providerId": "12939",
-      "slug": "d-sabia-amed",
-      "name": "D. Sabia",
-      "officialName": "DIAA SABI'A",
-      "photo": "https://media.api-sports.io/football/players/12939.png",
-      "team": "Amed",
-      "teamLogo": "https://media.api-sports.io/football/teams/3579.png",
       "goals": 6,
       "source": "tff"
     },
@@ -550,7 +550,7 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-18T19:26:33.370Z",
+    "checkedAt": "2026-12-19T01:27:13.292Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
@@ -559,7 +559,22 @@
     },
     "previousRecord": {
       "compared": 20,
-      "differences": []
+      "differences": [
+        {
+          "player": "G. Orban",
+          "team": "Amed",
+          "tff": 16,
+          "previous": 14,
+          "used": "TFF"
+        },
+        {
+          "player": "D. Sabia",
+          "team": "Amed",
+          "tff": 7,
+          "previous": 6,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
