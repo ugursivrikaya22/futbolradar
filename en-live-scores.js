@@ -362,6 +362,22 @@
     var link = el("a", "fixture-card-action", copy().details);
     link.href = hrefFor(row);
     card.append(top, rows, link);
+    // Shareable live card: share-bar.js fills the slot (X, WhatsApp, Telegram, Facebook, copy link).
+    card.setAttribute("data-share-card", "");
+    card.setAttribute("data-share-url", link.getAttribute("href"));
+    card.setAttribute("data-share-title", home + " - " + away);
+    card.setAttribute("data-share-home", home);
+    card.setAttribute("data-share-away", away);
+    card.setAttribute("data-share-live", "1");
+    card.setAttribute("data-share-hs", scoreText(score.home));
+    card.setAttribute("data-share-as", scoreText(score.away));
+    var rawMinute = row.minute != null ? row.minute : row.elapsed;
+    card.setAttribute("data-share-minute", isNumber(rawMinute) ? String(rawMinute) : "");
+    card.setAttribute("data-share-halftime", statusOf(row) === "HT" || statusOf(row) === "HALFTIME" ? "1" : "0");
+    var slot = el("div", "fixture-card-share");
+    slot.setAttribute("data-share-slot", "");
+    card.appendChild(slot);
+    if (window.FutbolRadarShareEnsure) window.setTimeout(window.FutbolRadarShareEnsure, 0);
     return card;
   }
 

@@ -32,8 +32,65 @@ function upgradeShareMetadata(html, title) {
   return html;
 }
 
+const X_SITE_HANDLE = '@Futbolradarcom';
+// Canlı skor kartlarını taşıyan liste sayfaları da aynı kart etiketlerini alır.
+const LIVE_LISTING = /^\/(?:canli-skor|bugunun-maclari|canli-maclar|canli-mac-sonuclari|en\/live-football-scores|en\/todays-matches)(?:\.html)?$/;
+function pathOf(canonical) {
+  try { const parsed = new URL(decode(canonical || '')); return parsed.origin === origin ? parsed.pathname : ''; } catch { return ''; }
+}
+const DEFAULT_CARD = /^https:\/\/www\.futbolradar\.com\/assets\/og-(?:image|poll)\.png$/;
+
+function metaContent(html, attribute, name) {
+  const tag = html.match(new RegExp(`<meta\\b[^>]*${attribute}="${name}"[^>]*>`, 'i'))?.[0];
+  return tag ? (tag.match(/content="([^"]*)"/i)?.[1] ?? null) : null;
+}
+
+/**
+ * X kartı ve Open Graph etiketlerini tamamlar. Yalnızca EKSİK etiket eklenir;
+ * başlık, açıklama, kanonik adres, H1 ve JSON-LD'ye dokunulmaz. X bağlantıyı
+ * büyük görselli kartla göstersin diye `summary_large_image`, görsel boyutu
+ * (varsayılan paylaşım görseli 1200×630) ve sitenin X hesabı yazılır.
+ */
+function completeSocialMeta(html, title, locale) {
+  const add = [];
+  const has = (attribute, name) => new RegExp(`<meta\\b[^>]*${attribute}="${name}"`, 'i').test(html);
+  const ogTitle = metaContent(html, 'property', 'og:title');
+  const ogDescription = metaContent(html, 'property', 'og:description')
+    ?? metaContent(html, 'name', 'description');
+  const ogImage = metaContent(html, 'property', 'og:image');
+  if (!ogImage) return html;
+  if (!has('name', 'twitter:card')) add.push(`<meta name="twitter:card" content="summary_large_image" />`);
+  if (!has('name', 'twitter:site')) add.push(`<meta name="twitter:site" content="${X_SITE_HANDLE}" />`);
+  if (!has('name', 'twitter:title') && ogTitle) add.push(`<meta name="twitter:title" content="${ogTitle}" />`);
+  if (!has('name', 'twitter:description') && ogDescription) add.push(`<meta name="twitter:description" content="${ogDescription}" />`);
+  if (!has('name', 'twitter:image')) add.push(`<meta name="twitter:image" content="${ogImage}" />`);
+  if (DEFAULT_CARD.test(decode(ogImage))) {
+    if (!has('property', 'og:image:width')) add.push(`<meta property="og:image:width" content="1200" />`);
+    if (!has('property', 'og:image:height')) add.push(`<meta property="og:image:height" content="630" />`);
+    if (!has('property', 'og:image:type')) add.push(`<meta property="og:image:type" content="image/png" />`);
+  }
+  const alt = locale === 'en' ? `${title} — FutbolRadar share image` : `${title} — FutbolRadar paylaşım görseli`;
+  if (!has('property', 'og:image:alt')) add.push(`<meta property="og:image:alt" content="${escape(alt)}" />`);
+  if (!has('name', 'twitter:image:alt')) add.push(`<meta name="twitter:image:alt" content="${escape(alt)}" />`);
+  if (!add.length || !html.includes('</head>')) return html;
+  return html.replace('</head>', add.join('\n') + '\n</head>');
+}
+
 // Shared by static builds and server-rendered news: links are in the initial HTML.
 function improveOrganicSharing(html) {
+  const next = improveOrganicSharingBody(html);
+  const turkish = /<html\b[^>]*lang="tr(?:-TR)?"/i.test(next);
+  const english = /<html\b[^>]*lang="en(?:-[A-Za-z]+)?"/i.test(next);
+  if (!turkish && !english) return next;
+  const canonical = next.match(/<link\b[^>]*rel="canonical"[^>]*href="([^"]+)"/i)?.[1];
+  let surface = '';
+  try { const parsed = new URL(decode(canonical || '')); surface = parsed.origin === origin ? shareSurface(parsed.pathname) : ''; } catch { surface = ''; }
+  if (!surface && !LIVE_LISTING.test(pathOf(canonical))) return next;
+  const rawTitle = metaContent(next, 'property', 'og:title') || next.match(/<title>([^<]+)<\/title>/i)?.[1] || '';
+  return completeSocialMeta(next, decode(rawTitle), english ? 'en' : 'tr');
+}
+
+function improveOrganicSharingBody(html) {
   const turkish = /<html\b[^>]*lang="tr(?:-TR)?"/i.test(html);
   const english = /<html\b[^>]*lang="en(?:-[A-Za-z]+)?"/i.test(html);
   if (!turkish && !english) return html;
@@ -93,4 +150,4 @@ function improveOrganicSharing(html) {
   return html;
 }
 
-module.exports = { improveOrganicSharing };
+module.exports = { improveOrganicSharing, completeSocialMeta };
