@@ -4,8 +4,8 @@
     "name": "Süper Lig"
   },
   "season": "2026",
-  "generatedAt": "2026-12-20T21:28:03.288Z",
-  "updatedAt": "2026-12-20T21:28:03.288Z",
+  "generatedAt": "2026-12-21T01:29:24.401Z",
+  "updatedAt": "2026-12-21T01:29:24.401Z",
   "source": "tff",
   "sourceName": "TFF",
   "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
@@ -13,9 +13,9 @@
     "source": "Türkiye Futbol Federasyonu — Süper Lig gol krallığı",
     "provider": "TFF",
     "sourceUrl": "https://www.tff.org/default.aspx?pageID=821",
-    "fetchedAt": "2026-12-21T00:28:03+03:00",
-    "verifiedAt": "2026-12-21T00:28:03+03:00",
-    "validUntil": "2026-12-22T00:28:03+03:00",
+    "fetchedAt": "2026-12-21T04:29:24+03:00",
+    "verifiedAt": "2026-12-21T04:29:24+03:00",
+    "validUntil": "2026-12-22T04:29:24+03:00",
     "status": "verified",
     "confidence": "high",
     "isFallback": false
@@ -44,7 +44,7 @@
       "photo": "https://media.api-sports.io/football/players/30415.png",
       "team": "Beşiktaş",
       "teamLogo": "https://media.api-sports.io/football/teams/549.png",
-      "goals": 14,
+      "goals": 15,
       "source": "tff"
     },
     {
@@ -563,16 +563,24 @@
     "note": "TFF asist yayımlamıyor; asist krallığı için ücretsiz ve kullanım koşulu uygun bir kaynak yok."
   },
   "crossCheck": {
-    "checkedAt": "2026-12-20T21:28:03.288Z",
+    "checkedAt": "2026-12-21T01:29:24.401Z",
     "resultsConsistency": {
       "checked": true,
       "teams": 18,
-      "ownGoalsImplied": 14,
+      "ownGoalsImplied": 9,
       "violations": []
     },
     "previousRecord": {
       "compared": 21,
-      "differences": []
+      "differences": [
+        {
+          "player": "D. Vlahović",
+          "team": "Beşiktaş",
+          "tff": 15,
+          "previous": 14,
+          "used": "TFF"
+        }
+      ]
     },
     "officialSourceWins": true
   }
