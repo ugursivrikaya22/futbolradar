@@ -128,10 +128,31 @@ function otherLeaguesSection(current, pages) {
   return links ? `<section class="league-page-section"><h2>Other competitions</h2><div class="trend-link-grid">${links}</div></section>` : "";
 }
 
+/**
+ * İngilizce lig açıklaması. Hub cümlesi fikstür / canlı skor / puan
+ * durumu cümlelerinden ayrıdır; Türkçe eşleri
+ * `generate-league-pages.mjs#leagueMetaDescription`. Bu dosya bugün
+ * yalnızca hub basar — alt sayfa yok — ama cümleler aynı yerde durur ki
+ * bir sonraki yüzey aynı metni paylaşmasın. Sayı, sıra veya puan yok.
+ */
+export function enLeagueMetaDescription(league, view = "overview", standingsEntry) {
+  const name = league.name;
+  if (view === "live") {
+    return `${name} live scores: minute and score of matches in play. FutbolRadar.`;
+  }
+  if (view === "fixtures") {
+    return `${name} fixtures: upcoming matches and verified results. FutbolRadar.`;
+  }
+  if (view === "standings") {
+    return `${name} table: position, played, won, drawn, lost, goal difference and points. FutbolRadar.`;
+  }
+  return `${name} fixtures and verified match results${standingsEntry ? ", plus the current standings" : ""}. Built from verified data on FutbolRadar.`;
+}
+
 function pageHtml(page, pages) {
   const { competition, league, upcoming, results, standingsEntry, thin } = page;
   const title = `${league.name}: Fixtures, Results and Standings | FutbolRadar`;
-  const description = `${league.name} fixtures and verified match results${standingsEntry ? ", plus the current standings" : ""}. Built from verified data on FutbolRadar.`;
+  const description = enLeagueMetaDescription(league, "overview", standingsEntry);
   const schema = { "@context": "https://schema.org", "@type": "SportsOrganization", name: league.name, sport: "Football", url: page.url };
   const upcomingHtml = upcoming.length
     ? `<div class="matches-grid">${upcoming.map((match) => card(match, league)).join("")}</div>`
