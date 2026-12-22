@@ -168,7 +168,13 @@ function replaceProfileShell(html, player) {
  * için yazılmıştı; aynı sorun mevki bazlı "en iyi" sayfalarında da vardı
  * (ör. serbest kalan bir santrforun "en iyi forvetler" sayfasında görünmesi).
  */
+// Ayrılan/kiralık gönderilen oyuncu (squadStatus) güncel kulübüyle listelerde
+// kalmasın; kural services/playerStatsEligibility.js ile aynı.
+const INACTIVE_SQUAD_STATUSES = new Set(["departed", "released", "transferred_out", "loaned_out", "retired", "inactive"]);
+
 function hasActiveClub(player) {
+  const status = String(player.squadStatus || "").trim().toLowerCase();
+  if (INACTIVE_SQUAD_STATUSES.has(status)) return false;
   const team = String(player.currentTeam || player.team || "").trim();
   return Boolean(team) && !/serbest|free agent|kulüpsüz|released/i.test(team);
 }
