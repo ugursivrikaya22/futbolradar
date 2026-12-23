@@ -59,6 +59,20 @@ function fmt(n) { return Number.isInteger(n) ? String(n) : n.toFixed(2).replace(
 
 function matchUrl(slug) { return `${SITE}/mac/${slug}`; }
 
+/** "Çaykur Rizespor" → "#ÇaykurRizespor". */
+function teamTag(name) {
+  const v = String(name || "").normalize("NFC").replace(/[^\p{L}\p{N}]+/gu, "");
+  return v.length >= 2 && v.length <= 30 ? `#${v}` : null;
+}
+
+/** Her maç gönderisinin sonu: takım etiketleri + #futbolradar, sonra (sayfa varsa) bağlantı. */
+function matchTail(m, slug) {
+  const tags = [...new Set([teamTag(m.homeTeam), teamTag(m.awayTeam), "#futbolradar"].filter(Boolean))].join(" ");
+  return slug ? `${tags}\n\n${matchUrl(slug)}` : tags;
+}
+
+function pageOk(m, slug) { return Boolean(slug) || m.source === "TFF"; }
+
 // Türkçe ad ekleri (-ın/-in) kullanılmaz: takım adına ek uydurma riski yok.
 
 /**
@@ -102,9 +116,9 @@ function analysisSentence(m) {
 
 function composeResult(m, slug) {
   const sc = scoreOf(m);
-  if (!sc || !slug) return null;
+  if (!sc || !pageOk(m, slug)) return null;
   const head = `🏁 MAÇ SONU${m.league ? ` | ${m.league}` : ""}\n${m.homeTeam} ${sc.home}-${sc.away} ${m.awayTeam}`;
-  const url = matchUrl(slug);
+  const url = matchTail(m, slug);
   const text = fitText((a) => (a ? `${head}\n\n${a}\n\n${url}` : `${head}\n\n${url}`), analysisSentence(m) || "");
   return { key: `result:${m.providerIds && m.providerIds.apiFootball ? `af:${m.providerIds.apiFootball}` : m.id}`, kind: "result", text };
 }
@@ -126,7 +140,7 @@ function scorerName(raw) {
 }
 
 function composeGoal(m, event, slug, { isLatest }) {
-  if (!slug) return null;
+  if (!pageOk(m, slug)) return null;
   const sc = scoreOf(m);
   const player = scorerName(event.playerName) || null;
   const minute = event.minute != null ? `${event.minute}${event.extraMinute ? `+${event.extraMinute}` : ""}'` : "";
@@ -136,8 +150,8 @@ function composeGoal(m, event, slug, { isLatest }) {
   lines.push(`${m.homeTeam} ${isLatest && sc ? `${sc.home}-${sc.away}` : "-"} ${m.awayTeam}`);
   const detail = [player, minute, event.type === "penalty_scored" ? "(penaltı)" : ""].filter(Boolean).join(" ");
   if (detail) lines.push(detail);
-  const text = `${lines.join("\n")}\n\n${matchUrl(slug)}`;
-  return { key: `goal:${event.id}`, kind: "goal", text: weightedLength(text) <= MAX_WEIGHT ? text : `${lines[0]}\n${lines[1]}\n\n${matchUrl(slug)}` };
+  const text = `${lines.join("\n")}\n\n${matchTail(m, slug)}`;
+  return { key: `goal:${event.id}`, kind: "goal", text: weightedLength(text) <= MAX_WEIGHT ? text : `${lines[0]}\n${lines[1]}\n\n${matchTail(m, slug)}` };
 }
 
 function composeColumn(col) {
@@ -203,23 +217,23 @@ function matchIdOf(m) {
  * metinde yazılmaz; X sonuçları zaten yüzde gösterir.
  */
 function composePrematchPoll(m, slug, { now = new Date() } = {}) {
-  if (!slug || !m.homeTeam || !m.awayTeam) return null;
+  if (!pageOk(m, slug) || !m.homeTeam || !m.awayTeam) return null;
   const kick = Date.parse(m.kickoff);
   if (!Number.isFinite(kick)) return null;
   const options = [pollOption(m.homeTeam), "Beraberlik", pollOption(m.awayTeam)];
   if (new Set(options).size !== 3 || options.some((o) => !o)) return null;
   const minutes = Math.max(5, Math.min(10080, Math.floor((kick - now.getTime()) / 60000)));
-  const head = `📊 MAÇ ÖNCESİ ANKET${m.league ? ` | ${m.league}` : ""}\n${m.homeTeam} – ${m.awayTeam}\n⏰ ${kickoffLabel(m.kickoff, now)}`;
-  const text = `${head}\n\nSenin tahminin ne? Kim kazanır?\n\n${matchUrl(slug)}`;
-  return { key: `prematch-poll:${matchIdOf(m)}`, kind: "prematch-poll", text: weightedLength(text) <= MAX_WEIGHT ? text : `📊 ${m.homeTeam} – ${m.awayTeam}\nKim kazanır?\n\n${matchUrl(slug)}`, poll: { options, duration_minutes: minutes } };
+  const head = `📊 MAÇ ÖNCESİ ANKET${m.league ? ` | ${m.league}` : ""}\n${m.homeTeam} – ${m.awayTeam}\n⏰ ${kickoffLabel(m.kickoff, now)}${m.venue ? `\n🏟️ ${m.venue}` : ""}`;
+  const text = `${head}\n\nSenin tahminin ne? Kim kazanır?\n\n${matchTail(m, slug)}`;
+  return { key: `prematch-poll:${matchIdOf(m)}`, kind: "prematch-poll", text: weightedLength(text) <= MAX_WEIGHT ? text : `📊 ${m.homeTeam} – ${m.awayTeam}\nKim kazanır?\n\n${matchTail(m, slug)}`, poll: { options, duration_minutes: minutes } };
 }
 
 /** "Senin tahminin ne?" — skor tahmini yanıtlarda istenir (anketsiz düz gönderi). */
 function composePrematchAsk(m, slug, { now = new Date() } = {}) {
-  if (!slug || !m.homeTeam || !m.awayTeam || !Number.isFinite(Date.parse(m.kickoff))) return null;
-  const head = `🔮 Senin tahminin ne?\n${m.homeTeam} – ${m.awayTeam}${m.league ? ` (${m.league})` : ""}\n⏰ ${kickoffLabel(m.kickoff, now)}`;
-  const text = `${head}\n\nSkor tahminini yanıtlara yaz 👇\n\n${matchUrl(slug)}`;
-  return { key: `prematch-ask:${matchIdOf(m)}`, kind: "prematch-ask", text: weightedLength(text) <= MAX_WEIGHT ? text : `🔮 ${m.homeTeam} – ${m.awayTeam}\nSkor tahminin ne? 👇\n\n${matchUrl(slug)}` };
+  if (!pageOk(m, slug) || !m.homeTeam || !m.awayTeam || !Number.isFinite(Date.parse(m.kickoff))) return null;
+  const head = `🔮 Senin tahminin ne?\n${m.homeTeam} – ${m.awayTeam}${m.league ? ` (${m.league})` : ""}\n⏰ ${kickoffLabel(m.kickoff, now)}${m.venue ? `\n🏟️ ${m.venue}` : ""}`;
+  const text = `${head}\n\nSkor tahminini yanıtlara yaz 👇\n\n${matchTail(m, slug)}`;
+  return { key: `prematch-ask:${matchIdOf(m)}`, kind: "prematch-ask", text: weightedLength(text) <= MAX_WEIGHT ? text : `🔮 ${m.homeTeam} – ${m.awayTeam}\nSkor tahminin ne? 👇\n\n${matchTail(m, slug)}` };
 }
 
 module.exports = {
