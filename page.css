@@ -21627,12 +21627,12 @@ a.motm-week__card:focus-visible {
 .evergreen-hero h1 { margin: 8px 0 12px; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1.05; }
 .evergreen-hero > p { max-width: 760px; font-size: 1.05rem; line-height: 1.7; }
 .evergreen-freshness, .evergreen-note { margin: 6px 0 0; color: var(--muted, #64748b); font-size: .88rem !important; }
-.evergreen-section, .evergreen-related { margin-top: 24px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--border, #dbe3ee); border-radius: 20px; background: var(--surface, #fff); }
+.evergreen-section, .evergreen-related { margin-top: 24px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--card-border); border-radius: 20px; background: var(--surface, #fff); }
 .evergreen-section h2, .evergreen-related h2 { margin: 0 0 18px; }
 .evergreen-table-wrap { overflow-x: auto; }
 .evergreen-table { width: 100%; border-collapse: collapse; text-align: center; }
 .evergreen-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.evergreen-table th, .evergreen-table td { padding: 12px 10px; border-bottom: 1px solid var(--border, #dbe3ee); white-space: nowrap; }
+.evergreen-table th, .evergreen-table td { padding: 12px 10px; border-bottom: 1px solid var(--list-line); white-space: nowrap; }
 .evergreen-table th[scope="row"] { text-align: left; }
 .evergreen-table tbody tr:last-child > * { border-bottom: 0; }
 .evergreen-table a, .evergreen-link-grid a, .evergreen-player-list a { color: inherit; font-weight: 750; text-decoration: none; }
@@ -21646,17 +21646,17 @@ a.motm-week__card:focus-visible {
 .evergreen-form-large i { min-width: 36px; height: 36px; }
 .evergreen-two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .evergreen-score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.evergreen-score-grid > div { padding: 16px; border-radius: 14px; background: var(--surface-soft, #f3f6fa); }
+.evergreen-score-grid > div { padding: 16px; border-radius: 14px; background: var(--surface-sunken); }
 .evergreen-score-grid span, .evergreen-score-grid strong { display: block; }
 .evergreen-score-grid span { color: var(--muted, #64748b); font-size: .82rem; }
 .evergreen-score-grid strong { margin-top: 4px; font-size: 1.45rem; }
 .evergreen-player-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
-.evergreen-player-list a { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px; background: var(--surface-soft, #f3f6fa); }
+.evergreen-player-list a { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px; background: var(--surface-sunken); }
 .evergreen-player-list span { color: var(--muted, #64748b); font-size: .84rem; font-weight: 500; }
 .evergreen-link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.evergreen-link-grid > a { display: flex; align-items: center; min-height: 50px; padding: 12px 14px; border: 1px solid var(--border, #dbe3ee); border-radius: 12px; background: var(--surface, #fff); }
+.evergreen-link-grid > a { display: flex; align-items: center; min-height: 50px; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--surface, #fff); }
 .evergreen-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.evergreen-card { padding: 22px; border: 1px solid var(--border, #dbe3ee); border-radius: 18px; background: var(--surface, #fff); }
+.evergreen-card { padding: 22px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--surface, #fff); }
 .evergreen-card h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .evergreen-card a { font-weight: 800; }
 .evergreen-home-links { padding-top: 32px; padding-bottom: 32px; }
@@ -25396,4 +25396,114 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
     grid-column: span 2;
   }
   .fixture-card--mega .fixture-row-name { font-size: 1.22em; }
+}
+
+/* KOMPAKT MAÇ KARTI (18 Ara 2026). Maçlar / canlı skor ızgarasındaki kartlar
+   çok uzundu (≈340–470px): yıldız, bildirim, "Analizi İncele" ve "X'te paylaş"
+   alt alta dört tam satır kaplıyordu. Bu dört düğme artık ikişerli yan yana
+   ve alçak; boşluklar ve yazılar bir tık küçük. İçerik kaybı yok. Dokunmatik
+   ekranda düğme yüksekliği 40px'in altına inmez. */
+.matches-grid .fixture-card {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 6px;
+  padding: 8px 10px;
+}
+
+.matches-grid .fixture-card > * {
+  grid-column: 1 / -1;
+}
+
+.matches-grid .fixture-card > .match-star-button,
+.matches-grid .fixture-card > .match-follow-button,
+.matches-grid .fixture-card > .fixture-card-action,
+.matches-grid .fixture-card > .fixture-card-share {
+  grid-column: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matches-grid .fixture-card > .match-star-button .match-star-icon {
+  font-size: 14px;
+}
+
+.matches-grid .fixture-card-meta {
+  font-size: 0.74rem;
+}
+
+.matches-grid .fixture-card-quicklinks {
+  gap: 4px;
+}
+
+.matches-grid .fixture-card-quicklinks a {
+  min-height: 24px;
+  padding: 2px 5px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .matches-grid .fixture-card > .match-star-button,
+  .matches-grid .fixture-card > .match-follow-button,
+  .matches-grid .fixture-card > .fixture-card-action,
+  .matches-grid .fixture-card > .fixture-card-share {
+    min-height: 40px;
+    font-size: 0.78rem;
+  }
+}
+
+/* ============================================================================
+   GÖRSEL YENİLEME 3 — SAYFA BAZLI İNCE AYAR
+   Yalnızca yüzey: ölçü, boşluk, liste görünümü. Yalnızca PR 1 belirteçleri;
+   ham renk yok. HTML, içerik ve üreticiler değişmedi.
+   ========================================================================== */
+
+/* Maç sayfası · "Bu maçtan keşfet": kartlar içeriği kadar uzun (150 px boşluk
+   yok) ve masaüstünde satırı doldurur (auto-fill boş sütun bırakıyordu). */
+.msp-related-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.msp-related-grid .match-related-card { min-height: 0; }
+
+/* Maç sayfası · "hangi kanalda izlenir" ve SSS kartları: genel .card'ın
+   168 px alt sınırı tek satırlık metnin altında boşluk bırakıyordu. */
+.msp-section > article.card, .msp-faq > .card { min-height: 0; }
+
+/* Puan durumu · simülatör kutusu: mobilde ".subpage .container" yan dolguyu
+   !important ile sıfırlıyor, yazı çerçeveye yapışıyordu. !important
+   yarışına girmeden boşluk iç öğelere verilir. */
+.ls-promo p { margin: 0 0 var(--sp-3); }
+@media (max-width: 760px) {
+  .evergreen-related.ls-promo > * { margin-inline: var(--sp-4); }
+}
+
+/* Haber · "İlgili bağlantılar" ve "Kaynaklar": hap bağlantıların yanında
+   tarayıcının madde imleri de görünüyordu. */
+.article-sources ul { margin: 0; padding: 0; list-style: none; }
+
+/* Tüm sayfaların altındaki "İlgili sayfalar": hiç stili yoktu (düz madde
+   listesi). Haber kaynaklarıyla aynı hap görünümü. */
+.related-pages { margin-block: var(--sp-8); }
+.related-pages__title { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); }
+.related-pages__list { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.related-pages__list a {
+  display: inline-flex; align-items: center;
+  min-height: var(--tap); padding: 0 var(--sp-3);
+  border: 1px solid var(--card-border); border-radius: var(--radius-pill);
+  background: var(--card-bg); color: var(--text);
+  font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
+}
+.related-pages__list a:hover, .related-pages__list a:focus-visible { border-color: var(--line-strong); background: var(--list-hover); color: var(--green-text); }
+
+/* Oyuncu · "tek bakışta": 390 px'te kulüp adı kutudan taşıyordu. */
+.p360-stat { min-width: 0; }
+.p360-stat b { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .p360-stat { padding: var(--sp-2) 10px; }
+  .p360-stat b { font-size: var(--fs-sm); }
 }

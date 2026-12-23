@@ -16,6 +16,7 @@
  *   /api/cron/x-autopost                       X (Twitter) otomatik paylaşım (varsayılan kuru koşu)
  *   /api/cron/x-live                           canlı maç tweetleri (elle/Actions; Vercel'de x-autopost içinde koşar)
  *   /api/cron/x-news                           X haber tweeti (data/news.json; varsayılan kuru koşu)
+ *   /api/cron/x-trends                         X gündem paylaşımı (futbol trendi + sitedeki içerik; varsayılan kuru koşu)
  *   /api/cron/telegram-notify                  Telegram haber + maç sonucu bildirimi (varsayılan kuru koşu)
  *   /api/cron/match-push-cleanup               Maç bazlı push: bitmiş maçların aboneliklerini sil (saatlik)
  *
@@ -35,7 +36,7 @@ function enginePath() {
 }
 
 const SOURCE = "vercel-cron";
-const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "match-push-cleanup", "x-news", "telegram-notify", "x-live"]);
+const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "match-push-cleanup", "x-news", "telegram-notify", "x-live", "x-trends"]);
 
 function send(res, statusCode, payload) {
   res.setHeader("Cache-Control", "no-store");
@@ -102,6 +103,8 @@ async function defaultRunners() {
     // Sosyal paylaşım (services/socialAutopost): yayımlanmış data/news.json +
     // takvimi okur; bayrak/anahtar yoksa yalnızca loglar.
     "x-news": () => require("../services/socialAutopost/xNews").runXNews(),
+    // Gündem: futbolla ilgili trend başlığı sitedeki yazı/haberle eşleşirse tek gönderi (X_TRENDS_ENABLED).
+    "x-trends": () => require("../services/socialAutopost/xTrends").runXTrends(),
     "telegram-notify": () => require("../services/socialAutopost/telegram").runTelegramNotify(),
     // Maç bazlı push: süresi geçmiş (bitmiş maç) abonelikleri siler. Veri
     // isteği yok, bildirim göndermez.
