@@ -102,7 +102,14 @@ async function defaultRunners() {
     "x-live": () => require("../services/socialAutopost/xLive").runXLive(),
     // Sosyal paylaşım (services/socialAutopost): yayımlanmış data/news.json +
     // takvimi okur; bayrak/anahtar yoksa yalnızca loglar.
-    "x-news": () => require("../services/socialAutopost/xNews").runXNews(),
+    // Önce sahibin onayladığı tek seferlik zamanlı gönderiler (data/x-scheduled-posts.json).
+    "x-news": async () => {
+      let scheduled;
+      try { scheduled = await require("../services/socialAutopost/xScheduled").runXScheduled(); }
+      catch (error) { scheduled = { status: "failed", error: String(error && error.message || error).slice(0, 200) }; }
+      const result = await require("../services/socialAutopost/xNews").runXNews();
+      return { ...result, scheduled };
+    },
     // Gündem: futbolla ilgili trend başlığı sitedeki yazı/haberle eşleşirse tek gönderi (X_TRENDS_ENABLED).
     "x-trends": () => require("../services/socialAutopost/xTrends").runXTrends(),
     "telegram-notify": () => require("../services/socialAutopost/telegram").runTelegramNotify(),
