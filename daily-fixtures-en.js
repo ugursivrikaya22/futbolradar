@@ -5,6 +5,16 @@
   var dayFormat = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul', year: 'numeric', month: '2-digit', day: '2-digit' });
   var timeFormat = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Istanbul', hour: '2-digit', minute: '2-digit' });
   var leagueNames = { 'UEFA Uluslar Ligi': 'UEFA Nations League', 'UEFA Şampiyonlar Ligi': 'UEFA Champions League', 'UEFA Avrupa Ligi': 'UEFA Europa League', 'UEFA Konferans Ligi': 'UEFA Conference League', 'Hazırlık Maçı': 'Friendly', 'Türkiye Kupası': 'Turkish Cup' };
+  // Visitors outside Türkiye also see the kick-off on their own clock.
+  function visitorTime(kickoff) {
+    try {
+      var zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+      var date = new Date(kickoff);
+      if (!zone || new Intl.DateTimeFormat('en-GB', { timeZone: zone, hour: '2-digit', minute: '2-digit' }).format(date) === timeFormat.format(date)) return '';
+      var otherDay = new Intl.DateTimeFormat('en-CA', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(date) !== dayFormat.format(date);
+      return ' · ' + new Intl.DateTimeFormat('en-US', Object.assign({ timeZone: zone, hour: 'numeric', minute: '2-digit' }, otherDay ? { weekday: 'short' } : {})).format(date) + ' your time';
+    } catch (error) { return ''; }
+  }
   function day(row) { return dayFormat.format(new Date(row.kickoff)); }
   // Durum, saat ve skor tek faz kararından gelir; kural sunucudaki
   // services/matchStatus.js#cardPhase ile aynı. TBD / ertelenmiş / yarıda
@@ -178,7 +188,7 @@
     var score = phase.score ? (row.score || {}) : {};
     var league = leagueNames[row.league] || row.league || 'Football';
     info.textContent = phase.time
-      ? league + ' · ' + timeFormat.format(new Date(row.kickoff)) + ' Türkiye time'
+      ? league + ' · ' + timeFormat.format(new Date(row.kickoff)) + ' Türkiye time' + visitorTime(row.kickoff)
       : league + ' · ' + (phase.label || (phase.phase === 'live' ? 'Live' : 'Full time'))
         + (phase.score && score.home != null && score.away != null ? ' · ' + score.home + '–' + score.away : '');
     var teams = document.createElement('div');
