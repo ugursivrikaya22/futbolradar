@@ -150,7 +150,7 @@ export function previewTitles(model, locale, disambiguate = false) {
 const T = {
   tr: {
     home: "Ana Sayfa", calendar: "Maç takvimi", info: "Maç bilgileri", kickoff: "Maç saati (TSİ)",
-    date: "Tarih", venue: "Stadyum", channel: "Yayın kanalı", competition: "Organizasyon",
+    date: "Tarih", venue: "Stadyum", referee: "Hakem", channel: "Yayın kanalı", competition: "Organizasyon",
     standings: "Puan durumundaki yerleri", standingsImpact: "Maçın sıralamaya etkisi",
     rank: "Sıra", played: "O", points: "P", gd: "AV", form: "Son 5 maç formu", scored: "Attığı gol", conceded: "Yediği gol",
     h2h: "Aralarındaki son maçlar", absences: "Sakat ve cezalı oyuncular", lineups: "Muhtemel 11'ler",
@@ -171,7 +171,7 @@ const T = {
   },
   en: {
     home: "Home", calendar: "Match calendar", info: "Match information", kickoff: "Kick-off (Turkey time)",
-    date: "Date", venue: "Stadium", channel: "TV channel (Turkey)", competition: "Competition",
+    date: "Date", venue: "Stadium", referee: "Referee", channel: "TV channel (Turkey)", competition: "Competition",
     standings: "League positions", standingsImpact: "What is at stake in the table",
     rank: "Pos", played: "P", points: "Pts", gd: "GD", form: "Last five matches", scored: "Goals scored", conceded: "Goals conceded",
     h2h: "Recent head-to-head", absences: "Injuries and suspensions", lineups: "Probable line-ups",
@@ -198,7 +198,8 @@ function infoSection(model, locale) {
     model.kickoff ? [t.date, longDate(model.kickoff, locale)] : null,
     hasTime(model) ? [t.kickoff, clock(model.kickoff)] : null,
     model.competitionName[locale] ? [t.competition, model.competitionName[locale] + (model.roundLabel[locale] ? ` · ${model.roundLabel[locale]}` : "")] : null,
-    model.venue[locale] ? [t.venue, model.venue[locale]] : null
+    model.venue[locale] ? [t.venue, model.venue[locale]] : null,
+    model.referee ? [t.referee, model.referee] : null
   ].filter(Boolean);
   const channelBox = model.channel
     ? `<article class="card mpa-channel" data-preview-channel><span class="eyebrow">${escapeHtml(t.channel)}</span><strong>${escapeHtml(model.channel)}</strong></article>`

@@ -256,7 +256,9 @@
         if ([row.status,row.providerStatus,row.matchStatus].some(function (value) { return terminal.includes(String(value || '').toUpperCase()); })) return false;
         var kickoff = Date.parse(row.kickoff);
         if (homeLiveStatus(status)) return homeKeepsLiveRow(row, Date.now());
-        return ['SCHEDULED','TIMED','NS','TBD'].includes(status) && kickoff >= Date.now();
+        // TBD: the stored hour is a placeholder; rows are already limited to today.
+        if (statusTokens(row).indexOf('TBD') !== -1) return true;
+        return ['SCHEDULED','TIMED','NS'].includes(status) && kickoff >= Date.now();
       });
       if (!homeOnly && !rows.length && target.dataset.fixtureDate === date && target.querySelector('[data-fixture-id]')) return;
       var fragment = document.createDocumentFragment();

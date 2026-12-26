@@ -19,6 +19,8 @@ import {
   createTeamResolver,
   fromFootballData,
   fromOpenfootball,
+  localTimeToIstanbulIso,
+  openfootballTimedRounds,
   leaguePairKey,
   mergeEuropeanCalendar,
   seasonOf,
@@ -91,6 +93,26 @@ await check("football-data: kesin saat, TBD, skor, lig eşleşmesi anahtarı", (
   assert.equal(cl.homeTeam, "Bodø/Glimt", "kupada 5 lig dışı kulüp kısa adla girer");
   assert.equal(cl.awayTeam, "Inter", "kupada 5 lig kulübü kanonik adla girer");
   assert.equal(cl.providerIds.leaguePair, undefined, "kupada lig eşleşmesi anahtarı yok");
+});
+
+await check("openfootball: yalnızca programı açıklanmış haftanın saati basılır", () => {
+  const week = (round, times) => times.map((time) => ({ round, date: "2026-12-26", time, team1: "Arsenal FC", team2: "Chelsea FC" }));
+  const list = [...week("Matchday 17", ["12:30", "15:00", "17:30"]), ...week("Matchday 21", ["15:00", "15:00"]), ...week("Matchday 22", ["15:00", undefined, "17:30"])];
+  assert.deepEqual([...openfootballTimedRounds(list, "premier-league")], ["Matchday 17"]);
+  assert.equal(openfootballTimedRounds(list, "serie-a").size, 0, "saat dilimi tanımsız ligde saat basılmaz");
+  const row = fromOpenfootball(list[2], "premier-league", { resolveTeam, fetchedAt, timed: true }).row;
+  assert.equal(row.kickoff, "2026-12-26T20:30:00+03:00");
+  assert.equal(row.providerStatus, "TIMED");
+  assert.equal(row.kickoffConfirmed, true);
+  assert.equal(row.venue, "Emirates Stadium");
+  assert.equal(localTimeToIstanbulIso("2027-04-10", "15:00", "Europe/London"), "2027-04-10T17:00:00+03:00", "İngiltere yaz saati");
+});
+
+await check("takvime yazılan her kaynak yayın kapısından geçer", async () => {
+  const { evaluateMatch } = (await import("../services/matchEligibility.js")).default;
+  const row = fromOpenfootball({ date: "2026-12-26", team1: "Arsenal FC", team2: "Chelsea FC" }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const verdict = evaluateMatch(row);
+  assert.equal(verdict.eligible, true, verdict.reason);
 });
 
 await check("openfootball: her satır TBD, gün doğru, biten maç skorlu", () => {

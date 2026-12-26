@@ -34,7 +34,11 @@ const APPROVED_SOURCES = new Set([
   "official_club",
   "api-football",
   "football-data",
-  "thesportsdb"
+  "thesportsdb",
+  // Avrupa ligleri fikstürünün yedek kaynağı (scripts/sync-european-fixtures.mjs).
+  // Takvime yazılıyor ama burada olmadığı için maçların tamamı eleniyordu. Saati
+  // hep kesinleşmemiş (TBD) gelir; yüzeyler saat değil "Saat belirlenmedi" basar.
+  "openfootball"
 ]);
 
 /**
