@@ -166,7 +166,10 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "cnnturk.com",
     "ahaber.com.tr",
     "takvim.com.tr",
-    "t24.com.tr"
+    "t24.com.tr",
+    // Star: 23 Aralık 2026 Trabzonspor–Richarlison iddiasının birincil künyesi.
+    // Transfer radarı beyaz listesi sourceUrl alan adını zorunlu kılıyor.
+    "star.com.tr"
   ]),
 
   // Yurt dışı yayın organları. Türk basınında karşılığı olmayan haberlerde
