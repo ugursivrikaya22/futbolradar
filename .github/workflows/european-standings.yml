@@ -52,4 +52,5 @@ jobs:
 
       - name: Değişiklikleri işle
         if: github.event_name != 'pull_request'
-        run: node scripts/ci-commit-push.mjs "ci(european-standings): Avrupa puan durumu tabloları"
+        run: |
+          node scripts/ci-commit-push.mjs "ci(european-standings): Avrupa puan durumu tabloları"
