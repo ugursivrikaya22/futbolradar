@@ -6,9 +6,9 @@
  * üzerinden tek noktadan okunuyor. Şema: `supabase/migrations/
  * 0003_push_subscriptions.sql`.
  *
- * DEPO YOKSA ABONELİK KABUL EDİLMEZ. `/api/push-subscribe` bu durumda
- * "yapılandırılmamış" döner; istemci bildirim iznini hiç istemez —
- * kullanıcıya izin verdirip sonra sessizce hiçbir şey göndermemekten iyi.
+ * TAKIM BAZLI BİLDİRİM KALDIRILDI: bu tablo artık hiçbir olayda okunmaz;
+ * yalnızca eski kayıtların silinmesi için `removeSubscription` kalır. Maç
+ * bazlı abonelikler: services/matchPushStore.js.
  */
 
 const {
@@ -60,28 +60,6 @@ async function supabaseRequest(pathname, options = {}) {
   }
 }
 
-/**
- * Abonelik kaydet ya da güncelle.
- *
- * `on_conflict=endpoint` + `resolution=merge-duplicates`: aynı cihaz favori
- * takımını değiştirdiğinde yeni satır açmak yerine mevcut satır güncellenir
- * (bkz. migrasyon dosyasındaki gerekçe).
- */
-async function saveSubscription({ endpoint, p256dh, auth, favoriteTeam, userAgent }) {
-  await supabaseRequest(`${TABLE}?on_conflict=endpoint`, {
-    method: "POST",
-    headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
-    body: JSON.stringify({
-      endpoint,
-      p256dh,
-      auth,
-      favorite_team: favoriteTeam,
-      user_agent: userAgent ? String(userAgent).slice(0, 300) : null,
-      updated_at: new Date().toISOString()
-    })
-  });
-}
-
 /** Abonelik sil — kullanıcı bildirimi kapattığında ya da push servisi 404/410 döndürdüğünde. */
 async function removeSubscription(endpoint) {
   await supabaseRequest(`${TABLE}?endpoint=eq.${encodeURIComponent(endpoint)}`, {
@@ -90,28 +68,9 @@ async function removeSubscription(endpoint) {
   });
 }
 
-/** Bir takımın tüm aboneleri — gol/maç başı bildirimi göndermeden önce okunur. */
-async function listByTeam(favoriteTeam) {
-  const query = `${TABLE}?favorite_team=eq.${encodeURIComponent(favoriteTeam)}&select=endpoint,p256dh,auth`;
-  const rows = await supabaseRequest(query, { method: "GET" });
-  return Array.isArray(rows) ? rows : [];
-}
-
-/** Başarılı gönderim sonrası teşhis damgası (bkz. migrasyon `last_sent_at`). */
-async function markSent(endpoint) {
-  await supabaseRequest(`${TABLE}?endpoint=eq.${encodeURIComponent(endpoint)}`, {
-    method: "PATCH",
-    headers: { Prefer: "return=minimal" },
-    body: JSON.stringify({ last_sent_at: new Date().toISOString() })
-  });
-}
-
 module.exports = {
   TABLE,
   configurationHint,
   isConfigured,
-  listByTeam,
-  markSent,
-  removeSubscription,
-  saveSubscription
+  removeSubscription
 };

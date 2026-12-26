@@ -201,7 +201,30 @@
       (live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") + esc(state) + "</span>" +
       "</span>" +
       side("away") +
+      stickyShareHtml(detail, phase, live, minute, score) +
       "</div>" + progress + "</div>";
+  }
+
+  /**
+   * X'TE PAYLAŞ — skor şeridinde her zaman görünen tek dokunuşluk düğme.
+   * Metin yalnızca ekrandaki skor/dakikadan kurulur; bağlantı bu maç
+   * sayfasının kendi adresidir (sorgu dizesi maç kimliğini taşır).
+   */
+  function stickyShareHtml(detail, phase, live, minute, score) {
+    var home = detail.homeTeam || "";
+    var away = detail.awayTeam || "";
+    if (!home || !away || typeof location === "undefined") return "";
+    var head = live || phase === "halftime" ? "CANLI" : (phase === "post" ? "MAÇ SONUCU" : "MAÇ");
+    var line = head + " | " + home + " " + (score || "-") + " " + away;
+    if (phase === "live" && minute) line += " (" + minute + ")";
+    else if (phase === "halftime") line += " (Devre arası)";
+    var url = location.origin + location.pathname + location.search;
+    var href = "https://x.com/intent/post?text=" + encodeURIComponent(line + "\n\nfutbolradar'da takip et:") +
+      "&url=" + encodeURIComponent(url);
+    return '<a class="mh-sticky__share" href="' + attr(href) + '" target="_blank" rel="noopener" ' +
+      'aria-label="Bu maçı X\'te paylaş">' +
+      '<svg viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      "<span>Paylaş</span></a>";
   }
 
   /* ================================================================== */
@@ -485,24 +508,14 @@
     var kickoff = formatKickoff(detail.kickoff);
     var phase = core.phaseOf(detail);
     if (phase === "post") return "";
+    // Kanal bilinmiyorsa bölüm hiç çizilmez — yer tutucu yazı yok.
+    if (info.state !== "known") return "";
 
-    var body;
-    if (info.state === "known") {
-      body = '<div class="mh-channels">' + info.channels.map(function (channel) {
-        return '<span class="mh-channel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
-          'stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/>' +
-          '<path d="m8 3 4 3 4-3"/></svg>' + esc(channel) + "</span>";
-      }).join("") + "</div>" +
-        (info.sourceUrl
-          ? '<p class="mh-channels__source"><a href="' + attr(info.sourceUrl) +
-          '" target="_blank" rel="nofollow noopener noreferrer">Yayın kaynağını aç</a></p>'
-          : "");
-    } else {
-      body = noteHtml(
-        "Yayın kanalı henüz açıklanmadı",
-        "Yayıncı programı duyurduğunda kanal bilgisi bu bölümde görünür. FutbolRadar kanal tahmini yapmaz."
-      );
-    }
+    var body = '<div class="mh-channels">' + info.channels.map(function (channel) {
+      return '<span class="mh-channel"><svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+        'stroke-width="1.7" stroke-linecap="round"><rect x="2.5" y="6" width="19" height="13" rx="2.5"/>' +
+        '<path d="m8 3 4 3 4-3"/></svg>' + esc(channel) + "</span>";
+    }).join("") + "</div>";
 
     return sectionHtml("broadcast", "Hangi kanalda?",
       kickoff ? kickoff + " · Türkiye yayını" : "Türkiye yayını", body, ' id="hangi-kanalda"');
@@ -981,7 +994,7 @@
     broadcast: function (detail) { return broadcastHtml(detail); },
     standings: function (detail) { return standingsShellHtml(detail); },
     news: function () { return newsShellHtml(); },
-    summary: function (detail) { return summaryHtml(detail); },
+    summary: function (detail) { return summaryHtml(detail) + (window.FutbolRadarPrematch ? window.FutbolRadarPrematch.html(detail.preMatch, document.documentElement.lang) : ""); },
     share: function (detail) { return shareHtml(detail); }
   };
 

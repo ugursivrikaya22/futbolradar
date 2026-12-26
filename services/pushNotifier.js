@@ -1,150 +1,145 @@
+"use strict";
+
 /**
- * FAVORİ TAKIM PUSH BİLDİRİMİ — GOL VE MAÇ BAŞI.
+ * MAÇ BAZLI PUSH BİLDİRİMİ — GOL, KIRMIZI KART, PENALTI.
  *
- * `services/liveScoreStream.js`teki `LiveScoreHub`, her yoklamada önceki
- * anlık görüntüyle yenisini karşılaştırıp (`detectMatchEvents`) gol ve maç
- * başı olaylarını burada tanımlı `notifyMatchEvents`e iletir
- * (`getLiveScoreHub` üzerinden bağlanır — bkz. o dosyadaki gerekçe).
+ * KURAL: bildirim YALNIZCA okurun favoriye aldığı (★) VE bildirimini açtığı
+ * (🔔) maçlardan gider. Abone listesi tek kaynaktan okunur:
+ * `push_match_subscriptions` (services/matchPushStore.js). Takım bazlı eski
+ * abonelikler (`push_subscriptions`) hiçbir olayda okunmaz.
  *
- * TAKIM EŞLEŞTİRMESİ İSİMLE YAPILIR, KİMLİKLE DEĞİL. Maç anlık görüntüsü
- * (`matchSnapshot`) yalnızca `homeTeam`/`awayTeam` görünen adını taşıyor,
- * sağlayıcı takım kimliğini değil — canlı skor hattı bu kimliği hiç
- * toplamıyor. `data/teams.json`daki `name` alanı aynı görünen adı
- * kullandığından (ör. "Fenerbahçe"), eşleştirme metin karşılaştırmasıyla
- * yapılıyor; 18 Süper Lig takımı için bu her zaman birebir örtüşür.
+ * OLAY KAYNAĞI: sitenin mevcut canlı skor güncellemesi. `services/
+ * liveScoreStream.js`teki `LiveScoreHub` her yoklamada önceki anlık
+ * görüntüyle yenisini karşılaştırır (`detectMatchEvents`) ve olayları
+ * buradaki `notifyMatchEvents`e verir. Bu dosya hiçbir veri isteği atmaz.
  *
- * YAPILANDIRILMAMIŞSA SESSİZCE HİÇBİR ŞEY GÖNDERMEZ. VAPID anahtarları ya
- * da abonelik deposu yoksa `notifyMatchEvents` erken döner — canlı skor
- * hattının kendisi bundan hiç etkilenmez (bkz. çağıran taraftaki
- * try/catch).
+ * TEKİLLEŞTİRME: her olayın kalıcı bir kimliği var (`eventId`). Aynı golü
+ * iki sıcak sunucu örneği ayrı ayrı görse de `push_reminder_log`a ilk
+ * INSERT kazanır; ikinci örnek göndermez.
+ *
+ * MAÇ BİTİNCE: `fulltime` olayında o maçın bütün abonelikleri silinir;
+ * bildirim gönderilmez. Yedek olarak süresi geçen satırlar da temizlenir.
+ *
+ * YAPILANDIRILMAMIŞSA SESSİZCE HİÇBİR ŞEY GÖNDERMEZ ve canlı skor hattını
+ * asla kesmez.
  */
 
 const webPush = require("./webPush");
-const pushSubscriptionStore = require("./pushSubscriptionStore");
+const matchPushStore = require("./matchPushStore");
+const { keysForLiveMatch } = require("./matchPushIdentity");
+const { loadTeams, teamIdForName } = require("./teamIdentity");
+const { clubDisplayName, clubKey } = require("./turkishNames");
+const pushConfig = require("./pushConfig");
 
-/** Maç takibi abonelik anahtarının öneki; takım kimlikleriyle çakışmaz. */
-const MATCH_FOLLOW_PREFIX = "match:";
+const NOTIFY_TYPES = new Set(["goal", "red-card", "penalty", "penalty-missed"]);
+const FINISH_TYPES = new Set(["fulltime"]);
 
-// AD → KİMLİK EŞLEMESİ ARTIK TEK YERDE (services/teamIdentity.js).
-// Aynı mantık ana sayfa kişiselleştirmesinde de gerekiyordu; kopyalamak
-// yerine ortak yardımcıya taşındı, böylece iki yüzey aynı takım için
-// farklı cevap veremez.
-const { loadTeams, normalizeName, teamIdForName } = require("./teamIdentity");
+/** Maç tarafı → `data/teams.json` kaydı (kimlik, birebir ad, aksansız kulüp anahtarı). */
+function teamRecord(name, providerTeamId, teams) {
+  const list = Array.isArray(teams) ? teams : loadTeams();
+  if (providerTeamId) {
+    const id = String(providerTeamId);
+    const byId = list.find((team) => team && (String(team.providerId || "") === id || String(team.id) === id));
+    if (byId) return byId;
+  }
+  const exact = teamIdForName(name, list);
+  if (exact) return list.find((team) => String(team.id) === exact) || null;
+  const key = clubKey(name);
+  if (!key) return null;
+  return list.find((team) => team && clubKey(team.name) === key) || null;
+}
 
-function slugForTeamName(teamName, teams) {
-  return teamIdForName(teamName, teams);
+/** Bildirimde görünen takım adı: kütükte varsa Türkçe adı, yoksa düzeltilmiş ad. */
+function displayTeamName(name, providerTeamId, teams) {
+  const team = teamRecord(name, providerTeamId, teams);
+  return (team && team.name) || clubDisplayName(String(name || "")) || "";
+}
+
+/** "D. Vlahović" → "Vlahović"; baş harfsiz adlar olduğu gibi kalır. */
+function shortPlayerName(name) {
+  const text = String(name || "").trim().replace(/\s+/g, " ");
+  const initial = text.match(/^\p{Lu}\p{Ll}?\.\s+(.+)$/u);
+  return initial ? initial[1] : text;
 }
 
 function vapidConfig() {
-  return {
-    publicKey: String(process.env.VAPID_PUBLIC_KEY || "").trim(),
-    privateKey: String(process.env.VAPID_PRIVATE_KEY || "").trim(),
-    subject: String(process.env.VAPID_SUBJECT || "").trim()
-  };
+  return pushConfig.vapidConfig();
 }
 
 function isConfigured() {
-  const vapid = vapidConfig();
-  return Boolean(vapid.publicKey && vapid.privateKey && vapid.subject) && pushSubscriptionStore.isConfigured();
+  return pushConfig.hasVapidKeys() && matchPushStore.isConfigured();
 }
 
-/**
- * Bildirim metni. Aynı payload hem golü atan hem rakip takımın
- * abonelerine gider (ikisi de "kendi maçları" için haber almak ister);
- * bu yüzden metin "kim attı"yı belirtir ama "sen kazandın/kaybettin"
- * demez.
- */
-/**
- * Bildirimin açacağı adres: mümkünse MAÇIN KENDİ sayfası.
- *
- * Eskiden her bildirim canlı skor listesine gidiyordu ve okuyucu bildirimi
- * gönderen maçı listede tekrar aramak zorunda kalıyordu. Sicilde kalıcı
- * sayfası olan maçta doğrudan oraya gidilir; olmayan maçta liste kalır.
- */
+/** Maçın kendi sayfası (sicilde varsa), yoksa canlı skor listesi. */
 function matchUrl(match) {
-  try {
-    // eslint-disable-next-line global-require
-    const { slugForMatch, trPagePath } = require("./matchSeoPages");
-    const slug = slugForMatch({
-      providerIds: { apiFootball: match && match.providerId },
-      providerId: match && match.providerId,
-      providerName: "api-football",
-      homeTeam: match && match.homeTeam,
-      awayTeam: match && match.awayTeam,
-      kickoff: match && match.kickoff
-    });
-    if (slug) return `/${trPagePath(slug).replace(/\.html$/, "")}`;
-  } catch (error) {
-    /* sicil okunamazsa listeye düşülür */
-  }
-  return "/canli-skor.html";
+  const page = keysForLiveMatch(match).find((key) => key.startsWith("page:"));
+  return page ? `/mac/${page.slice(5)}` : "/canli-skor.html";
 }
 
-function buildPayload(event) {
+/** "34'" / "45+2'" → "34" / "45+2"; yoksa maçın dakikası. */
+function minuteText(time, match) {
+  const raw = String(time || "").replace(/['′\s]+/g, "");
+  if (/^\d{1,3}(\+\d{1,2})?$/.test(raw)) return raw;
+  return Number.isFinite(match && match.minute) && match.minute > 0 ? String(match.minute) : "";
+}
+
+/** Olay kimliği: tekilleştirme ve bildirim etiketi bunu kullanır. */
+function eventId(event) {
+  const match = event && event.match;
+  if (!match) return null;
+  const id = String(match.providerId || match.id || "");
+  if (!id) return null;
+  const home = match.score && Number.isFinite(match.score.home) ? match.score.home : "";
+  const away = match.score && Number.isFinite(match.score.away) ? match.score.away : "";
+  switch (event.type) {
+    case "goal": return `goal:${id}:${home}-${away}:${event.side || ""}`;
+    case "red-card": return `red:${id}:${event.ordinal || minuteText(event.card && event.card.time, match)}`;
+    case "penalty":
+    case "penalty-missed": return `${event.type}:${id}:${(event.penalty && (event.penalty.key || event.penalty.time)) || match.minute || ""}`;
+    default: return null;
+  }
+}
+
+/**
+ * Kısa bildirim metni. Başlık tek satırda her şeyi söyler:
+ *   "GOL! Gaziantep FK 0-1 Beşiktaş (34')"
+ * Gövde varsa yalnızca kim (golcü / kart gören / penaltı kullanan). Ad olay
+ * akışında yoksa takım yazılır; oyuncu adı UYDURULMAZ.
+ */
+function buildPayload(event, teams) {
+  if (!event || !event.match || !NOTIFY_TYPES.has(event.type)) return null;
   const { match, type, side } = event;
-  const home = match.homeTeam || "";
-  const away = match.awayTeam || "";
+  const home = displayTeamName(match.homeTeam, match.homeTeamId, teams);
+  const away = displayTeamName(match.awayTeam, match.awayTeamId, teams);
   const scoreHome = match.score && Number.isFinite(match.score.home) ? match.score.home : null;
   const scoreAway = match.score && Number.isFinite(match.score.away) ? match.score.away : null;
-  const scoreText = scoreHome !== null && scoreAway !== null ? `${scoreHome}-${scoreAway}` : "";
-  const url = matchUrl(match);
-
-  if (type === "kickoff") {
-    return {
-      title: "🟢 Maç başladı",
-      body: `${home} - ${away} başladı.`,
-      tag: `kickoff-${match.id}`,
-      url
-    };
-  }
+  const scoreText = scoreHome !== null && scoreAway !== null ? `${scoreHome}-${scoreAway}` : "-";
+  const sideTeam = side === "home" ? home : (side === "away" ? away : "");
+  const line = (label, minute, extra) => {
+    const inside = [minute ? `${minute}'` : "", extra || ""].filter(Boolean).join(", ");
+    return `${label} ${home} ${scoreText} ${away}${inside ? ` (${inside})` : ""}`.replace(/\s+/g, " ").trim();
+  };
+  const id = eventId(event);
+  const base = { tag: id ? `fr-${id}` : undefined, url: matchUrl(match) };
 
   if (type === "goal") {
-    const scorer = side === "home" ? home : away;
-    const minuteText = match.minute ? ` · ${match.minute}'` : "";
-    return {
-      title: `⚽ GOL! ${scorer}`,
-      body: `${home} ${scoreText} ${away}${minuteText}`.replace(/\s+/g, " ").trim(),
-      tag: `goal-${match.id}-${scoreHome}-${scoreAway}`,
-      url
-    };
+    const scorer = event.scorer && event.scorer.player ? event.scorer : null;
+    const minute = minuteText(scorer && scorer.time, match);
+    const extra = scorer && scorer.ownGoal ? "k.k." : (scorer && scorer.penalty ? "pen." : "");
+    return { ...base, title: line("GOL!", minute, extra), body: scorer ? shortPlayerName(scorer.player) : (sideTeam ? `${sideTeam} golü` : "") };
   }
-
-  // DEVRE ARASI / MAÇ SONU / KIRMIZI KART.
-  //
-  // Üçü de yalnızca DURUM GEÇİŞİNDE üretiliyor (bkz.
-  // services/liveScoreStream.js#detectMatchEvents), bu yüzden her yoklamada
-  // tekrarlanmıyor. Metin hiçbir yerde yorum yapmaz: ne olduğunu söyler,
-  // "iyi/kötü" demez — bildirimi kimin aldığını bilmiyoruz.
-  if (type === "halftime") {
-    return {
-      title: "⏸ Devre arası",
-      body: `${home} ${scoreText} ${away}`.replace(/\s+/g, " ").trim(),
-      tag: `halftime-${match.id}`,
-      url
-    };
-  }
-
-  if (type === "fulltime") {
-    return {
-      title: "🏁 Maç sonucu",
-      body: `${home} ${scoreText} ${away}`.replace(/\s+/g, " ").trim(),
-      tag: `fulltime-${match.id}`,
-      url
-    };
-  }
-
   if (type === "red-card") {
-    return {
-      title: "🟥 Kırmızı kart",
-      body: `${home} ${scoreText} ${away}${match.minute ? ` · ${match.minute}'` : ""}`.replace(/\s+/g, " ").trim(),
-      // Etikete dakika giriyor: aynı maçta ikinci bir kırmızı kart
-      // birincinin bildirimini EZMESİN.
-      tag: `red-${match.id}-${match.minute || ""}`,
-      url
-    };
+    const card = event.card || {};
+    const minute = minuteText(card.time, match);
+    const who = [card.player ? shortPlayerName(card.player) : "", sideTeam].filter(Boolean).join(" · ");
+    return { ...base, title: line("KIRMIZI KART!", minute), body: who };
   }
-
-  return null;
+  const info = event.penalty || {};
+  const minute = minuteText(info.time, match);
+  if (type === "penalty") {
+    return { ...base, title: line("PENALTI!", minute), body: sideTeam ? `${sideTeam} lehine` : "" };
+  }
+  return { ...base, title: line("PENALTI KAÇTI!", minute), body: [info.player ? shortPlayerName(info.player) : "", sideTeam].filter(Boolean).join(" · ") };
 }
 
 async function sendToSubscriber(subscriber, payload, vapid) {
@@ -155,60 +150,133 @@ async function sendToSubscriber(subscriber, payload, vapid) {
       { vapidPublicKey: vapid.publicKey, vapidPrivateKey: vapid.privateKey, vapidSubject: vapid.subject }
     );
     if (result.expired) {
-      await pushSubscriptionStore.removeSubscription(subscriber.endpoint);
-    } else if (result.ok) {
-      await pushSubscriptionStore.markSent(subscriber.endpoint);
+      // 404/410: push servisi aboneliğin geçersiz olduğunu söylüyor → cihazın bütün maç aboneliklerini sil.
+      await matchPushStore.removeEndpoint(subscriber.endpoint).catch(() => {});
+      return false;
     }
+    return Boolean(result.ok);
   } catch (error) {
-    // Tek bir aboneye gönderim hatası (ağ, geçici 5xx) diğerlerini etkilemez
-    // ve canlı skor hattını asla kesmez.
+    return false; // tek aboneye gönderim hatası diğerlerini ve canlı skoru etkilemez
   }
 }
 
-/** `LiveScoreHub`in çağırdığı kanca. Bkz. `services/liveScoreStream.js` `onMatchEvents`. */
+/* ------------------------------------------------------------------ */
+/* Aynı olaya ikinci bildirim yok                                      */
+/* ------------------------------------------------------------------ */
+const LOG_TABLE = "push_reminder_log";
+const MEMORY_TTL_MS = 12 * 60 * 60 * 1000;
+const claimedInProcess = new Map();
+
+function claimInMemory(key, now = Date.now()) {
+  for (const [stored, at] of claimedInProcess) {
+    if (now - at > MEMORY_TTL_MS) claimedInProcess.delete(stored);
+  }
+  if (claimedInProcess.has(key)) return false;
+  claimedInProcess.set(key, now);
+  return true;
+}
+
+function createEventLog({ request } = {}) {
+  return {
+    async claim(key, info) {
+      const req = request || require("./supabase/client").request;
+      const rows = await req(`${LOG_TABLE}?on_conflict=reminder_key`, {
+        method: "POST",
+        headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
+        body: JSON.stringify([{ reminder_key: key, kind: "match-push", info: String(info || "").slice(0, 200) }])
+      });
+      return Array.isArray(rows) && rows.length > 0;
+    }
+  };
+}
+
+let eventLog = createEventLog();
+
+async function claimEvent(key, info) {
+  if (!claimInMemory(key)) return false;
+  try {
+    return await eventLog.claim(key, info);
+  } catch (error) {
+    return true; // kalıcı kilit erişilemezse süreç içi kilit yeter
+  }
+}
+
+let lastPurgeAt = 0;
+const PURGE_EVERY_MS = 10 * 60 * 1000;
+
+/** `LiveScoreHub`in çağırdığı kanca. */
 async function notifyMatchEvents(events) {
-  if (!Array.isArray(events) || !events.length || !isConfigured()) return;
+  const summary = { events: 0, sent: 0, duplicates: 0, finished: 0 };
+  if (!Array.isArray(events) || !events.length || !isConfigured()) return summary;
+
+  if (Date.now() - lastPurgeAt > PURGE_EVERY_MS) {
+    lastPurgeAt = Date.now();
+    await matchPushStore.purgeExpired().catch(() => {});
+  }
 
   const vapid = vapidConfig();
   const teams = loadTeams();
 
   for (const event of events) {
-    const payload = buildPayload(event);
+    if (!event || !event.match) continue;
+    const keys = keysForLiveMatch(event.match);
+    if (FINISH_TYPES.has(event.type)) {
+      // Maç bitti: abonelik kendiliğinden silinir, bildirim gitmez.
+      await matchPushStore.deleteMatch(keys).then(() => { summary.finished += 1; }, () => {});
+      continue;
+    }
+    if (!NOTIFY_TYPES.has(event.type)) continue; // maç başı, devre, ilk 11: telefon bildirimi yok
+
+    let subscribers = [];
+    try {
+      subscribers = await matchPushStore.listByMatchKeys(keys);
+    } catch (error) {
+      continue;
+    }
+    if (!subscribers.length) continue; // bu maça abone yok → hiçbir şey gitmez
+
+    const payload = buildPayload(event, teams);
     if (!payload) continue;
+    const key = eventId(event);
+    if (key && !(await claimEvent(`mpush:${key}`, payload.title))) {
+      summary.duplicates += 1;
+      continue;
+    }
+    summary.events += 1;
 
-    // ABONE ANAHTARLARI: takım takipçileri + BU MAÇIN takipçileri.
-    //
-    // "Bu Maçı Takip Et" düğmesi aboneliği `match:<sağlayıcı-kimliği>`
-    // anahtarıyla kaydediyor (bkz. server/pushSubscriptionRoute.js). Depo
-    // sütunu serbest metin olduğu için şema değişmedi; burada yalnızca
-    // aranacak anahtar listesi genişledi. Küme (`Set`) sayesinde hem
-    // takımı hem maçı takip eden kişiye AYNI olay iki kez gitmez.
-    const slugs = [...new Set([
-      slugForTeamName(event.match.homeTeam, teams),
-      slugForTeamName(event.match.awayTeam, teams),
-      event.match.providerId ? `${MATCH_FOLLOW_PREFIX}${event.match.providerId}` : null,
-      event.match.id ? `${MATCH_FOLLOW_PREFIX}${event.match.id}` : null
-    ].filter(Boolean))];
-
-    for (const slug of slugs) {
-      let subscribers = [];
-      try {
-        subscribers = await pushSubscriptionStore.listByTeam(slug);
-      } catch (error) {
-        continue;
-      }
-      if (!subscribers.length) continue;
-      await Promise.allSettled(subscribers.map((subscriber) => sendToSubscriber(subscriber, payload, vapid)));
+    const unique = new Map();
+    for (const row of subscribers) if (row && row.endpoint && !unique.has(row.endpoint)) unique.set(row.endpoint, row);
+    const rows = [...unique.values()];
+    for (let i = 0; i < rows.length; i += 20) {
+      const results = await Promise.allSettled(rows.slice(i, i + 20).map((row) => sendToSubscriber(
+        row,
+        { ...payload, url: (row.match_url && String(row.match_url).startsWith("/") ? row.match_url : payload.url) },
+        vapid
+      )));
+      summary.sent += results.filter((result) => result.status === "fulfilled" && result.value === true).length;
     }
   }
+  return summary;
+}
+
+/** Yalnızca testler: olay kilidini taklit depoyla değiştirir. */
+function setEventLogForTests(log) {
+  eventLog = log || createEventLog();
+  claimedInProcess.clear();
+  lastPurgeAt = 0;
 }
 
 module.exports = {
-  MATCH_FOLLOW_PREFIX,
+  NOTIFY_TYPES,
   buildPayload,
-  matchUrl,
+  displayTeamName,
+  eventId,
   isConfigured,
+  matchUrl,
   notifyMatchEvents,
-  slugForTeamName,
+  sendToSubscriber,
+  setEventLogForTests,
+  shortPlayerName,
+  teamRecord,
   vapidConfig
 };

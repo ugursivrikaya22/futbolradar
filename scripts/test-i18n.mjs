@@ -226,7 +226,11 @@ for (const route of ROUTES) {
   // İngilizce hedeftir ve karşılıklı hreflang taşır.
   const enPaths = new Set([
     ...ROUTES.map((route) => route.en),
-    ...dynamicRoutePairs("match-seo-hub").map((row) => row.en)
+    ...dynamicRoutePairs("match-seo-hub").map((row) => row.en),
+    // YALNIZCA İNGİLİZCE SAYFA: ABD / İngiltere yayın rehberi. Türkçe
+    // "hangi kanalda" sayfası yalnızca Türkiye kanallarını kapsıyor, içerik
+    // eşi değil; bu yüzden rota çifti yok ve sayfa Türkçe hedef de değil.
+    "en/where-to-watch.html"
   ]);
   const unmarked = enNav
     .filter((item) => !enPaths.has(item.href) && !item.trOnly)
@@ -306,8 +310,11 @@ for (const route of ROUTES) {
   const deep = read(deepPlayerPage);
   const deepEn = counterpartPath(deepPlayerPage, "en");
   if (deep && deepEn) {
+    // İki biçim de geçerli: üretici göreli (`../en/...`) yazar; derlemedeki
+    // `lang-switch` adımı (sync-lang-switch.mjs) kök-mutlak (`/en/...`) yazar —
+    // `/en` eğik çizgisiz sunulduğundan göreli yol orada güvenilir değildir.
     check("karşılığı olan oyuncu sayfası kendi İngilizcesine gider",
-      deep.includes(`class="lang-switch" href="../${deepEn}"`),
+      deep.includes(`class="lang-switch" href="../${deepEn}"`) || deep.includes(`class="lang-switch" href="/${deepEn}"`),
       (deep.match(/class="lang-switch" href="[^"]*"/) || [])[0]);
   }
 }

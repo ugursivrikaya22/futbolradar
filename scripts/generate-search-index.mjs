@@ -13,6 +13,7 @@ import fs from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { NAV_PRIMARY, NAV_SECONDARY } from "./lib/layout.mjs";
+import { WATCH_PAGE, COMPETITION_NAMES_EN, collectWatchMatches, matchAnchor, tvRows } from "./lib/whereToWatch.mjs";
 import { STANDINGS_LEAGUES, TR_PAGE_ORDER, EN_PAGE_ORDER } from "./lib/standingsCatalog.mjs";
 
 const root = process.cwd();
@@ -33,6 +34,22 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
 const { mergeSuperLigTeams, slug: teamSlug } = require("../services/superLigTeams.js");
 const { publishedColumns } = require("../services/columnService.js");
 const { ROUTES: I18N_ROUTES, routeMeta } = require("../services/i18n.js");
+const worldStars = require("../services/worldStars.js");
+
+/**
+ * PİYASA DEĞERİ ARAMADA DA GÖRÜNÜR — ama yalnızca sayfada da yayımlanan
+ * değer. Oyuncu satırında değer, kart güvenilirlik kapısının (tarihli ve
+ * izinli kaynaklı) geçirdiği alandan okunur; tahmin üretilmez.
+ */
+function marketValueLabel(eur) {
+  const value = Number(eur);
+  if (!(value > 0)) return "";
+  if (value >= 1e6) {
+    const m = value / 1e6;
+    return `Piyasa değeri ${m.toLocaleString("tr-TR", { maximumFractionDigits: 1 })} milyon €`;
+  }
+  return `Piyasa değeri ${Math.round(value / 1e3).toLocaleString("tr-TR")} bin €`;
+}
 
 function readJson(file) {
   try {
@@ -124,6 +141,39 @@ for (const page of EXTRA_PAGES) {
 // dilini tıklamadan önce söyler.
 for (const page of EN_PAGES) {
   push({ type: "enPage", badge: "EN", href: page.href, title: page.title, subtitle: page.subtitle, locale: "en" });
+}
+
+// WHERE TO WATCH — yalnızca İngilizce aramada gösterilir (`type: "watch"`,
+// site.js#scoreEntry). "where to watch", takım adı ya da maç adı yazılınca
+// ilk sonuç o maçın kanal bilgisini taşır ve Where to Watch sayfasındaki
+// satırına iner; sayfanın kendisi de "where to watch / tv channel / live
+// stream" sorgularında öne çıkar.
+{
+  const { kickoffTimes } = require("../services/intlBroadcast.js");
+  push({
+    type: "watch",
+    badge: "TV",
+    href: WATCH_PAGE,
+    title: "Where to Watch",
+    subtitle: "TV channels & kick-off times (ET/UK) for today's matches",
+    keywords: "where to watch tv channel channels live stream what channel kick-off time soccer football on tv today",
+    locale: "en"
+  });
+  const { rows } = collectWatchMatches({ root });
+  for (const row of rows.slice(0, 120)) {
+    const tv = tvRows(row.match).map((item) => `${item.label}: ${item.text.replace(/^Available on /, "").replace(/ \(check local listings\)$/, "")}`);
+    const times = kickoffTimes(row.match.kickoff);
+    push({
+      type: "watch",
+      badge: "TV",
+      href: `${WATCH_PAGE}#${matchAnchor(row.match)}`,
+      title: `${row.match.homeTeam} vs ${row.match.awayTeam}`,
+      subtitle: [times ? `${times.et} / ${times.uk}` : "", tv.join(" · ")].filter(Boolean).join(" — "),
+      keywords: `where to watch tv channel live stream ${row.match.homeTeam} ${row.match.awayTeam} ${COMPETITION_NAMES_EN[row.competitionId] || ""}`,
+      kickoff: row.match.kickoff,
+      locale: "en"
+    });
+  }
 }
 
 // Lig sayfaları da katalogdan türer (bucket'ı dolu her kayıt bir sayfa
@@ -239,18 +289,49 @@ for (const player of asArray(readJson("players.json"), "players")) {
   // doğrulanmamış kayıtlar için sonuç listesinde beyan edilmiş kulüpler.
   // Doğrulanmamış kayıtta yalnızca mevki gösteriliyor; oyuncu aranabilir
   // kalıyor, ama hakkında doğrulanmamış bir iddia taşınmıyor.
-  const verified = publicPlayerView(player).verified;
+  const view = publicPlayerView(player);
+  const verified = view.verified;
   const club = verified ? (player.team || player.club || "") : "";
   const position = player.position || player.role || "";
+  const value = view.fields && view.fields.marketValueAsOf ? marketValueLabel(view.fields.marketValueEur) : "";
   push({
     type: "player",
     badge: "OYN",
     href,
     enHref: existingHref(playerUrls.enPlayerPagePath(player.id)),
     title: player.name,
-    subtitle: [club, position].filter(Boolean).join(" · ") || "Oyuncu profili"
+    subtitle: [club, position, value].filter(Boolean).join(" · ") || "Oyuncu profili"
   });
 }
+
+// Dünya yıldızı sayfaları da aranabilir: "Haaland" araması doğrudan oyuncunun
+// sayfasına, altyazıda takım ve (varsa) tarihli piyasa değeriyle gider.
+// Kurulum hatası aramanın tamamını düşürmesin diye korunur.
+try {
+  const sources = worldStars.loadSources();
+  for (const star of worldStars.loadConfig().players || []) {
+    if (!star || !star.id || !star.name) continue;
+    const mv = worldStars.marketValueFor(star, sources);
+    push({
+      type: "player",
+      badge: "OYN",
+      href: `${worldStars.TR_DIR}/${star.id}.html`,
+      enHref: existingHref(`${worldStars.EN_DIR}/${star.id}.html`),
+      title: star.name,
+      subtitle: [star.team || "Dünya yıldızı", mv ? marketValueLabel(mv.valueEur) : ""].filter(Boolean).join(" · ")
+    });
+  }
+} catch (error) {
+  console.warn(`Search index: world stars skipped (${error.message})`);
+}
+
+push({
+  type: "page",
+  badge: "SYF",
+  href: "futbolcu-piyasa-degerleri.html",
+  title: "Futbolcu Piyasa Değerleri",
+  subtitle: "Dünyanın ve Türkiye'nin en değerli futbolcuları"
+});
 
 const payload = JSON.stringify(items);
 

@@ -192,52 +192,52 @@ const playerSeoPages = [
   {
     file: "en-iyi-forvetler.html",
     landing: "en-iyi-forvetler",
-    title: "En Iyi Forvetler | Gol Tehdidi ve AI Rating | FutbolRadar",
-    description: "En iyi forvetler listesi; gol tehdidi, xG, sut hacmi, form ve AI rating sinyalleriyle hazirlanir.",
-    h1: "En Iyi Forvetler",
+    title: "En İyi Forvetler | Gol Tehdidi ve AI Rating | FutbolRadar",
+    description: "En iyi forvetler listesi; gol tehdidi, xG, şut hacmi, form ve AI rating sinyalleriyle hazırlanır.",
+    h1: "En İyi Forvetler",
     lead: "Forvet ve kanat oyuncularını gol tehdidi, hücum radarı ve form ivmesiyle oku.",
     cards: ["Gol tehdidi", "Hücum radarı", "Bitiricilik"]
   },
   {
     file: "en-iyi-orta-sahalar.html",
     landing: "en-iyi-orta-sahalar",
-    title: "En Iyi Orta Sahalar | Yaraticilik ve Pres Radari | FutbolRadar",
+    title: "En İyi Orta Sahalar | Yaratıcılık ve Pres Radarı | FutbolRadar",
     description: "En iyi orta sahalar; yaratıcılık, pas, pres gücü, form ve AI rating metrikleriyle listelenir.",
-    h1: "En Iyi Orta Sahalar",
+    h1: "En İyi Orta Sahalar",
     lead: "Orta saha oyuncularını yaratıcılık, pres, pas ve süreklilik sinyalleriyle karşılaştır.",
     cards: ["Yaratıcılık", "Pres gücü", "Pas kalitesi"]
   },
   {
     file: "en-iyi-defanslar.html",
     landing: "en-iyi-defanslar",
-    title: "En Iyi Defanslar | Savunma Radari | FutbolRadar",
+    title: "En İyi Defanslar | Savunma Radarı | FutbolRadar",
     description: "En iyi defanslar; savunma radarı, süreklilik, disiplin, top kapma ve AI rating sinyalleriyle analiz edilir.",
-    h1: "En Iyi Defanslar",
+    h1: "En İyi Defanslar",
     lead: "Defans oyuncularını savunma etkisi, disiplin, fiziksel süreklilik ve radar skoruyla oku.",
-    cards: ["Savunma radari", "Disiplin", "Süreklilik"]
+    cards: ["Savunma radarı", "Disiplin", "Süreklilik"]
   },
   {
     file: "en-iyi-kaleciler.html",
     landing: "en-iyi-kaleciler",
-    title: "En Iyi Kaleciler | Kaleci Performans Radari | FutbolRadar",
+    title: "En İyi Kaleciler | Kaleci Performans Radarı | FutbolRadar",
     description: "En iyi kaleciler; form, savunma etkisi, veri güveni ve AI rating sinyalleriyle takip edilir.",
-    h1: "En Iyi Kaleciler",
+    h1: "En İyi Kaleciler",
     lead: "Kalecileri form, savunma katkısı ve performans radarıyla karşılaştır.",
     cards: ["Kaleci formu", "Savunma etkisi", "Veri güveni"]
   },
   {
     file: "yukselen-oyuncular.html",
     landing: "yukselen-oyuncular",
-    title: "Yukselen Oyuncular | Form Artisi ve Scouting Sinyali | FutbolRadar",
+    title: "Yükselen Oyuncular | Form Artışı ve Scouting Sinyali | FutbolRadar",
     description: "Yükselen oyuncular listesi; form değişimi, trend yönü, dakika artışı ve AI radar sinyalleriyle hazırlanır.",
     h1: "Yükselen Oyuncular",
     lead: "Formu yükselen oyuncuları trend, dakika, potansiyel ve radar metrikleriyle takip et.",
-    cards: ["Form artisi", "Trend", "Potansiyel"]
+    cards: ["Form artışı", "Trend", "Potansiyel"]
   },
   {
     file: "genc-yetenekler.html",
     landing: "genc-yetenekler",
-    title: "Genc Yetenekler | Potansiyel ve AI Rating | FutbolRadar",
+    title: "Genç Yetenekler | Potansiyel ve AI Rating | FutbolRadar",
     description: "Genç yetenekler listesi; yaş, potansiyel rating, form, piyasa değeri ve radar sinyallerine göre hazırlanır.",
     h1: "Genç Yetenekler",
     lead: "Genç oyuncuları potansiyel, form ve piyasa değeri radarıyla incele.",
@@ -518,6 +518,21 @@ function handWrittenTransferPages() {
   return fs.readdirSync(dir).filter((name) => name.endsWith(".html")).sort().map((name) => `transfer/${name}`);
 }
 
+function handWrittenEditorialPages() {
+  // data/en-route-map.json içindeki "editorial" TR/EN çiftleri (ör. Arsenal-Dortmund,
+  // Barcelona-Manchester City rehberleri). Üreticisi olmayan elle yazılmış sayfalar;
+  // harita burada baştan kurulduğu için listede olmayan sayfa her derlemede düşüyordu.
+  try {
+    const rows = JSON.parse(fs.readFileSync(path.join(root, "data", "en-route-map.json"), "utf8"));
+    return (Array.isArray(rows) ? rows : [])
+      .filter((row) => row && row.kind === "editorial")
+      .flatMap((row) => [row.tr, row.en])
+      .filter((file) => typeof file === "string" && file.endsWith(".html") && fs.existsSync(path.join(root, file)));
+  } catch {
+    return [];
+  }
+}
+
 function sitemapXml(files) {
   const comparisonPages = generatedComparisonPages();
   const playerPages = generatedPlayerPages();
@@ -575,6 +590,7 @@ function sitemapXml(files) {
     // (transfer/arda-guler-psg-iddiasi yayındaki haritada yoktu).
     // `noindex` olan sayfa sonradan `sync-sitemap-indexability` ile çıkar.
     ...handWrittenTransferPages(),
+    ...handWrittenEditorialPages(),
     ...files,
     // İKİ DİLLİ ÇİFTİN İKİ YÜZÜ DE HARİTADA OLMAK ZORUNDA. İngilizce sayfa
     // Türkçe eşini alternate gösterirken Türkçe eşin kendi `<loc>` kaydı yoksa

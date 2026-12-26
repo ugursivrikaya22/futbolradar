@@ -1,3 +1,5 @@
+// Kapalı duran dış kaynak kodunu sahte ağ ile sınar (bkz. scripts/lib/dormantProvidersForTest.mjs).
+import "./lib/dormantProvidersForTest.mjs";
 import assert from "node:assert/strict";
 import { createRequire } from "node:module";
 

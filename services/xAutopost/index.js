@@ -13,7 +13,9 @@
  *
  * SIRA: favori takım golleri → maç sonuçları → maç öncesi anket/tahmin →
  * köşe yazıları → (maçsız gün) dolgu.
- * MAÇ ÖNCESİ (X_PREMATCH_POLLS_ENABLED=1, varsayılan KAPALI): favori takım /
+ * SÜPER LİG verisi TFF dosyalarından gelir (tffMatches.js); takvimdeki bayat
+ * Süper Lig kayıtları kullanılmaz. TÜRLER: X_AUTOPOST_KINDS (varsayılan
+ * result,prematch). MAÇ ÖNCESİ (X_PREMATCH_POLLS_ENABLED=0 kapatır): favori takım /
  * Türkiye maçlarına başlamadan X_PREMATCH_HOURS (4) saat önce yerel X anketi
  * ("Kim kazanır?") ve/veya "Senin tahminin ne?" gönderisi; maç başına bir kez.
  * Tavanlar: koşu başına X_MAX_PER_RUN (4), günlük X_MAX_PER_DAY (8).
@@ -22,8 +24,10 @@
  */
 const compose = require("./compose");
 const { authorizationHeader } = require("./oauth1");
+const { oauth2Config, oauth2Missing, createTokenStore, getUserAccessToken } = require("./oauth2");
 const { createStore } = require("./store");
 const { normalizeName } = require("../teamIdentity");
+const { mergeSuperLig, identityIndex } = require("./tffMatches");
 
 const TWEET_ENDPOINT = "https://api.x.com/2/tweets";
 const DEFAULT_FAVORITES = ["Galatasaray", "Fenerbahçe", "Beşiktaş", "Trabzonspor"];
@@ -31,7 +35,14 @@ const RESULT_WINDOW_MS = 6 * 3600e3;      // maç sonu: başlama + 6 sa içinde
 const GOAL_WINDOW_MS = 3 * 3600e3;        // gol: canlı ya da başlama + 3 sa içinde
 const COLUMN_WINDOW_MS = 48 * 3600e3;     // köşe yazısı: son 48 sa
 const TRANSFER_WINDOW_DAYS = 7;
+const MIN_RESULT_AGE_MS = 100 * 60e3;     // başlamadan 100 dk geçmeden "maç sonu" yazılmaz
 const PREMATCH_MIN_LEAD_MS = 10 * 60e3;  // başlamaya 10 dk'dan az kaldıysa anket açılmaz
+
+/** Paylaşım türleri. Varsayılan yalnızca maç sonu + maç öncesi: köşe yazıları elle paylaşılıyor, çift gönderi olmasın. */
+const KINDS = ["result", "prematch", "goal", "column", "filler"];
+const DEFAULT_KINDS = ["result", "prematch"];
+/** Günlük tavana sayılan satır türleri: haber/gündem botlarının gönderileri bu botun tavanını YEMEZ. */
+const OWN_KINDS = ["result", "prematch-poll", "prematch-ask", "goal", "column", "filler"];
 
 /** Maçsız günde dolgu saatleri (İstanbul): 12:xx ve 19:xx. */
 const FILLER_SLOTS = [{ id: "noon", hour: 12, prefer: ["transfers", "topAssists", "topScorers"] }, { id: "evening", hour: 19, prefer: ["topScorers", "transfers", "topAssists"] }];
@@ -47,10 +58,23 @@ function config(env = process.env) {
     tokenSecret: String(env.X_ACCESS_TOKEN_SECRET || "").trim()
   };
   const enabled = /^(1|true|yes|on)$/i.test(String(env.X_AUTOPOST_ENABLED || "").trim());
-  const missing = Object.entries({ X_API_KEY: creds.consumerKey, X_API_SECRET: creds.consumerSecret, X_ACCESS_TOKEN: creds.token, X_ACCESS_TOKEN_SECRET: creds.tokenSecret }).filter(([, v]) => !v).map(([k]) => k);
+  const oauth1Missing = Object.entries({ X_API_KEY: creds.consumerKey, X_API_SECRET: creds.consumerSecret, X_ACCESS_TOKEN: creds.token, X_ACCESS_TOKEN_SECRET: creds.tokenSecret }).filter(([, v]) => !v).map(([k]) => k);
+  // KİMLİK: OAuth 1.0a dört anahtarı tamsa o; değilse OAuth 2.0 (1 Aralık 2026
+  // sonrası açılan uygulamalar yalnızca bunu alabilir). İkisi de eksikse
+  // OAuth 2.0'ın eksikleri raporlanır (yeni kurulumun yolu o).
+  const o2 = oauth2Config(env);
+  const o2Missing = oauth2Missing(o2);
+  if (oauth1Missing.length && !o2Missing.length) creds.oauth2 = o2;
+  // Eksik raporu: OAuth 1.0a anahtarlarından biri bile girilmişse onun
+  // eksikleri (yarım kalmış eski kurulum), hiçbiri yoksa OAuth 2.0'ınkiler.
+  const missing = !oauth1Missing.length || !o2Missing.length ? [] : (oauth1Missing.length < 4 ? oauth1Missing : o2Missing);
   const num = (v, d, max) => { const n = Number(v); return Number.isInteger(n) && n >= 0 ? Math.min(n, max) : d; };
   const favorites = String(env.X_FAVORITE_TEAMS || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const rawKinds = String(env.X_AUTOPOST_KINDS || "").toLowerCase().split(",").map((v) => v.trim()).filter(Boolean);
+  const wanted = rawKinds.includes("all") ? KINDS : rawKinds.filter((k) => KINDS.includes(k));
   return {
+    kinds: new Set(wanted.length ? wanted : DEFAULT_KINDS),
+    allResults: /^(1|true|yes|on)$/i.test(String(env.X_RESULTS_ALL || "").trim()),
     creds, enabled, missing,
     live: enabled && missing.length === 0,
     maxPerRun: num(env.X_MAX_PER_RUN, 4, 10),
@@ -58,7 +82,8 @@ function config(env = process.env) {
     // X pay-per-use: bağlantılı gönderi $0.20, bağlantısız $0.015 (docs.x.com/x-api/getting-started/pricing).
     includeLinks: !/^(0|false|no|off)$/i.test(String(env.X_INCLUDE_LINKS || "").trim()),
     prematch: {
-      enabled: /^(1|true|yes|on)$/i.test(String(env.X_PREMATCH_POLLS_ENABLED || "").trim()),
+      // Varsayılan AÇIK (X_AUTOPOST_ENABLED'a bağlı); X_PREMATCH_POLLS_ENABLED=0 kapatır.
+      enabled: !/^(0|false|no|off)$/i.test(String(env.X_PREMATCH_POLLS_ENABLED || "").trim()),
       mode: /^(poll|ask|both)$/i.test(String(env.X_PREMATCH_MODE || "").trim()) ? String(env.X_PREMATCH_MODE).trim().toLowerCase() : "poll",
       hours: Math.max(1, num(env.X_PREMATCH_HOURS, 4, 24)),
       maxPerDay: num(env.X_PREMATCH_MAX_PER_DAY, 3, 20)
@@ -80,18 +105,20 @@ function matchList(calendar) {
 function status(m) { return String(m.providerStatus || m.status || ""); }
 
 /** Aday tweetler (öncelik sırasıyla). Saf: yalnızca girdilere ve `now`a bakar. */
-function buildCandidates({ calendar, seoIndex, columns, transfers, leaders }, { now = new Date(), favorites = DEFAULT_FAVORITES.map(normalizeName), prematch = null } = {}) {
+function buildCandidates({ calendar, seoIndex, columns, transfers, leaders, superLig: tffFixtures, tffDetails }, { now = new Date(), favorites = DEFAULT_FAVORITES.map(normalizeName), prematch = null, favoriteResultsOnly = false } = {}) {
   const t = now.getTime();
   // matchSeoPages#slugForMatch ile aynı dizin anahtarları (af:/tsdb:). O modül
   // data/*.json'u require ettiği için cron işlevinde (paket içinde data/ yok)
   // yüklenemez; burada yalnızca yayımlanmış dizin okunur.
   const index = seoIndex || {};
+  const byIdentity = identityIndex(index);
   const slugOf = (m) => {
     const ids = m.providerIds || {};
     const af = ids.apiFootball || (/api-football/i.test(String(m.providerName || m.source || "")) ? m.providerId : null);
-    return (af && index[`af:${af}`]) || (ids.theSportsDb && index[`tsdb:${ids.theSportsDb}`]) || null;
+    return (af && index[`af:${af}`]) || (ids.theSportsDb && index[`tsdb:${ids.theSportsDb}`])
+      || byIdentity.get(m.identity || String(m.id)) || null;
   };
-  const matches = matchList(calendar);
+  const matches = mergeSuperLig(matchList(calendar), tffFixtures, tffDetails);
   // KAPSAM: Süper Lig maçları + Süper Lig takımlarının (Avrupa kupaları dahil)
   // ve Türkiye millî takımının maçları. Takım listesi takvimin kendisinden
   // türetilir (sabit liste yok); favori takımlar her zaman kapsamdadır.
@@ -107,17 +134,18 @@ function buildCandidates({ calendar, seoIndex, columns, transfers, leaders }, { 
     if (!Number.isFinite(kick)) continue;
     const slug = slugOf(m);
     if (!inScope(m)) continue;
-    if (!slug) continue; // kalıcı /mac/ sayfası olmayan maç paylaşılmaz (yalnızca sitenin izlediği yarışmalar)
+    // TFF kaydının sayfası henüz üretilmemişse gönderi bağlantısız atılır.
+    if (!slug && m.source !== "TFF") continue; // kalıcı /mac/ sayfası olmayan maç paylaşılmaz (yalnızca sitenin izlediği yarışmalar)
     if (istanbul(new Date(kick)).date === today) todayHasMatch = true;
     const finished = FINISHED.test(status(m)) || FINISHED.test(String(m.status || ""));
-    if (finished && t - kick >= 0 && t - kick <= RESULT_WINDOW_MS) {
+    const isFav = fav.has(normalizeName(m.homeTeam)) || fav.has(normalizeName(m.awayTeam));
+    const national = /^türkiye$/i.test(String(m.homeTeam).trim()) || /^türkiye$/i.test(String(m.awayTeam).trim());
+    if (finished && t - kick >= MIN_RESULT_AGE_MS && t - kick <= RESULT_WINDOW_MS && (!favoriteResultsOnly || isFav || national)) {
       const c = compose.composeResult(m, slug);
       if (c) results.push({ ...c, at: kick });
     }
-    const isFav = fav.has(normalizeName(m.homeTeam)) || fav.has(normalizeName(m.awayTeam));
     // MAÇ ÖNCESİ: yalnızca favori takım ya da Türkiye maçı, henüz başlamamış,
     // başlamaya [10 dk, X_PREMATCH_HOURS] kalmış. Takım adı/saat yalnızca takvimden.
-    const national = /^türkiye$/i.test(String(m.homeTeam).trim()) || /^türkiye$/i.test(String(m.awayTeam).trim());
     if (prematch && prematch.enabled && (isFav || national) && !finished && !LIVE.test(status(m)) && !m.live
       && kick - t >= PREMATCH_MIN_LEAD_MS && kick - t <= prematch.hours * 3600e3) {
       const items = [];
@@ -163,8 +191,21 @@ function buildCandidates({ calendar, seoIndex, columns, transfers, leaders }, { 
   return { goals, results, prematch: prematchList, columns: cols, fillers, todayHasMatch };
 }
 
-async function postTweet(text, creds, { fetcher = fetch, poll = null } = {}) {
-  const auth = authorizationHeader({ method: "POST", url: TWEET_ENDPOINT, ...creds });
+async function postTweet(text, creds, { fetcher = fetch, poll = null, tokenStore = null } = {}) {
+  let auth;
+  if (creds.oauth2) {
+    try {
+      auth = `Bearer ${await getUserAccessToken({ cfg: creds.oauth2, store: tokenStore || creds.tokenStore || createTokenStore(), fetcher })}`;
+    } catch (error) {
+      // Belirteç yenilenemedi: tweet KALICI hata sayılmasın (anahtar bırakılır,
+      // koşu durur, sonraki koşu yeniden dener). Çağıranlar 401'i geçici sayar.
+      const wrapped = new Error(`x-oauth2-token: ${error.message}`);
+      wrapped.status = 401;
+      throw wrapped;
+    }
+  } else {
+    auth = authorizationHeader({ method: "POST", url: TWEET_ENDPOINT, ...creds });
+  }
   const response = await fetcher(TWEET_ENDPOINT, {
     method: "POST",
     headers: { Authorization: auth, "Content-Type": "application/json" },
@@ -186,14 +227,33 @@ const DATA_FILES = {
   seoIndex: "data/match-seo-index.json",
   columns: "data/columns.json",
   transfers: "data/transfers.json",
-  leaders: "data/league-leaders.json"
+  leaders: "data/league-leaders.json",
+  superLig: "data/super-lig-fixtures.json",
+  tffDetails: "data/tff-match-details.json"
 };
+/**
+ * TFF dosyaları saatlik commit'lenir ama siteye derleme kuyruğundan sonra (~1 sa)
+ * çıkar. Maç sonu gecikmesin diye önce depodan (herkese açık), olmazsa siteden
+ * okunur. İkisi de yoksa koşu eski takvimle sürer (null).
+ */
+const REPO_RAW = "https://raw.githubusercontent.com/ugursivrikaya22/futbolradar/main";
+const REPO_FIRST = new Set(["superLig", "tffDetails"]);
 
 /** Yayımlanmış veri dosyalarını siteden indirir (cron işlevinde `data/` yok). */
 async function loadFromSite({ siteUrl = process.env.SITE_URL || compose.SITE, fetcher = fetch } = {}) {
   const base = String(siteUrl).replace(/\/+$/, "");
   const out = {};
   await Promise.all(Object.entries(DATA_FILES).map(async ([name, rel]) => {
+    if (REPO_FIRST.has(name)) {
+      out[name] = null;
+      for (const root of [REPO_RAW, base]) {
+        try {
+          const res = await fetcher(`${root}/${rel}`, { headers: { "cache-control": "no-cache" }, signal: AbortSignal.timeout(20_000) });
+          if (res.ok) { out[name] = await res.json(); break; }
+        } catch { /* sıradaki kaynak */ }
+      }
+      return;
+    }
     const response = await fetcher(`${base}/${rel}`, { headers: { "cache-control": "no-cache" }, signal: AbortSignal.timeout(60_000) });
     if (!response.ok) throw new Error(`x-autopost-data-${response.status}: ${rel}`);
     out[name] = await response.json();
@@ -223,7 +283,8 @@ async function runXAutopost({ env = process.env, now = new Date(), data, loader 
   const cfg = config(env);
   const live = cfg.live && (store || supabaseConfigured());
   const input = data || await loader({ fetcher });
-  const c = buildCandidates(input, { now, favorites: cfg.favorites, prematch: cfg.prematch });
+  const c = buildCandidates(input, { now, favorites: cfg.favorites, prematch: cfg.prematch, favoriteResultsOnly: !cfg.allResults });
+  for (const [group, kind] of Object.entries({ goals: "goal", results: "result", prematch: "prematch", columns: "column", fillers: "filler" })) if (!cfg.kinds.has(kind)) c[group] = [];
   if (!cfg.includeLinks) {
     const strip = (item) => ({ ...item, text: item.text.replace(/\n*https?:\/\/\S+\s*$/, "").trim() });
     for (const k of ["goals", "results", "prematch", "columns", "fillers"]) c[k] = c[k].map(strip);
@@ -242,7 +303,8 @@ async function runXAutopost({ env = process.env, now = new Date(), data, loader 
 
   const db = store || createStore();
   const day = istanbul(now);
-  let today = await db.countSince(day.dayStartIso);
+  let today = 0;
+  for (const kind of OWN_KINDS) today += await db.countSince(day.dayStartIso, kind);
   let prematchToday = c.prematch.length ? (await db.countSince(day.dayStartIso, "prematch-poll")) + (await db.countSince(day.dayStartIso, "prematch-ask")) : 0;
   const seen = await db.existing([...ordered.map((x) => x.key), ...c.fillers.flatMap((f) => [f.key, f.slotKey])]);
   const queue = ordered.filter((x) => !seen.has(x.key));
@@ -280,4 +342,4 @@ async function runXAutopost({ env = process.env, now = new Date(), data, loader 
   return summary;
 }
 
-module.exports = { config, buildCandidates, runXAutopost, postTweet, loadFromSite, loadFromDisk, istanbul, TWEET_ENDPOINT, FILLER_SLOTS, DATA_FILES };
+module.exports = { config, buildCandidates, runXAutopost, postTweet, loadFromSite, loadFromDisk, istanbul, TWEET_ENDPOINT, FILLER_SLOTS, DATA_FILES, KINDS, DEFAULT_KINDS };

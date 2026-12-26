@@ -18,6 +18,7 @@
  * takımlar, tarihler, saatler, skorlar, sıralamalar.
  */
 import fs from "node:fs";
+import { POSITION_EN } from "./lib/positionEn.mjs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
@@ -41,6 +42,7 @@ import { DIRECTORY_LIKE_PAGES, rootAbsoluteLinks } from "./lib/servedLinks.mjs";
 
 const require = createRequire(import.meta.url);
 const { filterScoredMatches } = require("../services/liveScoreFilter.js");
+const { leadersStampHtml } = require("../services/leadersStamp.js");
 const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
 const {
   DOMAIN,
@@ -68,7 +70,7 @@ const { buildDailyHeadlines, scoreOf } = require("../services/dailyHeadlines.js"
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
-const { isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
+const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -110,7 +112,7 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
   }
 })());
 
-const { filterPlayerCards, publicPlayerView } = require("../services/cardCredibility.js");
+const { evaluatePlayerIdentity, filterPlayerCards, identityEvidenceStamp, publicPlayerView } = require("../services/cardCredibility.js");
 const { computeTrendCategories } = require("../services/trendPlayerCategories.js");
 const { fixtureTeamNames, slug: teamSlug } = require("../services/superLigTeams.js");
 // "Başlangıçta kaç kart görünür?" sayısı TEK yerde durur; Türkçe ön derleme,
@@ -283,7 +285,7 @@ const turkishOriginEnglish = publishableNews(readJson("news.json", []), { locale
   });
 
 const englishNewsList = rankEnglishNews(
-  [...englishSourced, ...turkishOriginEnglish].filter(isPublishableEnglish)
+  [...englishSourced, ...turkishOriginEnglish].map(withVerifiedSpeaker).filter(isPublishableEnglish)
 );
 
 /**
@@ -372,7 +374,9 @@ const TODAY = todayInIstanbul();
  * listeyi aynı sırada gösteriyor.
  */
 function matchesOnDay(day) {
-  const list = calendarMatches.filter((match) => istanbulDay(match.kickoff) === day);
+  // Use the same merged, source-checked pool as the Turkish program, so a
+  // verified editorial record can be shown while the calendar is rebuilding.
+  const list = programMatches().filter((match) => istanbulDay(match.kickoff) === day);
   return orderMatchProgram(withRelevance(list));
 }
 
@@ -813,8 +817,8 @@ function featuredCarousel() {
     return `<div class="featured-carousel is-compact-mode" data-featured-carousel data-featured-interval="10000" data-featured-count="1" aria-roledescription="carousel" aria-label="Featured matches">
       <div class="featured-carousel-viewport"><div class="featured-carousel-slide is-active" data-featured-slide="0" role="group" aria-roledescription="slide" aria-label="1 / 1">
       <div class="featured-fixture">
-      <div class="featured-fixture-head"><span class="featured-fixture-league">Live score board</span><span>Checking the schedule</span></div>
-      <div class="home-match-command-empty"><strong>The match schedule is loading.</strong><span>Today's verified fixtures will be listed here.</span></div>
+      <div class="featured-fixture-head"><span class="featured-fixture-league">Live score board</span><span>No headline match right now</span></div>
+      <div class="home-match-command-empty"><strong>No featured match at the moment.</strong><span>Live scores and today's full schedule are one tap away.</span></div>
       <div class="home-match-command-actions featured-match-actions"><a class="button primary" href="./live-football-scores.html">${escapeHtml(t("nav.liveScores", LOCALE))}</a><a class="button secondary" href="./todays-matches.html">${escapeHtml(t("nav.todayMatches", LOCALE))}</a></div>
     </div></div></div>
     </div>${stats}`;
@@ -935,7 +939,7 @@ function columnsSection() {
   }).join("");
 
   return `<section class="container section section-columns" id="radar-yorumu" aria-labelledby="radar-yorumu-title">
-          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", `${BASE}kose-yazilari.html`, "All columns")}
+          ${sectionHead("Radar Comment", "radar-yorumu-title", "Latest columns", "Personal assessments by our writers. This section is opinion; it is separate from the site's verified match data.", "./columns.html", "All columns")}
           <div class="column-grid column-grid-home">${cards}</div>
         </section>`;
 }
@@ -1017,6 +1021,47 @@ function dailyHeadlinesSection() {
  * ana sayfada bulunamıyordu. Artık pencere derleme sırasında kuruluyor;
  * düğmeyi `site.js` çeviriyor (app.js yoksa).
  */
+/**
+ * TÜRKİYE KUPASI ŞERİDİ (EN ana sayfa). Veri yalnızca TFF kaydından
+ * (data/turkiye-kupasi-tff.json); kanal yalnızca doğrulanmış kayıttan.
+ * Bugün kupa maçı varsa bugünün maçları, yoksa güncel turun sıradaki
+ * maçları, o da yoksa son sonuçlar. Her satır kalıcı EN maç sayfasına gider.
+ */
+function turkishCupSection() {
+  let cup = null;
+  try {
+    cup = JSON.parse(fs.readFileSync(path.join(root, "data", "turkiye-kupasi-tff.json"), "utf8"));
+  } catch {
+    return "";
+  }
+  const cupPage = require("../services/turkishCupPage.js");
+  const { broadcastChannel } = require("../services/broadcastSchedule.js");
+  const ctx = cupPage.createCupContext(cup);
+  const list = ctx.currentRoundMatches().slice().sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)));
+  if (!list.length || !fs.existsSync(path.join(root, "en", "turkish-cup.html"))) return "";
+  const byTff = new Map(seoRegistryPages.filter((entry) => entry.providerIds && entry.providerIds.tff).map((entry) => [String(entry.providerIds.tff), entry]));
+  const today = list.filter((match) => cupPage.istanbulDay(match.kickoff) === TODAY);
+  const upcoming = list.filter((match) => !match.score && cupPage.istanbulDay(match.kickoff) > TODAY);
+  const recent = list.filter((match) => match.score).reverse();
+  const [heading, rows] = today.length
+    ? ["Turkish Cup today", today]
+    : upcoming.length ? ["Next Turkish Cup matches", upcoming.slice(0, 8)] : ["Latest Turkish Cup results", recent.slice(0, 8)];
+  const roundName = cupPage.roundNameEn(ctx.currentRound);
+  const items = rows.map((match) => {
+    const entry = byTff.get(String(match.tffMatchId));
+    const channel = broadcastChannel({ homeTeam: match.home.name, awayTeam: match.away.name, kickoff: match.kickoff, providerIds: {} });
+    const when = match.score
+      ? ctx.scoreLine(match)
+      : `${today.length ? "" : `${cupPage.kickoffDateEn(match.kickoff, { weekday: false })}, `}${cupPage.kickoffTime(match.kickoff)}${channel ? ` · ${channel}` : ""}`;
+    const text = `${match.home.name} vs ${match.away.name} — ${when}`;
+    return `<li>${entry ? `<a href="./match/${escapeHtml(entry.enSlug)}">${escapeHtml(text)}</a>` : escapeHtml(text)}</li>`;
+  }).join("");
+  return `<section class="container section" id="turkish-cup" aria-labelledby="turkish-cup-title">
+          ${sectionHead("Turkish Cup", "turkish-cup-title", heading, `Ziraat Turkish Cup ${roundName}: kick-off times in Türkiye time, confirmed TV channels and results from the TFF fixture list.`, "./turkish-cup.html", "All Turkish Cup fixtures")}
+          <ul class="msp-link-list">${items}</ul>
+        </section>`;
+}
+
 function todaySection() {
   const list = todaysMatches.filter(match => isHomeFixture(match));
   const remaining = list.filter((match) => !isSuperLig(match));
@@ -1110,6 +1155,10 @@ function playerRadarSection() {
     }).join("")
     : `<article class="card data-empty" data-card="empty-state"><strong>Waiting for data</strong><span>Trend player cards are only built from verified current-season records with a provider identity. This area fills in automatically once the squad sync delivers that data.</span></article>`;
 
+  // Veri yoksa bölüm hiç basılmaz: ne kart ne kategori varken yalnızca
+  // "Waiting for data" kutuları kalıyordu.
+  const trendBlock = trendPlayerCategoriesBlock();
+  if (!shortlist.length && !trendBlock) return "";
   return `<section class="container section section-player-radar" id="oyuncu-radar-preview" aria-labelledby="players-title" data-slider>
           ${sliderSectionHead({
     kicker: "Trending players",
@@ -1124,7 +1173,7 @@ function playerRadarSection() {
           <div class="slider-shell">
             <div class="slider-rail" id="player-radar-grid">${body}</div>
           </div>
-          <div class="trend-category-shell" id="trend-player-categories">${trendPlayerCategoriesBlock()}</div>
+          ${trendBlock ? `<div class="trend-category-shell" id="trend-player-categories">${trendBlock}</div>` : ""}
         </section>`;
 }
 
@@ -1212,20 +1261,19 @@ ${cards}
  * biçimde ayrışıyordu. Artık işaretleme `.stats-route-grid`, sıra Türkçe
  * taraftaki sıra.
  *
- * Sekiz hedefin üçünün İngilizce karşılığı var; kalan beşi yalnızca Türkçe
- * yayımlanıyor. Kutuyu hiç çizmemek yerine Türkçe sayfaya `hreflang="tr"`
- * ile bağlanıyoruz — bu sayfalar tablo ve sayı ağırlıklı, İngilizce okuyucu
- * için de kullanılabilir, ve etiket nereye gittiğini önceden söylüyor.
+ * Sekiz hedefin sekizinin de İngilizce karşılığı var (momentum, stats-hub,
+ * top-scorers, player-comparisons, fixtures). İngilizce ana sayfa gövdesi
+ * Türkçe sayfaya bağlanmaz; Türkçeye geçiş yalnızca dil düğmesinden.
  */
 function quickNavSection() {
   const routes = [
     { kicker: "League", label: t("nav.standings", LOCALE), href: "./standings.html", tr: false },
-    { kicker: "Form", label: "Momentum table", href: `${BASE}momentum.html`, tr: true },
+    { kicker: "Form", label: "Momentum table", href: "./momentum.html", tr: false },
     { kicker: "Clubs", label: t("nav.teams", LOCALE), href: "./teams.html", tr: false },
-    { kicker: "Stats", label: "Stats hub", href: `${BASE}istatistik-merkezi.html`, tr: true },
-    { kicker: "Goals", label: "Top scorers", href: `${BASE}gol-kralligi.html`, tr: true },
-    { kicker: "Compare", label: "Player comparisons", href: `${BASE}oyuncu-karsilastirmalari.html`, tr: true },
-    { kicker: "Fixtures", label: "Süper Lig fixtures", href: `${BASE}super-lig-fikstur.html`, tr: true },
+    { kicker: "Stats", label: "Stats hub", href: "./stats-hub.html", tr: false },
+    { kicker: "Goals", label: "Top scorers", href: "./top-scorers.html", tr: false },
+    { kicker: "Compare", label: "Player comparisons", href: "./player-comparisons.html", tr: false },
+    { kicker: "Fixtures", label: "Süper Lig fixtures", href: "./fixtures.html", tr: false },
     { kicker: "Analysis", label: t("nav.analysis", LOCALE), href: "./analysis.html", tr: false }
   ];
   const tiles = routes.map((route) =>
@@ -1470,18 +1518,18 @@ function motmWeekSection() {
 
 function bigClubsSection() {
   const links = [
-    ["Galatasaray standings", "../galatasaray-puan-durumu"],
-    ["Galatasaray matches", "../galatasaray-maclari.html"],
-    ["Fenerbahçe standings", "../fenerbahce-puan-durumu"],
-    ["Fenerbahçe matches", "../fenerbahce-maclari.html"],
-    ["Beşiktaş standings", "../besiktas-puan-durumu"],
-    ["Beşiktaş matches", "../besiktas-maclari.html"],
-    ["Trabzonspor standings", "../trabzonspor-puan-durumu"],
-    ["Trabzonspor matches", "../trabzonspor-maclari.html"]
+    ["Galatasaray standings", "./galatasaray-standings.html"],
+    ["Galatasaray matches", "./team/galatasaray.html"],
+    ["Fenerbahçe standings", "./fenerbahce-standings.html"],
+    ["Fenerbahçe matches", "./team/fenerbahce.html"],
+    ["Beşiktaş standings", "./besiktas-standings.html"],
+    ["Beşiktaş matches", "./team/besiktas.html"],
+    ["Trabzonspor standings", "./trabzonspor-standings.html"],
+    ["Trabzonspor matches", "./team/trabzonspor.html"]
   ];
-  // Prefer English team hubs when the generator has published them; the
-  // dedicated standings/matches pages still live on the Turkish URLs, so
-  // the labels are English and the destinations are the same sourced pages.
+  // English pages only: club standings pages and the English team hubs
+  // (fixtures, results, squad). The Turkish URLs are reached through the
+  // language switch, never from the English homepage body.
   return `<section class="container section big-clubs-links" id="buyuk-takimlar" aria-labelledby="buyuk-takimlar-title">
           ${sectionHead("The Big 4", "buyuk-takimlar-title", "Galatasaray, Fenerbahçe, Beşiktaş, Trabzonspor", "Each club's standings and fixture page — one tap away.", "", "")}
           <div class="popular-links" aria-label="Big 4 club pages">${links.map(([label, href]) => `<a href="${escapeHtml(href)}">${escapeHtml(label)}</a>`).join("")}</div>
@@ -1515,7 +1563,7 @@ function evergreenSection() {
   const links = [
     ["./todays-matches.html", "Today's matches"],
     ["./super-lig-standings.html", "Süper Lig standings"],
-    ["../form-tablosu/super-lig", "Süper Lig form table"],
+    ["./super-lig-form-table.html", "Süper Lig form table"],
     ["./teams.html", "All teams"],
     ["./standings.html", "Standings"],
     ["./stats-hub.html", "Stats hub"],
@@ -1589,6 +1637,7 @@ function homePage() {
       ${motmWeekSection()}
       ${dailyHeadlinesSection()}
       ${todaySection()}
+      ${turkishCupSection()}
       ${bigClubsSection()}
       ${radarMatchSection()}
       ${playerRadarSection()}
@@ -1920,6 +1969,22 @@ function verifiedPlayerCards() {
   }).filter((row) => row.name);
 }
 
+/**
+ * KADRO DOĞRULAMASI ESKİDİĞİNDE. Kartların 45 günlük tazelik kapısı kapanınca
+ * sayfa "0 players" yazıp boş kalıyordu. Kimliği doğrulanmış oyuncular dizin
+ * olarak listelenir; kulüp, puan ve sezon sayıları `publicPlayerView`
+ * tarafından gizli kalır ve son kontrol tarihi sayfada yazar.
+ */
+function playerDirectoryFallback() {
+  const rows = players
+    .filter((player) => player.isCurrentSuperLigPlayer && evaluatePlayerIdentity(player).publishable)
+    .map((player) => ({ player, fields: publicPlayerView(player).fields }))
+    .filter((row) => row.fields.name && fs.existsSync(path.join(root, "en", "player", `${playerUrls.slugFor(row.player.id)}.html`)));
+  const checkedAt = rows.map((row) => Date.parse(identityEvidenceStamp(row.player))).filter(Number.isFinite)
+    .reduce((latest, stamp) => Math.max(latest, stamp), 0);
+  return { rows, checkedAt };
+}
+
 /** Gizlenmiş alan sıfırla doldurulmaz: yokluğu açıkça gösterilir. */
 function statCell(value) {
   return value === null || value === undefined || String(value).trim() === "" ? "—" : String(value);
@@ -1942,8 +2007,23 @@ function playerRadarPage() {
             </div>
           </article>`).join("");
 
-  const body = `      <section class="grid two" aria-label="Süper Lig players">
-${cards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+  const directory = roster.length ? { rows: [], checkedAt: 0 } : playerDirectoryFallback();
+  const directoryCards = directory.rows
+    .sort((left, right) => Number(right.fields.marketValueEur || 0) - Number(left.fields.marketValueEur || 0)
+      || String(left.fields.name).localeCompare(String(right.fields.name), "tr"))
+    .slice(0, 40)
+    .map(({ player, fields }) => `<article class="player-card">
+            <header><div><h3><a href="./player/${escapeHtml(playerUrls.slugFor(player.id))}.html">${escapeHtml(fields.name)}</a></h3>
+            <span>${escapeHtml(POSITION_EN[String(fields.position || "").trim().toLocaleLowerCase("tr-TR")]?.label || "Player profile")}</span></div></header>
+            ${fields.marketValueEur !== undefined ? `<div class="metric-grid compact"><span>Value <b>${escapeHtml(formatMarketValueEur(fields.marketValueEur))}</b></span></div>` : ""}
+          </article>`).join("");
+  const checkedOn = directory.checkedAt
+    ? new Date(directory.checkedAt).toLocaleDateString("en-GB", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" })
+    : "";
+
+  const body = `      ${directoryCards ? `<section class="data-panel"><p class="muted-copy">Squads were last checked on ${escapeHtml(checkedOn)}. Clubs, ratings and season numbers stay hidden until the next check; every profile below is open.</p></section>
+      ` : ""}<section class="grid two" aria-label="Süper Lig players">
+${cards || directoryCards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
       </section>
       <section class="data-panel"><p class="muted-copy">A metric that has been deliberately withheld is shown as “—” rather than zero: an unmeasured value must not read as a measured one.</p></section>
 ${sectionLinks()}`;
@@ -1955,7 +2035,7 @@ ${sectionLinks()}`;
     heroKicker: "Players",
     heroTitle: "Turkish Süper Lig Player Radar",
     heroLead: "Süper Lig players ranked by rating, goal contribution and market value. Only verified records appear.",
-    heroMeta: `${roster.length} players`,
+    heroMeta: `${roster.length || directory.rows.length} players`,
     body,
     schema: schemaFor("playerRadar", "en/player-radar.html", "CollectionPage")
   });
@@ -2000,6 +2080,7 @@ function topScorersPage() {
           <tbody>${rows}</tbody>
         </table></div>`
           : `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+        ${rows ? leadersStampHtml(leagueLeaders, "goals", "en") : ""}
         <p class="muted-copy">Only goals scored in Süper Lig league matches are counted; cup and European competition goals are excluded.</p>
       </section>
 ${sectionLinks()}`;
@@ -2029,6 +2110,7 @@ function topAssistsPage() {
           <tbody>${rows}</tbody>
         </table></div>`
           : `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+        ${rows ? leadersStampHtml(leagueLeaders, "assists", "en") : ""}
         <p class="muted-copy">Only assists made in Süper Lig league matches are counted; cup and European competition assists are excluded.</p>
       </section>
 ${sectionLinks()}`;
@@ -2358,9 +2440,15 @@ const PAGE_BUILDERS = {
  * Kapı bu yüzden KALDIRILMIYOR, yalnızca sahibi bilinen rotalar muaf
  * tutuluyor — ve muafiyet bedava değil: dosyanın gerçekten üretilmiş
  * olduğu aşağıda DENETLENİYOR.
+ *
+ * Transfer radarı da kendi üreticisinde doğuyor
+ * (`generate-transfer-radar-page.mjs`): iki dil aynı kayıttan basılıyor.
  */
 const EXTERNAL_PAGE_OWNERS = {
-  nationalTeam: "scripts/generate-national-team-pages.mjs"
+  nationalTeam: "scripts/generate-national-team-pages.mjs",
+  transferRadar: "scripts/generate-transfer-radar-page.mjs",
+  turkishCup: "scripts/generate-en-turkish-cup-page.mjs",
+  worldStars: "scripts/generate-world-stars-pages.mjs"
 };
 
 fs.mkdirSync(OUT_DIR, { recursive: true });

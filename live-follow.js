@@ -61,6 +61,8 @@
       href: safeHref(record.href),
       aliases: Array.isArray(record.aliases) ? record.aliases.map(String).slice(0,8) : [],
       finishedAt: Number(record.finishedAt) || null,
+      // 🔔 yeni akışla açıldıysa maç favoriye de alındı; ★ kaldırılınca 🔔 de kapanır.
+      starred: record.starred === true,
       followedAt: Number(record.followedAt) || Date.now(),
       types: normalizeTypes(record.types)
     };
@@ -217,6 +219,73 @@
   function syncStars() {
     document.querySelectorAll('.match-star-button[data-star-match]').forEach(syncStar);
   }
+  function favouriteAllOnPage() {
+    var store = favoritesStore(), seen = {}, count = 0, full = false;
+    if (!store) return { count: 0, full: false };
+    document.querySelectorAll('.match-star-button[data-star-match]').forEach(function (button) {
+      var id = button.getAttribute('data-star-match');
+      if (!id || seen[id] || full) return;
+      seen[id] = true;
+      if (store.hasMatch(id)) return;
+      var result = store.toggleMatch({ id: id, home: button.getAttribute('data-home-team'), away: button.getAttribute('data-away-team'), href: button.getAttribute('data-match-href') });
+      if (result.full) { full = true; return; }
+      if (result.ok && result.active) count++;
+    });
+    syncStars();
+    return { count: count, full: full };
+  }
+
+  // TELEFON BİLDİRİMİ (Web Push, pwa.js → window.FutbolRadarMatchPush).
+  // Yalnızca favoride (★) VE bildirimi açık (🔔) maçlar. 🔔 açılınca maç
+  // favoriye de eklenir; 🔔 kapatılınca ya da ★ kaldırılınca durur.
+  var IOS_PUSH_NOTE = tr("iPhone'da bildirim yalnızca siteyi ana ekrana ekleyince çalışır.", "On iPhone, notifications only work after adding the site to the Home Screen.");
+  var PUSH_MESSAGES = {
+    ok: tr('Telefon bildirimi açık: gol, kırmızı kart ve penaltı.', 'Phone notifications on: goals, red cards and penalties.'),
+    'ios-install': tr('iPhone\'da önce siteyi ana ekrana ekleyin, sonra 🔔 ile açın.', 'On iPhone, add the site to the Home Screen first, then tap 🔔.'),
+    denied: tr('Bildirim izni verilmedi; tarayıcı ayarlarından izin verebilirsiniz.', 'Notification permission was not granted; you can allow it in browser settings.'),
+    unsupported: tr('Bu tarayıcı telefon bildirimini desteklemiyor; site açıkken bildirim gösterilir.', 'This browser does not support push; alerts show while the site is open.'),
+    unavailable: tr('Telefon bildirimi şu anda kullanılamıyor; site açıkken bildirim gösterilir.', 'Phone notifications are unavailable right now; alerts show while the site is open.'),
+    unknown: tr('Bu maç için telefon bildirimi yok; site açıkken bildirim gösterilir.', 'No phone notifications for this match; alerts show while the site is open.'),
+    over: tr('Maç sona erdi.', 'The match has ended.'),
+    'not-favourite': tr('Maç favorilerden çıkarıldı.', 'The match was removed from favourites.'),
+    failed: tr('Telefon bildirimi açılamadı; tekrar deneyin.', 'Phone notifications could not be enabled; please try again.')
+  };
+  function pushApi() { return window.FutbolRadarMatchPush || null; }
+  function isDetailRoot(root) {
+    return Boolean(root && (root.hasAttribute('data-match-center') || root.hasAttribute('data-notification-detail') || root.hasAttribute('data-en-match-detail') || root.classList.contains('match-detail-card')));
+  }
+  function setPushStatus(button, text) {
+    var help = button.parentElement && button.parentElement.querySelector('.follow-selection-help');
+    if (!help) { help = document.createElement('p'); help.className = 'follow-selection-help follow-explanation'; help.setAttribute('role', 'status'); button.after(help); }
+    help.textContent = text;
+  }
+  function addIosNote(button, root) {
+    if (!button.parentNode || button.parentNode.querySelector('.match-push-ios-note')) return;
+    var api = pushApi();
+    var ios = api ? api.needsHomeScreen() : /iphone|ipad|ipod/i.test(navigator.userAgent || '');
+    if (!ios && !isDetailRoot(root)) return;
+    var note = document.createElement('small');
+    note.className = 'match-push-ios-note';
+    note.textContent = IOS_PUSH_NOTE;
+    button.after(note);
+  }
+  function startPush(record, button) {
+    var api = pushApi();
+    if (!api) return;
+    setPushStatus(button, tr('Telefon bildirimi açılıyor…', 'Enabling phone notifications…'));
+    api.enable(record).then(function (result) {
+      var reason = result && result.ok ? 'ok' : (result && result.reason);
+      // iPhone'da ana ekrana eklenmemişse ya da izin verilmediyse 🔔 "açık"
+      // görünmesin: telefon bildirimi açılmadı, okur ne yapacağını notta görür.
+      if (reason === 'ios-install' || reason === 'denied') unfollow(record.id);
+      setPushStatus(button, PUSH_MESSAGES[reason] || PUSH_MESSAGES.failed);
+      syncStars();
+    });
+  }
+  function stopPush(record) {
+    var api = pushApi();
+    if (api) api.disable(record.id, [record.id].concat(record.aliases || []));
+  }
 
   function enhanceMatchRoot(root) {
     var record = readNodeRecord(root);
@@ -243,6 +312,7 @@
       }
     }
     syncButton(button, record);
+    addIosNote(button, root);
     if (favoritesStore() && button.parentNode && !button.parentNode.querySelector('.match-star-button[data-star-match="' + cssEscape(record.id) + '"]')) {
       button.parentNode.insertBefore(createStarButton(record), button);
     }
@@ -441,6 +511,19 @@
 
     var help = document.createElement('p'); help.className = 'follow-explanation'; help.textContent = EXPLANATION; followPanel.appendChild(help);
     var state = document.createElement('p'); state.className = 'follow-feed-status'; state.setAttribute('data-follow-status', ''); state.textContent = feedLabel(); followPanel.appendChild(state);
+    // TÜMÜNÜ FAVORİLE: sayfadaki her maçı yıldızlar (★). Bildirim AÇMAZ;
+    // telefon bildirimi yine yalnızca çanı (🔔) açılan maçlardan gelir.
+    if (favoritesStore() && document.querySelector('.match-star-button[data-star-match]')) {
+      var favAll = document.createElement('button'); favAll.type = 'button'; favAll.className = 'follow-clear follow-favourite-all'; favAll.setAttribute('data-favourite-all', '');
+      favAll.textContent = tr('★ Sayfadaki tüm maçları favorile', '★ Favourite all matches on this page');
+      favAll.addEventListener('click', function () {
+        var added = favouriteAllOnPage();
+        favAll.textContent = added.full
+          ? tr('Favori listesi doldu (en çok ' + favoritesStore().MAX_MATCHES + ' maç).', 'Favourites list is full (max ' + favoritesStore().MAX_MATCHES + ' matches).')
+          : tr(added.count + ' maç favorilere eklendi.', added.count + ' matches added to favourites.');
+      });
+      followPanel.appendChild(favAll);
+    }
     var clear = document.createElement('button'); clear.type = 'button'; clear.className = 'follow-clear'; clear.textContent = tr('Tümünü kapat', 'Turn all off');
     clear.addEventListener('click', function () { Array.from(followed.keys()).forEach(unfollow); }); followPanel.appendChild(clear);
   }
@@ -775,7 +858,9 @@
         event.preventDefault();
         var record = readNodeRecord(followButton);
         if (!record) return;
-        if (followed.has(subscriptionId(record.id))) unfollow(subscriptionId(record.id)); else follow(record);
+        var current = followed.get(subscriptionId(record.id));
+        if (current) { unfollow(current.id); stopPush(current); }
+        else if (follow(Object.assign({}, record, { starred: true }))) startPush(followed.get(subscriptionId(record.id)) || record, followButton);
         return;
       }
 
@@ -791,6 +876,10 @@
           href: starButton.getAttribute('data-match-href')
         });
         if (result.full) starButton.title = tr('Favori listesi dolu (en çok ' + store.MAX_MATCHES + ' maç).', 'Favourites list is full (max ' + store.MAX_MATCHES + ' matches).');
+        if (result.ok && !result.active) {
+          var starred = followed.get(subscriptionId(starButton.getAttribute('data-star-match')));
+          if (starred) { unfollow(starred.id); stopPush(starred); }
+        }
         syncStars();
         return;
       }
@@ -835,7 +924,17 @@
     document.addEventListener("futbolradar:rendered", function (event) {
       scheduleDomSync(event.detail && event.detail.target);
     });
-    document.addEventListener("futbolradar:favorites-change", syncStars);
+    document.addEventListener("futbolradar:favorites-change", function (event) {
+      var matches = event.detail && event.detail.matches;
+      if (Array.isArray(matches)) {
+        var favourite = {};
+        matches.forEach(function (m) { if (m && m.id) favourite[String(m.id)] = true; });
+        Array.from(followed.values()).forEach(function (record) {
+          if (record.starred && !favourite[record.id]) unfollow(record.id);
+        });
+      }
+      syncStars();
+    });
 
     document.addEventListener("visibilitychange", function () {
       if (!document.hidden) {

@@ -14,8 +14,8 @@
   // Slow discovery only. Once a match is live, SSE takes over and the
   // fallback follows the provider's documented 15-second refresh cadence.
   var MATCH_LIVE_POLL_MS = 60000;
-  var MATCH_DETAIL_POLL_MS = 15000;
-  // API-Football refreshes fixture scores/events every 15 seconds. Polling
+  var MATCH_DETAIL_POLL_MS = 30000;
+  // veri sağlayıcı refreshes fixture scores/events every 15 seconds. Polling
   // faster consumes application requests without producing fresher data.
   var LIVE_MATCH_FAST_POLL_MS = 15000;
   // Son düdükten sonra nihai istatistiklerin yayımlanması için beklenen süre.
@@ -818,7 +818,8 @@
     target.dataset.state = "ready";
     // Hydration can happen on a later Istanbul day than the static build.
     // These renderers select today's fixtures, so their metadata must agree.
-    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget)) {
+    if (["featured-match", "daily-headlines", "today-matches", "today-superlig-matches"].includes(target.dataset.apiTarget) ||
+      (target.dataset.apiTarget === "matches-page" && !new URLSearchParams(window.location.search).get("date"))) {
       target.dataset.matchesDay = todayInIstanbul();
     }
     // innerHTML düğümleri değiştirdiği için karusel her çizimde yeniden
@@ -1165,7 +1166,7 @@
             setFallbackContent(target, staticFallback);
             return;
           }
-          setEmpty(target, emptyTitle || "Veri bulunamadi", "Bu bölüm icin gösterilecek kayit yok.");
+          setEmpty(target, emptyTitle || "Veri bulunamadı", "Bu bölüm için gösterilecek kayıt yok.");
           return;
         }
         setContent(target, html);
@@ -1355,7 +1356,7 @@
 
   // OYUNCU FOTOĞRAFI — kural services/playerPhotoService.js ile aynı.
   //
-  // Fotoğraf yalnızca lisanslı kaynaktan gelir: API-Football aboneliğinin
+  // Fotoğraf yalnızca lisanslı kaynaktan gelir: veri sağlayıcı aboneliğinin
   // kendi medya sunucusu. Kazıma yok, rastgele host yok. safeImageUrl her
   // http(s) adresini kabul ettiği için burada YETMEZ: beyaz liste ayrıca
   // uygulanır, aksi hâlde veri dosyasına düşen herhangi bir adres yayına
@@ -1364,6 +1365,8 @@
   var PLAYER_PHOTO_BASE = "https://media.api-sports.io/football/players";
 
   function isAllowedPlayerPhotoUrl(value) {
+    // Sitenin kendi görsel yolu (vercel.json → görsel sunucusu).
+    if (/^\/media\/football\/players\/\d+\.png$/.test(String(value))) return true;
     try {
       var url = new URL(String(value));
       return url.protocol === "https:" && PLAYER_PHOTO_HOSTS.indexOf(url.hostname) !== -1;
@@ -1601,7 +1604,7 @@
     var list = Array.isArray(players) ? players : [];
     var highest = topPlayer(list, playerAiScore);
     var rising = list.filter(function (player) { return playerMatchesSignal(player, "yukselen"); }).length;
-    var needsUpdate = list.filter(playerNeedsDataRefresh).length;
+    var needsUpdate = list.filter(playerNeedsUpdateListing).length;
     var youngPotential = list.filter(function (player) {
       return Number(playerAge(player) || 99) <= 23 || radarMetric(player, "potential") >= 82;
     }).length;
@@ -1802,6 +1805,74 @@
   }
 
   /**
+   * Aynı adı taşıyan farklı ülke ligleri ("Premier League" hem İngiltere hem
+   * Galler) kartta karışmasın: lig adı genel bir adsa ve maçın ülkesi o adın
+   * bilinen sahibinden farklıysa ülke parantez içinde eklenir.
+   * Örn. Galler → "Premier League (Galler)". İngiltere maçları olduğu gibi kalır.
+   */
+  var GENERIC_LEAGUE_HOME = {
+    "premier league": "england",
+    "bundesliga": "germany",
+    "serie a": "italy",
+    "ligue 1": "france",
+    "la liga": "spain",
+    "primera división": "spain",
+    "eredivisie": "netherlands",
+    "super league": "",
+    "premier division": "",
+    "first division": "",
+    "1. division": "",
+    "division 1": "",
+    "championship": "england",
+    "league one": "england",
+    "league two": "england",
+    "cup": ""
+  };
+  var COUNTRY_TR = {
+    wales: "Galler", scotland: "İskoçya", "northern-ireland": "Kuzey İrlanda", "northern ireland": "Kuzey İrlanda",
+    ireland: "İrlanda", england: "İngiltere", austria: "Avusturya", switzerland: "İsviçre", germany: "Almanya",
+    italy: "İtalya", france: "Fransa", spain: "İspanya", netherlands: "Hollanda", belgium: "Belçika",
+    greece: "Yunanistan", russia: "Rusya", ukraine: "Ukrayna", egypt: "Mısır", "south-africa": "Güney Afrika",
+    "south africa": "Güney Afrika", kenya: "Kenya", ghana: "Gana", nigeria: "Nijerya", malta: "Malta",
+    "hong-kong": "Hong Kong", "hong kong": "Hong Kong", china: "Çin", india: "Hindistan", denmark: "Danimarka",
+    sweden: "İsveç", norway: "Norveç", finland: "Finlandiya", brazil: "Brezilya", argentina: "Arjantin",
+    usa: "ABD", australia: "Avustralya", "saudi-arabia": "Suudi Arabistan", "saudi arabia": "Suudi Arabistan",
+    "united-arab-emirates": "BAE", "united arab emirates": "BAE", qatar: "Katar", turkey: "Türkiye"
+  };
+
+  function leagueLabel(match) {
+    var name = String((match && match.league) || "").trim();
+    if (!name) return displayValue(name);
+    var key = name.toLocaleLowerCase("en");
+    if (!Object.prototype.hasOwnProperty.call(GENERIC_LEAGUE_HOME, key)) return name;
+    var country = String((match && (match.leagueCountry || match.country)) || "").trim();
+    if (!country) return name;
+    var countryKey = country.toLocaleLowerCase("en");
+    if (countryKey === GENERIC_LEAGUE_HOME[key]) return name;
+    return name + " (" + (COUNTRY_TR[countryKey] || country) + ")";
+  }
+
+  /**
+   * Momentum/form değeri yalnızca oynanmış maç sonuçlarından hesaplanır
+   * (scripts/sync-momentum-data.mjs). Hesaplanamayan takımda sayı uydurulmaz.
+   */
+  function momentumText(value) {
+    return value === undefined || value === null || value === "" || !isFinite(Number(value)) ? "Veri bekleniyor" : value;
+  }
+
+  function momentumSigned(value) {
+    var text = momentumText(value);
+    return typeof text === "string" ? text : (Number(text) > 0 ? "+" + text : String(text));
+  }
+
+  /** "Son 5" sütunu: son maçlardan alınan puan / alınabilecek puan. */
+  function momentumFormPoints(item) {
+    var form = Array.isArray(item && item.form) ? item.form : [];
+    if (!form.length || item.formPoints === undefined || item.formPoints === null) return "Veri bekleniyor";
+    return item.formPoints + "/" + form.length * 3;
+  }
+
+  /**
    * TEK YETKİLİ "GÖSTER Mİ" KAPISI.
    *
    * Eksik/geçersiz değer (null, undefined, "", NaN) için null döner — çağıran
@@ -1964,18 +2035,18 @@
       return kind === "rating" ? "Rating manuel kontrolle korunuyor." : "Oyuncu kaydi manuel kontrol edildi.";
     }
     if (normalized === "provider") {
-      return "Alan provider verisiyle eslesmeye hazir.";
+      return "Alan provider verisiyle eşleşmeye hazır.";
     }
     if (normalized === "estimated") {
-      return "Alan model tarafindan tahmini uretiliyor.";
+      return "Alan model tarafından tahmini üretiliyor.";
     }
     if (normalized === "stale" || normalized === "mock_needs_verification" || normalized === "manual-review") {
-      return "Bu kayit icin guncelleme veya manuel kontrol onerilir.";
+      return "Bu kayıt için güncelleme veya manuel kontrol önerilir.";
     }
     if (normalized === "pending" || normalized === "transfer_needs_monitoring") {
-      return "Bu kayit izleme listesinde.";
+      return "Bu kayıt izleme listesinde.";
     }
-    return "Veri durumu kaydi.";
+    return "Veri durumu kaydı.";
   }
 
   function statusBadge(label, variant, title) {
@@ -2054,6 +2125,37 @@
     return status === "stale" || status === "manual-review" || status === "mock_needs_verification" || status === "transfer_needs_monitoring";
   }
 
+  /**
+   * "GÜNCELLEME GEREKEN" LİSTESİ VE SAYACI — ZAMANA BAKAR.
+   *
+   * Kart uyarısı (playerNeedsDataRefresh) yalnızca dataStatus bayrağına bakar
+   * ve değişmedi: senkron durduğunda her karta "güncelleme önerilir" yazmak
+   * gürültü olurdu. Liste ve sayaç ise oyuncunun kendi doğrulama damgası
+   * PLAYER_STALE_DAYS günden eskiyse de dolar; hesap sayfa açıldığı ana göre
+   * yapıldığı için her gün kendiliğinden güncellenir. Kural ve sabit
+   * services/playerDataFreshness.js ile AYNIDIR (scripts/test-player-radar-status.mjs
+   * ayrışmayı denetler).
+   */
+  var PLAYER_STALE_DAYS = 14;
+  var PLAYER_STAMP_FIELDS = ["lastVerifiedAt", "lastProviderSeenAt", "lastSyncedAt", "lastUpdatedAt", "lastUpdated"];
+
+  function playerNeedsUpdateListing(player) {
+    if (playerNeedsDataRefresh(player)) {
+      return true;
+    }
+    var newest = null;
+    PLAYER_STAMP_FIELDS.forEach(function (field) {
+      var ms = Date.parse(player && player[field]);
+      if (isFinite(ms) && (newest === null || ms > newest)) {
+        newest = ms;
+      }
+    });
+    if (newest === null) {
+      return true;
+    }
+    return Math.floor((Date.now() - newest) / 86400000) > PLAYER_STALE_DAYS;
+  }
+
   function transferStatusBadgeHtml(player) {
     var count = playerHasTransferHistory(player) ? player.transferHistory.length : 0;
     return statusBadge(count ? "Transfer: " + count + " kayıt" : "Transfer yakında", count ? "verified" : "pending");
@@ -2094,7 +2196,7 @@
     var score = displayValue(player.overallRating || player.aiRating || player.rating);
     var age = playerAge(player);
     var market = playerMarketValue(player) || "Piyasa değeri yakında";
-    var teamLine = playerTeamEyebrow(player) + " - " + (player.league || "Lig bilgisi yakinda");
+    var teamLine = playerTeamEyebrow(player) + " - " + (player.league || "Lig bilgisi yakında");
 
     return (
       '<header class="profile-hero profile-hero-pro">' +
@@ -2128,7 +2230,7 @@
     ];
 
     return (
-      '<section class="profile-radar-snapshot" aria-label="Radar hizli ozeti">' +
+      '<section class="profile-radar-snapshot" aria-label="Radar hızlı özeti">' +
       rows.map(function (row) {
         var presented = presentStat(row[1]);
         if (presented === null) return "";
@@ -2236,9 +2338,9 @@
     return (
       '<div class="transfer-summary-grid">' +
       compactMetricHtml(playerTeamInfoLabel(player), playerTeamDisplay(player)) +
-      compactMetricHtml("Eski kulup", formerCount ? formerCount + " kulup" : "Yakinda") +
-      compactMetricHtml("Son hareket", latest ? (formatProfileDate(latest.date) || latest.season || "Yakinda") : "Yakinda") +
-      compactMetricHtml("Piyasa", playerMarketValue(player) || "Yakinda") +
+      compactMetricHtml("Eski kulüp", formerCount ? formerCount + " kulüp" : "Yakında") +
+      compactMetricHtml("Son hareket", latest ? (formatProfileDate(latest.date) || latest.season || "Yakında") : "Yakında") +
+      compactMetricHtml("Piyasa", playerMarketValue(player) || "Yakında") +
       "</div>"
     );
   }
@@ -2717,6 +2819,8 @@
     }
   }
 
+  var NOTIFY_ALL_LIVE_MATCHES = false;
+
   function matchNotifySupported() {
     return typeof window !== "undefined" && "Notification" in window;
   }
@@ -2748,7 +2852,7 @@
   /**
    * Olay türünü sınıflandırır. `mdEventKind` kürasyonlu Türkçe olay
    * metinleri için yazılmıştı ("Gol", "Kırmızı kart"); canlı akışta
-   * sağlayıcıdan (API-Football) doğrudan gelen ham olaylar ise İngilizce
+   * sağlayıcıdan (veri sağlayıcı) doğrudan gelen ham olaylar ise İngilizce
    * `type`/`detail` taşır ("Goal"/"Normal Goal", "Card"/"Yellow Card") ve
    * Türkçe anahtar kelimelerle eşleşmez. Bu yüzden önce mdEventKind
    * denenir, eşleşmezse ham sağlayıcı alanlarına ayrıca bakılır.
@@ -2875,6 +2979,16 @@
 
   /** Canlı maç listesindeki yeni gol/kart olaylarını bildirir. */
   function notifyLiveMatchEvents(matches) {
+    // KAPATILDI (18 Aralık 2026). Bu eski yol, sayfa açıkken listedeki
+    // BÜTÜN canlı maçların gol/kartı için tarayıcı bildirimi gösteriyordu;
+    // okur bildirim iznini favori maçı için verse de tüm maçlar düşüyordu.
+    // Telefon bildirimi yalnızca favoride (★) ve çanı açık (🔔) maçlardan
+    // gelir: sunucu push'u (services/pushNotifier.js, /api/match-push) ve
+    // site açıkken live-follow.js'in takip ettiği maçlar için gösterdiği
+    // ekran içi bildirimler. Kendi kendine izin isteme de bu yüzden kalktı.
+    if (NOTIFY_ALL_LIVE_MATCHES !== true) {
+      return;
+    }
     if (!matchNotifySupported() || !Array.isArray(matches) || !matches.length) {
       return;
     }
@@ -3266,7 +3380,7 @@
         timing.serverReceivedAt, timing.backend_receive_time
       ];
 
-      // `timestamp` BİLEREK LİSTEDE YOK: API-Football'da o alan başlama
+      // `timestamp` BİLEREK LİSTEDE YOK: veri sağlayıcıda o alan başlama
       // saatidir, güncellenme anı değil. Güncelleme sanmak gerçekten canlı
       // olan her maçı bayat ilan ederdi.
 
@@ -3715,7 +3829,7 @@
       '<article class="fixture-card' + (meta.live ? " is-live" : "") + (meta.finished ? " is-final" : "") +
       '" data-card="fixture" data-match="' + escapeHtml(stableMatchId(match)) + '">' +
       '<div class="fixture-card-top">' +
-      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       '<span class="fixture-card-state ' + meta.className + '">' +
       (meta.live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") +
       escapeHtml(meta.label) +
@@ -3726,8 +3840,26 @@
       (channel ? '<p class="fixture-card-meta" data-fixture-broadcast>Yayın: ' + escapeHtml(channel) + '</p>' : '') +
       (metrics ? '<div class="fixture-card-meta">' + metrics + "</div>" : "") +
       '<a class="fixture-card-action" href="' + escapeHtml(matchDetailHref(match)) + '">Analizi İncele</a>' +
+      (meta.live ? fixtureShareHtml(match, meta) : "") +
       "</article>"
     );
+  }
+
+  /** Canlı kartta tek dokunuşla X'te paylaş; metin karttaki skordan kurulur. */
+  function fixtureShareHtml(match, meta) {
+    var home = getTeamName(matchTeam(match, "home")) || match.homeTeam || "";
+    var away = getTeamName(matchTeam(match, "away")) || match.awayTeam || "";
+    if (!home || !away || typeof location === "undefined") return "";
+    var s = match.score || {};
+    var score = (s.home !== null && s.home !== undefined ? s.home : "–") + "-" + (s.away !== null && s.away !== undefined ? s.away : "–");
+    var line = "CANLI | " + home + " " + score + " " + away + (meta.label && /\d/.test(meta.label) ? " (" + meta.label + ")" : "");
+    var url;
+    try { url = new URL(matchDetailHref(match), location.href).href; } catch (e) { url = location.origin + "/"; }
+    var href = "https://x.com/intent/post?text=" + encodeURIComponent(line + "\n\nfutbolradar'da takip et:") + "&url=" + encodeURIComponent(url);
+    return '<a class="fixture-card-share" href="' + escapeHtml(href) + '" target="_blank" rel="noopener" aria-label="' +
+      escapeHtml(home + " - " + away + " maçını X'te paylaş") + '">' +
+      '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      "X'te paylaş</a>";
   }
 
   /**
@@ -3813,7 +3945,10 @@
    */
   function renderHomeFixtureCard(match) {
     var quickLinks = '<div class="fixture-card-quicklinks">' + quickLinkButtonsHtml(match) + "</div>";
-    return renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    var html = renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    // Maçın önemine göre kart boyu (services/homeMatchPriority.js#homeCardTier).
+    var tier = homeCardTierOf(match);
+    return tier ? html.replace('<article class="fixture-card', '<article class="fixture-card fixture-card--' + tier) : html;
   }
 
   // featured-match-selection:start
@@ -4393,7 +4528,7 @@
       '<div class="featured-fixture' + (meta.live ? " is-live" : "") + '"' + reasonAttrs +
       ' data-kickoff="' + escapeHtml(match.kickoff || "") + '">' +
       '<div class="featured-fixture-head">' +
-      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       "<span>" + escapeHtml(match.venue || formatMatchDate(todayInIstanbul())) + "</span>" +
       "</div>" +
       '<div class="featured-fixture-board">' +
@@ -5698,7 +5833,13 @@
     if (terminal.includes(status) || terminal.includes(String(match.providerStatus || "").toUpperCase())) return false;
     if (featuredIsLiveMatch(match, now)) return true;
     var kickoff = Date.parse(match.kickoff);
-    return ["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) && isFinite(kickoff) && kickoff >= now;
+    if (!["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) || !isFinite(kickoff)) return false;
+    // TBD: kayıttaki saat yer tutucu; maç gün bitene kadar görünür kalır.
+    if (status === "TBD" || String(match.providerStatus || "").toUpperCase() === "TBD") {
+      var dayOf = function (ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }); };
+      return dayOf(kickoff) >= dayOf(now);
+    }
+    return kickoff >= now;
   }
 
   // Değerler services/homeMatchPriority.js ile aynı (PIN_COUNT, PIN_MIN_SCORE);
@@ -5710,6 +5851,18 @@
   function homePriorityOf(match) {
     var value = Number(match && match.homePriority);
     return isFinite(value) ? value : 0;
+  }
+
+  // Kart boyu sunucuda damgalanır (`homeTier`); damga yoksa aynı eşikler.
+  var HOME_CARD_MEGA_SCORE = 140;
+  function homeCardTierOf(match) {
+    var tier = match && match.homeTier;
+    if (tier === "mega" || tier === "big") return tier;
+    if (tier === "") return "";
+    var score = homePriorityOf(match);
+    if (score >= HOME_CARD_MEGA_SCORE) return "mega";
+    if (score >= HOME_PIN_MIN_SCORE) return "big";
+    return "";
   }
 
   function selectTodayMatchCards(matches, options) {
@@ -6278,6 +6431,21 @@
       return matchLiveVerdict(match).live;
     });
 
+    // ÖNEMLİ MAÇ ÜSTTE. Pano lig bloklarını ilk görülen maç sırasıyla
+    // basıyor ve ilk 36 kart dışını "daha fazla"nın arkasına saklıyor.
+    // Sıralama yoksa Şampiyonlar Ligi gecesinde bile alt lig ve altyapı
+    // maçları önde kalıyor, Türk takımının maçı gizlenen bölüme düşüyordu.
+    // Ana sayfanın kuralı: Türk takımı maçı önce, sonra sunucunun
+    // damgaladığı öncelik puanı (homePriority), sonra başlama saati.
+    liveMatches = liveMatches.map(function (match, index) { return { match: match, index: index }; })
+      .sort(function (left, right) {
+        var turkishGap = Number(isTurkishMatch(right.match)) - Number(isTurkishMatch(left.match));
+        if (turkishGap) return turkishGap;
+        var priorityGap = homePriorityOf(right.match) - homePriorityOf(left.match);
+        return priorityGap || left.index - right.index;
+      })
+      .map(function (entry) { return entry.match; });
+
     if (liveMatches.length) {
       return (
         '<div class="live-compact-board">' +
@@ -6361,7 +6529,7 @@
   // için) ayrı yüklenip burada saklanır ki her yoklamada yeniden çekilmesin.
   var latestSuperLigTeams = [];
 
-  // SSE API-Football'ın gerçek zamanlı uç noktasını kullanır
+  // SSE veri sağlayıcının gerçek zamanlı uç noktasını kullanır
   // (/fixtures?live=all). Yalnızca oynanan maçlar geldiği için paket günün
   // listesiyle birleştirilir; maç akıştan düşünce nihai durum bir kez tam
   // listeden doğrulanır.
@@ -6748,6 +6916,15 @@
 
     liveAgeTimer = window.setInterval(updateLiveAges, 1000);
 
+    // GECE YARISI (TSİ). site.js'teki gün koruyucu gün dönünce eski günün
+    // kartlarını kaldırır ve bu olayı yayar; liste yeni günün verisiyle
+    // API'den yeniden çizilir. Olmasaydı açık sekme bir sonraki yoklamaya
+    // kadar "Bugün maç yok" der, dünün listesiyle de karşılaştırırdı.
+    document.addEventListener("futbolradar:day-changed", function () {
+      lastKnownMatches = [];
+      forceReload("matches").then(paint).catch(function () {});
+    });
+
     document.addEventListener("visibilitychange", function () {
       if (isDocumentHidden()) {
         closeStream();
@@ -7121,6 +7298,32 @@
     }).join("") + "</nav>";
   }
 
+  /**
+   * Fikstür kaynak notu: kaynak (TFF), son güncelleme ve kaydın süresi
+   * dolduysa "güncelleniyor". Derlemedeki karşılığı
+   * scripts/prerender-core-pages.mjs → fixtureSourceNoteHtml; metin aynı.
+   */
+  function fixtureSourceNoteHtml(payload) {
+    var freshness = (payload && payload.freshness) || {};
+    var raw = freshness.verifiedAt || freshness.fetchedAt || "";
+    var validUntil = Date.parse(freshness.validUntil || "");
+    var stale = freshness.status === "stale" || (Number.isFinite(validUntil) && validUntil < Date.now());
+    var label = formatUpdatedAt(raw);
+    var stamp = label ? '<time datetime="' + escapeHtml(new Date(raw).toISOString()) + '">' + escapeHtml(label) + "</time>" : "bilinmiyor";
+    var source = "";
+    if (freshness.provider === "TFF") {
+      source = " Kaynak: " + (freshness.sourceUrl
+        ? '<a href="' + escapeHtml(freshness.sourceUrl) + '" target="_blank" rel="nofollow noopener noreferrer">Türkiye Futbol Federasyonu (TFF)</a>'
+        : "Türkiye Futbol Federasyonu (TFF)") + ".";
+    }
+    var heading = stale ? "Fikstür ve sonuçlar güncelleniyor" : "Fikstür ve maç sonuçları";
+    var body = stale
+      ? "Kaynaktan yeni veri alınamadı; aşağıdaki kayıt son doğrulanmış hâlidir ve güncel olmayabilir. Son güncelleme: " + stamp + "."
+      : "Maç sonuçları ile tarih ve saat atamaları resmî kayıttan alınır. Son güncelleme: " + stamp + ".";
+    return '<section class="fixture-note card" data-fixture-source-note data-stale="' + (stale ? "true" : "false") + '"><span class="card-kicker">' +
+      escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>" + heading + "</h2><p>" + body + source + "</p></section>";
+  }
+
   function renderSuperLigFixturesOverview(payload) {
     var teams = Array.isArray(payload.teams) ? payload.teams : [];
     var watchList = Array.isArray(payload.watchList) ? payload.watchList : [];
@@ -7128,9 +7331,6 @@
     var teamSummary = confirmedCount >= teams.length
       ? confirmedCount + " takımlı sezon havuzu açıklandı; onaylı eşleşmeler maç sayfalarına bağlandı."
       : confirmedCount + " takım sezon havuzunda yer alıyor; kalan bilgiler resmî listeyle tamamlanacak.";
-    var fixtureMessage = payload.fixtureStatus === "partially-confirmed"
-      ? "İlk iki haftanın eşleşmeleri açıklandı. Kesin tarih, saat ve kadro bilgileri geldikçe aynı maç sayfaları güncellenir."
-      : "Fikstür bilgileri resmî eşleşme kayıtlarıyla güncellenir.";
 
     return (
       '<section class="fixture-overview">' +
@@ -7138,7 +7338,7 @@
         return '<article class="metric-tile"><strong>' + escapeHtml(displayValue(item.value)) + "</strong><span>" + escapeHtml(displayValue(item.label)) + "</span></article>";
       }).join("") +
       "</section>" +
-      '<section class="fixture-note card"><span class="card-kicker">' + escapeHtml(displayValue(payload.league)) + " · " + escapeHtml(displayValue(payload.season)) + "</span><h2>Fikstür takibi</h2><p>" + escapeHtml(fixtureMessage) + "</p></section>" +
+      fixtureSourceNoteHtml(payload) +
       '<section class="section"><div class="section-heading"><div><span class="eyebrow">Takım havuzu</span><h2>Doğrulanan ve izlenen takımlar</h2></div><p>' + escapeHtml(teamSummary) + "</p></div>" +
       '<div class="fixture-team-grid">' + teams.map(renderFixtureTeam).join("") + "</div></section>"
     );
@@ -7256,7 +7456,7 @@
     return (
       '<article class="team-card" id="team-' + escapeHtml(team.id) + '-card" data-card="team-radar" data-team="' + escapeHtml(team.id) + '">' +
       '<header><div><h3>' + escapeHtml(team.name) + "</h3><span>Son 5 maç formu</span></div>" +
-      '<strong class="momentum-number">' + escapeHtml(team.momentum) + "</strong></header>" +
+      '<strong class="momentum-number">' + escapeHtml(momentumText(team.momentum)) + "</strong></header>" +
       formDotsHtml(team.form) +
        barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7308,7 +7508,7 @@
 
     return (
       '<article class="card" id="' + escapeHtml(team.id) + '" data-card="team" data-team="' + escapeHtml(team.id) + '">' +
-      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(team.momentum) + "</strong></div>" +
+      '<div class="card-head"><div><span class="card-kicker">' + escapeHtml(team.league) + "</span><h2>" + escapeHtml(team.name) + '</h2></div><strong class="big-value">' + escapeHtml(momentumText(team.momentum)) + "</strong></div>" +
       formDotsHtml(team.form) +
       barRowHtml("Hücum", attack, attack) +
       barRowHtml("Savunma", defense, defense) +
@@ -7327,7 +7527,7 @@
 
     return (
       '<div class="table-row' + featured + '" data-card="standing-row" data-team="' + escapeHtml(team.id) + '">' +
-      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(displayValue(team.momentum)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(team.rank)) + "</span><b>" + escapeHtml(teamName) + "</b><span>" + escapeHtml(displayValue(team.played)) + "</span><span>" + escapeHtml(displayValue(team.points)) + "</span><span>" + escapeHtml(displayValue(team.average)) + "</span><span>" + escapeHtml(momentumText(team.momentum)) + "</span>" +
       "</div>"
     );
   }
@@ -7618,7 +7818,7 @@
       '<div class="player-actions">' +
       '<a class="detail-link" href="' + escapeHtml(playerProfileHref(player.id)) + '">Detay</a>' +
        '<a class="detail-link" href="' + escapeHtml(playerCompareHref("?p1=" + encodeURIComponent(player.id))) + '" data-compare-add="' + escapeHtml(player.id) + '">Karşılaştırmaya ekle</a>' +
-      '<button class="detail-link ghost" type="button" data-share-player="' + escapeHtml(player.id) + '">Radar kartini paylas</button>' +
+      '<button class="detail-link ghost" type="button" data-share-player="' + escapeHtml(player.id) + '">Radar kartını paylaş</button>' +
       "</div>" +
       "</article>"
     );
@@ -7757,10 +7957,10 @@
 
     return (
       '<section class="comparison-share-panel">' +
-      '<div><span>Paylasilabilir karsilastirma</span><strong>' + escapeHtml(names) + "</strong><p>Bu link; secili oyunculari, radar grafigini ve metrik satirlarini ayni ekranda acar.</p></div>" +
+      '<div><span>Paylaşılabilir karşılaştırma</span><strong>' + escapeHtml(names) + "</strong><p>Bu link; seçili oyuncuları, radar grafiğini ve metrik satırlarını aynı ekranda açar.</p></div>" +
       '<div class="compare-share-actions">' +
       '<a class="detail-link" href="' + escapeHtml(href) + '">Kanonik link</a>' +
-      '<button class="detail-link ghost" type="button" data-share-url="' + escapeHtml(href) + '" data-share-label="Karsilastirma linkini kopyala">Linki kopyala</button>' +
+      '<button class="detail-link ghost" type="button" data-share-url="' + escapeHtml(href) + '" data-share-label="Karşılaştırma linkini kopyala">Linki kopyala</button>' +
       "</div>" +
       "</section>"
     );
@@ -7867,10 +8067,10 @@
       return Number(b.marketValueEur || 0) - Number(a.marketValueEur || 0);
     })[0];
 
-    pushCandidate("Akilli eslesme", bestComparePeer(player, players), "Rol, lig, rating ve piyasa yakinligina gore otomatik secildi.");
-    pushCandidate("Ayni rol", sameRole[0], "Benzer rol grubu ve radar profiliyle yan yana okunabilir.");
-    pushCandidate("Rating sinavi", ratingTest, "Overall farki dusuk oyuncuyla karar metriği daha net gorunur.");
-    pushCandidate("Transfer okuma", transferRead, "Guncel takim, piyasa degeri ve transfer gecmisi birlikte karsilastirilir.");
+    pushCandidate("Akıllı eşleşme", bestComparePeer(player, players), "Rol, lig, rating ve piyasa yakınlığına göre otomatik seçildi.");
+    pushCandidate("Aynı rol", sameRole[0], "Benzer rol grubu ve radar profiliyle yan yana okunabilir.");
+    pushCandidate("Rating sınavı", ratingTest, "Overall farkı düşük oyuncuyla karar metriği daha net görünür.");
+    pushCandidate("Transfer okuma", transferRead, "Güncel takım, piyasa değeri ve transfer geçmişi birlikte karşılaştırılır.");
 
     if (!cards.length) {
       return "";
@@ -7878,11 +8078,11 @@
 
     return (
       '<section class="profile-section profile-compare-hub">' +
-      '<div class="profile-section-head"><h2>Karsilastirma Merkezi</h2><span>Profil icinden akilli kiyas akisi</span></div>' +
+      '<div class="profile-section-head"><h2>Karşılaştırma Merkezi</h2><span>Profil içinden akıllı kıyas akışı</span></div>' +
       '<div class="profile-compare-grid">' + cards.slice(0, 4).join("") + '</div>' +
       '<div class="profile-compare-footer">' +
-      '<a class="detail-link" href="' + escapeHtml(playerCompareHref("?p1=" + encodeURIComponent(player.id))) + '">Akilli eslesmeyi ac</a>' +
-      '<a class="detail-link ghost" href="' + escapeHtml(siteHref("oyuncu-radari.html?team=" + encodeURIComponent(playerCurrentTeam(player)))) + '">Takim oyuncularini filtrele</a>' +
+      '<a class="detail-link" href="' + escapeHtml(playerCompareHref("?p1=" + encodeURIComponent(player.id))) + '">Akıllı eşleşmeyi aç</a>' +
+      '<a class="detail-link ghost" href="' + escapeHtml(siteHref("oyuncu-radari.html?team=" + encodeURIComponent(playerCurrentTeam(player)))) + '">Takım oyuncularını filtrele</a>' +
       '</div>' +
       '</section>'
     );
@@ -7912,23 +8112,23 @@
     var pressing = playerScore(player, "pressingScore");
 
     if (position.indexOf("kaleci") !== -1 || position.indexOf("goalkeeper") !== -1) {
-      return "Cizgi ve refleks odakli kaleci";
+      return "Çizgi ve refleks odaklı kaleci";
     }
 
     if (position.indexOf("stoper") !== -1 || position.indexOf("defender") !== -1 || position.indexOf("bek") !== -1) {
-      return pressing >= 72 ? "Agresif savunma lideri" : "Denge ve pozisyon savunmacisi";
+      return pressing >= 72 ? "Agresif savunma lideri" : "Denge ve pozisyon savunmacısı";
     }
 
     if (creativity >= threat && creativity >= pressing) {
-      return "Yaratici baglanti oyuncusu";
+      return "Yaratıcı bağlantı oyuncusu";
     }
 
     if (threat >= 82) {
-      return "Ceza sahasi gol tehdidi";
+      return "Ceza sahası gol tehdidi";
     }
 
     if (pressing >= 78) {
-      return "On alan pres oyuncusu";
+      return "Ön alan pres oyuncusu";
     }
 
     return "Dengeli rotasyon profili";
@@ -7938,7 +8138,7 @@
     var metrics = [
       ["Gol tehdidi", playerScore(player, "threatScore")],
       ["Yaratıcılık", playerScore(player, "creativityScore")],
-      ["Pres gucu", playerScore(player, "pressingScore")],
+      ["Pres gücü", playerScore(player, "pressingScore")],
       ["Form", radarMetric(player, "form")],
       ["Süreklilik", playerScore(player, "continuityScore")]
     ].sort(function (a, b) { return Number(b[1] || 0) - Number(a[1] || 0); });
@@ -7948,22 +8148,22 @@
 
   function playerScoutingRisk(player) {
     if (playerNeedsDataRefresh(player)) {
-      return "Veri ve transfer takibi acik tutulmali.";
+      return "Veri ve transfer takibi açık tutulmalı.";
     }
 
     if (Number(player.formChange) < 0) {
-      return "Form ivmesi son maclarda asagi yonlu.";
+      return "Form ivmesi son maçlarda aşağı yönlü.";
     }
 
     if (player.ratingStatus === "estimated") {
-      return "Rating modeli yeni veriyle guclendirilebilir.";
+      return "Rating modeli yeni veriyle güçlendirilebilir.";
     }
 
     if (Number(player.minutesPlayed || player.minutes || 0) < 500) {
-      return "Dakika hacmi henuz dusuk; rol okumasinda dikkat gerekir.";
+      return "Dakika hacmi henüz düşük; rol okumasında dikkat gerekir.";
     }
 
-    return "Belirgin kirmizi bayrak yok.";
+    return "Belirgin kırmızı bayrak yok.";
   }
 
   function playerUsageNote(player) {
@@ -7971,31 +8171,31 @@
     var team = playerTeamDisplay(player);
 
     if (role.indexOf("gol") !== -1) {
-      return team + " icin ceza sahasi bitiriciligi ve son vurus kalitesi one cikar.";
+      return team + " için ceza sahası bitiriciliği ve son vuruş kalitesi öne çıkar.";
     }
 
-    if (role.indexOf("Yaratici") !== -1) {
-      return team + " hucumlarinda ara pas, son pas ve oyun baglantisi icin izlenmeli.";
+    if (role.indexOf("Yaratıcı") !== -1) {
+      return team + " hücumlarında ara pas, son pas ve oyun bağlantısı için izlenmeli.";
     }
 
     if (role.indexOf("pres") !== -1 || role.indexOf("savunma") !== -1) {
-      return team + " icin top kazanma, baski ve alan kontrolu etkisi takip edilmeli.";
+      return team + " için top kazanma, baskı ve alan kontrolü etkisi takip edilmeli.";
     }
 
-    return team + " rotasyonunda form, sureklilik ve mac eslesmesiyle okunmali.";
+    return team + " rotasyonunda form, süreklilik ve maç eşleşmesiyle okunmalı.";
   }
 
   function scoutingSnapshotHtml(player) {
     var cards = [
-      ["Ideal rol", playerScoutingRole(player), playerUsageNote(player)],
-      ["Ana silah", playerPrimaryWeapon(player), "Radar metriklerinde en yuksek etki alani."],
+      ["İdeal rol", playerScoutingRole(player), playerUsageNote(player)],
+      ["Ana silah", playerPrimaryWeapon(player), "Radar metriklerinde en yüksek etki alanı."],
       ["Risk notu", playerScoutingRisk(player), "Profil yorumu veri guveniyle birlikte okunur."],
-      ["Kiyas akisi", "Benzer profille karsilastir", "Oyuncunun fark yaratan metriklerini yan yana ac."]
+      ["Kıyas akışı", "Benzer profille karşılaştır", "Oyuncunun fark yaratan metriklerini yan yana aç."]
     ];
 
     return (
       '<section class="profile-section scouting-snapshot">' +
-      '<div class="profile-section-head"><h2>Scouting Ozeti</h2><span>Rol, sinyal ve risk</span></div>' +
+      '<div class="profile-section-head"><h2>Scouting Özeti</h2><span>Rol, sinyal ve risk</span></div>' +
       '<div class="scouting-summary-grid">' +
       cards.map(function (card, index) {
         return (
@@ -8022,30 +8222,30 @@
       {
         label: "Rol sinyali",
         title: role,
-        text: "Ilk 20 dakikada top aldigi bolge ve takim icindeki rol dagilimi izlenmeli."
+        text: "İlk 20 dakikada top aldığı bölge ve takım içindeki rol dağılımı izlenmeli."
       },
       {
         label: "Ana aksiyon",
         title: playerPrimaryWeapon(player),
-        text: threat >= creativity && threat >= pressing ? "Ceza sahasi kosulari, sut secimi ve xG uretimi belirleyici." : creativity >= pressing ? "Kilit pas, ara pas ve xA uretimi one cikiyor." : "Pres tetigi, ikili mucadele ve ikinci top takibi izlenmeli."
+        text: threat >= creativity && threat >= pressing ? "Ceza sahası koşulları, şut seçimi ve xG üretimi belirleyici." : creativity >= pressing ? "Kilit pas, ara pas ve xA üretimi öne çıkıyor." : "Pres tetiği, ikili mücadele ve ikinci top takibi izlenmeli."
       },
       {
-        label: "Form kontrolu",
+        label: "Form kontrolü",
         title: "Form " + displayValue(form),
-        text: Number(player.formChange || 0) < 0 ? "Son mac formu asagi yonlu; karar kalitesi ve tempo dususu takip edilmeli." : "Form ivmesi pozitif; sureklilik ve dakika payi onemli."
+        text: Number(player.formChange || 0) < 0 ? "Son maç formu aşağı yönlü; karar kalitesi ve tempo düşüşü takip edilmeli." : "Form ivmesi pozitif; süreklilik ve dakika payı önemli."
       },
       {
-        label: "Skor katkisi",
+        label: "Skor katkısı",
         title: displayValue(stats.goals) + " gol / " + displayValue(stats.assists) + " asist",
-        text: "Gol-asist katkisi radar metrikleriyle birlikte okunmali; tek maclik skor verisi yaniltici olabilir."
+        text: "Gol-asist katkısı radar metrikleriyle birlikte okunmalı; tek maçlık skor verisi yanıltıcı olabilir."
       }
     ];
 
     if (playerNeedsDataRefresh(player)) {
       items.push({
-        label: "Veri kontrolu",
+        label: "Veri kontrolü",
         title: statusLabel(player.dataStatus, "data"),
-        text: "Transfer veya veri guveni izleme listesinde; profil yorumu manuel kontrolle desteklenmeli."
+        text: "Transfer veya veri güveni izleme listesinde; profil yorumu manuel kontrolle desteklenmeli."
       });
     }
 
@@ -8056,7 +8256,7 @@
     var items = playerWatchChecklist(player);
     return (
       '<section class="profile-section watch-checklist">' +
-      '<div class="profile-section-head"><h2>Macta Ne Izlenmeli?</h2><span>Scouting kontrol listesi</span></div>' +
+      '<div class="profile-section-head"><h2>Maçta Ne Izlenmeli?</h2><span>Scouting kontrol listesi</span></div>' +
       '<div class="watch-checklist-grid">' +
       items.map(function (item) {
         return (
@@ -8094,26 +8294,29 @@
       scoutingSnapshotHtml(player) +
       playerWatchChecklistHtml(player) +
       profileCompareHubHtml(player, players) +
-      profileSectionHtml("Profil Ozeti", [
+      profileSectionHtml("Profil Özeti", [
         profileItemHtml(teamLabel, visibleTeam),
         profileItemHtml("Mevki", player.position),
         profileItemHtml("Yaş", age),
         profileItemHtml("Uyruk", player.nationality),
         profileItemHtml("Piyasa değeri", marketValue, "Piyasa değeri yakında"),
-        profileItemHtml("Veri durumu", playerDataStatusLabel(player), "Yakinda"),
-        profileItemHtml("Transfer kaydi", playerHasTransferHistory(player) ? player.transferHistory.length + " kayit" : "Yakinda"),
-        profileItemHtml("Rating durumu", statusLabel(player.ratingStatus, "rating"), "Yakinda")
+        profileItemHtml("Veri durumu", playerDataStatusLabel(player), "Yakında"),
+        profileItemHtml("Transfer kaydı", playerHasTransferHistory(player) ? player.transferHistory.length + " kayıt" : "Yakında"),
+        profileItemHtml("Rating durumu", statusLabel(player.ratingStatus, "rating"), "Yakında")
       ]) +
       profileRatingScoresHtml(player) +
+      // Tahmini ("estimated") puan yayımlanmaz: yalnızca ratingStatus
+      // doğrulanmış/güncel kayıtta sayı basılır, diğerinde "Yeterli veri yok".
+      // Statik profil sayfasındaki kural ile aynı (services/cardCredibility.js).
       profileSectionHtml("Rating Modeli", [
-        profileItemHtml("Overall", player.overallRating || player.aiRating || player.rating),
-        profileItemHtml("Potansiyel", player.potentialRating),
-        profileItemHtml("Teknik", player.technicalRating),
-        profileItemHtml("Fiziksel", player.physicalRating),
-        profileItemHtml("Mental", player.mentalRating),
-        profileItemHtml("Hücum", player.attackingRating),
-        profileItemHtml("Savunma", player.defensiveRating),
-        profileItemHtml("Form", player.formRating)
+        profileItemHtml("Overall", verifiedRatingValue(player, player.overallRating || player.aiRating || player.rating), "Yeterli veri yok"),
+        profileItemHtml("Potansiyel", verifiedRatingValue(player, player.potentialRating), "Yeterli veri yok"),
+        profileItemHtml("Teknik", verifiedRatingValue(player, player.technicalRating), "Yeterli veri yok"),
+        profileItemHtml("Fiziksel", verifiedRatingValue(player, player.physicalRating), "Yeterli veri yok"),
+        profileItemHtml("Mental", verifiedRatingValue(player, player.mentalRating), "Yeterli veri yok"),
+        profileItemHtml("Hücum", verifiedRatingValue(player, player.attackingRating), "Yeterli veri yok"),
+        profileItemHtml("Savunma", verifiedRatingValue(player, player.defensiveRating), "Yeterli veri yok"),
+        profileItemHtml("Form", verifiedRatingValue(player, player.formRating), "Yeterli veri yok")
       ]) +
       profileSectionHtml("Teknik Profil", [
         profileItemHtml("Mevki", player.position),
@@ -8154,8 +8357,8 @@
       ]) +
       (playerRadarRows(player).length ? '<section class="profile-section"><h2>Radar Profili</h2>' + playerRadarChartHtml(player, null, player.name + " radar profili") + playerRadarHtml(player) + "</section>" : "") +
       '<section class="profile-section"><h2>AI Rating Notu</h2><p class="profile-note">' + escapeHtml(player.ratingExplanation || "Bu rating; dakika, gol/asist, form, disiplin ve veri güvenilirliği bileşenlerinden hesaplanır.") + "</p></section>" +
-      scoutingListSectionHtml("Guclu Yonler", player.strengths, "Guclu yonler yakinda") +
-      scoutingListSectionHtml("Gelisim Alanlari", player.weaknesses, "Gelisim alani sinyali yok") +
+      scoutingListSectionHtml("Güçlü Yönler", player.strengths, "Güçlü yönler yakında") +
+      scoutingListSectionHtml("Gelisim Alanlari", player.weaknesses, "Gelisim alanı sinyali yok") +
       transferTimelineHtml(player) +
       formerTeamsHtml(player) +
       reliabilitySectionHtml(player) +
@@ -8233,7 +8436,7 @@
   function renderMomentumRow(item) {
     return (
       '<div class="table-row" data-card="momentum" data-team="' + escapeHtml(item.team) + '">' +
-      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(displayValue(item.attackScore || item.formScore)) + "</span><span>" + escapeHtml(displayValue(item.defenseScore || item.goalSignal)) + "</span><span>" + escapeHtml(displayValue(item.trend || item.risk)) + "</span>" +
+      "<span>" + escapeHtml(displayValue(item.rank)) + "</span><b>" + escapeHtml(item.team) + "</b><span>" + escapeHtml(displayValue(item.momentum)) + "</span><span>" + escapeHtml(momentumText(item.formScore)) + "</span><span>" + escapeHtml(momentumSigned(item.goalDifference)) + "</span><span>" + escapeHtml(momentumFormPoints(item)) + "</span>" +
       "</div>"
     );
   }
@@ -8534,6 +8737,18 @@
     return out.join("");
   }
 
+  // home-freshness:start
+  // Ana sayfa vitrini: öne çıkan haber 48 saatten eskiyse yerini yenisine bırakır.
+  // Kural services/homeFreshness.js ile aynıdır (scripts/test-home-freshness.mjs eşitliği doğrular).
+  var FEATURED_MAX_AGE_MS = 48 * 3600000;
+  function isFreshFeaturedItem(publishedAt, nowMs, maxAgeMs) {
+    var now = typeof nowMs === "number" ? nowMs : Date.now();
+    var limit = typeof maxAgeMs === "number" ? maxAgeMs : FEATURED_MAX_AGE_MS;
+    var time = Date.parse(publishedAt);
+    return isFinite(time) && time <= now && now - time < limit;
+  }
+  // home-freshness:end
+
   function publicNewsItems(news) {
     return (Array.isArray(news) ? news : [])
       .filter(function (item) {
@@ -8614,38 +8829,38 @@
       }
     },
     "en-iyi-super-lig-oyunculari": {
-      title: "En Iyi Super Lig Oyunculari",
+      title: "En İyi Süper Lig Oyuncuları",
       match: function (player) {
         return normalizeSearchText(player.league).indexOf("super lig") !== -1 && playerAiScore(player) >= 75;
       }
     },
     "en-iyi-forvetler": {
-      title: "En Iyi Forvetler",
+      title: "En İyi Forvetler",
       match: function (player) {
         var group = playerPositionGroup(player);
         return group === "forward" || group === "winger";
       }
     },
     "en-iyi-orta-sahalar": {
-      title: "En Iyi Orta Sahalar",
+      title: "En İyi Orta Sahalar",
       match: function (player) {
         return playerPositionGroup(player) === "midfield";
       }
     },
     "en-iyi-defanslar": {
-      title: "En Iyi Defanslar",
+      title: "En İyi Defanslar",
       match: function (player) {
         return playerPositionGroup(player) === "defender";
       }
     },
     "en-iyi-kaleciler": {
-      title: "En Iyi Kaleciler",
+      title: "En İyi Kaleciler",
       match: function (player) {
         return playerPositionGroup(player) === "goalkeeper";
       }
     },
     "yukselen-oyuncular": {
-      title: "Yukselen Oyuncular",
+      title: "Yükselen Oyuncular",
       match: function (player) {
         return playerMatchesSignal(player, "yukselen");
       }
@@ -8835,7 +9050,7 @@
     }
 
     if (signal === "needs-update") {
-      return playerNeedsDataRefresh(player);
+      return playerNeedsUpdateListing(player);
     }
 
     return true;
@@ -9128,7 +9343,7 @@
 
           if (!filtered.length) {
             renderPaginatedPlayers(target, [], JSON.stringify(state));
-            target.innerHTML = '<article class="data-empty player-empty-state" data-card="empty-state"><strong>Oyuncu bulunamadi</strong><span>Bu filtrelerle eslesen oyuncu bulunamadi. Filtreleri genisleterek tekrar deneyebilirsin.</span></article>';
+            target.innerHTML = '<article class="data-empty player-empty-state" data-card="empty-state"><strong>Oyuncu bulunamadı</strong><span>Bu filtrelerle eşleşen oyuncu bulunamadı. Filtreleri genişleterek tekrar deneyebilirsin.</span></article>';
             target.dataset.state = "empty";
             return;
           }
@@ -9176,16 +9391,16 @@
         render();
       })
       .catch(function () {
-        setEmpty(target, "Oyuncu verisi yuklenemedi", "Oyuncu verileri periyodik olarak guncellenir. Canli veri gecici olarak alinamadiginda son dogrulanmis kayitlar gosterilir.");
+        setEmpty(target, "Oyuncu verisi yüklenemedi", "Oyuncu verileri periyodik olarak güncellenir. Canlı veri geçici olarak alınamadığında son doğrulanmış kayıtlar gösterilir.");
       });
   }
 
   function landingFocusConfig(slug) {
     var map = {
-      forvetler: { label: "Gol tehdidi", getter: function (player) { return playerScore(player, "threatScore"); }, note: "Ceza sahasi etkisi ve bitiricilik" },
-      "en-iyi-forvetler": { label: "Gol tehdidi", getter: function (player) { return playerScore(player, "threatScore"); }, note: "Ceza sahasi etkisi ve bitiricilik" },
-      kaleciler: { label: "Form", getter: function (player) { return radarMetric(player, "form"); }, note: "Kurtaris formu ve sureklilik" },
-      "en-iyi-kaleciler": { label: "Form", getter: function (player) { return radarMetric(player, "form"); }, note: "Kurtaris formu ve sureklilik" },
+      forvetler: { label: "Gol tehdidi", getter: function (player) { return playerScore(player, "threatScore"); }, note: "Ceza sahası etkisi ve bitiricilik" },
+      "en-iyi-forvetler": { label: "Gol tehdidi", getter: function (player) { return playerScore(player, "threatScore"); }, note: "Ceza sahası etkisi ve bitiricilik" },
+      kaleciler: { label: "Form", getter: function (player) { return radarMetric(player, "form"); }, note: "Kurtarış formu ve süreklilik" },
+      "en-iyi-kaleciler": { label: "Form", getter: function (player) { return radarMetric(player, "form"); }, note: "Kurtarış formu ve süreklilik" },
       defanslar: { label: "Savunma", getter: function (player) { return radarMetric(player, "defense"); }, note: "Pozisyon alma ve top kazanma" },
       "en-iyi-defanslar": { label: "Savunma", getter: function (player) { return radarMetric(player, "defense"); }, note: "Pozisyon alma ve top kazanma" },
       "orta-sahalar": { label: "Yaratıcılık", getter: function (player) { return playerScore(player, "creativityScore"); }, note: "Pas, xA ve oyun bağlantısı" },
@@ -9193,7 +9408,7 @@
       "genc-yetenekler": { label: "Potansiyel", getter: function (player) { return radarMetric(player, "potential"); }, note: "Yas, tavan ve form ivmesi" },
       "yukselen-oyuncular": { label: "Form ivmesi", getter: function (player) { return Number(player.formChange || 0) * 10 + radarMetric(player, "form"); }, note: "Son donem yukselis sinyali" },
       "en-iyi-oyuncular": { label: "Overall", getter: playerAiScore, note: "Genel rating ve radar etkisi" },
-      "en-iyi-super-lig-oyunculari": { label: "Overall", getter: playerAiScore, note: "Super Lig genel rating liderleri" }
+      "en-iyi-super-lig-oyunculari": { label: "Overall", getter: playerAiScore, note: "Süper Lig genel rating liderleri" }
     };
 
     return map[slug] || map["en-iyi-oyuncular"];
@@ -9230,16 +9445,16 @@
     var compareIds = filtered.slice(0, 3).map(function (player) { return player.id; });
     var compareHref = compareIds.length >= 2 ? playerCompareHref("?players=" + compareIds.map(encodeURIComponent).join(",")) : "";
     var cards = [
-      landingInsightCard("Segment lideri", overallLeader, "AI " + displayValue(overallLeader && playerAiScore(overallLeader)), "Overall rating ve radar etkisinde one cikiyor.", overallLeader && playerProfileHref(overallLeader.id)),
+      landingInsightCard("Segment lideri", overallLeader, "AI " + displayValue(overallLeader && playerAiScore(overallLeader)), "Overall rating ve radar etkisinde öne çıkıyor.", overallLeader && playerProfileHref(overallLeader.id)),
       landingInsightCard(focus.label + " lideri", focusLeader, displayValue(focusLeader && focus.getter(focusLeader)), focus.note, focusLeader && playerProfileHref(focusLeader.id)),
-      landingInsightCard("Yukselen sinyal", rising, "Form " + displayValue(rising && radarMetric(rising, "form")), "Form ivmesi ve son mac etkisi takip edilmeli.", rising && playerProfileHref(rising.id))
+      landingInsightCard("Yükselen sinyal", rising, "Form " + displayValue(rising && radarMetric(rising, "form")), "Form ivmesi ve son maç etkisi takip edilmeli.", rising && playerProfileHref(rising.id))
     ].filter(Boolean);
 
     return (
       '<section class="landing-insights" data-landing-insights>' +
-      '<div class="landing-insights-head"><div><span>Kimler one cikiyor?</span><strong>' + escapeHtml(config.title) + ' radar ozeti</strong></div><p>Bu blok segmentteki oyunculari overall, odak metrik ve form ivmesine gore hizli okutur.</p></div>' +
+      '<div class="landing-insights-head"><div><span>Kimler öne çıkıyor?</span><strong>' + escapeHtml(config.title) + ' radar özeti</strong></div><p>Bu blok segmentteki oyuncuları overall, odak metrik ve form ivmesine göre hızlı okutur.</p></div>' +
       '<div class="landing-insights-grid">' + cards.join("") +
-      (compareHref ? '<article class="landing-insight-card action"><span>Hazir kiyas</span><strong>Ilk 3 oyuncuyu yan yana ac</strong><b>' + escapeHtml(compareIds.length) + ' oyuncu</b><p>Radar grafigi, rating farklari ve metrik liderlerini tek ekranda gor.</p><a href="' + escapeHtml(compareHref) + '">Karşılaştır</a></article>' : "") +
+      (compareHref ? '<article class="landing-insight-card action"><span>Hazır kıyas</span><strong>İlk 3 oyuncuyu yan yana aç</strong><b>' + escapeHtml(compareIds.length) + ' oyuncu</b><p>Radar grafiği, rating farkları ve metrik liderlerini tek ekranda gör.</p><a href="' + escapeHtml(compareHref) + '">Karşılaştır</a></article>' : "") +
       "</div></section>"
     );
   }
@@ -9476,7 +9691,7 @@
     }).join(","));
 
     tray.innerHTML =
-      '<div><span>Karsilastirma listesi</span><strong>' + selected.length + "/3 oyuncu secildi</strong></div>" +
+      '<div><span>Karşılaştırma listesi</span><strong>' + selected.length + "/3 oyuncu seçildi</strong></div>" +
       '<div class="compare-tray-players">' +
       selected.map(function (player) {
         return '<button type="button" data-compare-remove="' + escapeHtml(player.id) + '">' + escapeHtml(player.name) + "<span>×</span></button>";
@@ -9697,7 +9912,7 @@
 
     return (
       '<section class="compare-winner">' +
-      '<span>Kim onde?</span>' +
+      '<span>Kim önde?</span>' +
       "<strong>" + escapeHtml(leader.name) + "</strong>" +
       "<p>Overall, form, potansiyel ve veri güveni birlikte okunduğunda bu eşleşmede radar lideri olarak öne çıkıyor.</p>" +
       "</section>"
@@ -9765,7 +9980,7 @@
         var pressures = playerStats(player).pressures;
         if (score === null && pressures === null) return null;
         return (score === null ? 0 : score) + (pressures === null ? 0 : pressures) / 5;
-      }, "Pres, ikili mucadele ve ikinci top takibi izlenir."),
+      }, "Pres, ikili mücadele ve ikinci top takibi izlenir."),
       compareInsightCardHtml("Form / potansiyel", selected, function (player) {
         var form = radarMetric(player, "form");
         var potential = radarMetric(player, "potential");
@@ -9776,7 +9991,7 @@
 
     return (
       '<section class="compare-insights">' +
-      '<div class="compare-insights-head"><span>Kisa analiz</span><strong>Bu eslesmede kim, nerede one cikiyor?</strong></div>' +
+      '<div class="compare-insights-head"><span>Kısa analiz</span><strong>Bu eşleşmede kim, nerede öne çıkıyor?</strong></div>' +
       '<div class="compare-insights-grid">' + cards.join("") + "</div>" +
       "</section>"
     );
@@ -9888,19 +10103,19 @@
       {
         key: "goal-threat",
         title: "Gol tehdidi",
-        note: "xG, sut hacmi ve bitiricilik etkisi",
+        note: "xG, şut hacmi ve bitiricilik etkisi",
         ids: topPlayerIds(list, function (player) { return playerScore(player, "threatScore") + playerStats(player).goals * 2; }, 3)
       },
       {
         key: "creative-core",
         title: "Yaratıcılık",
-        note: "Kilit pas, xA ve pas radari",
+        note: "Kilit pas, xA ve pas radarı",
         ids: topPlayerIds(list, function (player) { return playerScore(player, "creativityScore") + playerStats(player).assists * 2; }, 3)
       },
       {
         key: "press-power",
-        title: "Pres gucu",
-        note: "Baski, top kazanma ve merkez direnci",
+        title: "Pres gücü",
+        note: "Baskı, top kazanma ve merkez direnci",
         ids: topPlayerIds(list, function (player) { return playerScore(player, "pressingScore") + playerStats(player).pressures / 4; }, 3)
       },
       {
@@ -9912,7 +10127,7 @@
       {
         key: "transfer-watch",
         title: "Transfer takibi",
-        note: "Guncel takim ve transfer riski izlenenler",
+        note: "Güncel takım ve transfer riski izlenenler",
         ids: topPlayerIds(list, function (player) {
           return (playerNeedsDataRefresh(player) ? 40 : 0) + Number(player.marketValueEur || 0) / 1000000 + radarMetric(player, "dataConfidence");
         }, 3, function (player) { return playerHasTransferHistory(player); })
@@ -9930,12 +10145,12 @@
     }
 
     if (!presets.length) {
-      target.innerHTML = '<article class="data-empty compact"><strong>Hazir kiyas bulunamadi</strong><span>Oyuncu verisi cogaldikca bu alan otomatik dolacak.</span></article>';
+      target.innerHTML = '<article class="data-empty compact"><strong>Hazır kıyas bulunamadı</strong><span>Oyuncu verisi çoğaldıkça bu alan otomatik dolacak.</span></article>';
       return;
     }
 
     target.innerHTML =
-      '<div class="compare-presets-head"><div><span>Hazir kiyaslar</span><strong>Tek tikla radar eslesmesi ac</strong></div><p>Oyuncular veri metriklerine gore otomatik gruplanir.</p></div>' +
+      '<div class="compare-presets-head"><div><span>Hazır kıyaslar</span><strong>Tek tıkla radar eşleşmesi aç</strong></div><p>Oyuncular veri metriklerine göre otomatik gruplanır.</p></div>' +
       '<div class="compare-preset-grid">' +
       presets.map(function (preset) {
         var names = preset.ids.map(function (id) {
@@ -9972,15 +10187,15 @@
     }
 
     toolbar.insertAdjacentHTML("beforebegin",
-      '<section class="compare-guide" aria-label="Karsilastirma rehberi">' +
-      '<article class="compare-guide-card"><span>1</span><strong>Rol benzerligini oku</strong><p>Forvet, kanat, orta saha ve kaleci profillerini ayni metrik setiyle degil, rol etkisiyle birlikte yorumla.</p></article>' +
-      '<article class="compare-guide-card"><span>2</span><strong>Fark yaratan metrigi bul</strong><p>Overall tek basina yeterli degil; gol tehdidi, yaraticilik, pres ve potansiyel farklarini birlikte izle.</p></article>' +
-      '<article class="compare-guide-card"><span>3</span><strong>Transfer verisini kontrol et</strong><p>Guncel takim, piyasa degeri, veri guveni ve transfer gecmisi oyuncu kararini daha net hale getirir.</p></article>' +
+      '<section class="compare-guide" aria-label="Karşılaştırma rehberi">' +
+      '<article class="compare-guide-card"><span>1</span><strong>Rol benzerliğini oku</strong><p>Forvet, kanat, orta saha ve kaleci profillerini aynı metrik setiyle değil, rol etkisiyle birlikte yorumla.</p></article>' +
+      '<article class="compare-guide-card"><span>2</span><strong>Fark yaratan metriği bul</strong><p>Overall tek başına yeterli değil; gol tehdidi, yaratıcılık, pres ve potansiyel farklarını birlikte izle.</p></article>' +
+      '<article class="compare-guide-card"><span>3</span><strong>Transfer verisini kontrol et</strong><p>Güncel takım, piyasa değeri, veri güveni ve transfer geçmişi oyuncu kararını daha net hale getirir.</p></article>' +
       '</section>' +
-      '<section class="compare-quick-links" aria-label="Populer oyuncu karsilastirmalari">' +
-      '<a href="./oyuncu-karsilastir.html?p1=kerem-akturkoglu">Kerem icin akilli eslesme</a>' +
+      '<section class="compare-quick-links" aria-label="Popüler oyuncu karşılaştırmaları">' +
+      '<a href="./oyuncu-karsilastir.html?p1=kerem-akturkoglu">Kerem için akıllı eşleşme</a>' +
       '<a href="./oyuncu-karsilastir.html?players=mauro-icardi,edin-dzeko">Icardi vs Dzeko</a>' +
-      '<a href="./oyuncu-karsilastir.html?players=ugurcan-cakir,abdulkerim-bardakci">Savunma guveni</a>' +
+      '<a href="./oyuncu-karsilastir.html?players=ugurcan-cakir,abdulkerim-bardakci">Savunma güveni</a>' +
       '<a href="./oyuncu-radari.html?filter=gol-tehdidi">Gol tehdidi filtresine don</a>' +
       '</section>'
     );
@@ -10071,7 +10286,7 @@
         }
 
         if (seeded.length < 2) {
-          setEmpty(target, "Karsilastirma hazirlanamadi", "Bu statik karsilastirma icin yeterli oyuncu verisi bulunamadi.");
+          setEmpty(target, "Karşılaştırma hazırlanamadı", "Bu statik karşılaştırma için yeterli oyuncu verisi bulunamadı.");
           return;
         }
 
@@ -10093,7 +10308,7 @@
         var params = new URLSearchParams(window.location.search);
 
         if (selected.length < 2) {
-          setEmpty(target, "Karsilastirma hazirlanamadi", "En az iki farkli oyuncu sec.");
+          setEmpty(target, "Karşılaştırma hazırlanamadı", "En az iki farklı oyuncu seç.");
           return;
         }
 
@@ -10209,7 +10424,7 @@
     // ilan eden ifadeler üretiyordu; kadrosu henüz yayımlanmamış takımlarda
     // sayfa kendi eksiğini duyurmamalı.
     var parts = [];
-    var teamMomentum = tdNumber(team.momentum || team.rating);
+    var teamMomentum = tdNumber(team.momentum);
     if (teamMomentum !== null) {
       parts.push("momentum " + teamMomentum);
     }
@@ -10247,7 +10462,7 @@
     }
 
     if (meta) {
-      meta.textContent = displayValue(team.league) + " - Momentum " + displayValue(team.momentum || team.rating);
+      meta.textContent = displayValue(team.league) + " - Momentum " + momentumText(team.momentum);
     }
   }
 
@@ -10261,14 +10476,14 @@
     }
 
     if (defense > attack) {
-      return "Savunma dengesi hucumdan daha guclu; mac planinda risk kontrolu one cikiyor.";
+      return "Savunma dengesi hücumdan daha güçlü; maç planında risk kontrolü öne çıkıyor.";
     }
 
     if (momentum < 68) {
       return "Momentum izleme bandinda; form ve kadro etkisi birlikte takip edilmeli.";
     }
 
-    return "Takim profili dengeli; hucum, savunma ve kadro etkisi birlikte okunmali.";
+    return "Takım profili dengeli; hücum, savunma ve kadro etkisi birlikte okunmalı.";
   }
 
   function teamRadarSnapshotHtml(team, players) {
@@ -10304,7 +10519,7 @@
       .sort(function (a, b) { return Number(b.goals) - Number(a.goals); })[0];
     var creator = squad.slice().sort(function (a, b) { return playerScore(b, "creativityScore") - playerScore(a, "creativityScore"); })[0];
     var cards = [
-      { label: "Takim yorumu", title: "Radar yorumu", value: displayValue(team.momentum || team.rating), text: teamInsight(team), href: "./momentum.html" },
+      { label: "Takım yorumu", title: "Radar yorumu", value: displayValue(team.momentum || team.rating), text: teamInsight(team), href: "./momentum.html" },
       leader ? { label: "Kadro lideri", title: leader.name, value: "AI " + displayValue(playerAiScore(leader)), text: playerCurrentTeam(leader) + " - " + displayValue(leader.position), href: playerProfileHref(leader.id) } : null,
       scorer ? { label: "Gol lideri", title: scorer.name, value: displayValue(scorer.goals) + " gol", text: "Gol tehdidi " + displayValue(playerScore(scorer, "threatScore")), href: playerProfileHref(scorer.id) } : null,
       creator ? { label: "Yaratıcılık", title: creator.name, value: displayValue(playerScore(creator, "creativityScore")), text: "Pas ve xA etkisi yüksek oyuncu", href: playerCompareHref("?p1=" + encodeURIComponent(creator.id)) } : null
@@ -10389,10 +10604,10 @@
     }, usedIds);
 
     var cards = [
-      leader ? { label: "Kadro lideri", player: leader, value: "AI " + displayValue(playerAiScore(leader)), note: "Takim icinde overall ve form etkisi en yuksek oyuncu." } : null,
-      scorer ? { label: "Gol tehdidi", player: scorer, value: displayValue(playerScore(scorer, "threatScore")), note: "Sut hacmi, xG ve gol katkisi bu rolde one cikar." } : null,
-      creator ? { label: "Yaratici merkez", player: creator, value: displayValue(playerScore(creator, "creativityScore")), note: "Kilit pas, asist ve oyun kurma etkisi takip edilir." } : null,
-      presser ? { label: "Pres gucu", player: presser, value: displayValue(playerScore(presser, "pressingScore")), note: "Baski, top kazanma ve merkez direnci icin izlenir." } : null
+      leader ? { label: "Kadro lideri", player: leader, value: "AI " + displayValue(playerAiScore(leader)), note: "Takım içinde overall ve form etkisi en yüksek oyuncu." } : null,
+      scorer ? { label: "Gol tehdidi", player: scorer, value: displayValue(playerScore(scorer, "threatScore")), note: "Şut hacmi, xG ve gol katkısı bu rolde öne çıkar." } : null,
+      creator ? { label: "Yaratıcı merkez", player: creator, value: displayValue(playerScore(creator, "creativityScore")), note: "Kilit pas, asist ve oyun kurma etkisi takip edilir." } : null,
+      presser ? { label: "Pres gücü", player: presser, value: displayValue(playerScore(presser, "pressingScore")), note: "Baskı, top kazanma ve merkez direnci için izlenir." } : null
     ].filter(Boolean);
 
     if (!cards.length) {
@@ -10401,7 +10616,7 @@
 
     return (
       '<section class="profile-section team-player-spotlight">' +
-      '<div class="profile-section-head"><h2>Oyuncu etki vitrini</h2><span>' + escapeHtml(team.name) + " icin otomatik secilen radar rolleri</span></div>" +
+      '<div class="profile-section-head"><h2>Oyuncu etki vitrini</h2><span>' + escapeHtml(team.name) + " için otomatik seçilen radar rolleri</span></div>" +
       '<div class="team-player-spotlight-grid">' + cards.map(teamPlayerSpotlightCardHtml).join("") + "</div>" +
       "</section>"
     );
@@ -12177,7 +12392,7 @@
     var actions = [
       { label: "Ev sahibi oyuncular", title: home, text: "Kadro içinde form, gol tehdidi ve AI rating filtrelerini aç.", href: "./oyuncu-radari.html?team=" + encodeURIComponent(home) },
       { label: "Deplasman oyuncular", title: away, text: "Rakip kadronun yaratıcılık, pres ve form sinyallerini incele.", href: "./oyuncu-radari.html?team=" + encodeURIComponent(away) },
-      { label: "Momentum kiyas", title: "Takım momentumu", text: "Maç öncesi güç dengesini momentum sıralamasında oku.", href: "./momentum.html" },
+      { label: "Momentum kıyas", title: "Takım momentumu", text: "Maç öncesi güç dengesini momentum sıralamasında oku.", href: "./momentum.html" },
       { label: "Maç listesi", title: "Bugünün maçları", text: "Aynı günün diğer radar maçlarına geri dön.", href: "./bugunun-maclari.html" }
     ];
 
@@ -13181,6 +13396,34 @@
     });
   }
 
+  /**
+   * Analiz kaydı yoksa "bulunamadı" GÖSTERİLMEZ: kapsamdaki her maçın kalıcı
+   * maç önü analizi sayfası var (/mac-onu-analiz/<slug>). Kimlik
+   * data/match-preview-index.json'dan çözülür; kapsam dışı maçta kalıcı maç
+   * sayfasına, hiç kayıt yoksa bölüm gizlenir.
+   */
+  function renderMatchPreviewFallback(target, fixtureId) {
+    var key = String(fixtureId || "");
+    fetch("/data/match-preview-index.json", { credentials: "same-origin" }).then(function (response) {
+      return response.ok ? response.json() : null;
+    }).catch(function () {
+      return null;
+    }).then(function (index) {
+      var value = index && (index["af:" + key] || index["nat:" + key] || index["id:" + key] || index["tsdb:" + key]);
+      if (!value) {
+        target.innerHTML = "";
+        target.hidden = true;
+        return;
+      }
+      var isPreview = value.indexOf("p:") === 0;
+      var slug = value.slice(2);
+      var href = isPreview ? "/mac-onu-analiz/" + encodeURIComponent(slug) : "/mac/" + encodeURIComponent(slug);
+      setContent(target, '<a class="match-related-card" href="' + escapeHtml(href) + '" data-match-preview-fallback>' +
+        "<span>" + (isPreview ? "Maç önü analizi" : "Maç sayfası") + "</span>" +
+        "<strong>" + (isPreview ? "Maç saati, kanal, puan durumu, form, aralarındaki maçlar, sakat-cezalılar ve muhtemel 11'ler" : "Maç saati, kanal, kadrolar ve sonuç") + "</strong></a>");
+    });
+  }
+
   function initMatchAnalysis(target) {
     if (!target) {
       return;
@@ -13214,7 +13457,7 @@
           target.dataset.state = "fallback";
           return;
         }
-        setEmpty(target, "Maç öncesi analiz bulunamadı", "Bu maç için henüz doğrulanmış analiz oluşturulmadı.");
+        renderMatchPreviewFallback(target, fixtureId);
         return;
       }
 
@@ -13274,7 +13517,7 @@
 
   function statisticLeaderList(entries, type, suffix, decimals) {
     if (!entries.length) {
-      return '<div class="stats-empty"><strong>İstatistik bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
+      return '<div class="stats-empty"><strong>Veri bekleniyor</strong><span>Bu metrik için yeterli veri bulunmuyor.</span></div>';
     }
 
     return '<ol class="stats-leader-list">' + entries.map(function (entry, index) {
@@ -13781,8 +14024,19 @@
             }
             if (todayMatchesTarget) {
               var remainingHtml = renderTodayMatchesPreview(matches, latestSuperLigTeams);
+              var todayKey = todayInIstanbul();
+              var todayRows = matches.filter(function (match) { return matchDateValue(match) === todayKey; });
               applyEmptyHide(todayMatchesTarget, Boolean(remainingHtml));
-              if (remainingHtml) setContent(todayMatchesTarget, remainingHtml);
+              if (remainingHtml) {
+                setContent(todayMatchesTarget, remainingHtml);
+              } else if (html || todayRows.length) {
+                // Günün maçları şeritte ya da yanıtta varken "doğrulanmış
+                // maç yok" yedeği kalmasın. Başka güne ait kart da basılmaz.
+                var staleEmpty = todayMatchesTarget.querySelector('[data-card="empty-state"]');
+                if (staleEmpty) staleEmpty.remove();
+                todayMatchesTarget.dataset.matchesDay = todayKey;
+                todayMatchesTarget.dataset.state = "ready";
+              }
             }
           })
           .catch(function () {
@@ -13806,7 +14060,7 @@
       document.querySelector('[data-api-target="live-score"]'),
       "matches",
       renderLiveScoreSection,
-      "Canli skor verisi yüklenemedi"
+      "Canlı skor verisi yüklenemedi"
     );
 
     initLiveMatchPolling();
@@ -13826,7 +14080,7 @@
       function (teams) {
         return sortedByRank(teams).slice(0, 4).map(renderTeamHomeCard).join("");
       },
-      "Takım radari yüklenemedi"
+      "Takım radarı yüklenemedi"
     );
 
     initTeamsPage(document.querySelector('[data-api-target="teams-page"]'));
@@ -13865,7 +14119,7 @@
       function (players) {
         return players.filter(isHomeTrendEligiblePlayer).slice(0, 3).map(renderPlayerHomeCard).join("");
       },
-      "Oyuncu radari yüklenemedi"
+      "Oyuncu radarı yüklenemedi"
     );
 
     renderInto(
@@ -13932,11 +14186,18 @@
     );
 
 
+    var newsPreviewTarget = document.querySelector('[data-api-target="news-preview"]');
     renderIntoWhenNear(
-      document.querySelector('[data-api-target="news-preview"]'),
+      newsPreviewTarget,
       "newsLite",
       function (news) {
-        return publicNewsItems(news).slice(0, 3).map(renderNewsCard).join("");
+        // Yalnızca 48 saatten taze haber öne çıkar; hiç yoksa bölüm gizlenir
+        // (boş dönen çıktı statik yedeği geri getirir, bu yüzden bölüm burada kapatılır).
+        var html = publicNewsItems(news)
+          .filter(function (item) { return isFreshFeaturedItem(item.publishedAt); })
+          .slice(0, 3).map(renderNewsCard).join("");
+        applyEmptyHide(newsPreviewTarget, Boolean(html));
+        return html;
       },
       "Güncel futbol gündemi yüklenemedi"
     );

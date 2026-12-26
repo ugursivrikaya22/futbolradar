@@ -1,4 +1,5 @@
 const { getProvider, mockProvider } = require("../services/providers");
+const { collapseDuplicates } = require("../services/duplicatePlayerService");
 const {
   DEFAULT_TIMEOUT_MS,
   enforceRateLimit,
@@ -38,9 +39,15 @@ module.exports = async function handler(req, res) {
     source = mockProvider.source;
   }
 
+  // Sağlayıcı/yerel kaynak fark etmeksizin: tek kayıt, tam ad, Türkçe tek tip mevki.
+  data = collapseDuplicates(data);
+
   if (!validateOrSend(res, data, validateSquad)) {
     return;
   }
 
   return sendSuccess(res, data, source);
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

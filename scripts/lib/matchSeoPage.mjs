@@ -14,6 +14,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { matchTvChannelHtml } from "./whereToWatch.mjs";
 
 const require = createRequire(import.meta.url);
 const { normalizeText } = require("../../api/_utils.js");
@@ -66,7 +67,8 @@ export function playerPageHref(base, locale, id) {
   // Dosya var; TR bağlantısı 301'siz kanonik (uzantısız) adrese verilir.
   return locale === "en" ? `${base}${relative}` : playerUrls.playerCanonicalHref(id, base);
 }
-const { broadcastChannel } = require("../../services/broadcastSchedule.js");
+const { broadcastChannel, broadcastSource } = require("../../services/broadcastSchedule.js");
+const { sourceLabel: broadcastSourceLabel } = require("../../services/broadcastChannelNames.js");
 const probabilityService = require("../../services/fixtureProbabilityService.js");
 const { competitionLabel } = require("../../services/i18n.js");
 
@@ -135,18 +137,20 @@ export const STR = {
     varReferee: "VAR",
     status: "Maç durumu",
     round: "Hafta",
-    state: { pre: "Başlamadı", live: "Canlı", post: "Tamamlandı", pending: "Sonuç bekleniyor", postponed: "Ertelendi", cancelled: "İptal edildi", halftime: "Devre arası", tbd: "Saat belirlenmedi", interrupted: "Yarıda kaldı" },
+    state: { pre: "Başlamadı", live: "Canlı", post: "Tamamlandı", pending: "Oynandı", postponed: "Ertelendi", cancelled: "İptal edildi", halftime: "Devre arası", tbd: "Saat belirlenmedi", interrupted: "Yarıda kaldı" },
     whenTitle: (h, a) => `${h} - ${a} maçı ne zaman?`,
+    whenTitlePast: (h, a) => `${h} - ${a} maçı ne zaman oynandı?`,
     whenBody: (h, a, day, competition) => `${h} - ${a} maçı ${day} tarihinde${competition ? ` ${competition} kapsamında` : ""} oynanacak.`,
     whenBodyPast: (h, a, day, competition) => `${h} - ${a} maçı ${day} tarihinde${competition ? ` ${competition} kapsamında` : ""} oynandı.`,
     timeTitle: (h, a) => `${h} - ${a} maçı saat kaçta?`,
+    timeTitlePast: (h, a) => `${h} - ${a} maçı saat kaçta başladı?`,
     timeBody: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başlayacak.`,
     timeBodyPast: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başladı.`,
     channelTitle: (h, a) => `${h} - ${a} maçı hangi kanalda?`,
+    channelTitlePast: (h, a) => `${h} - ${a} maçı hangi kanalda yayınlandı?`,
     channelBody: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanacak.`,
     channelBodyPast: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlandı.`,
     channelBodyLive: (h, a, channel) => `${h} - ${a} maçı ${channel} ekranlarından canlı yayınlanıyor.`,
-    channelUnknown: (h, a) => `${h} - ${a} maçının yayın kanalı henüz açıklanmadı. Kanal bilgisi doğrulanmış bir kaynaktan alındığında bu bölüm otomatik güncellenir; tahmini kanal yazılmaz.`,
     // Lig yayın hakkından gelen kanal, o maça özel doğrulanmış bilgiyle
     // aynı şey değil. Not ikisini ayırıyor: okuyucu neye baktığını bilsin.
     lineups: "Muhtemel 11'ler",
@@ -158,6 +162,10 @@ export const STR = {
     predictedLineupNote: "Bu kadrolar spor basınından derlenmiştir; resmî ilk 11 açıklandığında bu bölümün yerini otomatik olarak resmî kadro alır.",
     predictedFlags: "Şüpheli / izlenmesi gereken",
     predictedSources: "Kaynaklar",
+    predictedFormation: "Tahmini dizilim",
+    predictedEstimateNote: "Dizilimler ve oyuncu yerleşimi tahminidir; isimler basın kaynaklarına dayanır, kulüplerin açıkladığı resmî kadro değildir.",
+    predictedStatusTitle: "Eksikler ve son durum",
+    predictedInfoTitle: "Maç bilgileri",
     bench: "Yedekler",
     benchPending: "Yedek listesi yayımlanmadı.",
     pitchLabel: "dizilişi",
@@ -167,7 +175,8 @@ export const STR = {
     squads: "Takım kadroları",
     squadPending: "Doğrulanmış kadro listesi bu takım için henüz yok.",
     absences: "Sakat ve cezalı oyuncular",
-    injured: "Sakat oyuncular",
+    injured: "Sakat",
+    out: "Kadroda yok",
     suspended: "Cezalı oyuncular",
     doubtful: "Şüpheli",
     noAbsence: "Bildirilen sakat ya da cezalı oyuncu yok.",
@@ -187,6 +196,7 @@ export const STR = {
     standingsUnavailable: "Bu turnuva için güncel puan durumu verisi henüz mevcut değil.",
     scorers: "Takımların golcü oyuncuları",
     scorersPending: "Doğrulanmış gol istatistiği bulunan oyuncu kaydı yok.",
+    scorersLeagueNote: (league) => `Sayılar bu sezonun ${league} gol ve asistleridir.`,
     goals: "gol",
     assists: "asist",
     leaders: (league) => `${league} gol ve asist krallığı`,
@@ -198,8 +208,11 @@ export const STR = {
     leadersNote: "Tablo yalnızca bu maçın oynandığı lig ve sezonun verisinden üretilir; başka turnuvaların golleri buraya eklenmez.",
     leadersAll: "Tüm tabloyu gör",
     analysis: "FutbolRadar maç öncesi analizi",
+    analysisShareLabel: "Analizi X'te paylaş",
+    analysisShareText: (home, away) => `${home} - ${away} maç öncesi analizi: radar puanları ve tahmin #futbolradar`,
     analysisPending: "Maç öncesi radar analizi maç haftası yaklaştığında doğrulanmış verilerle yayımlanır.",
     radarDisclaimer: "Radar puanı maç öncesi okuma içindir; kesin sonuç veya bahis önerisi değildir.",
+    radarVsPrediction: (radarSide, predictionSide) => `Radar puanında ${radarSide}, tahminde ${predictionSide} önde. İkisi farklı şeyi ölçüyor: radar yalnızca son form, hücum-savunma eğilimi ve kadro durumuna bakar; tahmin bunlara ek olarak iç saha-deplasman performansını, gol ortalamalarını ve geçmiş karşılaşmaları da hesaba katar.`,
     providerPrediction: "Sağlayıcı tahmini",
     winProb: "Kazanma olasılığı",
     draw: "Beraberlik",
@@ -244,7 +257,8 @@ export const STR = {
     nextMatches: "Sonraki maçlar",
     nextMatchesPending: "Takımların sonraki maçı doğrulanmış takvime girdiğinde burada listelenir.",
     noDetail: "Bu maç için gol ve kart akışı sağlayıcıdan alınamadı; skor doğrulanmış kaynaktan gelir.",
-    pendingResult: "Maçın başlama saati geçti; nihai sonuç doğrulanmış kaynaktan alındığında bu sayfa otomatik güncellenir.",
+    pendingResult: "Bu maç için sonuç bilgisi yok",
+    pendingResultBody: (h, a, day) => `${h} - ${a} maçı ${day} tarihinde oynandı. Skor, gol ve istatistik verisine şu an ulaşamıyoruz; maç bilgileri, iki takımın formu ve puan durumu aşağıda.`,
     postponedNote: "Bu karşılaşma ertelendi. Yeni tarih açıklandığında aynı sayfa güncellenir.",
     cancelledNote: "Bu karşılaşma iptal edildi.",
     tbdNote: "Bu karşılaşmanın başlama saati henüz kesinleşmedi. Sağlayıcı yeni tarih ve saati açıkladığında aynı sayfa güncellenir.",
@@ -321,18 +335,20 @@ export const STR = {
     varReferee: "VAR",
     status: "Status",
     round: "Matchweek",
-    state: { pre: "Not started", live: "Live", post: "Full time", pending: "Result pending", postponed: "Postponed", cancelled: "Cancelled", halftime: "Half time", tbd: "Time TBC", interrupted: "Suspended" },
+    state: { pre: "Not started", live: "Live", post: "Full time", pending: "Played", postponed: "Postponed", cancelled: "Cancelled", halftime: "Half time", tbd: "Time TBC", interrupted: "Suspended" },
     whenTitle: (h, a) => `When is ${h} vs ${a}?`,
+    whenTitlePast: (h, a) => `When was ${h} vs ${a} played?`,
     whenBody: (h, a, day, competition) => `${h} vs ${a} is scheduled for ${day}${competition ? ` in the ${competition}` : ""}.`,
     whenBodyPast: (h, a, day, competition) => `${h} vs ${a} was played on ${day}${competition ? ` in the ${competition}` : ""}.`,
     timeTitle: (h, a) => `What time does ${h} vs ${a} kick off?`,
+    timeTitlePast: (h, a) => `What time did ${h} vs ${a} kick off?`,
     timeBody: (h, a, hour) => `${h} vs ${a} kicks off at ${hour} Türkiye time (UTC+3).`,
     timeBodyPast: (h, a, hour) => `${h} vs ${a} kicked off at ${hour} Türkiye time (UTC+3).`,
     channelTitle: (h, a) => `Where to watch ${h} vs ${a}?`,
-    channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in Türkiye.`,
-    channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in Türkiye.`,
-    channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in Türkiye.`,
-    channelUnknown: (h, a) => `The broadcaster for ${h} vs ${a} has not been announced yet. This section updates automatically once a verified source confirms the channel; no channel is guessed.`,
+    channelTitlePast: (h, a) => `Which channel showed ${h} vs ${a}?`,
+    channelBody: (h, a, channel) => `${h} vs ${a} is broadcast live on ${channel} in the United States.`,
+    channelBodyPast: (h, a, channel) => `${h} vs ${a} was broadcast live on ${channel} in the United States.`,
+    channelBodyLive: (h, a, channel) => `${h} vs ${a} is being broadcast live on ${channel} in the United States.`,
     lineups: "Probable line-ups",
     officialLineups: "Starting line-ups",
     lineupUnavailable: "Verified starting line-up data is not available for this match.",
@@ -342,6 +358,10 @@ export const STR = {
     predictedLineupNote: "These line-ups are compiled from sports media reports; this section is replaced automatically once the official starting XI is announced.",
     predictedFlags: "Doubtful / to watch",
     predictedSources: "Sources",
+    predictedFormation: "Predicted formation",
+    predictedEstimateNote: "Formations and player positions are estimates; names are based on press reports, not on line-ups announced by the clubs.",
+    predictedStatusTitle: "Team news",
+    predictedInfoTitle: "Match information",
     bench: "Substitutes",
     benchPending: "The bench has not been published.",
     pitchLabel: "formation",
@@ -354,6 +374,7 @@ export const STR = {
     injured: "Injured",
     suspended: "Suspended",
     doubtful: "Doubtful",
+    out: "Not in squad",
     noAbsence: "No reported injuries or suspensions.",
     absencePending: "Injury and suspension news appears here once a verified source reports it.",
     form: "Form (last 5)",
@@ -371,6 +392,7 @@ export const STR = {
     standingsUnavailable: "Standings data for this competition is not available yet.",
     scorers: "Top scorers",
     scorersPending: "No player with verified goal statistics is on record.",
+    scorersLeagueNote: (league) => `Goals and assists in this season's ${league}.`,
     goals: "goals",
     assists: "assists",
     leaders: (league) => `${league} top scorers & assists`,
@@ -382,8 +404,11 @@ export const STR = {
     leadersNote: "The table is built only from this match's own competition and season; goals scored in other tournaments are never added here.",
     leadersAll: "See the full table",
     analysis: "FutbolRadar pre-match analysis",
+    analysisShareLabel: "Share on X",
+    analysisShareText: (home, away) => `${home} vs ${away} preview: radar scores and prediction #futbolradar`,
     analysisPending: "The pre-match radar analysis is published with verified data as matchweek approaches.",
     radarDisclaimer: "The radar score is a pre-match reading; it is not a certain outcome or betting advice.",
+    radarVsPrediction: (radarSide, predictionSide) => `The radar score favours ${radarSide}, the prediction favours ${predictionSide}. They measure different things: the radar looks only at recent form, attacking and defensive trends and squad availability; the prediction also weighs home and away performance, scoring averages and previous meetings.`,
     providerPrediction: "Provider prediction",
     winProb: "Win probability",
     draw: "Draw",
@@ -427,7 +452,8 @@ export const STR = {
     nextMatches: "Next matches",
     nextMatchesPending: "The next fixtures are listed here once they enter the verified calendar.",
     noDetail: "The goal and card feed for this match was not provided; the score comes from a verified source.",
-    pendingResult: "Kick-off has passed; this page updates automatically once the final result is verified.",
+    pendingResult: "No result information for this match",
+    pendingResultBody: (h, a, day) => `${h} vs ${a} was played on ${day}. We don't have the score, goals or statistics for this match; match details, both teams' form and the standings are below.`,
     postponedNote: "This match has been postponed. The same page updates when a new date is announced.",
     cancelledNote: "This match has been cancelled.",
     tbdNote: "The kick-off time for this match has not been confirmed yet. The same page updates when the provider announces a new date and time.",
@@ -663,9 +689,56 @@ function predictedFlagsHtml(side, text) {
   return `<div class="predicted-lineup-flags"><span class="card-kicker">${escapeHtml(text.predictedFlags)}</span><ul class="lineup-missing-list">${flags.map((name) => `<li><span>${escapeHtml(name)}</span></li>`).join("")}</ul></div>`;
 }
 
-function predictedSideHtml(teamName, side, badge, text) {
+/** Yerelleştirilmiş editoryal alan: İngilizce sayfada `<alan>En` varsa o basılır. */
+function predictedText(record, key, locale) {
+  if (!record) return "";
+  return String((locale === "en" && record[`${key}En`]) || record[key] || "");
+}
+
+/**
+ * Yeni biçim kayıt (başlık/giriş/maç bilgisi taşıyan): takım notları kartta
+ * değil, ayrı "Eksikler ve son durum" bölümünde basılır; resmî 11 gelip
+ * kadro bölümü değiştiğinde bu bilgi sayfada kalır.
+ */
+function predictedHasNotesSection(predicted) {
+  return Boolean(predicted && (predicted.intro || Array.isArray(predicted.matchInfo)));
+}
+
+function predictedSideHtml(teamName, side, badge, text, options = {}) {
   if (!side || !Array.isArray(side.rows) || !side.rows.length) return "";
-  return `<article class="card predicted-lineup-side"><header class="msp-lineup-head"><h3>${escapeHtml(teamName)}${side.formation ? ` · ${escapeHtml(side.formation)}` : ""}</h3>${badge}</header>${predictedPitchHtml(side)}${side.note ? `<p class="predicted-lineup-note">${escapeHtml(side.note)}</p>` : ""}${predictedFlagsHtml(side, text)}</article>`;
+  const note = options.hideNote ? "" : predictedText(side, "note", options.locale);
+  const heading = options.formationLine
+    ? `<h3>${escapeHtml(teamName)}</h3>`
+    : `<h3>${escapeHtml(teamName)}${side.formation ? ` · ${escapeHtml(side.formation)}` : ""}</h3>`;
+  const formationLine = options.formationLine && side.formation
+    ? `<p class="msp-lineup-meta"><span>${escapeHtml(text.predictedFormation)}:</span> <b>${escapeHtml(side.formation)}</b></p>`
+    : "";
+  return `<article class="card predicted-lineup-side" data-live-lineup-team="${escapeHtml(teamName)}"><header class="msp-lineup-head">${heading}${badge}</header>${formationLine}${predictedPitchHtml(side)}${note ? `<p class="predicted-lineup-note">${escapeHtml(note)}</p>` : ""}${predictedFlagsHtml(side, text)}</article>`;
+}
+
+/**
+ * EKSİKLER VE MAÇ BİLGİLERİ — editoryal Muhtemel 11 kaydının takım notları
+ * ve maç künyesi. Kadro bölümünden AYRI basılır: resmî 11 açıklandığında
+ * (sunucuda ya da canlı istemcide) kadro bölümü değişir, bu bölüm kalır.
+ * Yalnızca maç başlamadan ya da canlıyken; kayıt yoksa hiç basılmaz.
+ */
+export function predictedMatchNotesSectionHtml(ctx) {
+  const predicted = ctx && ctx.predictedLineup;
+  if (!predictedHasNotesSection(predicted)) return "";
+  if (ctx.state && ctx.state !== "pre" && ctx.state !== "live") return "";
+  const text = STR[ctx.locale];
+  const items = [["home", ctx.homeTeam], ["away", ctx.awayTeam]]
+    .map(([side, team]) => [team, predictedText(predicted[side], "note", ctx.locale)])
+    .filter(([, note]) => note)
+    .map(([team, note]) => `<li><strong>${escapeHtml(team)}:</strong> ${escapeHtml(note)}</li>`)
+    .join("");
+  const info = (Array.isArray(predicted.matchInfo) ? predicted.matchInfo : [])
+    .map((row) => [predictedText(row, "label", ctx.locale), predictedText(row, "value", ctx.locale)])
+    .filter(([label, value]) => label && value)
+    .map(([label, value]) => `<div><dt>${escapeHtml(label)}</dt><dd>${escapeHtml(value)}</dd></div>`)
+    .join("");
+  if (!items && !info) return "";
+  return `<section class="msp-section" id="eksikler-ve-son-durum" aria-labelledby="msp-team-news-title"><h2 id="msp-team-news-title" class="msp-section-title">${escapeHtml(text.predictedStatusTitle)}</h2>${items ? `<ul class="msp-team-news">${items}</ul>` : ""}${info ? `<h3>${escapeHtml(text.predictedInfoTitle)}</h3><dl class="msp-match-info">${info}</dl>` : ""}</section>`;
 }
 
 /**
@@ -680,8 +753,10 @@ function predictedLineupSectionHtml(ctx, text) {
   if (!predicted) return null;
 
   const badge = `<span class="msp-tag is-probable">${escapeHtml(text.predictedBadge)}</span>`;
-  const homeHtml = predictedSideHtml(ctx.homeTeam, predicted.home, badge, text);
-  const awayHtml = predictedSideHtml(ctx.awayTeam, predicted.away, badge, text);
+  const rich = predictedHasNotesSection(predicted);
+  const sideOptions = { locale: ctx.locale, hideNote: rich, formationLine: rich };
+  const homeHtml = predictedSideHtml(ctx.homeTeam, predicted.home, badge, text, sideOptions);
+  const awayHtml = predictedSideHtml(ctx.awayTeam, predicted.away, badge, text, sideOptions);
   if (!homeHtml && !awayHtml) return null;
 
   const sourceKeys = [...new Set([
@@ -694,12 +769,17 @@ function predictedLineupSectionHtml(ctx, text) {
     const url = sourcesMap[key];
     return url ? `<a href="${escapeHtml(url)}" target="_blank" rel="nofollow noopener noreferrer">${escapeHtml(sourceWord)} ${index + 1}</a>` : "";
   }).filter(Boolean).join(" ");
-  const asOf = ctx.predictedLineupAsOf ? `${shortDate(ctx.predictedLineupAsOf, ctx.locale)} ${clock(ctx.predictedLineupAsOf)}` : "";
+  const asOfValue = predicted.asOf || ctx.predictedLineupAsOf;
+  const asOf = asOfValue ? `${shortDate(asOfValue, ctx.locale)} ${clock(asOfValue)}` : "";
   const footer = links
     ? `<p class="predicted-lineup-sources"><span>${escapeHtml(text.predictedSources)}:</span> ${links}${asOf ? ` · ${escapeHtml(text.lastUpdated)}: ${escapeHtml(asOf)}` : ""}</p>`
     : "";
 
-  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(fixtureHeading(text.lineups, ctx))}</h2><div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div><p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>${footer}</section>`;
+  const title = predictedText(predicted, "title", ctx.locale) || fixtureHeading(text.lineups, ctx);
+  const intro = predictedText(predicted, "intro", ctx.locale);
+  const estimate = rich ? `<p class="muted-copy predicted-lineup-estimate"><strong>${escapeHtml(text.predictedBadge)}.</strong> ${escapeHtml(text.predictedEstimateNote)}</p>` : "";
+  const stamp = rich && !links && asOf ? `<p class="predicted-lineup-sources">${escapeHtml(text.lastUpdated)}: ${escapeHtml(asOf)}</p>` : "";
+  return `<section class="msp-section" id="muhtemel-11" data-msp-lineups aria-labelledby="msp-lineups-title"><h2 id="msp-lineups-title" class="msp-section-title">${escapeHtml(title)}</h2>${intro ? `<p class="msp-lead">${escapeHtml(intro)}</p>` : ""}${estimate}<div class="msp-two-col">${homeHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}${awayHtml || `<article class="card data-empty"><strong>${escapeHtml(text.lineupPending)}</strong></article>`}</div>${predicted.hideSourceNote ? "" : `<p class="muted-copy">${escapeHtml(text.predictedLineupNote)}</p>`}${footer}${stamp}</section>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -938,6 +1018,40 @@ export function absenceStatus(item) {
   return "injured";
 }
 
+/**
+ * GÖRÜNEN DURUM. `absenceStatus` sınıflandırmayı (sakat/cezalı/şüpheli)
+ * değiştirmeden döndürür; burada yalnızca okuyucuya gösterilecek etiket
+ * ayrılır: sağlayıcının "Inactive" / "Coach's Decision" satırları sakatlık
+ * değildir, "kadroda yok" olarak yazılır.
+ */
+const OUT_REASONS = new Set(["inactive", "coach s decision", "coachs decision", "not in squad"]);
+export function absenceDisplayStatus(item) {
+  const status = absenceStatus(item);
+  if (status === "suspended") return status;
+  const reason = normalizeText(item && item.reason).replace(/[^a-z0-9]+/g, " ").trim();
+  return OUT_REASONS.has(reason) ? "out" : status;
+}
+
+/** Sağlayıcının İngilizce sakatlık nedenleri → Türkçe. Bilinmeyen neden TR sayfada yazılmaz. */
+const ABSENCE_REASON_TR = Object.freeze({
+  "injury": "", "inactive": "", "coach s decision": "", "coachs decision": "",
+  "muscle injury": "Kas sakatlığı", "knee injury": "Diz sakatlığı", "hamstring injury": "Arka adale sakatlığı",
+  "achilles tendon injury": "Aşil tendonu sakatlığı", "calf injury": "Baldır sakatlığı", "groin injury": "Kasık sakatlığı",
+  "back injury": "Bel sakatlığı", "ankle injury": "Ayak bileği sakatlığı", "foot injury": "Ayak sakatlığı",
+  "thigh injury": "Uyluk sakatlığı", "shoulder injury": "Omuz sakatlığı", "hip injury": "Kalça sakatlığı",
+  "head injury": "Kafa travması", "concussion": "Beyin sarsıntısı", "broken nose": "Burun kırığı",
+  "broken leg": "Bacak kırığı", "broken arm": "Kol kırığı", "illness": "Hastalık", "health problems": "Sağlık sorunu",
+  "virus": "Hastalık", "knock": "Darbe", "fitness": "Kondisyon eksikliği", "personal reasons": "Kişisel nedenler",
+  "yellow cards": "Sarı kart cezası", "red card": "Kırmızı kart cezası", "suspended": "", "suspension": ""
+});
+export function absenceReasonLabel(item, locale) {
+  const raw = String(item && item.reason || "").trim();
+  if (!raw) return "";
+  const key = normalizeText(raw).replace(/[^a-z0-9]+/g, " ").trim();
+  if (locale === "en") return key === "injury" || OUT_REASONS.has(key) ? "" : raw;
+  return Object.prototype.hasOwnProperty.call(ABSENCE_REASON_TR, key) ? ABSENCE_REASON_TR[key] : "";
+}
+
 export function scopeAbsencesToCompetition(absences, competitionLeagueId) {
   const matchLeague = competitionLeagueId === undefined || competitionLeagueId === null || competitionLeagueId === "" ? null : String(competitionLeagueId);
   return (Array.isArray(absences) ? absences : []).filter((item) => {
@@ -960,6 +1074,7 @@ export function absencesSectionHtml(squadStatus, ctx) {
     const key = normalizeText(status);
     if (key === "suspended") return text.suspended;
     if (key === "doubtful") return text.doubtful;
+    if (key === "out") return text.out;
     return text.injured;
   };
   const listHtml = (row, teamName) => {
@@ -967,7 +1082,7 @@ export function absencesSectionHtml(squadStatus, ctx) {
     const absences = scopeAbsencesToCompetition(row.absences, ctx.competitionLeagueId);
     const seen = new Set();
     const unique = absences.filter((item) => { const key = normalizeText(item.playerName); if (!key || seen.has(key)) return false; seen.add(key); return true; });
-    return `<article class="card msp-absences"><h3>${escapeHtml(teamName)}</h3>${unique.length ? `<ul>${unique.map((item) => `<li><b>${escapeHtml(item.playerName)}</b> <span class="msp-tag is-${escapeHtml(absenceStatus(item))}">${escapeHtml(statusLabel(absenceStatus(item)))}</span>${item.reason && normalizeText(item.reason) !== "injury" ? ` <small>${escapeHtml(item.reason)}</small>` : ""}</li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(text.noAbsence)}</p>`}</article>`;
+    return `<article class="card msp-absences"><h3>${escapeHtml(teamName)}</h3>${unique.length ? `<ul>${unique.map((item) => `<li><b>${escapeHtml(item.playerName)}</b> <span class="msp-tag is-${escapeHtml(absenceDisplayStatus(item))}">${escapeHtml(statusLabel(absenceDisplayStatus(item)))}</span>${absenceReasonLabel(item, locale) ? ` <small>${escapeHtml(absenceReasonLabel(item, locale))}</small>` : ""}</li>`).join("")}</ul>` : `<p class="muted-copy">${escapeHtml(text.noAbsence)}</p>`}</article>`;
   };
   return `<section class="msp-section" id="sakat-cezali" aria-labelledby="msp-absences-title"><h2 id="msp-absences-title" class="msp-section-title">${escapeHtml(text.absences)}</h2><div class="msp-two-col">${listHtml(home, homeTeam)}${listHtml(away, awayTeam)}</div></section>`;
 }
@@ -1090,21 +1205,54 @@ export function standingsSectionHtml(resolved, ctx, options = {}) {
   }).join("")}</tbody></table></div>${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}${standings.updatedAt ? `<p class="muted-copy">${escapeHtml(text.lastUpdated)}: ${escapeHtml(shortDate(standings.updatedAt, locale))}</p>` : ""}</section>`;
 }
 
-export function scorersSectionHtml(players, ctx) {
+/**
+ * Lig+sezon liderlik listesinden (gol ya da asist) bir takımın oyuncuları.
+ * Gol ve asist listeleri ada göre birleştirilir; satır sayıları o ligin bu
+ * sezonki sayılarıdır (oyuncu kartındaki tüm-turnuva toplamı değil).
+ */
+export function teamLeaderRows(leaders, teamName, limit = 5) {
+  const data = leaders || {};
+  const byName = new Map();
+  for (const row of [...(data.topScorers || []), ...(data.topAssists || [])]) {
+    if (!row || !row.name || !sameClub(row.team, teamName)) continue;
+    const key = normalizeText(row.name);
+    const prev = byName.get(key);
+    byName.set(key, prev ? { ...prev, goals: Math.max(Number(prev.goals) || 0, Number(row.goals) || 0), assists: Math.max(Number(prev.assists) || 0, Number(row.assists) || 0) } : { ...row, goals: Number(row.goals) || 0, assists: Number(row.assists) || 0 });
+  }
+  return [...byName.values()]
+    .filter((row) => row.goals > 0 || row.assists > 0)
+    .sort((left, right) => right.goals - left.goals || right.assists - left.assists)
+    .slice(0, limit);
+}
+
+export function scorersSectionHtml(players, ctx, options = {}) {
   const { locale, base, homeTeam, awayTeam } = ctx;
   const text = STR[locale];
-  const pick = (teamName) => (Array.isArray(players) ? players : [])
+  const leaders = options.leaders && options.leaders.status === "ok" ? options.leaders : null;
+  const playerList = Array.isArray(players) ? players : [];
+  // Oyuncu kaydı bulunursa sayfa bağlantısı korunur (ad birebir eşleşmeli).
+  const recordFor = (name, teamName) => playerList.find((player) => player && normalizeText(player.name) === normalizeText(name) && sameClub(player.currentTeam || player.team, teamName) && publicPlayerView(player).verified);
+  // Liderlik verisi (bu lig + bu sezon) varsa o kullanılır: puan durumunun
+  // ve gol krallığı tablosunun yanında başka bir sayı göstermek çelişkiydi
+  // (ör. krallıkta 7, bu kutuda 2 gol). Yoksa eski oyuncu kaydı yolu.
+  const fromLeaders = (teamName) => teamLeaderRows(leaders, teamName, 5).map((row) => {
+    const record = recordFor(row.name, teamName);
+    return { id: record ? record.id : null, name: row.name, goals: row.goals, assists: row.assists };
+  });
+  const fromPlayers = (teamName) => playerList
     .filter((player) => player && sameClub(player.currentTeam || player.team, teamName) && Number(player.goals) > 0)
     .filter((player) => publicPlayerView(player).verified)
     .sort((left, right) => Number(right.goals) - Number(left.goals) || Number(right.assists || 0) - Number(left.assists || 0))
     .slice(0, 5);
+  const pick = (teamName) => (leaders ? fromLeaders(teamName) : fromPlayers(teamName));
   const home = pick(homeTeam);
   const away = pick(awayTeam);
   if (!home.length && !away.length) return "";
   const list = (rows, teamName) => rows.length
-    ? `<article class="card msp-scorers"><h3>${escapeHtml(teamName)}</h3><ol>${rows.map((player) => `<li>${(() => { const href = playerPageHref(base, locale, player.id); return href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name); })()}<span>${escapeHtml(player.goals)} ${escapeHtml(text.goals)}${Number(player.assists) > 0 ? ` · ${escapeHtml(player.assists)} ${escapeHtml(text.assists)}` : ""}</span></li>`).join("")}</ol></article>`
+    ? `<article class="card msp-scorers"><h3>${escapeHtml(teamName)}</h3><ol>${rows.map((player) => `<li>${(() => { const href = player.id ? playerPageHref(base, locale, player.id) : null; return href ? `<a href="${escapeHtml(href)}">${escapeHtml(player.name)}</a>` : escapeHtml(player.name); })()}<span>${Number(player.goals) > 0 ? `${escapeHtml(player.goals)} ${escapeHtml(text.goals)}` : ""}${Number(player.goals) > 0 && Number(player.assists) > 0 ? " · " : ""}${Number(player.assists) > 0 ? `${escapeHtml(player.assists)} ${escapeHtml(text.assists)}` : ""}</span></li>`).join("")}</ol></article>`
     : `<article class="card data-empty"><strong>${escapeHtml(teamName)}</strong><span>${escapeHtml(text.scorersPending)}</span></article>`;
-  return `<section class="msp-section" id="golcüler" aria-labelledby="msp-scorers-title"><h2 id="msp-scorers-title" class="msp-section-title">${escapeHtml(text.scorers)}</h2><div class="msp-two-col">${list(home, homeTeam)}${list(away, awayTeam)}</div></section>`;
+  const note = leaders && leaders.leagueName ? `<p class="muted-copy">${escapeHtml(text.scorersLeagueNote(competitionLabel(leaders.leagueName, locale)))}</p>` : "";
+  return `<section class="msp-section" id="golcüler" aria-labelledby="msp-scorers-title"><h2 id="msp-scorers-title" class="msp-section-title">${escapeHtml(text.scorers)}</h2><div class="msp-two-col">${list(home, homeTeam)}${list(away, awayTeam)}</div>${note}</section>`;
 }
 
 /**
@@ -1219,7 +1367,7 @@ export function predictionCardHtml(probability, ctx) {
  * kabul edilir ki depo henüz yazılmamışken (ilk derleme, yeni fikstür)
  * takvimdeki mevcut `/predictions` verisi ekrandan düşmesin.
  */
-function normalizeProbabilityInput(input) {
+export function normalizeProbabilityInput(input) {
   if (!input) return null;
   if (input.probabilities && probabilityService.isDisplayable(input)) return input;
   if (input.predictions && input.predictions.percent) {
@@ -1292,7 +1440,43 @@ export function analysisSectionHtml(radar, probability, ctx) {
 
   const radarCard = (name, side) => `<article class="card msp-radar"><h3>${escapeHtml(name)}</h3><p class="msp-radar-score">${side.score === null ? escapeHtml(locale === "en" ? "Score pending" : "Veri bekleniyor") : `<b>${escapeHtml(side.score)}</b>/100`}</p>${locale === "tr" && Array.isArray(side.components) && side.components.filter((item) => item.value !== null).length ? `<ul class="msp-radar-components">${side.components.filter((item) => item.value !== null).map((item) => `<li><span>${escapeHtml(item.label)}</span><i style="--value:${escapeHtml(Math.round(item.value))}%"><b></b></i><em>${escapeHtml(Math.round(item.value))}</em></li>`).join("")}</ul>` : ""}${locale === "tr" && side.positives && side.positives.length ? `<p class="msp-radar-note"><span>Güçlü:</span> ${escapeHtml(side.positives.slice(0, 2).join(" · "))}</p>` : ""}${locale === "tr" && side.negatives && side.negatives.length ? `<p class="msp-radar-note"><span>Dikkat:</span> ${escapeHtml(side.negatives.slice(0, 2).join(" · "))}</p>` : ""}</article>`;
 
-  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+  return `<section class="msp-section" id="analiz" aria-labelledby="msp-analysis-title"><h2 id="msp-analysis-title" class="msp-section-title">${escapeHtml(text.analysis)}</h2>${hasRadar ? `${locale === "tr" && radar.lead ? `<p class="msp-lead">${escapeHtml(radar.lead)}</p>` : ""}<div class="msp-two-col">${radarCard(homeTeam, radar.home)}${radarCard(awayTeam, radar.away)}</div>` : ""}${predictionCard}${radarVsPredictionNote(radar, probability, ctx)}${analysisShareHtml(ctx)}<p class="msp-disclaimer">${escapeHtml(hasRadar ? text.radarDisclaimer : text.predictionDisclaimer)}</p></section>`;
+}
+
+/**
+ * MAÇ ÖNCESİ ANALİZİ X'TE PAYLAŞ — analiz bölümünün altında tek düğme.
+ * Metin yalnızca takım adlarından kurulur (sayı yok, bayatlamaz); bağlantı
+ * sayfanın kanonik adresine #analiz ile gider. Kanonik adres yoksa basılmaz.
+ */
+export function analysisShareHtml(ctx) {
+  const { locale, homeTeam, awayTeam, canonical } = ctx;
+  if (!canonical || !homeTeam || !awayTeam) return "";
+  const text = STR[locale];
+  const message = text.analysisShareText(homeTeam, awayTeam);
+  const url = `${canonical}#analiz`;
+  const href = `https://x.com/intent/post?text=${encodeURIComponent(message)}&url=${encodeURIComponent(url)}`;
+  return `<div class="fan-share-buttons msp-analysis-share"><a class="fan-share-button is-x" href="${escapeHtml(href)}" target="_blank" rel="noopener noreferrer" data-fan-share-target="x" data-analysis-share="x">${escapeHtml(text.analysisShareLabel)}</a></div>`;
+}
+
+/**
+ * Radar puanı ile tahmin farklı tarafı öne çıkarıyorsa okuyucuya nedeni
+ * söylenir; aynı bölümde açıklamasız iki zıt işaret güveni zedeliyordu.
+ * Fark 3 puandan azsa radar "önde" sayılmaz; beraberlik öndeyse not yok.
+ */
+export function radarVsPredictionNote(radar, probability, ctx) {
+  const { locale, homeTeam, awayTeam } = ctx;
+  if (!radar || !radar.home || !radar.away) return "";
+  const homeScore = Number(radar.home.score);
+  const awayScore = Number(radar.away.score);
+  if (!Number.isFinite(homeScore) || !Number.isFinite(awayScore) || Math.abs(homeScore - awayScore) < 3) return "";
+  const record = normalizeProbabilityInput(probability);
+  if (!record || !probabilityService.displayFor(record.source, locale)) return "";
+  const leading = probabilityService.leadingOutcome(record.probabilities);
+  if (leading !== "home" && leading !== "away") return "";
+  const radarSide = homeScore > awayScore ? "home" : "away";
+  if (radarSide === leading) return "";
+  const name = (side) => (side === "home" ? homeTeam : awayTeam);
+  return `<p class="msp-radar-vs-prediction muted-copy" data-radar-vs-prediction>${escapeHtml(STR[locale].radarVsPrediction(name(radarSide), name(leading)))}</p>`;
 }
 
 /* ------------------------------------------------------------------ */
@@ -1317,13 +1501,10 @@ export function faqEntries(entry, ctx) {
   const day = longDate(entry.kickoff, locale);
   const hour = clock(entry.kickoff);
   const past = state === "post" || state === "pending" || state === "interrupted" || state === "live";
-  // Kanal `services/broadcastSchedule.js` zincirinden geliyor: elle
-  // doğrulama → yayıncının kendi akışının taraması → sağlayıcı alanı.
-  // Lig varsayılanı BİLEREK yok; `services/broadcastRights.js` haritası
-  // yalnızca hangi akışın taranacağını söylüyor ve ekrana yazılmıyor,
-  // çünkü "Süper Lig beIN'de" cümlesi maç düzeyinde eksik: hangi beIN
-  // kanalı olduğunu söylemiyor. Bilinmiyorsa cevap "henüz açıklanmadı".
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  // Kanal `services/broadcastSchedule.js` zincirinden geliyor: maç bazında
+  // özel kayıt, yoksa lig yayıncı tablosu. Bilinmiyorsa kanal sorusu SSS'ye
+  // hiç eklenmez — tahmini kanal ya da "açıklanmadı" cevabı yazılmaz.
+  const channel = broadcastLabel(broadcastChannel(entry, locale), locale);
   const competition = competitionName ? competitionLabel(competitionName, locale) : "";
   // Oynanmış maçta "yayınlanacak" demek sayfayı da şemayı da yanlış
   // yapıyordu; zaman kipi maçın durumunu izler.
@@ -1337,9 +1518,7 @@ export function faqEntries(entry, ctx) {
     : past
       ? text.channelBodyPast
       : text.channelBody;
-  const channelAnswer = channel
-    ? channelBody(homeTeam, awayTeam, channel)
-    : text.channelUnknown(homeTeam, awayTeam);
+  const channelAnswer = channel ? channelBody(homeTeam, awayTeam, channel) : "";
 
   // SKOR SORUSU YALNIZCA OKUNABİLİR SKOR VARKEN SORULUR.
   // "Maç kaç kaç bitti?" sorusuna boş ya da tahmini bir cevap yazmak,
@@ -1367,49 +1546,43 @@ export function faqEntries(entry, ctx) {
     ...scoreQuestions,
     {
       id: "ne-zaman",
-      question: text.whenTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.whenTitlePast : text.whenTitle)(homeTeam, awayTeam),
       answer: past
         ? text.whenBodyPast(homeTeam, awayTeam, day, competition)
         : text.whenBody(homeTeam, awayTeam, day, competition)
     },
     {
-      question: text.timeTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.timeTitlePast : text.timeTitle)(homeTeam, awayTeam),
       answer: past ? text.timeBodyPast(homeTeam, awayTeam, hour) : text.timeBody(homeTeam, awayTeam, hour)
     },
-    {
+    ...(channelAnswer ? [{
       id: "hangi-kanalda",
-      question: text.channelTitle(homeTeam, awayTeam),
+      question: (past && state !== "live" ? text.channelTitlePast : text.channelTitle)(homeTeam, awayTeam),
       answer: channelAnswer
-    }
+    }] : [])
   ];
 }
 
 /**
- * "HANGİ KANALDA İZLENİR" — yalnızca DOĞRULANMIŞ kanal + KAYNAK ADRESİ varsa.
- *
- * Kanal ve kaynak `services/broadcastSchedule.js` zincirinden gelir
- * (data/broadcast-verifications.json → yayıncı akışı taraması → sağlayıcı
- * alanı). Kaynak adresi olmayan kanal bu bölümü AÇMAZ: SSS cevabı ve
- * künye satırı kanalı yine söyler, ama "kaynaklı" bölüm kaynaksız
- * basılmaz. Bitmiş maçta bölüm yok (soru "izlenir", geçmiş değil).
+ * "HANGİ KANALDA İZLENİR" — kanal doğrulanmışsa (resmî yayın akışı, elle
+ * doğrulama ya da Süper Lig yayın hakkı). Kanal yoksa bölüm basılmaz.
+ * Kanalın kaynağı adıyla yazılır ("Kaynak: beIN SPORTS yayın akışı");
+ * kaynak adı yalnızca yayıncı/kurum adıdır, ücretli veri sağlayıcısı hiçbir
+ * zaman kaynak olarak yazılmaz. Bitmiş maçta bölüm yok.
  */
 export function broadcastSectionHtml(entry, ctx) {
   if (ctx.state !== "pre" && ctx.state !== "live") return "";
-  const { verifiedBroadcast, broadcastChannel: channelOf } = require("../../services/broadcastSchedule.js");
-  const channel = channelOf(entry);
+  const channel = broadcastLabel(broadcastChannel(entry, ctx.locale), ctx.locale);
   if (!channel) return "";
-  const record = verifiedBroadcast(entry) || {};
-  const sourceUrl = String(record.sourceUrl || entry.broadcastSourceUrl || "").trim();
-  if (!/^https?:\/\//.test(sourceUrl)) return "";
   const en = ctx.locale === "en";
-  const verifiedAt = record.verifiedAt ? shortDate(record.verifiedAt, ctx.locale) : "";
-  let host = "";
-  try { host = new URL(sourceUrl).hostname.replace(/^www\./, ""); } catch { host = ""; }
   const title = en ? `Where to watch ${ctx.homeTeam} vs ${ctx.awayTeam}` : `${ctx.homeTeam} - ${ctx.awayTeam} hangi kanalda izlenir?`;
   const body = en
-    ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in Türkiye.`
+    ? `${ctx.homeTeam} vs ${ctx.awayTeam} is shown live on ${channel} in the United States.`
     : `${ctx.homeTeam} - ${ctx.awayTeam} maçı Türkiye'de ${channel} ekranlarından canlı yayınlanacak.`;
-  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p><p class="muted-copy">${en ? "Source" : "Kaynak"}: <a href="${escapeHtml(sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">${escapeHtml(host || sourceUrl)}</a>${verifiedAt ? ` · ${en ? "Verified" : "Doğrulama"}: ${escapeHtml(verifiedAt)}` : ""}</p></article></section>`;
+  const source = broadcastSource(entry, ctx.locale);
+  const sourceName = source ? broadcastSourceLabel(source.name, ctx.locale) : "";
+  const sourceLine = sourceName ? `<p class="msp-broadcast-source" data-broadcast-source><small>${escapeHtml(en ? "Source" : "Kaynak")}: ${escapeHtml(sourceName)}</small></p>` : "";
+  return `<section class="msp-section" id="yayin" aria-labelledby="msp-broadcast-title"><h2 id="msp-broadcast-title" class="msp-section-title">${escapeHtml(title)}</h2><article class="card"><p><strong>${escapeHtml(channel)}</strong></p><p>${escapeHtml(body)}</p>${sourceLine}</article></section>`;
 }
 
 export function whenSectionHtml(entry, ctx) {
@@ -1502,8 +1675,8 @@ export function radarPulseSectionHtml(ctx) {
  * Notification API var) çizer. Düğmeyi koşulsuz basmak, bildirim
  * gönderilemeyecek bir tarayıcıda okuyucudan izin istemek olurdu.
  *
- * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz: takip aboneliği o
- * kimliğe yazılıyor (bkz. server/pushSubscriptionRoute.js#isFollowKey).
+ * Sağlayıcı maç kimliği olmayan maçta hiç basılmaz. (Telefon bildirimi artık
+ * maç kartındaki ★ + 🔔 ile açılır; bkz. server/matchPushRoute.js.)
  */
 export function matchFollowHtml(ctx) {
   const { locale, followFixtureId, pollSlug } = ctx;
@@ -1623,8 +1796,8 @@ export function ratingsSectionHtml(detail, ctx) {
  * sayacı ise `match-center.js` dolduruyor. Boş kutu değil: JS hiç
  * çalışmasa bile blok okunabilir bir cevap taşıyor.
  *
- * KANAL BİLİNMİYORSA UYDURULMUYOR; künyedeki ile aynı "henüz açıklanmadı"
- * yazıyor (services/broadcastSchedule.js#broadcastChannel).
+ * KANAL BİLİNMİYORSA SATIR HİÇ BASILMIYOR (services/broadcastSchedule.js#
+ * broadcastChannel: maç bazında özel kayıt, yoksa lig yayıncı tablosu).
  *
  * Yalnızca BAŞLAMAMIŞ maçta basılıyor: başlamış bir maçta geri sayım
  * geçmişe doğru sayar ve anlamı kalmaz.
@@ -1636,11 +1809,11 @@ export function countdownHtml(entry, ctx) {
   const kickoffIso = istanbulIso(entry.kickoff);
   if (!kickoffIso) return "";
 
-  const channel = broadcastChannel(entry);
+  const channel = broadcastChannel(entry, locale);
   return `<section class="msp-countdown" data-msp-countdown data-msp-countdown-kickoff="${escapeHtml(kickoffIso)}" aria-label="${escapeHtml(text.countdownTitle)}">` +
     `<p class="msp-countdown-when"><time datetime="${escapeHtml(kickoffIso)}">${escapeHtml(longDate(entry.kickoff, locale))}</time>` +
     `<b>${escapeHtml(clock(entry.kickoff))}</b><small>${escapeHtml(text.tsi)}</small></p>` +
-    `<p class="msp-countdown-channel"><span>${escapeHtml(text.channel)}</span><b>${escapeHtml(channel || text.notAnnounced)}</b></p>` +
+    (channel ? `<p class="msp-countdown-channel"><span>${escapeHtml(text.channel)}</span><b>${escapeHtml(channel)}</b></p>` : "") +
     // Sayaç `hidden` doğar: JS bağlanmadan önce boş bir kutu göstermek,
     // okuyucuya dolacağını vaat edip doldurmamaktır.
     `<p class="msp-countdown-clock" data-msp-countdown-clock hidden aria-live="polite"></p>` +
@@ -1770,7 +1943,7 @@ export function heroHtml(entry, ctx) {
   const halftime = state === "post" && entry.score && scoreValue(entry.score.halftimeHome) !== null && scoreValue(entry.score.halftimeAway) !== null
     ? `<span class="msp-ht" data-msp-halftime>${escapeHtml(text.halftime)}: ${escapeHtml(entry.score.halftimeHome)}-${escapeHtml(entry.score.halftimeAway)}</span>`
     : `<span class="msp-ht" data-msp-halftime hidden></span>`;
-  const channel = broadcastLabel(broadcastChannel(entry), locale);
+  const channel = broadcastLabel(broadcastChannel(entry, locale), locale);
   const kickoffIso = istanbulIso(entry.kickoff);
 
   return `<section class="msp-hero is-${escapeHtml(state)}" data-msp-hero data-msp-state="${escapeHtml(state)}" aria-label="${escapeHtml(`${homeTeam} - ${awayTeam}`)}">
@@ -1784,12 +1957,13 @@ export function heroHtml(entry, ctx) {
           </div>
           ${teamHtml(awayTeam, awayHref, awayLogo, "away")}
         </div>
+        ${locale === "en" && (state === "pre" || state === "live") ? matchTvChannelHtml(entry) : ""}
         <dl class="msp-facts">
           <div><dt>${escapeHtml(text.date)}</dt><dd><time datetime="${escapeHtml(kickoffIso || "")}">${escapeHtml(longDate(entry.kickoff, locale))}</time></dd></div>
           <div><dt>${escapeHtml(text.time)}</dt><dd>${state === "tbd" || state === "postponed" ? escapeHtml(text.timeTbd) : `${escapeHtml(clock(entry.kickoff))} ${escapeHtml(text.tsi)}`}</dd></div>
           ${competitionName ? `<div><dt>${escapeHtml(text.competition)}</dt><dd>${escapeHtml(competitionLabel(competitionName, locale))}</dd></div>` : ""}
           <div><dt>${escapeHtml(text.venue)}</dt><dd>${escapeHtml(entry.venue ? venueLabel(entry.venue, locale) : text.notAnnounced)}</dd></div>
-          <div><dt>${escapeHtml(text.channel)}</dt><dd>${escapeHtml(channel || text.notAnnounced)}</dd></div>
+          ${channel ? `<div><dt>${escapeHtml(text.channel)}</dt><dd>${escapeHtml(channel)}</dd></div>` : ""}
           <div><dt>${escapeHtml(text.referee)}</dt><dd>${escapeHtml(entry.referee || text.notAnnounced)}</dd></div>
           ${entry.varReferee ? `<div><dt>${escapeHtml(text.varReferee)}</dt><dd>${escapeHtml(entry.varReferee)}</dd></div>` : ""}
         </dl>

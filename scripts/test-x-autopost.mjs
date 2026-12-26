@@ -71,7 +71,7 @@ function fakeX({ status = 201 } = {}) {
   };
   return { sent, bodies, fetcher };
 }
-const LIVE_ENV = { X_AUTOPOST_ENABLED: "1", X_API_KEY: "ck", X_API_SECRET: "cs", X_ACCESS_TOKEN: "at", X_ACCESS_TOKEN_SECRET: "ats" };
+const LIVE_ENV = { X_AUTOPOST_KINDS: "all", X_AUTOPOST_ENABLED: "1", X_API_KEY: "ck", X_API_SECRET: "cs", X_ACCESS_TOKEN: "at", X_ACCESS_TOKEN_SECRET: "ats" };
 const NOW = new Date("2026-10-20T22:30:00+03:00");
 const quiet = () => {};
 
@@ -113,7 +113,7 @@ await test("uzunluk: bağlantı 23, Türkçe harf 1, emoji 2 sayılır", () => {
 await test("maç sonu: sonuç + tek cümle analiz + kanonik /mac/ bağlantısı", () => {
   const t = compose.composeResult(match(), SLUG);
   assert.equal(t.key, "result:af:1635661");
-  assert.equal(t.text, "🏁 MAÇ SONU | Şampiyonlar Ligi\nFenerbahçe 2-2 Slavia Praha\n\nİsabetli şutta 4-4 biten dengeli maçta puanlar paylaşıldı.\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
+  assert.equal(t.text, "🏁 MAÇ SONU | Şampiyonlar Ligi\nFenerbahçe 2-2 Slavia Praha\n\nİsabetli şutta 4-4 biten dengeli maçta puanlar paylaşıldı.\n\n#Fenerbahçe #SlaviaPraha #futbolradar\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
   assert.equal(compose.composeResult(match(), null), null, "sayfası olmayan maç paylaşılmaz");
 });
 
@@ -143,8 +143,8 @@ await test("gol: web push çekirdeğiyle aynı olay kimliği; skor yalnızca son
   assert.deepEqual(goals.map((g) => g.id), core.map((e) => e.id));
   const first = compose.composeGoal(live, goals[0], SLUG, { isLatest: false });
   const last = compose.composeGoal(live, goals[1], SLUG, { isLatest: true });
-  assert.equal(first.text, "⚽ GOL! Fenerbahçe\nFenerbahçe - Slavia Praha\nOğuz Aydın 4'\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
-  assert.equal(last.text, "⚽ GOL! Fenerbahçe\nFenerbahçe 2-0 Slavia Praha\nMason Greenwood 11'\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
+  assert.equal(first.text, "⚽ GOL! Fenerbahçe\nFenerbahçe - Slavia Praha\nOğuz Aydın 4'\n\n#Fenerbahçe #SlaviaPraha #futbolradar\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
+  assert.equal(last.text, "⚽ GOL! Fenerbahçe\nFenerbahçe 2-0 Slavia Praha\nMason Greenwood 11'\n\n#Fenerbahçe #SlaviaPraha #futbolradar\n\nhttps://www.futbolradar.com/mac/fenerbahce-slavia-praha-20-ekim-2026");
 });
 
 await test("adaylar: favori takım canlı maçında gol; biten maçta sonuç; kapsam dışı maç yok", () => {
@@ -198,9 +198,9 @@ await test("kuru koşu: anahtar eksikse adlarını bildirir, değer loglamaz", a
 });
 
 await test("X_INCLUDE_LINKS=0: bağlantısız (ucuz) gönderi", async () => {
-  const r = await x.runXAutopost({ env: { X_INCLUDE_LINKS: "0" }, now: NOW, data: data(), log: quiet });
+  const r = await x.runXAutopost({ env: { X_INCLUDE_LINKS: "0", X_AUTOPOST_KINDS: "all" }, now: NOW, data: data(), log: quiet });
   assert.ok(r.dryRun.length && r.dryRun.every((t) => !/https?:/.test(t.text)));
-  assert.equal(r.dryRun[0].text, "🏁 MAÇ SONU | Şampiyonlar Ligi\nFenerbahçe 2-2 Slavia Praha\n\nİsabetli şutta 4-4 biten dengeli maçta puanlar paylaşıldı.");
+  assert.equal(r.dryRun[0].text, "🏁 MAÇ SONU | Şampiyonlar Ligi\nFenerbahçe 2-2 Slavia Praha\n\nİsabetli şutta 4-4 biten dengeli maçta puanlar paylaşıldı.\n\n#Fenerbahçe #SlaviaPraha #futbolradar");
 });
 
 /* ---------------- canlı (sahte X) + tekrar yok ---------------- */
@@ -264,8 +264,9 @@ const PRE_NOW = new Date("2026-11-01T16:30:00+03:00");
 const preData = () => data({ calendar: { matches: [UPCOMING()] }, seoIndex: { ...seoIndex, "af:777": "galatasaray-fenerbahce-1-kasim-2026" }, columns: { columns: [] } });
 const PRE_ON = { X_PREMATCH_POLLS_ENABLED: "1" };
 
-await test("maç öncesi: bayrak kapalıyken aday yok (varsayılan)", () => {
-  const cfg = x.config({});
+await test("maç öncesi: X_PREMATCH_POLLS_ENABLED=0 kapatır, varsayılan açık", () => {
+  assert.equal(x.config({}).prematch.enabled, true);
+  const cfg = x.config({ X_PREMATCH_POLLS_ENABLED: "0" });
   assert.equal(cfg.prematch.enabled, false); assert.equal(cfg.prematch.hours, 4); assert.equal(cfg.prematch.mode, "poll");
   assert.equal(x.buildCandidates(preData(), { now: PRE_NOW, prematch: cfg.prematch }).prematch.length, 0);
 });
@@ -275,7 +276,7 @@ await test("maç öncesi: anket metni, seçenekler, süre başlamada biter, say�
   assert.equal(c.prematch.length, 1);
   const p = c.prematch[0];
   assert.equal(p.key, "prematch-poll:af:777"); assert.equal(p.kind, "prematch-poll");
-  assert.equal(p.text, "📊 MAÇ ÖNCESİ ANKET | Süper Lig\nGalatasaray – Fenerbahçe\n⏰ Bugün 20:00\n\nSenin tahminin ne? Kim kazanır?\n\nhttps://www.futbolradar.com/mac/galatasaray-fenerbahce-1-kasim-2026");
+  assert.equal(p.text, "📊 MAÇ ÖNCESİ ANKET | Süper Lig\nGalatasaray – Fenerbahçe\n⏰ Bugün 20:00\n\nSenin tahminin ne? Kim kazanır?\n\n#Galatasaray #Fenerbahçe #futbolradar\n\nhttps://www.futbolradar.com/mac/galatasaray-fenerbahce-1-kasim-2026");
   assert.deepEqual(p.poll, { options: ["Galatasaray", "Beraberlik", "Fenerbahçe"], duration_minutes: 210 });
   assert.ok(!/\d+\s*(oy|kişi|katılımcı)/i.test(p.text), "oy/katılımcı sayısı yazılmaz");
 });
@@ -293,7 +294,7 @@ await test("maç öncesi: pencere dışı / başlamış / favori dışı maç �
 await test("maç öncesi: X_PREMATCH_MODE=both → anket + 'Senin tahminin ne?'", () => {
   const c = x.buildCandidates(preData(), { now: PRE_NOW, prematch: x.config({ ...PRE_ON, X_PREMATCH_MODE: "both" }).prematch });
   assert.deepEqual(c.prematch.map((p) => p.key), ["prematch-poll:af:777", "prematch-ask:af:777"]);
-  assert.equal(c.prematch[1].text, "🔮 Senin tahminin ne?\nGalatasaray – Fenerbahçe (Süper Lig)\n⏰ Bugün 20:00\n\nSkor tahminini yanıtlara yaz 👇\n\nhttps://www.futbolradar.com/mac/galatasaray-fenerbahce-1-kasim-2026");
+  assert.equal(c.prematch[1].text, "🔮 Senin tahminin ne?\nGalatasaray – Fenerbahçe (Süper Lig)\n⏰ Bugün 20:00\n\nSkor tahminini yanıtlara yaz 👇\n\n#Galatasaray #Fenerbahçe #futbolradar\n\nhttps://www.futbolradar.com/mac/galatasaray-fenerbahce-1-kasim-2026");
   assert.equal(c.prematch[1].poll, undefined);
 });
 
@@ -309,7 +310,7 @@ await test("maç öncesi canlı: poll gövdesi gönderilir, maç başına bir ke
   const env = { ...LIVE_ENV, ...PRE_ON, X_INCLUDE_LINKS: "0" };
   const r1 = await x.runXAutopost({ env, now: PRE_NOW, data: preData(), store, fetcher: tw.fetcher, log: quiet });
   assert.deepEqual(r1.posted.map((p) => p.key), ["prematch-poll:af:777"]);
-  assert.deepEqual(tw.bodies[0], { text: "📊 MAÇ ÖNCESİ ANKET | Süper Lig\nGalatasaray – Fenerbahçe\n⏰ Bugün 20:00\n\nSenin tahminin ne? Kim kazanır?", poll: { options: ["Galatasaray", "Beraberlik", "Fenerbahçe"], duration_minutes: 210 } });
+  assert.deepEqual(tw.bodies[0], { text: "📊 MAÇ ÖNCESİ ANKET | Süper Lig\nGalatasaray – Fenerbahçe\n⏰ Bugün 20:00\n\nSenin tahminin ne? Kim kazanır?\n\n#Galatasaray #Fenerbahçe #futbolradar", poll: { options: ["Galatasaray", "Beraberlik", "Fenerbahçe"], duration_minutes: 210 } });
   const r2 = await x.runXAutopost({ env, now: new Date("2026-11-01T17:00:00+03:00"), data: preData(), store, fetcher: tw.fetcher, log: quiet });
   assert.equal(r2.posted.length, 0, "aynı maç ikinci kez yok");
   const db2 = fakeSupabase(); const tw2 = fakeX();
@@ -321,6 +322,125 @@ await test("maç öncesi kuru koşu: anahtar yoksa hiçbir şey gönderilmez", a
   const tw = fakeX();
   const r = await x.runXAutopost({ env: PRE_ON, now: PRE_NOW, data: preData(), fetcher: tw.fetcher, log: quiet });
   assert.equal(r.mode, "dry-run"); assert.equal(tw.sent.length, 0); assert.ok(r.dryRun[0].poll);
+});
+
+/* ---------------- TFF verisi, türler, tavan ---------------- */
+const TFF_FIX = (over = {}) => ({ rounds: [{ round: 16, matches: [{ id: "tff-tsl-2026-r16-besiktas-caykur-rizespor", homeTeam: "Beşiktaş", awayTeam: "Çaykur Rizespor", status: "FINISHED", fixtureStatus: "confirmed-date", kickoff: "2026-12-20T19:00:00+03:00", score: { home: 3, away: 0 }, ...over }] }] });
+const TFF_DET = { matches: { "tff-tsl-2026-r16-besiktas-caykur-rizespor": { score: { home: 3, away: 0 }, events: [{ time: "74'", team: { name: "Beşiktaş" }, type: "Goal", detail: "Normal Goal", value: "Dusan Vlahovic · Normal Goal" }] } } };
+const tffData = (over, extra = {}) => data({ calendar: { matches: [match({ league: "Süper Lig", homeTeam: "Beşiktaş", awayTeam: "Çaykur Rizespor", kickoff: "2026-12-20T19:00:00+03:00", status: "SCHEDULED", providerStatus: "NS", score: null })] }, columns: { columns: [] }, superLig: TFF_FIX(over), tffDetails: TFF_DET, seoIndex: { "id:besiktas|caykur-rizespor|2026-12-20": "besiktas-caykur-rizespor-20-aralik-2026" }, ...extra });
+const TFF_NOW = new Date("2026-12-20T21:30:00+03:00");
+
+await test("TFF: maç sonu güncel dosyadan, bayat takvim kaydı yok sayılır, golcü TFF'den", () => {
+  const c = x.buildCandidates(tffData(), { now: TFF_NOW });
+  assert.equal(c.results.length, 1);
+  assert.equal(c.results[0].text, "🏁 MAÇ SONU | Süper Lig\nBeşiktaş 3-0 Çaykur Rizespor\n\nMaçın son golünü 74. dakikada Dusan Vlahovic kaydetti.\n\n#Beşiktaş #ÇaykurRizespor #futbolradar\n\nhttps://www.futbolradar.com/mac/besiktas-caykur-rizespor-20-aralik-2026");
+  assert.equal(x.buildCandidates(tffData(), { now: new Date("2026-12-20T20:10:00+03:00") }).results.length, 0, "100 dk dolmadan sonuç yok");
+});
+
+await test("TFF: maç öncesi (stat dahil); sayfası yoksa bağlantısız; saati kesin değilse yok", () => {
+  const pre = x.config({}).prematch; const at = new Date("2026-12-20T16:00:00+03:00");
+  const up = { status: "SCHEDULED", score: null, venue: "Tüpraş Stadyumu" };
+  const c = x.buildCandidates(tffData(up, { seoIndex: {} }), { now: at, prematch: pre });
+  assert.equal(c.prematch.length, 1); assert.ok(!/https?:|null|undefined/.test(c.prematch[0].text)); assert.match(c.prematch[0].text, /Tüpraş Stadyumu[^]*#futbolradar$/);
+  assert.equal(x.buildCandidates(tffData({ ...up, fixtureStatus: "tbd" }), { now: at, prematch: pre }).prematch.length, 0);
+});
+
+await test("varsayılan türler: köşe yazısı ve dolgu atılmaz; favori dışı sonuç yalnızca X_RESULTS_ALL=1", async () => {
+  const r = await x.runXAutopost({ env: {}, now: NOW, data: data(), log: quiet });
+  assert.deepEqual(r.dryRun.map((d) => d.kind), ["result"]);
+  const other = tffData({ id: "tff-tsl-2026-r16-goztepe-konyaspor", homeTeam: "Göztepe", awayTeam: "Konyaspor" });
+  assert.equal((await x.runXAutopost({ env: {}, now: TFF_NOW, data: other, log: quiet })).dryRun.length, 0);
+  assert.equal((await x.runXAutopost({ env: { X_RESULTS_ALL: "1" }, now: TFF_NOW, data: other, log: quiet })).dryRun.length, 1);
+});
+
+await test("günlük tavan: haber botunun gönderileri maç gönderisini engellemez", async () => {
+  const db = fakeSupabase(); const tw = fakeX();
+  for (let i = 0; i < 12; i += 1) db.rows.set(`news:${i}`, { post_key: `news:${i}`, kind: "news", status: "posted" });
+  const r = await x.runXAutopost({ env: LIVE_ENV, now: TFF_NOW, data: tffData(), store: createStore({ request: db.request }), fetcher: tw.fetcher, log: quiet });
+  assert.deepEqual(r.posted.map((p) => p.key), ["result:tff-tsl-2026-r16-besiktas-caykur-rizespor"]);
+});
+
+await test("veri yükleme: TFF dosyası depodan, olmazsa siteden; ikisi de yoksa koşu düşmez", async () => {
+  const mk = (bad) => async (url) => (bad(url) ? { ok: false, status: 404 } : { ok: true, json: async () => ({ url }) });
+  assert.match((await x.loadFromSite({ fetcher: mk(() => false) })).superLig.url, /raw\.githubusercontent/);
+  assert.match((await x.loadFromSite({ siteUrl: "https://s", fetcher: mk((u) => /raw\.github/.test(u)) })).superLig.url, /^https:\/\/s\//);
+  assert.equal((await x.loadFromSite({ siteUrl: "https://s", fetcher: mk((u) => /super-lig|tff-/.test(u)) })).superLig, null);
+});
+
+/* ---------------- OAuth 2.0 (1 Aralık 2026 sonrası uygulamalar) ---------------- */
+const oauth2 = require("../services/xAutopost/oauth2.js");
+const O2_ENV = { X_AUTOPOST_ENABLED: "1", X_OAUTH2_CLIENT_ID: "cid", X_OAUTH2_CLIENT_SECRET: "csec", X_OAUTH2_REFRESH_TOKEN: "RT-SEED" };
+function memTokenStore() {
+  let row = null;
+  return {
+    get row() { return row; },
+    async read() { return row ? { ...row } : null; },
+    async insert(r) { if (row) return false; row = { id: "x-default", ...r }; return true; },
+    async swap(prev, r) { if (!row || row.refresh_token !== prev) return false; row = { ...row, ...r }; return true; }
+  };
+}
+function o2Fetcher({ refreshOk = true } = {}) {
+  const calls = []; let issued = 0;
+  const fetcher = async (url, init) => {
+    if (url === oauth2.TOKEN_ENDPOINT) {
+      const body = new URLSearchParams(init.body);
+      calls.push({ type: "token", refresh: body.get("refresh_token"), auth: init.headers.Authorization });
+      assert.equal(init.headers.Authorization, `Basic ${Buffer.from("cid:csec").toString("base64")}`);
+      assert.equal(body.get("grant_type"), "refresh_token");
+      if (!refreshOk || body.get("refresh_token") === "RT-DEAD") return { ok: false, status: 400, json: async () => ({ error: "invalid_request" }) };
+      issued += 1;
+      return { ok: true, status: 200, json: async () => ({ access_token: `AT${issued}`, refresh_token: `RT${issued + 1}`, expires_in: 7200, token_type: "bearer" }) };
+    }
+    assert.equal(url, "https://api.x.com/2/tweets");
+    calls.push({ type: "tweet", auth: init.headers.Authorization });
+    return { ok: true, status: 201, json: async () => ({ data: { id: "9001" } }) };
+  };
+  return { calls, fetcher };
+}
+
+await test("OAuth 2.0: yalnız OAuth 2.0 anahtarlarıyla canlı mod; OAuth 1.0a tamsa o kullanılır", async () => {
+  const cfg = x.config(O2_ENV);
+  assert.deepEqual(cfg.missing, []); assert.equal(cfg.live, true); assert.ok(cfg.creds.oauth2);
+  const both = x.config({ ...LIVE_ENV, ...O2_ENV });
+  assert.equal(both.creds.oauth2, undefined, "OAuth 1.0a tamsa ona dokunulmaz");
+  assert.deepEqual(x.config({ X_AUTOPOST_ENABLED: "1" }).missing, ["X_OAUTH2_CLIENT_ID", "X_OAUTH2_CLIENT_SECRET", "X_OAUTH2_REFRESH_TOKEN"]);
+});
+
+await test("OAuth 2.0: ilk tweette yeniler, belirteci saklar, süre içinde tekrar yenilemez, dönen yeni yenileme belirtecini kullanır", async () => {
+  const store = memTokenStore(); const f = o2Fetcher();
+  const creds = { ...x.config(O2_ENV).creds, tokenStore: store };
+  await x.postTweet("bir", creds, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.map((c) => c.type), ["token", "tweet"]);
+  assert.equal(f.calls[0].refresh, "RT-SEED"); assert.equal(f.calls[1].auth, "Bearer AT1");
+  assert.equal(store.row.refresh_token, "RT2", "dönen yeni yenileme belirteci saklanır");
+  await x.postTweet("iki", creds, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.map((c) => c.type), ["token", "tweet", "tweet"], "süre dolmadan yenileme yok");
+  store.row.expires_at = new Date(Date.now() - 1000).toISOString();
+  await x.postTweet("üç", creds, { fetcher: f.fetcher });
+  assert.equal(f.calls[3].refresh, "RT2", "süre dolunca saklanan belirteçle yeniler");
+  assert.equal(f.calls[4].auth, "Bearer AT2"); assert.equal(store.row.refresh_token, "RT3");
+});
+
+await test("OAuth 2.0: saklanan belirteç ölmüşse Vercel'deki yeni başlangıç belirteci denenir", async () => {
+  const store = memTokenStore(); await store.insert({ refresh_token: "RT-DEAD", access_token: null, expires_at: null });
+  const f = o2Fetcher();
+  await x.postTweet("t", { ...x.config(O2_ENV).creds, tokenStore: store }, { fetcher: f.fetcher });
+  assert.deepEqual(f.calls.filter((c) => c.type === "token").map((c) => c.refresh), ["RT-DEAD", "RT-SEED"]);
+  assert.equal(store.row.refresh_token, "RT2");
+});
+
+await test("OAuth 2.0: yenileme başarısızsa geçici hata (401), belirteç hata metnine yazılmaz, tweet kalıcı başarısız sayılmaz", async () => {
+  const f = o2Fetcher({ refreshOk: false });
+  await assert.rejects(() => x.postTweet("t", { ...x.config(O2_ENV).creds, tokenStore: memTokenStore() }, { fetcher: f.fetcher }), (e) => {
+    assert.equal(e.status, 401); assert.ok(!/RT-SEED|csec|cid/.test(e.message)); return true;
+  });
+  const db = fakeSupabase();
+  const r = await x.runXAutopost({ env: O2_ENV, now: NOW, data: data(), store: createStore({ request: db.request }), fetcher: async (url, init) => {
+    if (url === oauth2.TOKEN_ENDPOINT) return { ok: false, status: 400, json: async () => ({ error: "invalid_request" }) };
+    throw new Error("tweet atılmamalı");
+  }, log: quiet });
+  assert.equal(r.posted.length, 0);
+  assert.ok(![...db.rows.values()].some((row) => row.status === "failed"), "yenileme hatasında tweet 'failed' yazılmaz");
 });
 
 console.log(`\n${passed} test geçti${process.exitCode ? " — HATA VAR" : ""}`);

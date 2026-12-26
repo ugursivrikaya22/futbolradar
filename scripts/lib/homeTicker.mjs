@@ -20,7 +20,7 @@
 import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
-const { CATEGORIES } = require("../../services/homeTicker.js");
+const { CATEGORIES, englishHomeTickerItems } = require("../../services/homeTicker.js");
 
 const escapeHtml = (value) => String(value ?? "")
   .replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
@@ -34,16 +34,9 @@ function internalHref(url, base) {
   return value.replace(/^https?:\/\/(?:www\.)?futbolradar\.com\//i, base);
 }
 
-/** Transfer Radarı sayfası (adres sabit). TR bandındaki transfer/söylenti
- *  öğeleri ve "Tümü" bağlantısı buraya gider. */
-export const TRANSFER_RADAR_HREF = "transfer-radari.html";
-const TRANSFER_CATEGORIES = new Set(["transfer", "iddia"]);
-
 const COPY = Object.freeze({
   tr: {
     title: "Transfer Radarı",
-    all: "Tümü",
-    allAria: "Tüm transferler ve söylentiler: Transfer Radarı sayfası",
     pause: "Durdur",
     pauseAria: "Kayan yazıyı durdur",
     breaking: "Son dakika",
@@ -81,16 +74,12 @@ function categoryLabel(item, locale) {
 function itemHtml(item, { base, hidden, locale }) {
   const words = copyFor(locale);
   const tab = hidden ? ' tabindex="-1"' : "";
-  // Bağlantısız transfer/söylenti öğesi Transfer Radarı sayfasına gider
-  // (TR). Haber sayfası olan öğe kendi haberine gitmeye devam eder.
-  const fallback = locale !== "en" && TRANSFER_CATEGORIES.has(item.category) ? `${base}${TRANSFER_RADAR_HREF}` : "";
-  const href = internalHref(item.url, base) || fallback;
+  const href = internalHref(item.url, base);
   const breaking = item.breaking === true;
   const label = categoryLabel(item, locale);
-  // Item body stays in the source language. English pages use English chrome
-  // (title, tags, pause) and mark the sourced sentence with data-source-lang
-  // rather than lang="tr" (that attribute is reserved for the language switch).
-  const langAttr = locale === "en" ? ' data-original-language="tr"' : "";
+  // İngilizce sayfaya yalnızca İngilizce metinli öğe gelir (renderHomeTicker
+  // süzer); Türkçe cümle İngilizce şeride basılmaz.
+  const langAttr = "";
   const text = href
     ? `<a class="home-ticker__link" href="${escapeHtml(href)}"${tab}${langAttr}>${escapeHtml(item.text)}</a>`
     : `<span class="home-ticker__text"${langAttr}>${escapeHtml(item.text)}</span>`;
@@ -109,23 +98,52 @@ export function tickerDurationSeconds(items) {
   return Math.max(15, Math.round(chars * 0.11));
 }
 
+/**
+ * AYNI HABER İKİ KEZ BASILMAZ. Aynı metin (büyük/küçük harf ve boşluk farkı
+ * gözetilmeden) ya da aynı kaynak adresi taşıyan ikinci öğe düşer; ilk
+ * gelen (seçim sırasındaki öncelikli) kalır.
+ */
+export function uniqueTickerItems(items) {
+  const seenText = new Set();
+  const seenSource = new Set();
+  const out = [];
+  for (const item of Array.isArray(items) ? items : []) {
+    const textKey = String(item && item.text || "").toLocaleLowerCase("en").replace(/\s+/g, " ").trim();
+    const sourceKey = String(item && item.sourceUrl || "").trim().split("#")[0];
+    if (textKey && seenText.has(textKey)) continue;
+    if (sourceKey && seenSource.has(sourceKey)) continue;
+    if (textKey) seenText.add(textKey);
+    if (sourceKey) seenSource.add(sourceKey);
+    out.push(item);
+  }
+  return out;
+}
+
+/**
+ * Bu sayıdan az öğe varsa bant KAYMAZ: sonsuz döngü için basılan ikinci
+ * kopya tek bir haberi yan yana iki kez gösteriyordu ("aynı söylenti iki
+ * kez listeleniyor"). Az öğe sabit liste olarak, kopyasız basılır.
+ */
+export const MIN_SCROLLING_ITEMS = 3;
+
 export function renderHomeTicker(items, options = {}) {
-  const list = Array.isArray(items) ? items : [];
-  if (!list.length) return "";
-  const base = options.base || "./";
   const locale = options.locale === "en" ? "en" : "tr";
+  // EN: yalnızca `en.text` taşıyan öğeler, İngilizce metin ve /en/ bağlantısıyla.
+  const list = uniqueTickerItems(locale === "en" ? englishHomeTickerItems(items) : items);
+  if (!list.length) return "";
+  const scrolling = list.length >= MIN_SCROLLING_ITEMS;
+  const base = options.base || "./";
   const words = copyFor(locale);
   const group = (hidden) => `<ul class="home-ticker__group"${hidden ? ' aria-hidden="true"' : ""}>${list.map((item) => itemHtml(item, { base, hidden, locale })).join("")}</ul>`;
   const localeAttr = locale === "en" ? ' data-home-ticker-locale="en"' : "";
   return `<link rel="stylesheet" href="${base}home-ticker.css" />
-<section class="home-ticker home-ticker--top" data-home-ticker${localeAttr} aria-labelledby="home-ticker-title">
-  <div class="container-wide home-ticker__inner${words.all ? " home-ticker__inner--with-all" : ""}">
+<section class="home-ticker home-ticker--top${scrolling ? "" : " home-ticker--static"}" data-home-ticker${localeAttr} aria-labelledby="home-ticker-title">
+  <div class="container-wide home-ticker__inner">
     <h2 class="home-ticker__label" id="home-ticker-title">${escapeHtml(words.title)}</h2>
     <div class="home-ticker__viewport">
-      <div class="home-ticker__track" style="--home-ticker-duration:${tickerDurationSeconds(list)}s">${group(false)}${group(true)}</div>
-    </div>
-    <button type="button" class="home-ticker__toggle" data-home-ticker-toggle aria-pressed="false" aria-label="${escapeHtml(words.pauseAria)}">${escapeHtml(words.pause)}</button>${words.all ? `
-    <a class="home-ticker__all" href="${escapeHtml(`${base}${TRANSFER_RADAR_HREF}`)}" aria-label="${escapeHtml(words.allAria)}">${escapeHtml(words.all)}</a>` : ""}
+      <div class="home-ticker__track" style="--home-ticker-duration:${tickerDurationSeconds(list)}s">${group(false)}${scrolling ? group(true) : ""}</div>
+    </div>${scrolling ? `
+    <button type="button" class="home-ticker__toggle" data-home-ticker-toggle aria-pressed="false" aria-label="${escapeHtml(words.pauseAria)}">${escapeHtml(words.pause)}</button>` : ""}
   </div>
 </section>
 <script src="${base}home-ticker.js" defer></script>`;

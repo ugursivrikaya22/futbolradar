@@ -57,6 +57,8 @@ function navList(locale, group) {
     // (etiketinde "(TR)", işaretlemede `hreflang="tr"`). Gerekçe
     // services/i18n.js içindeki NAV_KEYS.en yorumunda.
     trOnly: Boolean(item.trOnly),
+    // Geniş masaüstü satırında kısa etiket (bkz. page.css → NAV KISA ETİKET).
+    shortLabel: item.shortKey ? t(item.shortKey, locale) : null,
     key: item.key
   }));
 }
@@ -156,6 +158,12 @@ function linkList(items, base, locale, options = {}) {
       // Geniş masaüstü satırına sığmayan öğe (bkz. page.css → DESKTOP_DRAWER)
       // yalnızca üst menüde işaretlenir; çekmece ve alt bilgide görünür kalır.
       const drawerOnly = options.showBadges && DESKTOP_DRAWER_KEYS.has(item.key) ? " data-nav-drawer-only" : "";
+      // KISA ETİKET: tek satırlık masaüstü çubuğu (≥1366 px) on iki bağlantıyı
+      // tam adlarla taşıyamıyor. Yalnızca üst menüde iki etiket basılır, CSS
+      // birini gösterir; erişilebilir ad her zaman tam etikettir (aria-label).
+      if (options.showBadges && item.shortLabel && item.shortLabel !== item.label) {
+        return `<a href="${base}${item.href}"${attributes}${drawerOnly} aria-label="${escapeHtml(item.label)}${suffix}"><span class="nav-label-full">${escapeHtml(item.label)}${suffix}</span><span class="nav-label-short">${escapeHtml(item.shortLabel)}</span>${badge}</a>`;
+      }
       return `<a href="${base}${item.href}"${attributes}${drawerOnly}>${escapeHtml(item.label)}${suffix}${badge}</a>`;
     })
     .join("");
@@ -241,6 +249,14 @@ export function siteHeader(options = {}) {
     desktop: `<button class="nav-search-toggle nav-search-toggle-desktop" type="button" data-search-open aria-label="${escapeHtml(t("nav.search", locale))}" aria-expanded="false" title="${escapeHtml(t("nav.search", locale))}">${ICONS.search}</button>`
   };
 
+  // WHERE TO WATCH — İngilizce üst çubukta KATLANMAYAN düğme. Menü dar
+  // ekranda ve 1366 px altındaki masaüstünde hamburgere katlanıyor; yayın
+  // rehberi ise her sayfada her zaman görünmeli. Bu yüzden düğme dil kutusu
+  // gibi doğrudan `.nav` altında durur (menü listesinde de ayrıca yer alır).
+  const watchButton = locale === "en"
+    ? `<a class="nav-watch" href="${base}en/where-to-watch.html" data-nav-watch><span class="nav-watch-icon" aria-hidden="true">📺</span><span class="nav-watch-label">${escapeHtml(t("nav.whereToWatch", locale))}</span></a>`
+    : "";
+
   return `<header class="topbar topbar-premium" data-shared-layout="header">
       <div class="topbar-inner">
         <nav class="container-wide nav" aria-label="${escapeHtml(t("nav.ariaLabel", locale))}">
@@ -248,7 +264,7 @@ export function siteHeader(options = {}) {
             <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 12 17 8"/><circle cx="12" cy="12" r="1.6" fill="currentColor" stroke="none"/></svg></span>
             <span class="brand-text"><b>Futbol</b>Radar</span>
           </a>
-          ${searchToggles.mobile}${languageSwitch(base, locale, options.altHref)}
+          ${watchButton}${searchToggles.mobile}${languageSwitch(base, locale, options.altHref)}
           <button class="nav-toggle" type="button" aria-label="${escapeHtml(t("nav.openMenu", locale))}" aria-expanded="false" aria-controls="primary-menu"><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span><span class="nav-toggle-bar"></span></button>
           <div class="nav-menu" id="primary-menu">
             <div class="nav-links">${primary}</div>
@@ -317,6 +333,36 @@ function localizeAttribution(value, locale) {
 }
 
 /**
+ * Kompakt bantta tek öğenin gösterilen en fazla uzunluğu (karakter). Daha
+ * uzun başlık KELİME SINIRINDA kısaltılır; tam metin aria-label'da kalır.
+ * Eskiden başlık CSS ile karakter sınırında kesiliyordu ("iddiaya gö").
+ */
+export const COMPACT_TICKER_TEXT_LIMIT = 90;
+
+/**
+ * Metni `limit` karakteri aşmayacak şekilde, KELİME SINIRINDA kısaltır ve
+ * sonuna "…" koyar. Kısaltma sonrası dangling noktalama (", ; : - –) ve
+ * boşluk temizlenir; tek bir uzun sözcük sınırı aşıyorsa o sözcük kesilmez,
+ * ondan önceki sözcüklerde durulur (ilk sözcük bile sığmıyorsa tamamı döner).
+ * Sınırı aşmayan metin DEĞİŞMEDEN döner.
+ */
+export function shortenTickerText(value, limit = COMPACT_TICKER_TEXT_LIMIT) {
+  const text = String(value ?? "").replace(/\s+/g, " ").trim();
+  if (text.length <= limit) return text;
+  const words = text.split(" ");
+  let out = "";
+  for (const word of words) {
+    const next = out ? `${out} ${word}` : word;
+    // "…" için bir karakter pay bırak.
+    if (next.length > limit - 1) break;
+    out = next;
+  }
+  if (!out) return text;
+  out = out.replace(/[\s,;:\-–—]+$/u, "");
+  return `${out}…`;
+}
+
+/**
  * İstemci bandı için paylaşılan veri yükü. Sunucudaki `newsTicker` ile AYNI
  * bağlantı kuralını (`resolveTickerHref`) ve aynı kompakt öğe sınırını
  * kullanır; yalnızca sayfaya göre değişen önek (`base`) burada YOKTUR —
@@ -337,7 +383,9 @@ export function tickerFeedPayload({ tr, en } = {}) {
       items: rows.map((item) => {
         const { href, external } = resolveTickerHref(item.href, allHref);
         const attribution = localizeAttribution(item.publisher || item.sourceName || "", locale);
-        const out = { href, text: String(item.text || "") };
+        const fullText = String(item.text || "");
+        const out = { href, text: shortenTickerText(fullText) };
+        if (out.text !== fullText) out.fullText = fullText;
         if (external) out.external = true;
         if (item.label) out.label = String(item.label);
         if (item.confidenceBadge) {
@@ -416,12 +464,15 @@ export function newsTicker(options = {}) {
     // arkasındaki kurumu hiçbir yerde göremiyordu. Yayıncı adı artık hem
     // ekran okuyucuya hem de fareyle üzerine gelene gösteriliyor.
     const attribution = localizeAttribution(item.publisher || item.sourceName || "", locale);
+    // Kompakt bantta başlık kelime sınırında kısaltılır; ekran okuyucu ve
+    // arama için tam metin aria-label'da kalır.
+    const shownText = compact ? shortenTickerText(item.text) : item.text;
     const ariaText = item.confidenceBadge
       ? `${item.confidenceBadge}: ${item.text}`
       : item.text;
     const sourceWord = locale === "en" ? "source" : "kaynak";
     const sourceTitle = locale === "en" ? "Source" : "Kaynak";
-    const aria = attribution || item.confidenceBadge
+    const aria = attribution || item.confidenceBadge || shownText !== item.text
       ? ` aria-label="${escapeHtml(`${ariaText}${attribution ? ` — ${sourceWord}: ${attribution}` : ""}`)}"`
       : "";
     const title = attribution ? ` title="${escapeHtml(`${sourceTitle}: ${attribution}`)}"` : "";
@@ -434,7 +485,7 @@ export function newsTicker(options = {}) {
       ? `<span class="news-ticker-source">${escapeHtml(attribution)}</span>`
       : "";
 
-    return `<a class="news-ticker-item" href="${escapeHtml(href)}"${rel}${aria}${title}>${langMark}${label}${confidence}<span>${escapeHtml(item.text)}</span>${sourceMark}</a>`;
+    return `<a class="news-ticker-item" href="${escapeHtml(href)}"${rel}${aria}${title}>${langMark}${label}${confidence}<span class="news-ticker-text">${escapeHtml(shownText)}</span>${sourceMark}</a>`;
   };
 
   const track = items.map(renderItem).join('<span class="news-ticker-sep" aria-hidden="true"></span>');

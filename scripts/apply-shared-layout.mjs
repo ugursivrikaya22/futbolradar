@@ -18,9 +18,11 @@ import { buildTickerFeed } from "./lib/tickerFeed.mjs";
 import { buildEnTickerItems } from "./lib/enTicker.mjs";
 import { liveTickerBlock, LIVE_TICKER_PAGES } from "./lib/liveScoresTicker.mjs";
 import { renderHomeTicker } from "./lib/homeTicker.mjs";
+import { whereToWatchStripHtml } from "./lib/whereToWatch.mjs";
 
 const requireHomeTicker = createRequire(import.meta.url);
-const { readTickerFile, selectHomeTickerItems } = requireHomeTicker("../services/homeTicker.js");
+const { homeTickerCandidates, selectHomeTickerItems } = requireHomeTicker("../services/homeTicker.js");
+const { readFixtures } = requireHomeTicker("../services/tickerFreshness.js");
 
 const { counterpartPath, localeOfPath } = createRequire(import.meta.url)("../services/i18n.js");
 const { selectLiveTickerRecords } = createRequire(import.meta.url)("../services/liveScoresTicker.js");
@@ -36,6 +38,9 @@ const LIVE_TICKER_RE = /[\t ]*<!-- shared-layout:live-ticker:start -->[\s\S]*?<!
 // Eski transfer bandının işaretçisi: bir önceki derlemenin bandı hâlâ
 // sayfada duruyor olabilir, bu geçiş derlemesinde de temizlenir.
 const LEGACY_TRANSFER_TICKER_RE = /[\t ]*<!-- shared-layout:transfer-ticker:start -->[\s\S]*?<!-- shared-layout:transfer-ticker:end -->\n?/g;
+// "Where to watch today's matches →" şeridi: İngilizce ana sayfa ve maç
+// sayfalarının en üstünde, başlığın hemen altında (bkz. wantsWatchStrip).
+const WATCH_STRIP_RE = /[\t ]*<!-- shared-layout:wtw-strip:start -->[\s\S]*?<!-- shared-layout:wtw-strip:end -->\n?/g;
 const HOME_TICKER_RE = /[\t ]*<!-- shared-layout:home-ticker:start -->[\s\S]*?<!-- shared-layout:home-ticker:end -->\n?/g;
 
 function readGeneratedFile(file) {
@@ -211,7 +216,7 @@ const files = [...collectHtmlFiles(root), ...collectHtmlFiles(path.join(root, "p
     return onlyArgs.some((wanted) => rel === wanted || rel === `public/${wanted}` || rel.endsWith(`/${wanted}`));
   });
 
-const homeTickerSelected = selectHomeTickerItems(readTickerFile(path.join(root, "data", "ticker.json")));
+const homeTickerSelected = selectHomeTickerItems(homeTickerCandidates({ root }), { matches: readFixtures(root) });
 const HOME_TICKER_PAGES = new Set(["en/index.html"]);
 
 let updated = 0;
@@ -271,21 +276,30 @@ for (const file of files) {
 
   // Transfer Radar on the English homepage sits in the same slot as the
   // Turkish band: immediately under Son Dakika / Headlines, above live scores.
-  // Chrome is English; sourced item text is left in the original language
-  // (lang="tr") rather than machine-translated.
+  // Only items carrying English text (`en.text`) are shown, linked to /en/
+  // pages; Turkish items are never shown here (renderHomeTicker filters).
   const wantsHomeTicker = HOME_TICKER_PAGES.has(sitePath);
   const homeTicker = wantsHomeTicker
     ? renderHomeTicker(homeTickerSelected.items, { base, locale: "en" })
     : "";
 
+  const wantsWatchStrip = locale === "en" && (
+    sitePath === "en/index.html" ||
+    sitePath === "en/todays-matches.html" ||
+    sitePath === "en/match-centre.html" ||
+    /^en\/match\/[^/]+\.html$/.test(sitePath)
+  );
+  const watchStrip = wantsWatchStrip ? whereToWatchStripHtml(base) : "";
+
   const headerBlock = [
     siteHeader({ base, locale, altHref }),
+    watchStrip ? `\n      <!-- shared-layout:wtw-strip:start -->${watchStrip}<!-- shared-layout:wtw-strip:end -->` : "",
     ticker ? `\n      <!-- shared-layout:ticker:start -->${ticker}<!-- shared-layout:ticker:end -->` : "",
     homeTicker ? `\n      <!-- shared-layout:home-ticker:start -->${homeTicker}<!-- shared-layout:home-ticker:end -->` : "",
     liveTicker ? `\n      <!-- shared-layout:live-ticker:start -->${liveTicker}<!-- shared-layout:live-ticker:end -->` : ""
   ].join("");
 
-  let next = original.replace(LIVE_TICKER_RE, "").replace(LEGACY_TRANSFER_TICKER_RE, "").replace(HOME_TICKER_RE, "");
+  let next = original.replace(WATCH_STRIP_RE, "").replace(LIVE_TICKER_RE, "").replace(LEGACY_TRANSFER_TICKER_RE, "").replace(HOME_TICKER_RE, "");
   next = next.replace(TICKER_RE, "");
   next = next.replace(HEADER_RE, () => headerBlock);
   next = next.replace(FOOTER_RE, () => siteFooter({ base, locale }));

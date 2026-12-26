@@ -51,10 +51,11 @@
   // suspended match is still under way and is polled like any other.
   //
   // There used to be two lists that had drifted apart. The card list lacked
-  // the stoppage codes, so one suspended match in the light ?live=all feed
-  // made payloadIsLiveFeed() treat that feed as the full day and wipe the
-  // upcoming cards printed at build time. The counter list lacked IN_PLAY, BT
-  // and PAUSED, so a card could be live while "Live" did not count it.
+  // the stoppage codes: the day list dropped a suspended match while "Live"
+  // still counted it, and one suspended match in the ?live=all feed made
+  // payloadIsLiveFeed() reject the whole feed, so no live score on the page
+  // was patched until that match resumed. The counter list lacked IN_PLAY,
+  // BT and PAUSED, so a card could be live while "Live" did not count it.
   // scripts/test-en-live-scores.mjs checks this set against the server's.
   var PLAYING_TOKENS = ['LIVE', 'IN_PLAY', '1H', '2H', 'ET', 'P', 'HALFTIME', 'HT', 'BT', 'PAUSED'];
   var STOPPAGE_TOKENS = ['INTERRUPTED', 'INT', 'SUSPENDED', 'SUSP'];
@@ -225,10 +226,11 @@
       var id = String(row.id || '');
       if (!id) return;
       var card = buildFixtureCard(row);
-      // Every card this merge adds is one it must be able to retire. Only a
-      // card in the 'live' phase carried the marker, so a paused / suspended
-      // row (or a live one without a score yet) stayed on the page after the
-      // match had left the feed.
+      // Every card the live merge writes is an in-play card, whatever phase
+      // it renders as. Only the 'live' phase carried the marker, so with a
+      // paused / suspended match (or a live one without a score yet) as the
+      // only one in play the page fell back to the slow 60 s refresh, and
+      // this merge could not retire the card it had written.
       card.setAttribute('data-live-card', '');
       var existing = findHomeCard(id);
       if (existing) existing.replaceWith(card);
@@ -249,24 +251,21 @@
   function refresh() {
     var date = new URLSearchParams(location.search).get('date') || dayFormat.format(new Date());
     var homeOnly = target.hasAttribute('data-home-only');
-    var request = homeOnly
-      ? fetchLiveAll()
-      : json('/api/matches?locale=en&date=' + encodeURIComponent(date));
+    // Gün listesi çalışma anındaki /api/matches yanıtıdır. Statik "no
+    // verified matches" yedeği, bu yanıtın İstanbul gününde maç varken
+    // ekranda kalmaz. live=all yalnızca skoru yamar; boş canlı akış
+    // günün programını silmez.
+    var request = json('/api/matches?locale=en' + (homeOnly ? '' : '&date=' + encodeURIComponent(date)));
     request.then(function (payload) {
       if (!payload.ok || !Array.isArray(payload.data)) throw new Error('unavailable');
       return { rows: payload.data, confirmed: payload.meta && payload.meta.fixtureHealth && payload.meta.fixtureHealth.state === 'empty-confirmed' };
     }).catch(function () {
-      // Homepage already has the build-time list. Do not fall back to the
-      // multi-megabyte calendar when the light live feed is down.
+      // Gün ucu yoksa derlemenin bastığı yedek kalır. Boş bir "maç yok"
+      // cümlesi, ucun hiç yanıt vermediği durumda uydurulmaz.
       if (homeOnly) return { keepStatic: true, rows: [] };
       return json('/data/fixture-calendar.json').then(function (calendar) { return { rows: calendar.matches || [], confirmed: false }; });
     }).then(function (result) {
-      if (result.keepStatic) return;
-      if (homeOnly && payloadIsLiveFeed(result.rows)) {
-        mergeHomeLive(result.rows);
-        target.dataset.fixtureDate = date;
-        return;
-      }
+      if (result.keepStatic) return result;
       var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && day(row) === date; });
       updateQuickStats(countsOf(rows));
       if (homeOnly) rows = rows.filter(function (row) {
@@ -275,7 +274,9 @@
         if ([row.status,row.providerStatus,row.matchStatus].some(function (value) { return terminal.includes(String(value || '').toUpperCase()); })) return false;
         var kickoff = Date.parse(row.kickoff);
         if (isLiveStatus(status)) return homeKeepsLiveRow(row, Date.now());
-        return ['SCHEDULED','TIMED','NS','TBD'].includes(status) && kickoff >= Date.now();
+        // TBD: the stored hour is a placeholder; rows are already limited to today.
+        if (statusTokens(row).indexOf('TBD') !== -1) return true;
+        return ['SCHEDULED','TIMED','NS'].includes(status) && kickoff >= Date.now();
       });
       if (!homeOnly && !rows.length && target.dataset.fixtureDate === date && target.querySelector('[data-fixture-id]')) return;
       var fragment = document.createDocumentFragment();
@@ -300,6 +301,12 @@
       }
       document.dispatchEvent(new CustomEvent('futbolradar:rendered', {detail:{target:target}}));
       document.dispatchEvent(new CustomEvent('futbolradar:score-snapshot', {detail:{matches:rows}}));
+      return result;
+    }).then(function (result) {
+      if (!homeOnly || !result || result.keepStatic) return;
+      return fetchLiveAll().then(function (payload) {
+        if (payload && payload.ok && Array.isArray(payload.data) && payloadIsLiveFeed(payload.data)) mergeHomeLive(payload.data);
+      }).catch(function () {});
     }).catch(function () {
       if (target.dataset.fixtureDate && target.dataset.fixtureDate !== date) target.textContent = 'The match schedule is being updated. Please check again shortly.';
     }).finally(function () {

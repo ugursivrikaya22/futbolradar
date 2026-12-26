@@ -24,6 +24,7 @@ import { pathToFileURL } from "node:url";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
 import { columnTeams, matchPageFor, teamStandingsLink } from "./lib/clusterLinks.mjs";
+import { enCoverPngPath, enCoverSvgPath } from "./lib/enShareCard.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
@@ -38,6 +39,7 @@ const {
 } = require("../services/columnService.js");
 // Dış kaynak künyesi `nofollow` taşır; kural services/sourceLinks.js.
 const { SOURCE_LINK_REL } = require("../services/sourceLinks.js");
+const { FEATURED_MAX_AGE_MS } = require("../services/homeFreshness.js");
 const { columnShareHtml } = require("../services/columnShare.js");
 // Yayıncı düğümü (logo dahil) haber sayfalarıyla aynı tek tanımdan gelir.
 const { publisherNode } = require("../services/newsArticleSchema.js");
@@ -241,12 +243,16 @@ export function pickFeaturedColumn(columns, now = Date.now()) {
   return dated.length ? dated[0].column : null;
 }
 
-export function featuredColumnHtml(columns, now = Date.now()) {
+export function featuredColumnHtml(columns, now = Date.now(), { maxAgeMs = Infinity } = {}) {
   const column = pickFeaturedColumn(columns, now);
   if (!column) return "";
+  // Ana sayfa vitrini 48 saatten eski yazıyı "öne çıkan" diye sunmaz (services/homeFreshness.js).
+  const published = Date.parse(column.date);
+  if (now - published >= maxAgeMs) return "";
   const href = escapeHtml(`./${cleanPublicPath(column.path)}`);
   const badge = column.contentType || column.badge || OPINION_BADGE;
-  return `<article class="home-featured-column__card" data-card="featured-column">
+  const expires = Number.isFinite(maxAgeMs) ? ` data-expires="${new Date(published + maxAgeMs).toISOString()}"` : "";
+  return `<article class="home-featured-column__card" data-card="featured-column"${expires}>
             <div class="home-featured-column__meta">
               <span class="column-badge">${escapeHtml(badge)}</span>
               ${column.categoryLabel ? `<span class="column-category">${escapeHtml(column.categoryLabel)}</span>` : ""}
@@ -257,6 +263,56 @@ export function featuredColumnHtml(columns, now = Date.now()) {
             <div class="home-featured-column__foot">
               <span class="home-featured-column__author">${escapeHtml(column.author)}</span>
               <a class="home-featured-column__cta" href="${href}" aria-label="Devamını Oku: ${escapeHtml(column.title)}">Devamını Oku <span aria-hidden="true">→</span></a>
+            </div>
+          </article>`;
+}
+
+/**
+ * ANA SAYFA "HAFTANIN 11'İ" KARTI.
+ *
+ * Haftanın 11'i köşe yazı olarak yayımlanıyor ama ana sayfada köşe
+ * listesinin içinde, sayfanın altında kalıyordu. Bu kart onu canlı skor
+ * ve maç vitrininin hemen altına, puan durumunun üstüne çıkarır.
+ *
+ * Seçim elle yapılmaz: `articleSection` ya da etiketi "Haftanın 11'i" olan
+ * yayımlanmış yazılar içinden tarihi en yeni olan. Yeni hafta gelene kadar
+ * yerinde kalsın diye ömrü 8 gündür; daha eskiyse kart boş döner ve bölüm
+ * `hidden` olur. Gelecek tarihli (zamanlanmış) yazı seçilmez.
+ */
+export const TEAM_OF_WEEK_LABEL = "Haftanın 11'i";
+export const TEAM_OF_WEEK_MAX_AGE_MS = 8 * 24 * 3600 * 1000;
+
+function isTeamOfWeekColumn(column) {
+  if (!column) return false;
+  const label = TEAM_OF_WEEK_LABEL.toLocaleLowerCase("tr");
+  if (String(column.articleSection || "").toLocaleLowerCase("tr") === label) return true;
+  return Array.isArray(column.tags) && column.tags.some((tag) => String(tag).toLocaleLowerCase("tr") === label);
+}
+
+export function pickTeamOfWeekColumn(columns, now = Date.now()) {
+  return pickFeaturedColumn((columns || []).filter(isTeamOfWeekColumn), now);
+}
+
+export function teamOfWeekHomeHtml(columns, now = Date.now(), { maxAgeMs = TEAM_OF_WEEK_MAX_AGE_MS } = {}) {
+  const column = pickTeamOfWeekColumn(columns, now);
+  if (!column) return "";
+  const published = Date.parse(column.date);
+  if (now - published >= maxAgeMs) return "";
+  const href = escapeHtml(`./${cleanPublicPath(column.path)}`);
+  const summary = column.excerpt || column.spot;
+  const quote = column.pullQuote && column.pullQuote.text;
+  return `<article class="home-team-of-week__card" data-card="team-of-week" data-expires="${new Date(published + maxAgeMs).toISOString()}">
+            <div class="home-team-of-week__meta">
+              <span class="home-team-of-week__kicker">⭐ ${escapeHtml(TEAM_OF_WEEK_LABEL)}</span>
+              <time datetime="${escapeHtml(column.date)}">${escapeHtml(formatDate(column.date, column.locale))}</time>
+            </div>
+            <h2 class="home-team-of-week__title" id="home-team-of-week-title"><a href="${href}">${escapeHtml(column.title)}</a></h2>
+            ${column.teamOfWeek && /\.svg$/i.test(column.featuredImage || "") ? `<a class="home-team-of-week__pitch" href="${href}" tabindex="-1" aria-hidden="true"><img src="./${escapeHtml(column.featuredImage)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /></a>` : ""}
+            ${summary ? `<p class="home-team-of-week__excerpt">${escapeHtml(summary)}</p>` : ""}
+            ${quote ? `<p class="home-team-of-week__quote">${escapeHtml(quote)}</p>` : ""}
+            <div class="home-team-of-week__foot">
+              <span class="home-team-of-week__ask">Sizin 11'iniz hangisi?</span>
+              <a class="home-team-of-week__cta" href="${href}" aria-label="Haftanın 11'ini gör: ${escapeHtml(column.title)}">Haftanın 11'ini Gör <span aria-hidden="true">→</span></a>
             </div>
           </article>`;
 }
@@ -306,14 +362,14 @@ const PAGE_STRINGS = {
     lang: "tr", ogLocale: "tr_TR", inLanguage: "tr-TR",
     breadcrumbLabel: "Sayfa yolu", home: "Ana Sayfa",
     indexPath: "kose-yazilari.html", backAll: "Tüm Köşe Yazıları",
-    updateLabel: "Güncelleme", sources: "Kaynaklar",
+    updateLabel: "Güncelleme", sources: "Kaynaklar", related: "İlgili sayfalar",
     byline: (author, title) => `${author} yazdı: ${title}`
   },
   en: {
     lang: "en", ogLocale: "en_GB", inLanguage: "en-GB",
     breadcrumbLabel: "Breadcrumb", home: "Home",
     indexPath: "en/columns.html", backAll: "All columns",
-    updateLabel: "Update", sources: "Sources",
+    updateLabel: "Update", sources: "Sources", related: "Related pages",
     byline: (author, title) => `${author} wrote: ${title}`
   }
 };
@@ -436,6 +492,15 @@ function sportsEventJsonLd(event) {
   return ld;
 }
 
+/** İngilizce yazının paylaşım kartı — PNG'si depoda varsa. */
+function englishCover(column) {
+  const slug = path.basename(String(column.path || ""), ".html");
+  if (!slug) return null;
+  const png = enCoverPngPath(slug);
+  if (!fs.existsSync(path.join(root, png))) return null;
+  return { png, svg: enCoverSvgPath(slug) };
+}
+
 export function columnPageHtml(column, locale = "tr") {
   const copy = PAGE_STRINGS[locale === "en" ? "en" : "tr"];
   const url = publicUrl(column.path);
@@ -459,15 +524,30 @@ export function columnPageHtml(column, locale = "tr") {
   // `scripts/generate-og-images.mjs` ile aynı SVG'den rasterlenip depoya
   // işleniyor; `scripts/test-og-image.mjs` ikisinin de yerinde olduğunu
   // ve 1200×630 bildirimine uyduğunu denetliyor.
-  const shareImage = column.featuredImage
-    ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
-    : SHARE_IMAGE;
+  //
+  // İNGİLİZCE YAZI: yazının kendi İngilizce kartı (başlıklı, bkz.
+  // scripts/lib/enShareCard.mjs). PNG'si henüz üretilmemişse eski davranış
+  // sürer; /en için genel kart zaten apply-en-og-image ile İngilizceye döner.
+  const enCover = locale === "en" ? englishCover(column) : null;
+  const shareImage = enCover
+    ? publicAssetUrl(enCover.png)
+    : column.featuredImage
+      ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
+      : SHARE_IMAGE;
+  // Sayfa içi kapak: Türkçe METİNLİ kapak (assets/columns/*.svg) İngilizce
+  // sayfada İngilizce karta döner. Fotoğraf (jpg) ve genel kart olduğu gibi.
+  const inlineImage = enCover && /^assets\/columns\/[^/]+\.svg$/i.test(column.featuredImage || "")
+    ? enCover.svg
+    : column.featuredImage;
   const badge = column.contentType || column.badge;
   const updatesHtml = column.updates.length
     ? `<aside class="article-update-note column-updates" role="note">${column.updates.map((row) => `<strong>${escapeHtml(copy.updateLabel)} · <time datetime="${escapeHtml(row.date)}">${escapeHtml(formatDateTime(row.date, column.locale))}</time></strong><p>${inlineText(row.text, base)}</p>`).join("")}</aside>`
     : "";
   const sourcesHtml = column.sources.length
     ? `<section class="article-sources" aria-labelledby="column-sources-title"><h2 id="column-sources-title">${escapeHtml(copy.sources)}</h2><ul>${column.sources.map((row) => `<li><a href="${escapeHtml(row.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(row.label)}</a></li>`).join("")}</ul></section>`
+    : "";
+  const relatedHtml = column.relatedLinks.length
+    ? `<nav class="article-sources column-related-links" aria-labelledby="column-related-title"><h2 id="column-related-title">${escapeHtml(copy.related)}</h2><ul>${column.relatedLinks.map((row) => `<li><a href="${escapeHtml(`${base}${canonicalTarget(row.href)}`)}">${escapeHtml(row.label)}</a></li>`).join("")}</ul></nav>`
     : "";
   // "## " önekli satır ara başlıktır: yazının kendi bölüm başlıkları
   // (ör. "Olumlu Yanlar") paragraf değil <h2> olarak basılır.
@@ -500,7 +580,7 @@ export function columnPageHtml(column, locale = "tr") {
     dateModified: column.updates.length ? column.updates[0].date : column.date,
     author: { "@type": schemaAuthorType(column.author), name: column.author, url: `${DOMAIN}/${column.authorPath}` },
     publisher: publisherNode(),
-    articleSection: column.categoryLabel,
+    articleSection: column.articleSection || column.categoryLabel,
     keywords: (column.keywords && column.keywords.length ? column.keywords : column.tags).join(", "),
     mainEntityOfPage: url,
     image: shareImage,
@@ -535,6 +615,9 @@ export function columnPageHtml(column, locale = "tr") {
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDescription)}" />${column.keywords && column.keywords.length ? `\n    <meta name="keywords" content="${escapeHtml(column.keywords.join(", "))}" />` : ""}
     <link rel="canonical" href="${escapeHtml(url)}" />
+    ${column.counterpartPath ? `<link rel="alternate" hreflang="tr" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />
+    <link rel="alternate" hreflang="en" href="${escapeHtml(publicUrl(locale === "en" ? column.path : column.counterpartPath))}" />
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />` : ""}
     <meta name="robots" content="${ROBOTS_INDEX}" />
     <meta name="theme-color" content="#0b8f5a" />
     <meta property="og:type" content="article" />
@@ -553,7 +636,7 @@ export function columnPageHtml(column, locale = "tr") {
     <meta name="twitter:image" content="${escapeHtml(shareImage)}" />
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
-    <link rel="stylesheet" href="${base}page.css" />${(column.pullQuote || (column.stats && column.stats.length) || column.matchCard) ? `\n    <link rel="stylesheet" href="${base}column-showcase.css" />` : ""}
+    <link rel="stylesheet" href="${base}page.css" />${(column.pullQuote || (column.stats && column.stats.length) || column.matchCard || column.matchSummary) ? `\n    <link rel="stylesheet" href="${base}column-showcase.css" />` : ""}
     <script type="application/ld+json">${JSON.stringify(jsonLd)}</script>
     <script type="application/ld+json">${JSON.stringify(breadcrumbLd)}</script>
     ${eventLd ? `<script type="application/ld+json">${JSON.stringify(eventLd)}</script>` : ""}
@@ -576,7 +659,7 @@ export function columnPageHtml(column, locale = "tr") {
           </div>
         </header>
 
-        ${column.featuredImage ? `<figure class="column-featured-image"><img src="${escapeHtml(relativeAssetUrl(column.featuredImage, base))}" alt="${escapeHtml(column.featuredImageAlt || column.title)}" loading="eager" decoding="async" /></figure>` : ""}
+        ${inlineImage ? `<figure class="column-featured-image"><img src="${escapeHtml(relativeAssetUrl(inlineImage, base))}" alt="${escapeHtml(column.featuredImageAlt || column.title)}" loading="eager" decoding="async" /></figure>` : ""}
         ${standfirst ? `<p class="column-standfirst">${escapeHtml(standfirst)}</p>` : ""}${showcaseHtml}
         <p class="column-disclaimer">${escapeHtml(column.disclaimer)}</p>
         ${updatesHtml}
@@ -584,6 +667,10 @@ export function columnPageHtml(column, locale = "tr") {
         <div class="column-body">
         ${body}
         </div>
+
+        ${column.matchSummary ? `<aside class="column-match-card"><p class="column-match-note">${escapeHtml(column.matchSummary)}</p></aside>` : ""}
+
+        ${relatedHtml}
 
         ${sourcesHtml}
 
@@ -810,8 +897,11 @@ export function generateColumnPages() {
     const hiddenSlugs = columns.filter((column) => column.hideFromHome).map((column) => path.basename(String(column.path || column.id), ".html")).join(" ");
     html = html.replace(/(<div class="column-grid column-grid-home" data-api-target="home-columns")( data-hide-slugs="[^"]*")?/, (_, head) => hiddenSlugs ? `${head} data-hide-slugs="${escapeHtml(hiddenSlugs)}"` : head);
 
+    // Haftanın 11'i üstteki kendi kartında görünüyorsa öne çıkan köşe alanında tekrar etmesin.
+    const teamOfWeekShown = teamOfWeekHomeHtml(homeColumns, Date.now()) ? pickTeamOfWeekColumn(homeColumns, Date.now()) : null;
+    const featuredPool = teamOfWeekShown ? homeColumns.filter((column) => column !== teamOfWeekShown) : homeColumns;
     // Öne çıkan köşe yazısı: en yeni yayımlanmış yazı, her derlemede yeniden seçilir.
-    const featured = featuredColumnHtml(homeColumns);
+    const featured = featuredColumnHtml(featuredPool, Date.now(), { maxAgeMs: FEATURED_MAX_AGE_MS });
     html = replaceSlot(html, "home-featured-column", featured);
     const featuredTag = (html.match(/<section\b[^>]*\bdata-featured-column\b[^>]*>/) || [])[0];
     if (featuredTag) {
@@ -821,6 +911,18 @@ export function generateColumnPages() {
         : (hasHidden ? featuredTag : featuredTag.replace(/>$/, " hidden>"));
       html = html.replace(featuredTag, nextTag);
     }
+    // Haftanın 11'i: üstte ayrı kart (8 gün yerinde kalır, sonra bölüm gizlenir).
+    const teamOfWeek = teamOfWeekHomeHtml(homeColumns, Date.now());
+    html = replaceSlot(html, "home-team-of-week", teamOfWeek);
+    const teamOfWeekTag = (html.match(/<section\b[^>]*\bdata-team-of-week\b[^>]*>/) || [])[0];
+    if (teamOfWeekTag) {
+      const hasHidden = /\s+hidden(?=[\s>])/.test(teamOfWeekTag);
+      const nextTag = teamOfWeek.trim()
+        ? teamOfWeekTag.replace(/\s+hidden(?=[\s>])/, "")
+        : (hasHidden ? teamOfWeekTag : teamOfWeekTag.replace(/>$/, " hidden>"));
+      html = html.replace(teamOfWeekTag, nextTag);
+    }
+
     html = html.replace(
       /(<a class="section-link" href="\.\/kose-yazilari\.html">)[^<]*(<\/a>)/,
       "$1Tüm Köşe Yazıları$2"

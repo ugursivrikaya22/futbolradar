@@ -40,7 +40,7 @@ function item(overrides = {}) {
     category: "official",
     confidence: "confirmed",
     text: "Örnek başlık",
-    timestamp: "2026-07-30T12:00:00+03:00",
+    timestamp: "2026-07-31T12:00:00+03:00",
     // Varsayılan kategori "official"; o kategori resmî ağız gerektirdiği
     // için kurgu da kulübün kendi alanını taşır.
     source: { name: "Kaynak", url: "https://www.galatasaray.org/haber/ornek" },
@@ -198,59 +198,43 @@ function item(overrides = {}) {
   }, { now });
   assert.equal(fresh.items.length, 1, "üç günden yeni resmî açıklama kalmalı");
 
-  // İKİ İSTİSNA, İKİSİ DE UZATIR: (a) maç programı duyurusu KENDİ BİTİŞ
-  // TARİHİNİ taşıyorsa varsayılanı aşabilir — süresiz asılı kalmaz, maç
-  // gelince kendiliğinden düşer. `expiresAt` yoksa o da varsayılana tabidir.
+  // 48 SAAT SERT TAVAN (services/tickerFreshness.js, Kasım 2026): eskiden
+  // tarihli maç programı 14 güne, `important` haber 5 güne uzayabiliyordu;
+  // şeritte oynanmış maçların ön izlemeleri ve haftalık duyurular kalıyordu.
+  // Artık hiçbir istisna 48 saati aşamaz; yalnızca kısaltabilir.
   const datedFixture = normalizeTickerItems({
     items: [item({
       id: "tarihli-fikstur", category: "fixture", confidence: "confirmed",
       text: "14 Ağustos'ta oynanacak", timestamp: old, expiresAt: "2026-08-20T12:00:00+03:00"
     })]
   }, { now });
-  assert.equal(datedFixture.items.length, 1, "bitiş tarihi taşıyan maç programı duyurusu kalabilir");
+  assert.equal(datedFixture.items.length, 0, "bitiş tarihi taşıyan maç programı da 48 saati aşamaz");
 
-  const undatedFixture = normalizeTickerItems({
-    items: [item({ id: "tarihsiz-fikstur", category: "fixture", confidence: "confirmed", text: "Program açıklandı", timestamp: old })]
+  const freshDatedFixture = normalizeTickerItems({
+    items: [item({
+      id: "taze-tarihli-fikstur", category: "fixture", confidence: "confirmed",
+      text: "14 Ağustos'ta oynanacak", timestamp: "2026-07-31T15:00:00+03:00", expiresAt: "2026-08-20T12:00:00+03:00"
+    })]
   }, { now });
-  assert.equal(undatedFixture.items.length, 0, "bitiş tarihi olmayan maç programı duyurusu varsayılana tabidir");
+  assert.equal(freshDatedFixture.items.length, 1, "48 saat içindeki tarihli maç programı kalır");
 
-  // (b) editörün `important: true` işaretlediği haber (data/news.json →
-  // `isFeatured: true`, bkz. refresh-news-ticker.mjs) 5 güne kadar kalabilir.
-  // 12 gün önce ("old") hâlâ bu pencereyi de aşar — işaret süresizlik demek
-  // değil, yalnızca 72 saati 120 saate uzatır.
-  const importantOld = normalizeTickerItems({
-    items: [item({ id: "eski-onemli", category: "official", confidence: "confirmed", text: "Eski önemli haber", timestamp: old, important: true })]
-  }, { now });
-  assert.equal(importantOld.items.length, 0, "5 günü de aşan önemli haber banda girmemeli");
-
-  // 4 gün önce (96 saat): normal 72 saati aşar ama 5 günlük pencerenin
-  // içindedir — `important` OLMADAN bu kayıt düşerdi (yukarıdaki "eski-resmi"
-  // ile aynı sınıf, yalnızca yaşı farklı).
-  const importantWithinWindow = normalizeTickerItems({
+  const importantWithinOldWindow = normalizeTickerItems({
     items: [item({
       id: "onemli-4-gun", category: "official", confidence: "confirmed",
       text: "Dört gün önce yayımlanan önemli haber", timestamp: "2026-07-28T14:20:00+03:00", important: true
     })]
   }, { now });
-  assert.equal(importantWithinWindow.items.length, 1, "72 saati aşan ama 5 günü aşmayan önemli haber kalmalı");
+  assert.equal(importantWithinOldWindow.items.length, 0, "önemli haber de 48 saatten sonra şeritten düşer");
 
-  const notImportantSameAge = normalizeTickerItems({
-    items: [item({
-      id: "onemsiz-4-gun", category: "official", confidence: "confirmed",
-      text: "Dört gün önce yayımlanan sıradan haber", timestamp: "2026-07-28T14:20:00+03:00"
-    })]
+  const justOver = normalizeTickerItems({
+    items: [item({ id: "elli-saat", category: "official", confidence: "confirmed", text: "Elli saatlik açıklama", timestamp: "2026-07-30T12:20:00+03:00" })]
   }, { now });
-  assert.equal(notImportantSameAge.items.length, 0, "aynı yaştaki işaretsiz haber normal 72 saatte düşmeli");
+  assert.equal(justOver.items.length, 0, "48 saati aşan resmî açıklama şeritten düşer");
 
-  // Kategori zaten önemli-eşiğinden uzunsa (tarihli fixture) kısaltmaz —
-  // ikisinin büyüğü uygulanır.
-  const importantDatedFixture = normalizeTickerItems({
-    items: [item({
-      id: "onemli-tarihli-fikstur", category: "fixture", confidence: "confirmed", important: true,
-      text: "Kura sonucu", timestamp: old, expiresAt: "2026-08-20T12:00:00+03:00"
-    })]
+  const justUnder = normalizeTickerItems({
+    items: [item({ id: "kirk-alti-saat", category: "official", confidence: "confirmed", text: "Kırk altı saatlik açıklama", timestamp: "2026-07-30T16:20:00+03:00" })]
   }, { now });
-  assert.equal(importantDatedFixture.items.length, 1, "important, kategorinin kendi daha uzun penceresini kısaltmamalı");
+  assert.equal(justUnder.items.length, 1, "48 saat içindeki açıklama kalır");
 
   assert.equal(validateTickerItem(item({ important: "evet" })).valid, false, "important alanı boolean olmayınca geçersiz olmalı");
 }
@@ -407,17 +391,17 @@ function item(overrides = {}) {
   );
   assert.equal(fresh.breaking, true, "6 saatlik son dakika hâlâ son dakika olmalı");
 
-  // Kurgu 72 saatlik raf ömrünün İÇİNDE ama 24 saatlik son dakika
+  // Kurgu 48 saatlik şerit penceresinin İÇİNDE ama 24 saatlik son dakika
   // penceresinin dışında: sınanan şey raf ömrü değil, rozetin sönmesi.
   const old = shelfLifeVerdict(
-    item({ breaking: true, timestamp: "2026-07-30T12:00:00+03:00" }),
+    item({ breaking: true, timestamp: "2026-07-31T08:00:00+03:00" }),
     now
   );
   assert.equal(old.drop, null, "penceresi dolan öğe banttan DÜŞMEZ, yalnızca rütbe iner");
   assert.equal(old.breaking, false, `${BREAKING_WINDOW_HOURS} saat sonra son dakika iddiası sürdürülemez`);
 
   const developing = shelfLifeVerdict(
-    item({ breaking: true, developing: true, timestamp: "2026-07-30T12:00:00+03:00" }),
+    item({ breaking: true, developing: true, timestamp: "2026-07-31T08:00:00+03:00" }),
     now
   );
   assert.equal(developing.breaking, true, "gelişme sürüyorsa pencere uzar");
@@ -470,9 +454,9 @@ function item(overrides = {}) {
   );
 
   const { items } = normalizeTickerItems({
-    items: [item({ timestamp: "2026-07-30T12:00:00+03:00", updatedAt: "2026-07-30T18:00:00+03:00" })]
+    items: [item({ timestamp: "2026-07-31T12:00:00+03:00", updatedAt: "2026-07-31T18:00:00+03:00" })]
   }, { now });
-  assert.equal(items[0].updatedAt, "2026-07-30T18:00:00+03:00", "son güncelleme banda taşınmalı");
+  assert.equal(items[0].updatedAt, "2026-07-31T18:00:00+03:00", "son güncelleme banda taşınmalı");
 }
 
 // ── 15. Gündem sırası editoryal ────────────────────────────────────────────
@@ -502,7 +486,7 @@ function item(overrides = {}) {
   const { items } = normalizeTickerItems({
     items: [
       item({ id: "avrupa", team: "Real Madrid", text: "Real Madrid açıklaması", timestamp: "2026-07-31T10:00:00+03:00" }),
-      item({ id: "besiktas", team: "Beşiktaş", text: "Beşiktaş açıklaması", timestamp: "2026-07-30T10:00:00+03:00" })
+      item({ id: "besiktas", team: "Beşiktaş", text: "Beşiktaş açıklaması", timestamp: "2026-07-30T18:00:00+03:00" })
     ]
   }, { now });
   assert.deepEqual(

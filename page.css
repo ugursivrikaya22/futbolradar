@@ -1793,6 +1793,14 @@ p {
         white-space: nowrap;
       }
 
+      /* Lider paneli dar: "Son güncelleme: … · Kaynak: TFF" damgası tek
+         satırda kalınca 1366 px'de paneli aşıp sayfaya yatay kaydırma
+         ekliyordu (test-clickable-browser: horizontal page overflow). */
+      .leaders-tabs__panel-body .data-stamp {
+        max-width: 100%;
+        white-space: normal;
+      }
+
       
 
       
@@ -12113,14 +12121,41 @@ body .container {
 }
 
 .news-ticker-compact .news-ticker-item {
-  flex: 1 1 auto;
+  /* Eşit pay, ama doğal genişliği aşmadan: kısa öğe ("Italy 3-1 Türkiye")
+     içeriği kadar yer alır, artan yer uzun başlıklara kalır. */
+  flex: 1 1 0;
+  max-width: max-content;
   min-width: 0;
   overflow: hidden;
 }
 
-.news-ticker-compact .news-ticker-item > span {
+/* Kompakt bantta KIRPILAN ŞEY YALNIZCA BAŞLIK olabilir, ve kelime
+   sınırında. Eskiden öğenin tamamı `overflow: hidden` ile karakter
+   sınırında kesiliyordu: "Italy 3", "iddiaya gö", dar ekranda etiketin
+   kendisi "S" / "Transfer i". Etiket, güven rozeti, dil işareti ve kaynak
+   `.news-ticker-item > *` kuralıyla küçülmez; başlık kalan yeri alır ve
+   `line-clamp: 1` satırı kelime sınırında bölüp "…" koyar. */
+.news-ticker-compact .news-ticker-item > .news-ticker-text {
+  flex: 0 1 auto;
+  min-width: 3ch;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  white-space: normal;
   overflow: hidden;
-  text-overflow: ellipsis;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
+}
+
+/* Dar ekranda üç öğe yan yana sığmaz; ilk öğe tam genişliği alır, kalanlar
+   gizlenir (aynı haberler "Tümü" ve haber sayfasında duruyor). */
+@media (max-width: 720px) {
+  .news-ticker-compact .news-ticker-item + .news-ticker-sep,
+  .news-ticker-compact .news-ticker-sep + .news-ticker-item { display: none; }
+  /* Kaynak adı title ve aria-label'da duruyor; dar şeritte başlığa yer aç. */
+  .news-ticker-compact .news-ticker-source { display: none; }
 }
 
 /* Homepage-only live scores strip: independent from the Son Dakika ticker. */
@@ -13995,6 +14030,29 @@ main > *:nth-child(n + 5) { animation-delay: 160ms; }
 
 .fixture-card-action:hover {
   background: rgba(13, 148, 136, 0.06);
+}
+
+/* Canlı kartta X'te paylaş: koyu, tek dokunuşluk ve her zaman görünür. */
+.fixture-card-share {
+  display: inline-flex;
+  min-height: var(--tap);
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 6px;
+  border-radius: 10px;
+  padding: 0 14px;
+  background: #0f1419;
+  color: #fff;
+  font-size: var(--fs-sm);
+  font-weight: 750;
+  text-decoration: none;
+}
+
+.fixture-card-share:hover,
+.fixture-card-share:focus-visible {
+  background: #272c30;
+  color: #fff;
 }
 
 /* Masaüstünde eylem düğmesi bir basamak alçak. `--tap` (40px) dokunmatik
@@ -16993,7 +17051,7 @@ body,
 
 /* ---------------------------------------------------------------------------
    OYUNCU FOTOĞRAFLARI
-   Görsel yalnızca lisanslı kaynaktan (API-Football medya sunucusu) gelir.
+   Görsel yalnızca lisanslı kaynaktan (veri sağlayıcı medya sunucusu) gelir.
    Kimliği olmayan oyuncuda uydurma görsel yüklenmez; baş harfler gösterilir.
    Yer tutucu ile fotoğraf AYNI ölçüde durur, böylece görsel yüklendiğinde
    ya da düştüğünde satır zıplamaz.
@@ -18510,6 +18568,33 @@ body,
 
 @media (prefers-reduced-motion: reduce) {
   .motm-poll__bar-fill { transition: none; }
+}
+
+/* Derbi anketi paylaşım sırası: mevcut .poll-share düğme stilleri,
+   üç kanal (Facebook, X, WhatsApp). Ana sayfa anketinin oya bağlı
+   paylaşım paneline ait data-poll-share kancaları burada yok. */
+.motm-poll .poll-share {
+  margin: 16px 0 0;
+  padding: 14px;
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.motm-poll .poll-share__buttons.is-triple {
+  grid-template-columns: 1fr;
+}
+
+@media (min-width: 640px) {
+  .motm-poll .poll-share__buttons.is-triple {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 639px) {
+  .motm-poll .poll-share__button { width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .motm-poll .poll-share__button { transition: none; }
 }
 
 /* ==========================================================================
@@ -21542,12 +21627,12 @@ a.motm-week__card:focus-visible {
 .evergreen-hero h1 { margin: 8px 0 12px; font-size: clamp(2rem, 5vw, 3.6rem); line-height: 1.05; }
 .evergreen-hero > p { max-width: 760px; font-size: 1.05rem; line-height: 1.7; }
 .evergreen-freshness, .evergreen-note { margin: 6px 0 0; color: var(--muted, #64748b); font-size: .88rem !important; }
-.evergreen-section, .evergreen-related { margin-top: 24px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--border, #dbe3ee); border-radius: 20px; background: var(--surface, #fff); }
+.evergreen-section, .evergreen-related { margin-top: 24px; padding: clamp(18px, 3vw, 30px); border: 1px solid var(--card-border); border-radius: 20px; background: var(--surface, #fff); }
 .evergreen-section h2, .evergreen-related h2 { margin: 0 0 18px; }
 .evergreen-table-wrap { overflow-x: auto; }
 .evergreen-table { width: 100%; border-collapse: collapse; text-align: center; }
 .evergreen-table caption { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.evergreen-table th, .evergreen-table td { padding: 12px 10px; border-bottom: 1px solid var(--border, #dbe3ee); white-space: nowrap; }
+.evergreen-table th, .evergreen-table td { padding: 12px 10px; border-bottom: 1px solid var(--list-line); white-space: nowrap; }
 .evergreen-table th[scope="row"] { text-align: left; }
 .evergreen-table tbody tr:last-child > * { border-bottom: 0; }
 .evergreen-table a, .evergreen-link-grid a, .evergreen-player-list a { color: inherit; font-weight: 750; text-decoration: none; }
@@ -21561,17 +21646,17 @@ a.motm-week__card:focus-visible {
 .evergreen-form-large i { min-width: 36px; height: 36px; }
 .evergreen-two-column { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .evergreen-score-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-.evergreen-score-grid > div { padding: 16px; border-radius: 14px; background: var(--surface-soft, #f3f6fa); }
+.evergreen-score-grid > div { padding: 16px; border-radius: 14px; background: var(--surface-sunken); }
 .evergreen-score-grid span, .evergreen-score-grid strong { display: block; }
 .evergreen-score-grid span { color: var(--muted, #64748b); font-size: .82rem; }
 .evergreen-score-grid strong { margin-top: 4px; font-size: 1.45rem; }
 .evergreen-player-list { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 0; list-style: none; }
-.evergreen-player-list a { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px; background: var(--surface-soft, #f3f6fa); }
+.evergreen-player-list a { display: flex; flex-direction: column; gap: 3px; padding: 14px; border-radius: 12px; background: var(--surface-sunken); }
 .evergreen-player-list span { color: var(--muted, #64748b); font-size: .84rem; font-weight: 500; }
 .evergreen-link-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
-.evergreen-link-grid > a { display: flex; align-items: center; min-height: 50px; padding: 12px 14px; border: 1px solid var(--border, #dbe3ee); border-radius: 12px; background: var(--surface, #fff); }
+.evergreen-link-grid > a { display: flex; align-items: center; min-height: 50px; padding: 12px 14px; border: 1px solid var(--card-border); border-radius: 12px; background: var(--surface, #fff); }
 .evergreen-card-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.evergreen-card { padding: 22px; border: 1px solid var(--border, #dbe3ee); border-radius: 18px; background: var(--surface, #fff); }
+.evergreen-card { padding: 22px; border: 1px solid var(--card-border); border-radius: 18px; background: var(--surface, #fff); }
 .evergreen-card h2 { margin: 0 0 8px; font-size: 1.2rem; }
 .evergreen-card a { font-weight: 800; }
 .evergreen-home-links { padding-top: 32px; padding-bottom: 32px; }
@@ -23870,6 +23955,35 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
 .fan-share-button:hover { border-color: var(--green); background: var(--surface-tint); }
 .fan-share-button:focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 .fan-share-button.is-copy { border-style: dashed; }
+/* Maç öncesi analiz bölümünün altındaki "Analizi X'te paylaş" düğmesi. */
+.msp-analysis-share { margin-top: var(--sp-3); }
+/* Ana sayfa bildirim tanıtım kutusu (pwa.js#showPushPromo). */
+.push-promo {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-3);
+  margin: var(--sp-3) 0;
+  padding: var(--sp-3);
+  border: 1px solid var(--green);
+  border-radius: 14px;
+  background: var(--surface-tint);
+  color: var(--text);
+}
+.push-promo__icon { font-size: 1.4rem; line-height: 1; }
+.push-promo__text { flex: 1; min-width: 0; }
+.push-promo__text strong { display: block; font-size: var(--fs-sm, 1rem); }
+.push-promo__text p { margin: 4px 0 0; font-size: var(--fs-xs); line-height: 1.45; }
+.push-promo__close {
+  flex: none;
+  min-width: 44px;
+  min-height: 44px;
+  margin: calc(var(--sp-2) * -1);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 1.4rem;
+  cursor: pointer;
+}
 
 /* ---------- "Bu Maçı Takip Et" ---------- */
 /* Kap `hidden` doğar ve yalnızca push GERÇEKTEN mümkünse açılır; bildirim
@@ -24451,6 +24565,8 @@ a:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visib
    Sekme mekaniği standings-tabs ile aynı (radyo + label[role=tab]);
    yalnızca bu bileşenin kimlikleri için seçili/odak/panel kuralları. */
 .trend-category-shell { margin-top: 18px; }
+/* Kategori sekmesi basılmadıysa (veri yok) kabuk da yer kaplamaz. */
+.trend-category-shell:not(:has([data-trend-player-tabs])) { display: none; }
 .trend-category-rule,
 .trend-category-source { margin: 0; color: var(--muted); font-size: var(--fs-sm, 0.86rem); }
 .trend-category-source { font-size: var(--fs-xs, 0.76rem); }
@@ -24705,6 +24821,19 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   }
 }
 
+/* NAV KISA ETİKET — "Dünya Yıldızları" üst menüye girdi (12. bağlantı).
+   Tek satırlık masaüstü çubuğunda (≥1366 px) kısa etiket ("Yıldızlar")
+   gösterilir, bağlantı dolgusu 3 → 2 px ve yazı 12 → 11.6 px iner; ölçülen
+   taşma ~71 px idi, bu üçü ~85 px açar. Çekmece (≤1365 px), mobil ve alt
+   bilgi tam etiketi gösterir. Erişilebilir ad her yerde tam etikettir. */
+.nav-label-short { display: none; }
+@media (min-width: 1366px) {
+  .topbar-premium .nav-links a { font-size: 0.725rem; padding-left: 2px; padding-right: 2px; }
+  .topbar-premium .nav-links a:nth-child(-n+3) { padding: 0 2px; }
+  .topbar-premium .nav-links .nav-label-full { display: none; }
+  .topbar-premium .nav-links .nav-label-short { display: inline; }
+}
+
 /* SON KÖŞE YAZILARI — ANA SAYFADA EN ÜSTTE
    #radar-yorumu belgede canlı skor kahramanının (#hero-canli-skor) ÖNÜNDE
    duruyor. Mobilde `.home-main` flex sütun ve kahraman `order: -2`
@@ -24772,14 +24901,14 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
   .live-compact-status { font-size: 0.56rem; min-width: 26px; }
 }
 
-/* Ana sayfa manşet maçı: ilgili içerik listesi (mevcut renk/aralık değişkenleri) */
-.featured-headline-match { display: grid; gap: 14px; }
-.featured-headline-related { padding-top: 12px; border-top: 1px solid var(--line); }
-.featured-headline-related h3 { margin: 0 0 8px; font-size: var(--fs-base); }
-.featured-headline-related ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
-.featured-headline-related li { font-size: var(--fs-sm); }
-.featured-headline-related li span { color: var(--muted); font-size: var(--fs-xs); white-space: nowrap; }
-.featured-headline-note { margin: 8px 0 0; color: var(--muted); font-size: var(--fs-xs); }
+/* Ana sayfa "Son sonuçlar": oynanmış maç en fazla 24 saat kalır (services/homeFreshness.js) */
+.recent-results { display: grid; gap: 10px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr)); }
+.recent-result { display: grid; gap: 4px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--surface, transparent); color: inherit; text-decoration: none; min-height: 44px; }
+.recent-result:hover, .recent-result:focus-visible { border-color: var(--green-500, currentColor); }
+.recent-result__league, .recent-result__meta { color: var(--muted); font-size: var(--fs-xs); }
+.recent-result__teams { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; font-size: var(--fs-sm); }
+.recent-result__teams strong:last-child { text-align: right; }
+.recent-result__score { font-size: var(--fs-base); white-space: nowrap; }
 
 /* ==========================================================================
    GÖRSEL YENİLEME 2 — KARTLAR VE LİSTELER (yalnızca yüzey)
@@ -24979,4 +25108,413 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 }
 @media (prefers-reduced-motion: reduce) {
   .result-card { transition: none; }
+}
+
+/* Transfer radarı: tek sütun, mobilde kartlar üst üste. */
+.transfer-radar-jump { margin: 0 0 8px; }
+.transfer-radar-list { display: grid; gap: 12px; }
+.transfer-radar-card h3 { margin: 8px 0; font-size: 1.05rem; line-height: 1.35; }
+.transfer-radar-card p { margin: 0 0 10px; line-height: 1.6; }
+.transfer-radar-card a { font-weight: 750; }
+.transfer-radar-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; color: var(--muted, #64748b); font-size: .82rem; }
+.transfer-radar-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-weight: 800; letter-spacing: .02em; }
+.transfer-radar-badge.is-claim { background: color-mix(in srgb, #b7791f 22%, var(--surface, #fff)); }
+.transfer-radar-badge.is-official { background: #0b8f5a; color: #fff; }
+.transfer-radar-badge.is-reported { background: color-mix(in srgb, #138a5b 18%, var(--surface, #fff)); }
+
+/* ----------------------------------------------------------------------------
+   ANA SAYFA BOŞLUK DÜZELTMESİ (29 Kasım 2026)
+   Kural: içerik yoksa alan görünmez, kart yalnızca içeriği kadar yer kaplar.
+   Ölçümler canlı ana sayfada, 390 px ve 1366 px genişlikte alındı.
+   -------------------------------------------------------------------------- */
+
+/* 1. Masaüstü: `.home-page .hero::before` dekoru `inset: -40% 0 auto` ile
+      hero'nun ~244 px YUKARISINA taşıyor; hero `fr-rise` animasyonuyla kendi
+      katmanını kurduğu için bu opak geçiş, önündeki "Bugün …" maç kartının
+      alt yarısını boyuyor. Kart kesik, altı boş bir alan gibi görünüyordu.
+      Kart katmanını hero'nun üstüne alıyoruz; dekor aynı kalıyor. */
+.home-page .home-match-banner {
+  position: relative;
+  z-index: 1;
+}
+
+/* 2. Canlı skor kutusu: `.lsw__body` (96 px) ve öne çıkan kartta 150 px
+      min-height, gövdede yalnızca tek satırlık bekleme notu varken de
+      ayrılıyordu. Not tek başınaysa rezerv kalkar; gerçek skor kartı
+      geldiğinde CLS rezervi aynen geçerli. */
+.lsw__body:has(> .lsw-empty:only-child) {
+  min-height: 0;
+}
+
+/* 3. "Maç Sonu Açıklamaları" şeridi doğrulanmış alıntı yokken yalnızca
+      "Kaynaklardan bekleniyor" yazan 126 px'lik (mobil) bir kutuydu.
+      İşaretleme (data-empty) korunuyor; içerik yoksa şerit görünmüyor. */
+.match-quotes-ticker:has(.match-quotes-ticker__viewport[data-empty="true"]) {
+  display: none;
+}
+
+/* 4. Oyuncu kartlarında sabit 360 px min-height, kısa kartlarda ~70 px
+      boşluk bırakıyordu. */
+.player-detail-card {
+  min-height: 0;
+}
+
+@media (max-width: 640px) {
+  /* 5. Mobil "Bugünün Maçları" yatay kaydırıcısı (`grid-auto-flow: column`)
+        içinde `.match-more-row` `grid-column: 1 / -1` ile İLK sütuna
+        yerleşiyor ve satır yüksekliğine (~316 px) geriliyordu: kartlardan
+        önce boş, dev bir "Daha Fazla Göster" kutusu. "Tüm maçlar" bağlantısı
+        da aynı hücreye biniyordu. İkisi kaydırıcının sonuna, kendi
+        yükseklikleriyle yerleşiyor. */
+  #bugunun-maclari-preview .matches-grid > .match-more-row,
+  #bugunun-maclari-preview .matches-grid > .match-more-all,
+  #todays-matches-preview .matches-grid > .match-more-row,
+  #todays-matches-preview .matches-grid > .match-more-all {
+    grid-column: auto;
+    grid-row: auto;
+    align-self: center;
+    justify-self: start;
+    width: max-content;
+    max-width: 100%;
+    margin: 0;
+    padding-top: 0;
+  }
+}
+
+/* Beşiktaş–Galatasaray derbi alanı. Ana sayfanın en üstü; maç bitince kalkar. */
+.derby-home {
+  position: relative;
+  z-index: 2;
+  margin: 0;
+  padding: 12px 12px 0;
+  box-sizing: border-box;
+}
+.derby-home__card {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 16px;
+  border-radius: 16px;
+  background: linear-gradient(145deg, #111827 0%, #1f2937 55%, #7f1d1d 140%);
+  color: #fff;
+  box-sizing: border-box;
+}
+.derby-home__eyebrow {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.derby-home__title {
+  margin: 4px 0 8px;
+  font-size: clamp(28px, 8vw, 44px);
+  line-height: 1.1;
+  font-weight: 800;
+}
+.derby-home__score {
+  display: inline-block;
+  margin: 0 0.2em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.derby-home__countdown {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 8px 12px;
+  margin: 0 0 12px;
+}
+.derby-home__countdown [data-derby-countdown] {
+  font-size: clamp(32px, 10vw, 52px);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.derby-home__countdown-label {
+  font-size: 14px;
+  font-weight: 600;
+  opacity: 0.9;
+}
+.derby-home__links {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.derby-home__cta {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: #fff;
+  color: #111827;
+  font-weight: 800;
+  text-decoration: none;
+  text-align: center;
+}
+.derby-home__cta--ghost {
+  background: transparent;
+  color: #fff;
+  border: 2px solid rgba(255, 255, 255, 0.7);
+}
+.derby-home .motm-poll {
+  margin: 16px 0 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+}
+@media (min-width: 720px) {
+  .derby-home { padding: 16px 16px 0; }
+  .derby-home__links { flex-direction: row; }
+  .derby-home__cta { flex: 1 1 0; }
+}
+
+/* Editoryal muhtemel 11: eksikler ve maç bilgileri */
+.msp-team-news { margin: 0 0 12px; padding-left: 18px; display: grid; gap: 6px; }
+.msp-match-info { margin: 8px 0 0; display: grid; gap: 6px; }
+.msp-match-info div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; border-bottom: 1px solid var(--line, rgba(127,127,127,.2)); padding-bottom: 6px; }
+.msp-match-info dt { color: var(--muted); }
+.msp-match-info dd { margin: 0; font-weight: 600; text-align: right; }
+.predicted-lineup-estimate { margin: 0 0 12px; }
+
+/* WHERE TO WATCH — scripts/lib/whereToWatch.mjs (şerit, kartlar, maç sayfası TV bloğu). */
+.wtw-strip { position: relative; z-index: 3; background: var(--surface-sunken); border-bottom: 1px solid var(--line); }
+.wtw-strip-inner { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 8px; padding-bottom: 8px; font-size: var(--fs-sm); }
+.wtw-strip-inner a { font-weight: 700; color: var(--green-text); text-decoration: none; }
+.wtw-strip-inner a:hover, .wtw-strip-inner a:focus-visible { text-decoration: underline; }
+.wtw-strip-note { color: var(--muted); font-size: var(--fs-xs); }
+.wtw-day { margin: 28px 0; }
+.wtw-day h2 { font-size: var(--fs-md); margin: 0 0 12px; }
+.wtw-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 12px; }
+.wtw-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; scroll-margin-top: 90px; }
+.wtw-card:target { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.wtw-card-comp { margin: 0; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.wtw-card-teams { margin: 4px 0 6px; font-size: var(--fs-md); line-height: 1.3; }
+.wtw-card-teams a { color: var(--text); }
+.wtw-times { margin: 0 0 8px; color: var(--text-soft); font-size: var(--fs-sm); }
+.wtw-times span { display: block; color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
+.wtw-tv-rows { display: grid; gap: 4px; margin: 0; }
+.wtw-tv-row { display: grid; grid-template-columns: 64px 1fr; gap: 8px; align-items: baseline; font-size: var(--fs-sm); }
+.wtw-tv-row dt { color: var(--muted); font-weight: 700; font-size: var(--fs-xs); text-transform: uppercase; }
+.wtw-tv-row dd { margin: 0; color: var(--text); font-weight: 600; }
+.wtw-empty { color: var(--muted); }
+.wtw-match-tv { margin: 14px 0 0; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface-sunken); text-align: left; }
+.wtw-match-tv-title { margin: 0 0 6px; font-weight: 800; font-size: var(--fs-sm); }
+.wtw-match-tv .wtw-times { margin: 8px 0 0; }
+.wtw-match-tv-more { margin: 8px 0 0; font-size: var(--fs-sm); }
+.wtw-match-tv-more a { color: var(--green-text); font-weight: 700; }
+.nav-watch { grid-row: 1; grid-column: 1; justify-self: end; align-self: center; display: inline-flex; align-items: center; gap: 4px; margin: 0 6px 0 0; padding: 6px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); font-size: var(--fs-xs); font-weight: 800; white-space: nowrap; color: var(--green-text); text-decoration: none; background: var(--surface); }
+.nav-watch:hover, .nav-watch:focus-visible { border-color: var(--green); }
+/* Düğme marka hücresini paylaşır; marka da açıkça o hücreye yerleşir ki alt satıra itilmesin. */
+.nav:has(> .nav-watch) > .brand { grid-row: 1; grid-column: 1; }
+@media (max-width: 520px) { .nav-watch { padding: 5px 8px; font-size: 11px; letter-spacing: -.01em; } .nav-watch-icon { display: none; } }
+/* 1366 px ve üstünde menü tek satır açık: "Where to Watch" menü listesinde görünür, düğme gerekmez. */
+@media (min-width: 1366px) { .nav-watch { display: none; } }
+
+/* ── HAFTANIN 11'İ (ana sayfa, üstte ayrı kart) ──────────────────────────
+   İçerik: scripts/generate-column-pages.mjs → `home-team-of-week` slot'u.
+   Öne çıkan köşe kartıyla aynı dil; altın vurgu onu köşe yazısından ayırır.
+   Renkler tema değişkenlerinden; koyu tema kendiliğinden uyar. */
+.home-team-of-week { margin-top: var(--sp-4); margin-bottom: var(--sp-4); }
+.home-team-of-week[hidden] { display: none; }
+.home-team-of-week__card {
+  display: grid;
+  gap: var(--sp-3);
+  padding: var(--sp-5) var(--sp-4);
+  border: 1px solid var(--line-strong);
+  border-left: 4px solid #d4a017;
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(135deg, rgba(212, 160, 23, 0.12), rgba(11, 143, 90, 0.05) 60%, transparent),
+    var(--surface, #fff);
+  box-shadow: var(--shadow-card);
+  color: var(--text);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.home-team-of-week__meta { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); color: var(--muted); font-size: var(--fs-xs); font-weight: 700; }
+.home-team-of-week__kicker { display: inline-flex; align-items: center; min-height: 26px; padding: 0 10px; border-radius: var(--radius-pill); background: rgba(212, 160, 23, 0.18); color: var(--text); font-weight: 900; letter-spacing: 0.02em; text-transform: uppercase; }
+.home-team-of-week__title { margin: 0; font-size: clamp(1.375rem, 5.6vw, 2.25rem); font-weight: 900; line-height: 1.18; letter-spacing: -0.01em; }
+.home-team-of-week__title a { color: inherit; text-decoration: none; }
+.home-team-of-week__pitch { display: block; margin-top: var(--sp-3); border-radius: 14px; overflow: hidden; }
+.home-team-of-week__pitch img { display: block; width: 100%; height: auto; }
+.home-team-of-week__title a:hover { color: var(--green-text, #086a43); }
+.home-team-of-week__title a:focus-visible,
+.home-team-of-week__cta:focus-visible { outline: none; box-shadow: var(--ring); border-radius: 6px; }
+.home-team-of-week__excerpt { margin: 0; color: var(--text-soft, var(--muted)); font-size: var(--fs-md); line-height: 1.55; }
+.home-team-of-week__quote { margin: 0; padding-left: var(--sp-3); border-left: 3px solid rgba(212, 160, 23, 0.6); font-size: var(--fs-sm); font-weight: 700; font-style: italic; }
+.home-team-of-week__foot { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-3); padding-top: var(--sp-1); }
+.home-team-of-week__ask { color: var(--muted); font-size: var(--fs-sm); font-weight: 800; }
+.home-team-of-week__cta {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--sp-2);
+  min-height: 48px; padding: 0 var(--sp-6); border-radius: var(--radius-pill);
+  background: var(--green-fill, #087a4d); color: #fff; font-size: var(--fs-base); font-weight: 800; text-decoration: none;
+  transition: background-color 0.15s ease;
+}
+.home-team-of-week__cta:hover { background: var(--green-deep, #086a43); color: #fff; }
+@media (min-width: 721px) {
+  .home-team-of-week__card { padding: var(--sp-6) var(--sp-8); }
+  .home-team-of-week__excerpt { font-size: var(--fs-lg); max-width: 68ch; }
+  .home-team-of-week__foot { flex-direction: row; align-items: center; justify-content: space-between; }
+}
+@media (prefers-reduced-motion: reduce) { .home-team-of-week__cta { transition: none; } }
+/* Küçük kart (18 Aralık 2026): Haftanın 11'i ana sayfada daha az yer kaplasın.
+   Mobilde sıkı boşluk, küçük başlık, 2 satırlık özet; alıntı gizli.
+   Masaüstünde saha görseli solda küçük resim, metin sağda. Yalnızca yüzey. */
+.home-team-of-week__card { gap: var(--sp-2); padding: var(--sp-4); }
+.home-team-of-week__title { font-size: clamp(1.125rem, 4.4vw, 1.375rem); line-height: 1.25; }
+.home-team-of-week__pitch { margin-top: var(--sp-1); border-radius: 10px; }
+.home-team-of-week__excerpt { font-size: var(--fs-sm); line-height: 1.5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.home-team-of-week__quote { display: none; }
+.home-team-of-week__foot { gap: var(--sp-2); padding-top: 0; }
+.home-team-of-week__cta { min-height: 44px; padding: 0 var(--sp-4); font-size: var(--fs-sm); }
+@media (min-width: 721px) {
+  .home-team-of-week__card { padding: var(--sp-4) var(--sp-5); }
+  .home-team-of-week__card:has(> .home-team-of-week__pitch) { grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); column-gap: var(--sp-5); align-items: start; }
+  .home-team-of-week__card:has(> .home-team-of-week__pitch) > * { grid-column: 2; }
+  .home-team-of-week__card > .home-team-of-week__pitch { grid-column: 1; grid-row: 1 / span 5; margin-top: 0; align-self: center; }
+  .home-team-of-week__excerpt { font-size: var(--fs-sm); max-width: 60ch; }
+}
+
+/* ── Ana sayfa: maçın önemine göre kart boyu ────────────────────────────
+   Sınıfı services/homeMatchPriority.js#homeCardTier verir (homeTier).
+   "big"  = sabitlenen büyük maç: vurgulu çerçeve, büyük takım adları.
+   "mega" = derbi / Şampiyonlar Ligi'nde iki büyük kulüp / Avrupa'da Türk
+            büyüğü: masaüstünde iki sütun kaplar. Sıra değişmez, yalnızca boy. */
+.fixture-card--big,
+.fixture-card--mega {
+  border-color: var(--green);
+  box-shadow: 0 0 0 1px var(--green-tint), 0 6px 18px -10px var(--green-deep);
+}
+.fixture-card--big .fixture-row-name { font-weight: 700; }
+.fixture-card--mega .fixture-row-name { font-weight: 800; font-size: 1.12em; }
+.fixture-card--mega .fixture-card-league { font-weight: 700; color: var(--green-text); }
+.fixture-card--mega { border-width: 2px; background-image: linear-gradient(180deg, var(--green-tint), transparent 70%); }
+@media (min-width: 700px) {
+  #bugunun-maclari-preview .matches-grid > .fixture-card--mega,
+  #todays-matches-preview .matches-grid > .fixture-card--mega,
+  .superlig-today-grid > .fixture-card--mega {
+    grid-column: span 2;
+  }
+  .fixture-card--mega .fixture-row-name { font-size: 1.22em; }
+}
+
+/* KOMPAKT MAÇ KARTI (18 Ara 2026). Maçlar / canlı skor ızgarasındaki kartlar
+   çok uzundu (≈340–470px): yıldız, bildirim, "Analizi İncele" ve "X'te paylaş"
+   alt alta dört tam satır kaplıyordu. Bu dört düğme artık ikişerli yan yana
+   ve alçak; boşluklar ve yazılar bir tık küçük. İçerik kaybı yok. Dokunmatik
+   ekranda düğme yüksekliği 44px'in altına inmez. */
+.matches-grid .fixture-card {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px 6px;
+  padding: 8px 10px;
+}
+
+.matches-grid .fixture-card > * {
+  grid-column: 1 / -1;
+}
+
+.matches-grid .fixture-card > .match-star-button,
+.matches-grid .fixture-card > .match-follow-button,
+.matches-grid .fixture-card > .fixture-card-action,
+.matches-grid .fixture-card > .fixture-card-share {
+  grid-column: auto;
+  width: 100%;
+  min-width: 0;
+  min-height: 30px;
+  margin: 0;
+  padding: 0 6px;
+  gap: 4px;
+  border-radius: 8px;
+  font-size: 0.72rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.matches-grid .fixture-card > .match-star-button .match-star-icon {
+  font-size: 14px;
+}
+
+.matches-grid .fixture-card-meta {
+  font-size: 0.74rem;
+}
+
+.matches-grid .fixture-card-quicklinks {
+  gap: 4px;
+}
+
+.matches-grid .fixture-card-quicklinks a {
+  min-height: 24px;
+  padding: 2px 5px;
+  font-size: 0.68rem;
+}
+
+@media (max-width: 760px) {
+  .matches-grid .fixture-card > .match-star-button,
+  .matches-grid .fixture-card > .match-follow-button,
+  .matches-grid .fixture-card > .fixture-card-action,
+  .matches-grid .fixture-card > .fixture-card-share {
+    min-height: 40px;
+    font-size: 0.78rem;
+  }
+}
+
+/* Dokunmatik genişlikte en az 44px: kompakt kart kuralları yukarıdaki genel
+   44px tabanını eziyordu (hızlı bağlantılar 24px'e inmişti). */
+@media (max-width: 900px) {
+  .matches-grid .fixture-card > .match-star-button,
+  .matches-grid .fixture-card > .match-follow-button,
+  .matches-grid .fixture-card > .fixture-card-action,
+  .matches-grid .fixture-card > .fixture-card-share,
+  .matches-grid .fixture-card-quicklinks a { min-height: 44px; }
+}
+
+/* ============================================================================
+   GÖRSEL YENİLEME 3 — SAYFA BAZLI İNCE AYAR
+   Yalnızca yüzey: ölçü, boşluk, liste görünümü. Yalnızca PR 1 belirteçleri;
+   ham renk yok. HTML, içerik ve üreticiler değişmedi.
+   ========================================================================== */
+
+/* Maç sayfası · "Bu maçtan keşfet": kartlar içeriği kadar uzun (150 px boşluk
+   yok) ve masaüstünde satırı doldurur (auto-fill boş sütun bırakıyordu). */
+.msp-related-grid { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.msp-related-grid .match-related-card { min-height: 0; }
+
+/* Maç sayfası · "hangi kanalda izlenir" ve SSS kartları: genel .card'ın
+   168 px alt sınırı tek satırlık metnin altında boşluk bırakıyordu. */
+.msp-section > article.card, .msp-faq > .card { min-height: 0; }
+
+/* Puan durumu · simülatör kutusu: mobilde ".subpage .container" yan dolguyu
+   !important ile sıfırlıyor, yazı çerçeveye yapışıyordu. !important
+   yarışına girmeden boşluk iç öğelere verilir. */
+.ls-promo p { margin: 0 0 var(--sp-3); }
+@media (max-width: 760px) {
+  .evergreen-related.ls-promo > * { margin-inline: var(--sp-4); }
+}
+
+/* Haber · "İlgili bağlantılar" ve "Kaynaklar": hap bağlantıların yanında
+   tarayıcının madde imleri de görünüyordu. */
+.article-sources ul { margin: 0; padding: 0; list-style: none; }
+
+/* Tüm sayfaların altındaki "İlgili sayfalar": hiç stili yoktu (düz madde
+   listesi). Haber kaynaklarıyla aynı hap görünümü. */
+.related-pages { margin-block: var(--sp-8); }
+.related-pages__title { margin: 0 0 var(--sp-3); font-size: var(--fs-lg); }
+.related-pages__list { display: flex; flex-wrap: wrap; gap: var(--sp-2); margin: 0; padding: 0; list-style: none; }
+.related-pages__list a {
+  display: inline-flex; align-items: center;
+  min-height: var(--tap); padding: 0 var(--sp-3);
+  border: 1px solid var(--card-border); border-radius: var(--radius-pill);
+  background: var(--card-bg); color: var(--text);
+  font-size: var(--fs-sm); font-weight: 700; text-decoration: none;
+}
+.related-pages__list a:hover, .related-pages__list a:focus-visible { border-color: var(--line-strong); background: var(--list-hover); color: var(--green-text); }
+
+/* Oyuncu · "tek bakışta": 390 px'te kulüp adı kutudan taşıyordu. */
+.p360-stat { min-width: 0; }
+.p360-stat b { overflow-wrap: anywhere; }
+@media (max-width: 420px) {
+  .p360-stat { padding: var(--sp-2) 10px; }
+  .p360-stat b { font-size: var(--fs-sm); }
 }

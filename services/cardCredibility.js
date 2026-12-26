@@ -19,6 +19,7 @@
  */
 
 const { hasMojibake } = require("./textEncodingRepair.js");
+const { isAllowedSourceUrl } = require("./sourceLinks.js");
 
 /** Yer tutucu kimlik kalıbı. Gerçek sağlayıcı kimliği yalnızca rakamdır. */
 const MOCK_ID_PATTERN = /^mock[-_]/i;
@@ -333,11 +334,37 @@ function statsAreVerified(player, field) {
   return played;
 }
 
+/**
+ * PİYASA DEĞERİNİN KENDİ KÜNYESİ.
+ *
+ * Piyasa değeri sağlayıcıdan gelmiyor; data/player-market-values.json'dan
+ * (scripts/apply-player-market-values.mjs) tarih ve izinli kaynak künyesiyle
+ * işleniyor. Böyle bir değer kaydın geri kalanından bağımsız olarak
+ * doğrulanmıştır: kimin hakkında olduğu kimlikten, rakamı ve tarihi kendi
+ * kaynağından gelir. Bu yüzden kaydın sağlayıcı doğrulaması eskimiş olsa bile
+ * yayımlanır — yanında tarihi ve kaynağıyla.
+ *
+ * Künye eksikse, kaynak beyaz listede değilse ya da değer
+ * MAX_MARKET_VALUE_AGE_DAYS'ten eskiyse eski kural geçerli kalır.
+ */
+const MAX_MARKET_VALUE_AGE_DAYS = 240;
+
+function marketValueHasProvenance(player, now) {
+  if (!player || !(Number(player.marketValueEur) > 0)) return false;
+  const asOf = String(player.marketValueAsOf || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return false;
+  const source = player.marketValueSource;
+  if (!source || !source.name || !isAllowedSourceUrl(source.url)) return false;
+  const at = now instanceof Date ? now : new Date();
+  const ageDays = (at.getTime() - new Date(`${asOf}T00:00:00Z`).getTime()) / 86400000;
+  return Number.isFinite(ageDays) && ageDays >= -2 && ageDays <= MAX_MARKET_VALUE_AGE_DAYS;
+}
+
 function restrictedFieldIsPublishable(player, key) {
   if (PROVIDER_SUPPLIED_FIELDS.has(key)) return true;
   if (RATING_FIELDS.has(key)) return ratingIsVerified(player);
   if (COUNTING_STAT_FIELDS.has(key)) return statsAreVerified(player, key);
-  if (MARKET_VALUE_FIELDS.has(key)) return statsAreVerified(player, key);
+  if (MARKET_VALUE_FIELDS.has(key)) return marketValueHasProvenance(player) || statsAreVerified(player, key);
   return false;
 }
 
@@ -402,6 +429,18 @@ function publicPlayerView(player, options = {}) {
     }
   }
 
+  // Künyeli piyasa değeri kayıt kararından bağımsız yayımlanır (bkz.
+  // marketValueHasProvenance); tarih ve kaynak da onunla birlikte gider.
+  if (marketValueHasProvenance(player, options.now)) {
+    fields.marketValueEur = Number(player.marketValueEur);
+    if (player.marketValue) fields.marketValue = player.marketValue;
+    fields.marketValueAsOf = player.marketValueAsOf;
+    fields.marketValueSource = { name: player.marketValueSource.name, url: player.marketValueSource.url };
+    for (let i = withheld.length - 1; i >= 0; i -= 1) {
+      if (MARKET_VALUE_FIELDS.has(withheld[i])) withheld.splice(i, 1);
+    }
+  }
+
   return {
     verified: verdict.publishable,
     reasons: verdict.reasons,
@@ -410,9 +449,27 @@ function publicPlayerView(player, options = {}) {
     // basıp gerçek bir ölçüm sanılmasındansa, alanın yokluğu açıkça bildirilir.
     restricted: verdict.publishable
       ? withheld
-      : RESTRICTED_FIELDS.filter((key) => player && player[key] !== null && player[key] !== undefined && String(player[key]).trim() !== ""),
+      : RESTRICTED_FIELDS.filter((key) => player && player[key] !== null && player[key] !== undefined && String(player[key]).trim() !== ""
+        && !(MARKET_VALUE_FIELDS.has(key) && fields[key] !== undefined)),
     meta: sourceMetadata(player)
   };
+}
+
+/** Puan yayımlanamadığında sayının yerine yazılan metin. */
+const OVERALL_NO_DATA_LABEL = "Overall: Yeterli veri yok";
+
+/**
+ * Profil kahraman şeridindeki Overall metni.
+ *
+ * Sayı YALNIZCA `view.fields` kapısından geçtiyse basılır (yani ratingStatus
+ * doğrulanmış/güncel). Kapı puanı vermiyorsa "Yeterli veri yok" yazılır;
+ * tahmini sayı ve "(tahmini)" eki yayımlanmaz. `publicPlayerView` ile aynı
+ * karardan beslenir, ayrı bir kural değildir.
+ */
+function publishedOverallLabel(view) {
+  const fields = (view && view.fields) || {};
+  const rating = fields.overallRating || fields.aiRating || fields.rating;
+  return rating ? `Overall ${rating}` : OVERALL_NO_DATA_LABEL;
 }
 
 /** Listeyi süzer; elenenleri gerekçesiyle döndürür. */
@@ -441,6 +498,8 @@ module.exports = {
   evaluatePlayerIdentity,
   identityEvidenceStamp,
   restrictedFieldIsPublishable,
+  marketValueHasProvenance,
+  MAX_MARKET_VALUE_AGE_DAYS,
   ratingIsVerified,
   statsAreVerified,
   MAX_VERIFICATION_AGE_DAYS,
@@ -449,6 +508,8 @@ module.exports = {
   evaluatePlayerCardForProfile,
   evaluateTrendPlayerCard,
   publicPlayerView,
+  publishedOverallLabel,
+  OVERALL_NO_DATA_LABEL,
   SAFE_FIELDS,
   RESTRICTED_FIELDS,
   filterPlayerCards,

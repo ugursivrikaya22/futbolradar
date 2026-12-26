@@ -10,7 +10,7 @@ import { createRequire } from "node:module";
 
 const require = createRequire(import.meta.url);
 const route = require("../server/matchPollRoute.js");
-const pushRoute = require("../server/pushSubscriptionRoute.js");
+const matchPushIdentity = require("../services/matchPushIdentity.js");
 const notifier = require("../services/pushNotifier.js");
 const fan = require("../radar-fan.js");
 const { matchFollowHtml, matchPollSectionHtml } = await import("./lib/matchSeoPage.mjs");
@@ -323,22 +323,46 @@ ok("bayatlık tuzağı tekrarlanmadı: hata satırı display atayan sınıf taş
 /* 7. BU MAÇI TAKİP ET — abonelik anahtarı                             */
 /* ------------------------------------------------------------------ */
 
-ok("takip anahtarı doğrulanır: uydurma maç kabul edilmez", () => {
-  const teams = require("../data/teams.json");
-  const teamId = String(teams[0].id);
+ok("maç bazlı abonelik anahtarı doğrulanır: uydurma maç kabul edilmez", () => {
   const { loadRegistry } = require("../services/matchSeoPages.js");
   const withId = loadRegistry().pages.find((page) => page && page.providerIds && page.providerIds.apiFootball);
-  assert.ok(withId, "sicilde sağlayıcı kimlikli bir maç bulunmalı");
-
-  assert.equal(pushRoute.isFollowKey(teamId), true, "takım takibi çalışmalı");
-  assert.equal(pushRoute.isFollowKey(`match:${withId.providerIds.apiFootball}`), true, "gerçek maç takibi çalışmalı");
-  // Doğrulanmayan anahtar, asla bildirim almayacak kayıtlarla depoyu
-  // doldurur ve okuyucuya izin verdirip sessizce hiçbir şey göndermemek olur.
-  assert.equal(pushRoute.isFollowKey("match:999999999"), false, "olmayan maç reddedilmeli");
-  assert.equal(pushRoute.isFollowKey("match:../../etc"), false, "enjeksiyon reddedilmeli");
-  assert.equal(pushRoute.isFollowKey("rastgele-metin"), false);
-  assert.equal(pushRoute.isFollowKey(""), false);
+  assert.ok(withId, "sicilde kimlikli bir maç bulunmalı");
+  assert.equal(matchPushIdentity.resolveMatch([withId.slug]).matchKey, `page:${withId.slug}`, "sayfa slug'ı çözülmeli");
+  assert.equal(matchPushIdentity.resolveMatch([String(withId.providerIds.apiFootball)]).matchKey, `page:${withId.slug}`, "canlı kimlik aynı sayfaya çözülmeli");
+  // Doğrulanmayan anahtar, asla bildirim almayacak kayıtlarla depoyu doldururdu.
+  assert.equal(matchPushIdentity.resolveMatch(["999999999"]), null, "olmayan maç reddedilmeli");
+  assert.equal(matchPushIdentity.resolveMatch(["../../etc"]), null, "enjeksiyon reddedilmeli");
+  assert.equal(matchPushIdentity.resolveMatch(["galatasaray"]), null, "takım kimliği maç değildir");
+  assert.equal(matchPushIdentity.resolveMatch([""]), null);
 });
+
+{
+  // Sayfası olmayan maç (ör. fikstür takvimine girmemiş Konferans Ligi maçı):
+  // abonelik günün canlı listesiyle doğrulanır, uydurma kimlik yine reddedilir.
+  const row = { id: "1636398", providerId: "1636398", homeTeam: "FK Crvena Zvezda", awayTeam: "Trabzonspor", kickoff: "2026-12-17T23:00:00+03:00" };
+  const now = Date.parse("2026-12-17T20:50:00+03:00");
+  let calls = 0;
+  const loadRows = async () => { calls += 1; return [row]; };
+  const live = await matchPushIdentity.resolveMatchForSubscribe(["1636398"], { now, loadRows });
+  ok("sayfasız maç canlı listede varsa abonelik açılır", () => {
+    assert.ok(live, "canlı listedeki maç kabul edilmeli");
+    assert.equal(live.expiresAt, Date.parse(row.kickoff) + matchPushIdentity.MATCH_WINDOW_MS);
+    assert.ok(matchPushIdentity.keysForLiveMatch(row).includes(live.matchKey), "gönderen taraf aynı anahtarı üretmeli");
+  });
+  const fake = await matchPushIdentity.resolveMatchForSubscribe(["999999999"], { now, loadRows });
+  const team = await matchPushIdentity.resolveMatchForSubscribe(["galatasaray"], { now, loadRows });
+  const broken = await matchPushIdentity.resolveMatchForSubscribe(["1636398"], { now, loadRows: async () => { throw new Error("x"); } });
+  ok("canlı listede olmayan ya da sayısal olmayan kimlik reddedilir", () => {
+    assert.equal(fake, null);
+    assert.equal(team, null);
+    assert.equal(broken, null, "sağlayıcı hatasında abonelik açılmaz");
+    assert.equal(calls, 2, "sayısal olmayan kimlik için sağlayıcıya sorulmaz");
+  });
+  ok("silme/eşitleme sayfasız maçın anahtarını tanır", () => {
+    assert.deepEqual(matchPushIdentity.matchKeysForUpdate(["1636398"]), ["pid:1636398"]);
+    assert.deepEqual(matchPushIdentity.matchKeysForUpdate(["galatasaray"]), []);
+  });
+}
 
 ok("takip düğmesi yalnızca sağlayıcı kimliği olan maçta basılır", () => {
   assert.match(matchFollowHtml({ locale: "tr", followFixtureId: "1584408", pollSlug: entry.slug }),
@@ -366,12 +390,14 @@ const notifyMatch = {
   score: { home: 1, away: 1 }
 };
 
-ok("istenen bildirim türlerinin hepsi yük üretir", () => {
-  for (const type of ["kickoff", "goal", "halftime", "fulltime", "red-card"]) {
-    const payload = notifier.buildPayload({ type, side: "home", match: notifyMatch });
-    assert.ok(payload, `${type}: yük üretilmeli`);
-    assert.ok(payload.title && payload.body, `${type}: başlık ve gövde dolu olmalı`);
-    assert.ok(payload.tag, `${type}: etiket olmalı (aynı olay iki kez düşmesin)`);
+ok("yalnızca gol, kırmızı kart ve penaltı telefon bildirimi üretir", () => {
+  for (const type of ["goal", "red-card", "penalty", "penalty-missed"]) {
+    const payload = notifier.buildPayload({ type, side: "home", match: notifyMatch, ordinal: 1 });
+    assert.ok(payload && payload.title, `${type}: yük üretilmeli`);
+    assert.ok(payload.tag, `${type}: etiket olmalı`);
+  }
+  for (const type of ["kickoff", "halftime", "fulltime", "lineup", "corner"]) {
+    assert.equal(notifier.buildPayload({ type, match: notifyMatch }), null, `${type}: telefon bildirimi yok`);
   }
 });
 
@@ -381,22 +407,9 @@ ok("bildirim maçın KENDİ sayfasına gider", () => {
 });
 
 ok("ikinci kırmızı kart birincinin bildirimini ezmez", () => {
-  const first = notifier.buildPayload({ type: "red-card", match: { ...notifyMatch, minute: 55 } });
-  const second = notifier.buildPayload({ type: "red-card", match: { ...notifyMatch, minute: 78 } });
+  const first = notifier.buildPayload({ type: "red-card", match: notifyMatch, ordinal: 1, card: { time: "55'" } });
+  const second = notifier.buildPayload({ type: "red-card", match: notifyMatch, ordinal: 2, card: { time: "78'" } });
   assert.notEqual(first.tag, second.tag);
-});
-
-ok("bilinmeyen olay türü yük üretmez", () => {
-  assert.equal(notifier.buildPayload({ type: "corner", match: notifyMatch }), null);
-});
-
-ok("maç takibi öneki takım kimlikleriyle çakışmaz", () => {
-  const teams = require("../data/teams.json");
-  assert.equal(notifier.MATCH_FOLLOW_PREFIX, "match:");
-  for (const team of teams) {
-    assert.equal(String(team.id).startsWith(notifier.MATCH_FOLLOW_PREFIX), false,
-      `takım kimliği '${team.id}' maç önekiyle çakışmamalı`);
-  }
 });
 
 console.log(`Taraftar etkileşimi: ${checks} kontrol geçti.`);

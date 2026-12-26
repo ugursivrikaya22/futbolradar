@@ -591,8 +591,19 @@ if (fs.existsSync(profileDir)) {
     if (!file.endsWith(".html")) continue;
     const target = path.join(profileDir, file);
     const html = fs.readFileSync(target, "utf8");
-    const next = html.replace(/href="\.\.\/\.\.\/karsilastirma\/([^"\/]+?)\.html"/g, (match, slug) =>
-      (expected.has(`${slug}.html`) ? `href="../compare/${slug}.html"` : match));
+    const next = html
+      .replace(/href="\.\.\/\.\.\/karsilastirma\/([^"\/]+?)\.html"/g, (match, slug) =>
+        (expected.has(`${slug}.html`) ? `href="../compare/${slug}.html"` : match))
+      // ÖNCEKİ KOŞUDAN KALAN İNGİLİZCE KIYAS BAĞLANTISI: veri değişip çift
+      // artık üretilmiyorsa (`expected` dışında) bağlantı kırık kalırdı ve
+      // üretim kapısı (audit-interaction-routes --strict) derlemeyi düşürürdü.
+      // Türkçe sayfa duruyorsa ona, yoksa kıyas seçicisine döner.
+      .replace(/href="\.\.\/compare\/([^"\/]+?)\.html"/g, (match, slug) => {
+        if (expected.has(`${slug}.html`)) return match;
+        return fs.existsSync(path.join(TR_DIR, `${slug}.html`))
+          ? `href="../../karsilastirma/${slug}.html"`
+          : `href="../../oyuncu-karsilastir.html"`;
+      });
     if (next !== html) {
       fs.writeFileSync(target, next, "utf8");
       relinkedProfiles += 1;

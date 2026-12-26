@@ -4,6 +4,16 @@ Cron işi: `/api/cron/x-autopost` (her 15 dk, `CRON_SECRET` korumalı, `server/c
 Kod: `services/xAutopost/` (oauth1.js, compose.js, store.js, index.js). Yeni npm bağımlılığı yok:
 X API v2 `POST /2/tweets` yerleşik `fetch` + `node:crypto` HMAC-SHA1 OAuth 1.0a ile çağrılır.
 
+## Açma (Aralık 2026)
+X anahtarları haber botu için zaten girili. Maç gönderilerini açmak için Vercel'de (Production) yalnızca
+`X_AUTOPOST_ENABLED=1` eklenir ve yeniden yayınlanır; kapatmak için 0.
+- Varsayılan türler `X_AUTOPOST_KINDS=result,prematch` (maç sonu + maç öncesi anket). `goal`, `column`, `filler` ya da `all` eklenebilir.
+- Yalnızca favori takımların (GS, FB, BJK, TS) ve Türkiye'nin maçları; `X_RESULTS_ALL=1` tüm Süper Lig sonuçlarını açar.
+- Süper Lig verisi TFF eşitlemesinden: `data/super-lig-fixtures.json`, `data/tff-match-details.json` (önce depo, sonra site).
+- Avrupa maçları `data/fixture-calendar.json`den; kaydın sonucu/sayfası yoksa gönderi yok.
+- Günlük tavan (`X_MAX_PER_DAY`, 8) yalnızca bu botun gönderilerini sayar; haber botu ayrı.
+- Her gönderide takım etiketleri + `#futbolradar`.
+
 ## Ne paylaşılır
 | Tür | Kaynak | Pencere | Anahtar |
 |---|---|---|---|
@@ -19,8 +29,8 @@ yalnızca kalıcı `/mac/<slug>` sayfası olan maçlar (bağlantı her zaman var
 Yeni API-Football isteği yok: dosyalar `SITE_URL/data/...`den okunur (saatlik iş zaten üretiyor).
 
 ## Maç öncesi anket / "Senin tahminin ne?"
-- **Varsayılan KAPALI.** `X_PREMATCH_POLLS_ENABLED=1` ile açılır (ek maliyet olduğu için ayrı, bilinçli açılır);
-  ayrıca `X_AUTOPOST_ENABLED=1` ve X anahtarları gerekir — aksi hâlde yalnızca kuru koşu logu.
+- `X_AUTOPOST_ENABLED=1` ile birlikte açılır; `X_PREMATCH_POLLS_ENABLED=0` yalnızca maç öncesini kapatır;
+  X anahtarları gerekir — aksi hâlde yalnızca kuru koşu logu.
 - Kapsam: favori takımların (`X_FAVORITE_TEAMS`) ve Türkiye millî takımının `/mac/` sayfası olan maçları.
 - `X_PREMATCH_MODE`: `poll` (varsayılan; "Kim kazanır?" anketi: ev sahibi / Beraberlik / deplasman),
   `ask` (anketsiz "Senin tahminin ne? Skor tahminini yanıtlara yaz 👇"), `both` (ikisi de).
@@ -47,6 +57,24 @@ Yeni API-Football isteği yok: dosyalar `SITE_URL/data/...`den okunur (saatlik i
    `X_PREMATCH_HOURS=4`, `X_PREMATCH_MAX_PER_DAY=3`).
 7. Önce bayrak KAPALI bırakıp Vercel loglarında `[x-autopost] KURU KOŞU` çıktısını kontrol et.
 8. Açmak için `X_AUTOPOST_ENABLED=1` ekle ve yeniden deploy et. Kapatmak: değişkeni sil/0 yap.
+
+### OAuth 2.0 (1 Aralık 2026 ve sonrası açılan uygulamalar)
+X yeni uygulamalara OAuth 1.0a kullanıcı anahtarı (Access Token + Secret) **vermiyor**; konsolda
+"OAuth 1.0a is not available for apps created on or after December 1, 2026" yazar. Bu durumda
+yukarıdaki 3. ve 6. adımların yerine:
+1. Uygulama → *Settings / User authentication settings*: **Read and write**, tür **Web App, Automated App or Bot**,
+   Callback ve Website: `https://futbolradar.com`.
+2. *Keys and tokens* → **Access Token → Generate**: `tweet.read`, `tweet.write`, `users.read` ve
+   **Include refresh token (offline.access)** işaretli; DM izinleri gerekmez. Çıkan **Refresh Token**'ı kopyala.
+3. **Client ID** ve **Client Secret** (*Rotate* ile yeni secret) kopyala.
+4. Supabase SQL Editor'de `supabase/migrations/0018_x_oauth_tokens.sql` çalıştır (yenileme belirteci deposu).
+5. Vercel (Production): `X_OAUTH2_CLIENT_ID`, `X_OAUTH2_CLIENT_SECRET`, `X_OAUTH2_REFRESH_TOKEN`
+   (`X_API_KEY` / `X_ACCESS_TOKEN` girilmez). Kod `services/xAutopost/oauth2.js`: erişim belirteci (~2 sa) süresi
+   dolunca kendiliğinden yenilenir; X'in her yenilemede verdiği YENİ yenileme belirteci `x_oauth_tokens`
+   tablosuna yazılır. Konsolda belirteç yeniden üretilirse yalnızca `X_OAUTH2_REFRESH_TOKEN` güncellenir;
+   depodaki eski belirteç reddedilince yenisi kendiliğinden denenir.
+OAuth 1.0a dört anahtarı tamsa o kullanılır (eski uygulamalar değişmez). Belirteç yenilenemezse tweet kalıcı
+hata sayılmaz; koşu durur, sonraki koşu yeniden dener.
 
 Bayrak kapalıysa, X anahtarlarından biri ya da Supabase eksikse iş **kuru koşu** yapar:
 tweetleri loglar; X'e ve Supabase'e hiçbir şey yazmaz.

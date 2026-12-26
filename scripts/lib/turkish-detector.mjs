@@ -150,7 +150,9 @@ const PROPER_NOUNS = [
   "Haberler.com",
   "TRT Haber",
   // Sırbistan ve Bulgaristan'daki şehir/kulüp adı; Türkçe "pazar" değil.
-  "Novi Pazar"
+  "Novi Pazar",
+  // Oyuncu adı (Manisa FK): soyadı "Kaynak", Türkçe "kaynak" sözcüğü değil.
+  "Osman Kaynak"
 ];
 
 const PROPER_NOUN_PATTERN = new RegExp(PROPER_NOUNS.map(escapeRegex).join("|"), "gi");

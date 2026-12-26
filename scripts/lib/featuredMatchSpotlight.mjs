@@ -17,6 +17,11 @@
  * bağlandığı `/mac/<slug>` adresi her üç evrede de aynı kalır.
  */
 
+import { createRequire } from "node:module";
+
+const require = createRequire(import.meta.url);
+const { istanbulDay, istanbulClock } = require("../../services/relativeDayLabel.js");
+
 const PHASE_ANCHORS = ["muhtemel-11", "olaylar", "istatistik", "puan-durumu"];
 
 const STRINGS = {
@@ -119,16 +124,23 @@ function formatDay(dayIso, locale) {
   return `${date} ${MONTHS_TR[month - 1]} ${DAYS_TR[weekday]}`;
 }
 
-/** Bugün / yarın / tarih — okuyucunun aradığı "maçı bugün mü?" sorusu. */
-export function whenPhrase({ kickoff, locale, nowIstanbulDay }) {
+/**
+ * Bugün / yarın / tarih. Gün, kickoff ANININ İstanbul takvim günüdür
+ * (UTC tarih öneki değil). `now` verilirse saat de İstanbul gününe çevrilir;
+ * verilmezse derlemenin bastığı `nowIstanbulDay` yedek kalır ve tarayıcı
+ * kelimeyi canlı yeniler.
+ */
+export function whenPhrase({ kickoff, locale, nowIstanbulDay, now }) {
   const copy = STRINGS[locale === "en" ? "en" : "tr"];
-  const { time, day } = kickoffParts(kickoff);
+  const day = istanbulDay(kickoff);
+  const time = istanbulClock(kickoff) || kickoffParts(kickoff).time;
   if (!time) return formatDay(day, locale);
 
-  const tomorrow = nextDay(nowIstanbulDay);
+  const today = now != null ? istanbulDay(now) : nowIstanbulDay;
+  const tomorrow = nextDay(today);
   const clock = `${time} ${copy.tsi}`;
 
-  if (day && day === nowIstanbulDay) {
+  if (day && day === today) {
     return locale === "en" ? `${copy.today} at ${clock}` : `${copy.today} saat ${clock}'de`;
   }
   if (day && day === tomorrow) {
@@ -319,9 +331,9 @@ export function spotlightStrip(view, options) {
   const href = (options && options.href) || view.href;
 
   return `
-<aside class="fms-strip fms-strip--${escapeHtml(phase)}" data-featured-match-strip>
+<aside class="fms-strip fms-strip--${escapeHtml(phase)}" data-featured-match-strip data-fms-locale="${locale}" data-fms-kickoff="${escapeHtml(view.kickoff || "")}">
   <span class="fms-strip__badge">${escapeHtml(copy.badge[phase])}</span>
-  <a class="fms-strip__link" href="${escapeHtml(href)}">${escapeHtml(title)}</a>
+  <a class="fms-strip__link" href="${escapeHtml(href)}" data-fms-title>${escapeHtml(title)}</a>
   <span class="fms-strip__cta">${escapeHtml(copy.cta[phase])} <span aria-hidden="true">→</span></span>
 </aside>`;
 }

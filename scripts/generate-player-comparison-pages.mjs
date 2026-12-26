@@ -4,7 +4,8 @@ import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { createFreshnessTracker } from "./lib/sitemapFreshness.mjs";
-import { ROBOTS_INDEX } from "./lib/robots.mjs";
+import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
+import { playerNameNeedsReview } from "./lib/playerNameGate.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
@@ -40,6 +41,7 @@ const {
   EDITORIAL_PAIRS,
   playerCurrentTeam,
   playerPositionGroup,
+  positionGroupLabel,
   playerRating,
   profileCompareCandidates,
   uniqueCompareCandidates
@@ -207,7 +209,7 @@ function buildPairs() {
  */
 function comparisonInsight(left, right) {
   const bothVerified = publicPlayerView(left).verified && publicPlayerView(right).verified;
-  const roleLine = `${playerPositionGroup(left)} ve ${playerPositionGroup(right)} rolleri birlikte okunmalı; tek skor karar için yeterli değil.`;
+  const roleLine = `${positionGroupLabel(playerPositionGroup(left))} ve ${positionGroupLabel(playerPositionGroup(right))} rolleri birlikte okunmalı; tek skor karar için yeterli değil.`;
 
   if (!bothVerified) {
     return [
@@ -222,7 +224,7 @@ function comparisonInsight(left, right) {
   const marketLeader = marketDiff >= 0 ? left : right;
 
   return [
-    `${leader.name} overall rating tarafinda onde gorunuyor.`,
+    `${leader.name} overall rating tarafında önde görünüyor.`,
     `${marketLeader.name} piyasa değeri okumasında daha güçlü sinyal veriyor.`,
     roleLine
   ];
@@ -279,7 +281,7 @@ function playerMiniCard(player) {
     : `<div><dt>Veri durumu</dt><dd>Doğrulanmış kayıt bekleniyor</dd></div>`;
 
   return `<article class="comparison-mini-card" data-player-verified="${verified ? "true" : "false"}">
-    <span>${escapeHtml(player.position || "Mevki yakinda")}</span>
+    <span>${escapeHtml(player.position || "Mevki yakında")}</span>
     <h2>${escapeHtml(player.name)}</h2>
     <dl>
       ${rows}
@@ -386,6 +388,34 @@ function ratingLeadHtml(left, right) {
   return `<p class="rating-lead">${rows.map((row) => escapeHtml(row)).join(" · ")}</p>`;
 }
 
+/**
+ * Taraflardan biri sıra bozukluğu şüphesi taşıyan bir ada sahipse ("Sami Bircan
+ * Ahmet") başlık ve gövde o adı basar: ad düzelene kadar sayfa noindex olur.
+ * Bkz. scripts/lib/playerNameGate.mjs.
+ */
+function pairNeedsNameReview(pair) {
+  return playerNameNeedsReview(pair.left, root) || playerNameNeedsReview(pair.right, root);
+}
+
+/**
+ * PAYLAŞ — X, WhatsApp, Facebook. Basit paylaşım bağlantıları; harici
+ * betik yok. Önizleme görseli sayfanın og:image'i (FutbolRadar logolu kart).
+ */
+function comparisonShareHtml(left, right, canonical) {
+  const message = `${left.name} vs ${right.name}: kim daha iyi? 📊 futbolradar oyuncu karşılaştırması`;
+  const url = encodeURIComponent(canonical);
+  const targets = [
+    { id: "x", label: "X'te paylaş", href: `https://x.com/intent/post?text=${encodeURIComponent(message)}&url=${url}` },
+    { id: "whatsapp", label: "WhatsApp", href: `https://wa.me/?text=${encodeURIComponent(`${message}\n${canonical}`)}` },
+    { id: "facebook", label: "Facebook", href: `https://www.facebook.com/sharer/sharer.php?u=${url}` }
+  ];
+  return `<section class="comparison-share-panel" id="paylas" aria-label="Karşılaştırmayı paylaş">` +
+    `<div><span>Paylaş</span><strong>${escapeHtml(left.name)} vs ${escapeHtml(right.name)}</strong><p>Bu karşılaştırmayı X'te ya da WhatsApp'ta paylaş, kimin daha iyi olduğunu tartışın.</p></div>` +
+    `<div class="fan-share-buttons">` +
+    targets.map((t) => `<a class="fan-share-button is-${t.id}" href="${escapeHtml(t.href)}" target="_blank" rel="noopener noreferrer" data-fan-share-target="${t.id}">${escapeHtml(t.label)}</a>`).join("") +
+    `</div></section>`;
+}
+
 function pageHtml(pair) {
   const { left, right, slug, reasons } = pair;
   const title = `${left.name} vs ${right.name} | Oyuncu Karşılaştırması | FutbolRadar`;
@@ -417,7 +447,7 @@ function pageHtml(pair) {
     <title>${escapeHtml(title)}</title>
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${canonical}" />
-    <meta name="robots" content="${ROBOTS_INDEX}" />
+    <meta name="robots" content="${pairNeedsNameReview(pair) ? ROBOTS_NOINDEX_FOLLOW : ROBOTS_INDEX}" />
     <meta property="og:type" content="article" />
     <meta property="og:locale" content="tr_TR" />
     <meta property="og:site_name" content="FutbolRadar" />
@@ -496,6 +526,8 @@ function pageHtml(pair) {
         </div>
       </section>
 
+      ${comparisonShareHtml(left, right, canonical)}
+
       <section class="static-comparison-summary" aria-label="Statik karşılaştırma özeti">
         ${playerMiniCard(left)}
         <article class="comparison-mini-card comparison-mini-card-accent">
@@ -504,7 +536,7 @@ function pageHtml(pair) {
           <ul>
             ${insights.map((item) => `<li>${escapeHtml(item)}</li>`).join("\n            ")}
           </ul>
-          <p>${escapeHtml(reasons.slice(0, 3).join(" - ") || "Rol, form ve rating yakinligi")}</p>
+          <p>${escapeHtml(reasons.slice(0, 3).join(" - ") || "Rol, form ve rating yakınlığı")}</p>
         </article>
         ${playerMiniCard(right)}
       </section>
@@ -539,8 +571,8 @@ function pageHtml(pair) {
 function comparisonIndexCard(pair) {
   const { left, right, slug, reasons } = pair;
   const roleLabel = playerPositionGroup(left) === playerPositionGroup(right)
-    ? `${playerPositionGroup(left)} eslesmesi`
-    : `${playerPositionGroup(left)} / ${playerPositionGroup(right)}`;
+    ? `${positionGroupLabel(playerPositionGroup(left))} eşleşmesi`
+    : `${positionGroupLabel(playerPositionGroup(left))} / ${positionGroupLabel(playerPositionGroup(right))}`;
 
   // Rating farkı bir SAYIDAN türetilmiş iddiadır; iki taraf da doğrulanmış
   // değilse basılmaz — bu tam olarak comparisonInsight()'ın uyguladığı
@@ -549,7 +581,7 @@ function comparisonIndexCard(pair) {
   const ratingDelta = bothVerified ? Math.abs(playerRating(left) - playerRating(right)) : null;
   const footer = ratingDelta === null
     ? "Doğrulanmış puan bekleniyor"
-    : `Rating farki ${escapeHtml(ratingDelta.toFixed(1))}`;
+    : `Rating farkı ${escapeHtml(ratingDelta.toFixed(1))}`;
 
   return `<a class="comparison-index-card" href="./karsilastirma/${escapeHtml(slug)}.html">
     <span>${escapeHtml(roleLabel)}</span>
@@ -702,7 +734,7 @@ for (const sitemapPath of [path.join(root, "sitemap.xml"), path.join(root, "publ
     });
   // Tarih sabit yazılıyordu (2026-07-13) ve karşılaştırma sayfaları
   // güncellenmesine rağmen hiç ilerlemiyordu; gerekçe lib/sitemapFreshness.mjs.
-  const entries = pairs.map((pair) => {
+  const entries = pairs.filter((pair) => !pairNeedsNameReview(pair)).map((pair) => {
     const file = `karsilastirma/${pair.slug}.html`;
     const lastmod = freshness.lastmodForFile(file, path.join(root, file));
     return `  <url>\n    <loc>${domain}/${file}</loc>\n    <lastmod>${lastmod}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.65</priority>\n  </url>`;

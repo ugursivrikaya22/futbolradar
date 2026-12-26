@@ -108,7 +108,12 @@ module.exports = async function handler(req, res) {
   if (String(query.fixtureId || '') === '1635659' || query.id === 'fenerbahce-roma-2026-09-10') {
     setCachePolicy(res, "match-detail-live");
   }
-  const provider = getProvider("match-detail");
+  // This fixture is published from verified local data. Its page can poll
+  // without opening paid fixtures/events/statistics requests on a cache miss.
+  const localOnly = [query.fixtureId, query.id].some((value) =>
+    ["1635610", "arsenal-real-madrid-2026-12-09"].includes(String(value || ""))
+  );
+  const provider = localOnly ? mockProvider : getProvider("match-detail");
   // SAYFA GÖRÜNTÜLEMESİ TAHMİN İSTEĞİ TETİKLEMEZ. `/predictions` çağrısı
   // zamanlanmış koşuya ait; burada depo okunur (aşağıda `attachProbability`).
   // Kota tek bir popüler maçın trafiğiyle tükenmemeli.
@@ -146,6 +151,7 @@ module.exports = async function handler(req, res) {
   if (detail) {
     detail.quotes = quotesForMatch(detail.id, managerQuoteStore);
     attachProbability(detail);
+    detail.preMatch = require("../services/prematchHistory")(detail);
   }
 
   // RADAR NABZI — SAĞLAYICIYA FAZLADAN İSTEK ATMADAN.
@@ -244,3 +250,6 @@ module.exports = async function handler(req, res) {
 
   return sendSuccess(res, data, source);
 };
+
+// Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).
+module.exports = require("../server/publicResponse").withPublicResponse(module.exports);

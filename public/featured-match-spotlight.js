@@ -43,6 +43,58 @@
   else if (wait < 2147483000) window.setTimeout(drop, wait);
 })();
 
+/* relative-day-label:start
+   Bugün/yarın ve today/tomorrow, derleme gününe yapışık kalmasın.
+   Kickoff anı Europe/Istanbul takvimine çevrilir. 29 Kasım 23:30Z = 30 Kasım. */
+(function () {
+  "use strict";
+
+  function istanbulDay(ms) {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit"
+    }).format(new Date(ms));
+  }
+
+  function shiftDay(day, days) {
+    var stamp = Date.parse(day + "T12:00:00Z");
+    if (!isFinite(stamp)) return "";
+    return new Date(stamp + days * 86400000).toISOString().slice(0, 10);
+  }
+
+  function relativeWord(kickoff, nowMs, locale) {
+    var kick = Date.parse(kickoff);
+    if (!isFinite(kick)) return "";
+    var today = istanbulDay(nowMs);
+    var kickDay = istanbulDay(kick);
+    var key = kickDay === today ? "today" : (kickDay === shiftDay(today, 1) ? "tomorrow" : "");
+    if (!key) return "";
+    return locale === "en" ? (key === "today" ? "today" : "tomorrow") : (key === "today" ? "bugün" : "yarın");
+  }
+
+  function relabelText(text, kickoff, nowMs, locale) {
+    var word = relativeWord(kickoff, nowMs, locale);
+    if (!word || !text) return text;
+    var pattern = locale === "en" ? /\b(?:today|tomorrow)\b/gi : /\b(?:bugün|yarın)\b/gi;
+    return pattern.test(text) ? text.replace(locale === "en" ? /\b(?:today|tomorrow)\b/gi : /\b(?:bugün|yarın)\b/gi, word) : text;
+  }
+
+  function relabelRoot(root, nowMs) {
+    if (!root) return;
+    var kickoff = root.getAttribute("data-fms-kickoff") || "";
+    var locale = root.getAttribute("data-fms-locale") === "en" ? "en" : "tr";
+    var nodes = root.querySelectorAll("[data-fms-title]");
+    for (var i = 0; i < nodes.length; i += 1) {
+      var next = relabelText(nodes[i].textContent, kickoff, nowMs, locale);
+      if (next !== nodes[i].textContent) nodes[i].textContent = next;
+    }
+  }
+
+  var nowMs = Date.now();
+  var blocks = document.querySelectorAll("[data-featured-match-spotlight], [data-featured-match-strip]");
+  for (var b = 0; b < blocks.length; b += 1) relabelRoot(blocks[b], nowMs);
+})();
+/* relative-day-label:end */
+
 (function () {
   "use strict";
 

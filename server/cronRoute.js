@@ -16,8 +16,9 @@
  *   /api/cron/x-autopost                       X (Twitter) otomatik paylaşım (varsayılan kuru koşu)
  *   /api/cron/x-live                           canlı maç tweetleri (elle/Actions; Vercel'de x-autopost içinde koşar)
  *   /api/cron/x-news                           X haber tweeti (data/news.json; varsayılan kuru koşu)
+ *   /api/cron/x-trends                         X gündem paylaşımı (futbol trendi + sitedeki içerik; varsayılan kuru koşu)
  *   /api/cron/telegram-notify                  Telegram haber + maç sonucu bildirimi (varsayılan kuru koşu)
- *   /api/cron/matchday-reminder                PWA push: "favori takımının maçı bugün" (saatlik, 09–22 İstanbul)
+ *   /api/cron/match-push-cleanup               Maç bazlı push: bitmiş maçların aboneliklerini sil (saatlik)
  *
  * HER İSTEK ÖNCE `CRON_SECRET` İLE DOĞRULANIR (server/cronAuth.js). Ortam
  * değişkeni yoksa ya da başlık eşleşmezse 401 döner ve hiçbir iş yapılmaz.
@@ -35,7 +36,7 @@ function enginePath() {
 }
 
 const SOURCE = "vercel-cron";
-const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "matchday-reminder", "x-news", "telegram-notify", "x-live"]);
+const JOBS = new Set(["daily", "scheduled-update", "full-update", "deploy", "health", "search-demand", "newsletter", "x-autopost", "match-push-cleanup", "x-news", "telegram-notify", "x-live", "x-trends"]);
 
 function send(res, statusCode, payload) {
   res.setHeader("Cache-Control", "no-store");
@@ -101,11 +102,25 @@ async function defaultRunners() {
     "x-live": () => require("../services/socialAutopost/xLive").runXLive(),
     // Sosyal paylaşım (services/socialAutopost): yayımlanmış data/news.json +
     // takvimi okur; bayrak/anahtar yoksa yalnızca loglar.
-    "x-news": () => require("../services/socialAutopost/xNews").runXNews(),
+    // Önce sahibin onayladığı tek seferlik zamanlı gönderiler (data/x-scheduled-posts.json).
+    "x-news": async () => {
+      let scheduled;
+      try { scheduled = await require("../services/socialAutopost/xScheduled").runXScheduled(); }
+      catch (error) { scheduled = { status: "failed", error: String(error && error.message || error).slice(0, 200) }; }
+      const result = await require("../services/socialAutopost/xNews").runXNews();
+      return { ...result, scheduled };
+    },
+    // Gündem: futbolla ilgili trend başlığı sitedeki yazı/haberle eşleşirse tek gönderi (X_TRENDS_ENABLED).
+    "x-trends": () => require("../services/socialAutopost/xTrends").runXTrends(),
     "telegram-notify": () => require("../services/socialAutopost/telegram").runTelegramNotify(),
-    // Maç günü hatırlatması motoru kullanmaz: yayımlanmış takvimi okur,
-    // VAPID ile push gönderir (VAPID/Supabase/0015 tablosu yoksa göndermez).
-    "matchday-reminder": () => require("../services/matchdayReminder").runMatchdayReminder()
+    // Maç bazlı push: süresi geçmiş (bitmiş maç) abonelikleri siler. Veri
+    // isteği yok, bildirim göndermez.
+    "match-push-cleanup": async () => {
+      const store = require("../services/matchPushStore");
+      if (!store.isConfigured()) return { status: "skipped", reason: "store-not-configured" };
+      await store.purgeExpired();
+      return { status: "complete" };
+    }
   };
 }
 
