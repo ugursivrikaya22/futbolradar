@@ -1,0 +1,55 @@
+name: European standings snapshot
+
+# Puan durumu sayfalarının SABİT HTML tablosunu günde bir kez, sabah maç
+# yokken, sitenin kendi canlı ucundan (/api/standings) yeniler. Anahtar
+# kullanmaz. Bozuk, eksik ya da eski tablo yazılmaz.
+on:
+  schedule:
+    - cron: "41 3 * * *" # 06:41 TSİ
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - ".github/workflows/european-standings.yml"
+      - "scripts/sync-european-standings-snapshot.mjs"
+
+concurrency:
+  group: european-standings-${{ github.event_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /package.json
+            /data/league-standings.json
+            /public/data/league-standings.json
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Sözleşme denetimi
+        run: node scripts/test-european-standings-snapshot.mjs
+
+      - name: Kuru koşu (PR)
+        if: github.event_name == 'pull_request'
+        run: node scripts/sync-european-standings-snapshot.mjs
+
+      - name: Puan durumlarını yenile
+        if: github.event_name != 'pull_request'
+        run: node scripts/sync-european-standings-snapshot.mjs --apply
+
+      - name: Değişiklikleri işle
+        if: github.event_name != 'pull_request'
+        run: node scripts/ci-commit-push.mjs "ci(european-standings): Avrupa puan durumu tabloları"
