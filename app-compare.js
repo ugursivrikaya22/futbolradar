@@ -5071,7 +5071,13 @@
     if (terminal.includes(status) || terminal.includes(String(match.providerStatus || "").toUpperCase())) return false;
     if (featuredIsLiveMatch(match, now)) return true;
     var kickoff = Date.parse(match.kickoff);
-    return ["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) && isFinite(kickoff) && kickoff >= now;
+    if (!["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) || !isFinite(kickoff)) return false;
+    // TBD: kayıttaki saat yer tutucu; maç gün bitene kadar görünür kalır.
+    if (status === "TBD" || String(match.providerStatus || "").toUpperCase() === "TBD") {
+      var dayOf = function (ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }); };
+      return dayOf(kickoff) >= dayOf(now);
+    }
+    return kickoff >= now;
   }
 
   // Değerler services/homeMatchPriority.js ile aynı (PIN_COUNT, PIN_MIN_SCORE);

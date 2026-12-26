@@ -121,6 +121,9 @@ export const POSTPROCESS_CHAIN = [
   // puan durumu/fikstür sayfalarına bağlantı kutusu da yazar → o sayfalar üretildikten,
   // ortak yerleşimden ÖNCE.
   { id: "league-simulator-pages", script: "generate-league-simulator-pages.mjs", args: [], timeoutMinutes: 2 },
+  // /yilin-11i-2026.html + /en/team-of-the-year-2026.html: okur kendi 11'ini kurar; aday listesi
+  // data/year-xi-2026.json, ağ isteği yok. Anketler sayfasına bağlantı kutusu da yazar.
+  { id: "year-xi-pages", script: "generate-year-xi-pages.mjs", args: [], timeoutMinutes: 2 },
   // /uefa-ulke-puani-siralamasi: UEFA ülke tablosu data/uefa-country-coefficients.json'dan; API çağrısı yok.
   { id: "uefa-country-table", script: "inject-uefa-country-table.mjs", args: [], timeoutMinutes: 2 },
   // /tarihte-bugun + /en/on-this-day: tarihe bağlı, her koşuda yeniden üretilir (yalnız yerel arşiv verisi).

@@ -27,7 +27,7 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
   for (const url of urls) assert.ok(isAllowedSourceHost(hostOf(url)), `beyaz liste dışı kaynak: ${url}`);
   for (const item of data.items) {
     assert.ok(item.sourceName && item.sourceUrl, `kaynaksız öğe: ${item.id}`);
-    assert.ok(item.status === "claim" || item.status === "reported", item.id);
+    assert.ok(["claim", "reported", "official"].includes(item.status), item.id);
   }
   const bundesliga = data.leagues.find((league) => league.id === "bundesliga");
   assert.equal(data.items.filter((item) => item.league === "bundesliga").length, 0);
@@ -93,6 +93,17 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
   const enMap = fs.readFileSync(path.join(root, "sitemaps", "sitemap-en.xml"), "utf8");
   assert.ok(core.includes(`<loc>${absoluteUrl(TR)}</loc>`));
   assert.ok(enMap.includes(`<loc>${absoluteUrl(EN)}</loc>`));
+}
+
+{
+  // Tarih veriden gelir: sabit yazıldığında arama sonucunda bayat kalıyordu.
+  const day = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${data.dateModified}T12:00:00+03:00`));
+  assert.ok(html.match(/<meta name="description" content="([^"]*)"/)[1].includes(day), "açıklamanın tarihi veriyle aynı olmalı");
+  assert.ok(html.includes("data-transfer-countdown") && en.includes("data-transfer-countdown"), "geri sayım");
+  for (const item of data.items.filter((row) => row.status === "official")) {
+    const at = html.indexOf(`id="${item.id}"`);
+    assert.ok(html.slice(at, at + 400).includes("Resmî"), `${item.id} resmî rozeti`);
+  }
 }
 
 console.log("test-transfer-radar-page: ok");

@@ -6,14 +6,14 @@ const { publicPlayerView } = require('../../services/cardCredibility.js');
 const { nationLabel } = require('../../services/displayLabels.js');
 const playerCache = new WeakMap();
 
-function publishedPlayer(players, team, ctx) {
+function publishedPlayer(players, team, ctx, now = Date.now()) {
   if (!playerCache.has(players)) playerCache.set(players, new Map());
   const cache = playerCache.get(players);
-  const key = `${ctx.locale}|${ctx.base}|${team}`;
+  const key = `${ctx.locale}|${ctx.base}|${team}|${now}`;
   if (cache.has(key)) return cache.get(key);
   let selected = null;
   for (const player of players) {
-    if (!sameClub(player.currentTeam || player.team, team) || !publicPlayerView(player).verified) continue;
+    if (!sameClub(player.currentTeam || player.team, team) || !publicPlayerView(player, { now: new Date(now) }).verified) continue;
     const href = playerPageHref(ctx.base, ctx.locale, player.id);
     if (href) { selected = { name: player.name, href }; break; }
   }
@@ -35,7 +35,7 @@ export function matchDiscoveryHtml(entry, ctx, { players = [], next = {}, relate
   for (const [team, label, href] of [[entry.homeTeam, ctx.homeTeam, ctx.homeHref], [entry.awayTeam, ctx.awayTeam, ctx.awayHref]]) {
     cards.push(card('team', en ? 'Team' : 'Takım', label, href));
     // One published player per side; missing/unverified profiles never become links.
-    const player = publishedPlayer(players, team, ctx);
+    const player = publishedPlayer(players, team, ctx, now);
     if (player) cards.push(card('player', en ? 'Player' : 'Oyuncu', player.name, player.href));
   }
   let relatedCount = 0;

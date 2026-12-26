@@ -50,9 +50,16 @@ export function normalizeTeamOfWeek(raw) {
     .filter((row) => row.name && LINES.includes(row.line));
   if (players.length !== 11 || players.filter((row) => row.line === "GK").length !== 1) return null;
   const label = raw.label && typeof raw.label === "object" ? raw.label : {};
+  // İsteğe bağlı başlık (ör. "Yılın 11'i"). Yoksa varsayılan "Haftanın 11'i".
+  const titleLines = (value) => (Array.isArray(value) ? value : [value])
+    .map((text) => String(text || "").trim()).filter(Boolean).slice(0, 2);
+  const title = raw.title && typeof raw.title === "object"
+    ? { tr: titleLines(raw.title.tr), en: titleLines(raw.title.en || raw.title.tr) }
+    : null;
   return {
     formation: String(raw.formation || "").trim(),
     label: { tr: String(label.tr || "").trim(), en: String(label.en || label.tr || "").trim() },
+    title,
     players
   };
 }
@@ -65,7 +72,10 @@ function textWidth(text, size) {
 export function teamOfWeekPitchSvg(raw, locale = "tr") {
   const team = normalizeTeamOfWeek(raw);
   if (!team) return "";
-  const copy = STR[locale === "en" ? "en" : "tr"];
+  const lang = locale === "en" ? "en" : "tr";
+  const base = STR[lang];
+  const custom = team.title && team.title[lang] && team.title[lang].length ? team.title[lang] : null;
+  const copy = custom ? { ...base, title: custom.join(" "), titleLines: custom } : base;
   const W = 1200;
   const H = 630;
 

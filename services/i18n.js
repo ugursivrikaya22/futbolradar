@@ -459,12 +459,12 @@ const ROUTE_META = Object.freeze({
   },
   transferRadar: {
     tr: {
-      title: "Günün transfer radarı | FutbolRadar",
-      description: "17 Aralık 2026 transfer radarı: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve Ligue 1 için kaynaklı haber ve iddialar."
+      title: "Transfer Radarı: Ocak 2027 Ara Transfer Haberleri | FutbolRadar",
+      description: "Transfer radarı: Galatasaray, Fenerbahçe, Beşiktaş ve Trabzonspor'da kim gelir, kim gider? Resmî transferler, kaynaklı haber ve iddialar."
     },
     en: {
       title: "Transfer radar | six leagues | FutbolRadar",
-      description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
+      description: "January transfer news: official deals and sourced rumours for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1."
     }
   },
   turkishCup: {

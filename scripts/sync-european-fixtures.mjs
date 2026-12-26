@@ -32,6 +32,7 @@ import {
   createTeamResolver,
   fromFootballData,
   fromOpenfootball,
+  openfootballTimedRounds,
   istanbulDayOf,
   mergeEuropeanCalendar,
   seasonOf
@@ -111,8 +112,9 @@ export async function fetchOpenfootball({ seasonLabel, resolveTeam, fetchedAt, f
       const matches = Array.isArray(body && body.matches) ? body.matches : null;
       if (!matches || !matches.length) throw new Error("boş yanıt");
       answered += 1;
+      const timedRounds = openfootballTimedRounds(matches, competitionId);
       for (const match of matches) {
-        const result = fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt });
+        const result = fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt, timed: timedRounds.has(match.round) });
         if (result.row) rows.push(result.row);
         else if (result.skipped === "unknown-team") skipped.push(`${competitionId}: ${result.detail}`);
       }
