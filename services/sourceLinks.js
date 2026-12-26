@@ -402,6 +402,9 @@ function matchesHostEntry(value, entries) {
 
 /** Bu adres SİTENİN KENDİ hesabı mı? */
 function isOwnProfileHost(value) {
+  // Alt bilgideki X hesabı @Futbolradarcom. Yalnızca profil KÖKÜ kimliktir:
+  // aynı hesabın /status/ adresi banttaki kaynak künyesidir (nofollow).
+  if (/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/futbolradarcom\/?(?:[?#].*)?$/i.test(String(value || "").trim())) return true;
   return matchesHostEntry(value, OWN_PROFILE_HOSTS);
 }
 

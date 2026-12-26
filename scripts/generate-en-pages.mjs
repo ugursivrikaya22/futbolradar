@@ -1613,7 +1613,7 @@ function homeGrowthSection() {
           <div class="grid tight">
             <article class="card"><span class="card-kicker">1 · Match day</span><h3>Goals, bookings and substitutions</h3><p>${escapeHtml("A goal, a booking or a substitution is written into the match page event list, and the live score follows the same feed. A short story or a graphic is added only when one is actually published.")}</p><a class="detail-link" href="./live-football-scores.html">Live scores</a></article>
             <article class="card"><span class="card-kicker">2 · Community</span><h3>Comments, when the store is open</h3><p>${escapeHtml("Comments are not open on every page. On a match page the box appears only when the comment store is available. Profanity and links are rejected, and a reported comment is reviewed. If the store is off, the box stays hidden.")}</p></article>
-            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/futbolradar", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
+            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/Futbolradarcom", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
           </div>
         </section>`;
 }
