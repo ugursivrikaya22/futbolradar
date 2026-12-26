@@ -1338,21 +1338,48 @@ function buildAiRating(match) {
   };
 }
 
+// HIZ: fikstür listesi (derlemede ~12 bin kayıt) her rapor için baştan
+// taranıp her satırda takım adı normalize ediliyordu — O(n²), post-match
+// raporlarında dakikalar. Aynı fikstür dizisi için takım → zamana göre sıralı
+// satırlar dizini bir kez kurulur. Seçim mantığı aynı: maçın kendisi hariç,
+// başlama saati oynandığı andan sonra olan ilk karşılaşma.
+const nextFixtureIndexCache = new WeakMap();
+function nextFixtureIndex(fixtures) {
+  if (!Array.isArray(fixtures)) return new Map();
+  const cached = nextFixtureIndexCache.get(fixtures);
+  if (cached) return cached;
+  const index = new Map();
+  fixtures.forEach((row) => {
+    const when = new Date(row.kickoff || row.date || 0).getTime();
+    if (!Number.isFinite(when)) return;
+    const entry = { row, when, sortKey: new Date(row.kickoff).getTime(), idNorm: normalizeText(row.id) };
+    const keys = new Set([normalizeText(row.homeTeam), normalizeText(row.awayTeam)]);
+    for (const key of keys) {
+      if (!index.has(key)) index.set(key, []);
+      index.get(key).push(entry);
+    }
+  });
+  for (const list of index.values()) list.sort((left, right) => left.sortKey - right.sortKey);
+  nextFixtureIndexCache.set(fixtures, index);
+  return index;
+}
+
 // ── 7. Sonraki maç öngörüsü ─────────────────────────────────────────────────
 function buildNextMatchOutlook(match, context) {
   const fixtures = (context && context.fixtures) || [];
   const played = new Date(match.kickoff || match.date || 0).getTime();
   const result = outcome(match);
 
+  const index = nextFixtureIndex(fixtures);
+  const matchIdNorm = normalizeText(match.id);
   function nextFor(team) {
-    return fixtures
-      .filter((row) => {
-        if (normalizeText(row.id) === normalizeText(match.id)) return false;
-        const when = new Date(row.kickoff || row.date || 0).getTime();
-        if (!Number.isFinite(when) || when <= played) return false;
-        return normalizeText(row.homeTeam) === normalizeText(team) || normalizeText(row.awayTeam) === normalizeText(team);
-      })
-      .sort((left, right) => new Date(left.kickoff).getTime() - new Date(right.kickoff).getTime())[0] || null;
+    const rows = index.get(normalizeText(team)) || [];
+    for (const entry of rows) {
+      if (entry.when <= played) continue;
+      if (entry.idNorm === matchIdNorm) continue;
+      return entry.row;
+    }
+    return null;
   }
 
   const entries = [];
