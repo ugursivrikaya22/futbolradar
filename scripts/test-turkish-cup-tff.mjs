@@ -92,7 +92,7 @@ for (const match of current) {
   const html = fs.readFileSync(file, "utf8");
   const title = (html.match(/<title>([\s\S]*?)<\/title>/) || [])[1] || "";
   const h1 = (html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || "";
-  const expected = match.score ? /^.+ \d+-\d+ .+ Result \| Turkish Cup$/ : /^.+ vs .+: Kick-off Time, TV Channel \| Turkish Cup$/;
+  const expected = match.score ? /^.+ \d+-\d+ .+ Result \| Turkish Cup$/ : /^.+ vs .+: Where to Watch & Kick-off Time \| Turkish Cup$/;
   check(`${label}: başlık kalıbı`, expected.test(title.replace(/&amp;/g, "&")), title);
   check(`${label}: H1 kalıbı`, expected.test(h1.replace(/&amp;/g, "&")), h1);
   check(`${label}: saat TFF ile aynı`, entry.kickoff === match.kickoff && html.includes(`"startDate":"${match.kickoff}"`), `${entry.kickoff} / ${match.kickoff}`);

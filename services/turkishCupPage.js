@@ -9,6 +9,7 @@
  * çevirir. Uydurma yok: alan veride yoksa satır/bölüm basılmaz.
  */
 const { afterExtraTimeFromGoals, cupWinner, venueLabelFromTff, CUP_CLUB_NAMES } = require("./turkishCupTff.js");
+const { kickoffTimes: intlKickoffTimes } = require("./intlBroadcast.js");
 
 const DOMAIN = "https://www.futbolradar.com";
 const TZ = "Europe/Istanbul";
@@ -446,7 +447,8 @@ function cupTitlesEn(entry, state, names, info) {
     const head = `${home} vs ${away}: Live Score | Turkish Cup`;
     return { title: head, h1: head };
   }
-  const head = `${home} vs ${away}: Kick-off Time, TV Channel | Turkish Cup`;
+  // İngilizce okur "where to watch X vs Y" diye arıyor; başlık bu ifadeyi taşır.
+  const head = `${home} vs ${away}: Where to Watch & Kick-off Time | Turkish Cup`;
   return { title: head, h1: head };
 }
 
@@ -459,7 +461,10 @@ function cupDescriptionEn(entry, state, names, info, channel) {
     return `${names.home} vs ${names.away}: ${scoreLine(info.match, info.detail, entryScoreOf(entry))} in the Turkish Cup ${round} (${kickoffDateEn(info.match.kickoff, { weekday: false })}): goals, cards, referee${referee ? ` ${referee}` : ""} and who the winner meets next.`;
   }
   const when = `${kickoffDateEn(entry.kickoff)}, ${kickoffTime(entry.kickoff)} Türkiye time`;
-  return `${names.home} vs ${names.away}, Turkish Cup ${round}: ${when}${venue ? ` at ${venue.name}` : ""}${channel ? `, live on ${channel}` : ""}.${referee ? ` Referee: ${referee}.` : ""} Format, form and what's next.`;
+  // ABD/İngiltere okuru için saat ET / PT / UK olarak da yazılır (kanal tahmin edilmez).
+  const intl = intlKickoffTimes(entry.kickoff);
+  const intlWhen = intl ? ` (${intl.et} / ${intl.pt} / ${intl.uk})` : "";
+  return `Where to watch ${names.home} vs ${names.away}, Turkish Cup ${round}: ${when}${intlWhen}${venue ? ` at ${venue.name}` : ""}${channel ? `, live on ${channel} in Türkiye` : ""}.${referee ? ` Referee: ${referee}.` : ""} Format, form and what's next.`;
 }
 
 module.exports = {

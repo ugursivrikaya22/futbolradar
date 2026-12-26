@@ -31,7 +31,7 @@ const sl = { homeTeam: "Eyüpspor", awayTeam: "Galatasaray", kickoff: "2026-12-1
 intl.setData({ rights, matches: { records: [] } });
 
 /* ---------------- hak tablosu ---------------- */
-check("tablo: 9 turnuva, her satırda https kaynak ve tarih", () => {
+check("tablo: kapsamdaki her turnuva, her satırda https kaynak ve tarih", () => {
   for (const id of intl.WATCH_COMPETITION_IDS) {
     const row = rights.competitions[id];
     assert.ok(row, id);

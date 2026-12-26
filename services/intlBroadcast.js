@@ -35,7 +35,8 @@ const WATCH_COMPETITION_IDS = Object.freeze([
   "ligue-1",
   "sampiyonlar-ligi",
   "avrupa-ligi",
-  "konferans-ligi"
+  "konferans-ligi",
+  "turkiye-kupasi"
 ]);
 
 function readJson(file, fallback) {
