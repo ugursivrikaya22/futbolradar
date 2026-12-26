@@ -248,7 +248,7 @@
       return json('/data/fixture-calendar.json').then(function (calendar) { return { rows: calendar.matches || [], confirmed: false }; });
     }).then(function (result) {
       if (result.keepStatic) return result;
-      var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && day(row) === date; });
+      var rows = result.rows.filter(function (row) { return Number.isFinite(Date.parse(row.kickoff)) && (day(row) === date || (date === dayFormat.format(new Date()) && homeLiveStatus(String(row.status || row.providerStatus || '').toUpperCase()) && homeKeepsLiveRow(row, Date.now()))); });
       updateQuickStats(countsOf(rows));
       if (homeOnly) rows = rows.filter(function (row) {
         var status = String(row.status || row.providerStatus || '').toUpperCase();
