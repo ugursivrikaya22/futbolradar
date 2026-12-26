@@ -1085,6 +1085,22 @@ const items = [
       MR("https://www.tff.org/Resources/TFF/Documents/STATULER/2026-2027/2026-2027-sezonu-super-lig-musabakalari-statusu.pdf", "2026-2027 Süper Lig statüsü madde 3, son üç sıranın 1. Lig'e düşeceğini yazar. Bu GSC dışa aktarımında gösterim 0.")
     ],
     dims: { demand: 0, trend: 0, turkey: 95, fit: 85, comp: 70, time: 15, links: 75, evergreen: 95 }
+  }),
+  opportunity({
+    id: "mls-2027-sprint-sezonu",
+    query: "mls 2027 season start date",
+    suggestedTitle: "MLS 2027 ne zaman başlıyor? Sprint Sezonu takvimi",
+    contentType: "qa",
+    classifications: ["informational", "match-intent"],
+    decision: "new",
+    plannedSlug: "mls-2027-sprint-sezonu-ne-zaman-basliyor",
+    publishWindow: "2026-12-26",
+    linkTargets: ["lig/mls.html", "bugunun-maclari.html", "kose-yazilari.html"],
+    evidence: [
+      ev("search-console", "gsc:web:2026-09-25..2026-12-25:query~mls", "'mls' içeren sorgular 515 gösterim, 0 tıklama, ortalama konum 17,8."),
+      MR("https://www.mlssoccer.com/news/2027-mls-sprint-season-schedule-unveiled", "MLS 2027 Sprint Season takvimini açıkladı: 19 Şubat - 8 Mayıs, 14 maç.")
+    ],
+    dims: { demand: 30, trend: 30, turkey: 25, fit: 65, comp: 45, time: 75, links: 55, evergreen: 40 }
   })
 ];
 
