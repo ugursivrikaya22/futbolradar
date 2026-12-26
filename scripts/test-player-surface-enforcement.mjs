@@ -243,7 +243,11 @@ function testCategoryPagesExposeNoRestrictedFields() {
 
 function testSearchIndexCarriesNoClubClaim() {
   const index = JSON.parse(fs.readFileSync(path.join(root, "search-index.json"), "utf8"));
-  const entries = (Array.isArray(index) ? index : index.entries || []).filter((item) => item.type === "player");
+  // Dünya yıldızı sayfaları da "player" tipiyle aranabilir, ama onlar
+  // data/players.json kaydı değil (services/worldStars.js); kayıt
+  // sözleşmesine yalnızca oyuncu profilleri girer.
+  const entries = (Array.isArray(index) ? index : index.entries || [])
+    .filter((item) => item.type === "player" && !String(item.href || "").startsWith("dunya-yildizlari/"));
 
   // Değişmez "veri kümesi 110 kayıtta kalsın" DEĞİL, "hiçbir oyuncu
   // aranamaz hâle gelmesin". Sabit sayı, kadro senkronu gerçek anahtarla ilk
