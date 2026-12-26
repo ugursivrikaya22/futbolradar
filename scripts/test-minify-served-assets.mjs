@@ -19,7 +19,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { minifyServedAssets } from "./minify-served-assets.mjs";
+import { minifyServedAssets, servedAssetFiles } from "./minify-served-assets.mjs";
 
 const require = createRequire(import.meta.url);
 const root = process.cwd();
@@ -37,6 +37,8 @@ if (result.skipped) { console.log("minify-served-assets: esbuild yok, atlandı."
 const changed = result.files.filter((file) => !file.kept);
 check(changed.length >= 20, `${changed.length} dosya küçüldü`);
 check(result.files.every((file) => file.after <= file.before), "hiçbir dosya büyümedi");
+// Vercel edge middleware (ESM) tarayıcıya sunulan bir varlık değildir; kaynak hâliyle yayımlanır.
+check(fs.existsSync(path.join(root, "middleware.js")) && !servedAssetFiles(root).includes("middleware.js"), "middleware.js küçültme listesinde değil");
 let syntaxOk = true;
 for (const file of changed.filter((item) => item.name.endsWith(".js"))) {
   try { new vm.Script(fs.readFileSync(path.join(outDir, file.name), "utf8"), { filename: file.name }); } catch (error) { syntaxOk = false; console.error(`    ${file.name}: ${error.message}`); }
@@ -85,6 +87,19 @@ async function styleFingerprint(port, url) {
   // Stil dosyası gerçekten uygulanmadan parmak izi alınmaz (yerel sunucu anlık
   // olarak geç yanıt verirse sayfa stilsiz yakalanıyordu: yanlış alarm).
   await page.waitForFunction(() => [...document.styleSheets].some((sheet) => { try { return sheet.cssRules.length > 200; } catch (error) { return false; } }), null, { timeout: 15000 });
+  // ANİMASYONLAR SABİTLENİR. Ana sayfadaki karusel kartı açılışta bir geçiş
+  // oynatıyor; ölçüm geçişin ortasına denk gelince opaklık bir tarafta 1, diğer
+  // tarafta 0,93 okunuyor ve bu, küçültücünün değil saatin farkı. Sonlu
+  // animasyonlar bitirilir, sonsuz olanlar başa alınıp durdurulur.
+  await page.evaluate(() => {
+    for (const animation of document.getAnimations()) {
+      const timing = animation.effect && animation.effect.getComputedTiming ? animation.effect.getComputedTiming() : null;
+      try {
+        if (timing && Number.isFinite(timing.endTime)) animation.finish();
+        else { animation.currentTime = 0; animation.pause(); }
+      } catch (error) { /* bitirilemeyen animasyon ölçümü engellemez */ }
+    }
+  });
   const rows = await page.evaluate(() => {
     const props = ["display", "position", "width", "height", "margin-top", "margin-bottom", "padding-top", "padding-left", "color", "background-color", "font-size", "font-weight", "line-height", "border-top-width", "border-top-color", "border-radius", "flex-direction", "grid-template-columns", "opacity", "overflow-x", "text-align", "gap", "z-index"];
     return [...document.querySelectorAll("body *")].map((el) => { const style = getComputedStyle(el); return el.tagName.toLowerCase() + "." + String(el.className).split(" ")[0] + "|" + props.map((prop) => style.getPropertyValue(prop)).join("|"); });
@@ -94,11 +109,22 @@ async function styleFingerprint(port, url) {
 }
 
 for (const url of pages) {
-  const original = await styleFingerprint(basePort, url);
-  const minified = await styleFingerprint(overlayPort, url);
+  // FARK GÖRÜLÜRSE BİR KEZ DAHA ÖLÇÜLÜR. Küçültücünün bozduğu bir kural her
+  // ölçümde aynı farkı verir. Yük altındaki yerel sunucu ise bir stil dosyasını
+  // geç verdiğinde sayfa o an yarı stilsiz yakalanıyor (renkler varsayılan
+  // rgb(0, 0, 0)) ve test, `npm test` zincirinde her koşuda başka bir sayfada
+  // yanlış alarm veriyordu. İki ölçümde de süren fark gerçek farktır.
+  let original = [];
   let different = 0;
-  const detail = [];
-  for (let index = 0; index < Math.max(original.length, minified.length); index += 1) if (original[index] !== minified[index]) { different += 1; if (detail.length < 3) detail.push(`${original[index]}  ##  ${minified[index]}`); }
+  let detail = [];
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    original = await styleFingerprint(basePort, url);
+    const minified = await styleFingerprint(overlayPort, url);
+    different = 0;
+    detail = [];
+    for (let index = 0; index < Math.max(original.length, minified.length); index += 1) if (original[index] !== minified[index]) { different += 1; if (detail.length < 3) detail.push(`${original[index]}  ##  ${minified[index]}`); }
+    if (!different) break;
+  }
   if (different) console.error(detail.join("\n"));
   check(original.length > 50 && different === 0, `${url}: ${original.length} öğenin hesaplanmış stili birebir aynı (${different} fark)`);
 }

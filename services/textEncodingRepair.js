@@ -19,10 +19,35 @@
  * bozamaz; en kötü ihtimalle hiçbir şey yapmaz.
  */
 
-// Latin-1 olarak yanlış çözülmüş UTF-8'in imzası: metin içinde tek başına
-// duran Â Ã Ä Å karakterleri. Gerçek bir Türkçe/Boşnakça/Fransızca adda bu
-// karakterler bu konumda bulunmaz.
-const MOJIBAKE_MARKERS = /[Â-Å]/;
+// Latin-1 olarak yanlış çözülmüş UTF-8'in imzası: Â Ã Ä Å (UTF-8'in C2–C5
+// öncü baytları). AMA harfin kendisi bozulma kanıtı DEĞİLDİR: Å ve Ä
+// İskandinav/Fin adlarında meşru büyük harftir ("Åsane", "VSK Århus",
+// "ÅIFK", "Fortuna Ålesund"). Eski desen yalnızca harfe bakıyordu ve sezon
+// arşivindeki sağlam kulüp/stat adlarını bozuk sayıyordu. İmza, harfin
+// BULUNDUĞU KONUMDUR:
+//
+//   1. Öncü harfin ardından devam baytı geliyor (Latin-1'de U+0080–U+00BF,
+//      Windows-1252'de aynı baytların harf/simge karşılığı): "JoÃ£o",
+//      "LÃ¤hteenmäki". Sağlam metinde bu ikili oluşmaz.
+//   2. Devam baytı yolda silinmiş (kontrol karakteri ayıklanmış) ve büyük
+//      harf küçük harfin hemen ardında kalmış: "BaÅkan", "MimoviÄ",
+//      "DaÄaÅan". Meşru büyük harf sözcük başında ya da tümü büyük yazılmış
+//      sözcükte ("HÄCKEN") durur; küçük harfin ardından gelmez.
+//   3. Ã sözcük başında: sözcük Ã ile başlamaz ("SÃO" içinde büyük harfin
+//      ardındadır); sözcük başındaki Ã, devam baytını yitirmiş Ç/Ö/Ü'dür
+//      ("Ã. Duy" = "Ö. Duy").
+//
+// BİLİNEN SINIR: devam baytını yitirmiş sözcük başı Å/Ä ("Åahin" = Şahin)
+// yapısal olarak "Åsane"den ayırt edilemez; ayırmak sözlük ve tahmin
+// ister, bu modül tahmin etmez.
+const CONTINUATION_BYTE =
+  "\\u0080-\\u00BF" + // Latin-1
+  "\\u0152\\u0153\\u0160\\u0161\\u0178\\u017D\\u017E\\u0192\\u02C6\\u02DC" + // Windows-1252 harfleri
+  "\\u201A\\u201E\\u2020-\\u2022\\u2030\\u2039\\u203A\\u20AC\\u2122"; // Windows-1252 simgeleri
+const MOJIBAKE_MARKERS = new RegExp(
+  `[Â-Å][${CONTINUATION_BYTE}]|\\p{Ll}[Â-Å]|(?:^|\\P{L})Ã`,
+  "u"
+);
 const REPLACEMENT_CHAR = "�";
 
 /** Metinde bozuk kodlama imzası var mı? */

@@ -34,11 +34,13 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 /**
  * Küçültülmeyenler: sw.js (kendi önbellek sözleşmesi var) ve `-core.js`
  * dosyaları (Node tarafında da `require` ediliyor; tek kaynak, iki ortam).
+ * middleware.js de küçültülmez: Vercel edge işlevidir (ESM, `export const
+ * config`), tarayıcıya hiç gitmez; Vercel `config`'i kaynaktan statik okur.
  */
 export function servedAssetFiles(dir = root) {
   return fs.readdirSync(dir)
     .filter((name) => /\.(?:js|css)$/.test(name))
-    .filter((name) => name !== "sw.js" && !/-core\.js$/.test(name) && !/\.config\.js$/.test(name))
+    .filter((name) => name !== "sw.js" && name !== "middleware.js" && !/-core\.js$/.test(name) && !/\.config\.js$/.test(name))
     .sort();
 }
 

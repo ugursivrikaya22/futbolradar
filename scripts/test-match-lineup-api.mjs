@@ -305,6 +305,17 @@ console.log("match-lineup-api");
 
   const live = { status: "LIVE", providerStatus: "2H", live: true, finished: false, home: 1, away: 0 };
   assert.deepEqual(markStaleFixtureStatus(live, "final"), live, "canlı kayıt değiştirilmemeli");
+
+  // Skoru OKUNAMAYAN "canlı" kayıt, pencere kapandıktan sonra doğrulanamaz:
+  // sağlayıcının hiç güncellemediği donmuş satır canlı diye sunulmaz.
+  const frozen = { status: "LIVE", providerStatus: "1H", live: true, finished: false, minute: 12, home: null, away: null };
+  const thawed = markStaleFixtureStatus(frozen, "final");
+  assert.equal(thawed.live, false, "skorsuz donmuş kayıt canlı sayılmamalı");
+  assert.equal(thawed.unknown, true, "skorsuz donmuş kayıt bilinmiyor işaretlenmeli");
+  assert.equal(thawed.status, "UNKNOWN");
+  assert.equal(thawed.minute, null, "donmuş dakika taşınmamalı");
+  assert.equal(thawed.home, null, "skor uydurulmamalı");
+  assert.equal(markStaleFixtureStatus(frozen, "in-play").live, true, "pencere içindeki canlı kayda dokunulmaz");
   console.log("  ok  bayat fikstür kaydı: oynanmış maç `SCHEDULED` dönmüyor");
 }
 
