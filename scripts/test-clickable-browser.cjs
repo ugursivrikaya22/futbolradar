@@ -114,7 +114,11 @@ function todayCalendarFixtureCount(gun) {
     const queue = viewports.filter(v => !process.env.AUDIT_WIDTH || process.env.AUDIT_WIDTH.split(',').map(Number).includes(v.width));
     async function runViewport(viewport) {
       const touch = viewport.width <= 768;
-      const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      // BİLDİRİM İZNİ VERİLİ. İzinsiz (headless) tarayıcı isteği anında reddediyor
+      // ve 🔔 tasarlandığı gibi hemen geri kapanıyor (live-follow.js#startPush:
+      // "denied" → unfollow); denetim iki okuma arasında açık hâlini göremeyip
+      // düğmeyi "inert" sayıyordu. İzinle gerçek akış denetlenir: açılır ve açık kalır.
+      const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', serviceWorkers: 'block', permissions: ['notifications'] });
       let page;
       let consoleErrors = [];
       // Destination/content assertions below own navigation waiting; third-party

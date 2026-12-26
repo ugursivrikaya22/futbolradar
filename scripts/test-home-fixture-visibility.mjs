@@ -17,6 +17,9 @@ const cases=[
  [{...future,status:'CANC'},false], [{...future,status:'PST'},false],
  [{...future,kickoff:'2026-10-04T10:00:00+03:00'},false],
  [{...future,kickoff:'bad'},false],
+ // Saat kesinleşmemiş: yer tutucu saat geçse de maç gün boyu görünür, ertesi gün düşer.
+ [{kickoff:'2026-10-05T00:05:00+03:00',status:'SCHEDULED',providerStatus:'TBD'},true],
+ [{kickoff:'2026-10-04T12:00:00+03:00',status:'SCHEDULED',providerStatus:'TBD'},false],
  [{kickoff:'2026-10-04T23:50:00+03:00',status:'LIVE',providerStatus:'1H',score:{home:0,away:0},source:'api-football',fetchedAt:new Date(now).toISOString()},true],
  [{kickoff:'2026-10-04T18:00:00+03:00',status:'LIVE',score:{home:0,away:0},source:'api-football',fetchedAt:new Date(now-3600000).toISOString()},false]
 ];

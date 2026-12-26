@@ -21,6 +21,7 @@
  * SAYFALAR DEPOYA İŞLENMEZ: her derlemede yeniden üretilir.
  */
 import fs from "node:fs";
+import { POSITION_EN } from "./lib/positionEn.mjs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
@@ -48,28 +49,6 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
 const BASE = "../";
 const LIMIT = 50;
 const MIN_INDEXABLE_ROWS = 10;
-
-const POSITION_EN = {
-  "santrfor": { label: "Centre-forward", group: "forward" },
-  "forvet": { label: "Forward", group: "forward" },
-  "sol kanat": { label: "Left winger", group: "forward" },
-  "sağ kanat": { label: "Right winger", group: "forward" },
-  "sag kanat": { label: "Right winger", group: "forward" },
-  "kanat": { label: "Winger", group: "forward" },
-  "attacker": { label: "Forward", group: "forward" },
-  "10 numara": { label: "Attacking midfielder", group: "midfielder" },
-  "on numara": { label: "Attacking midfielder", group: "midfielder" },
-  "merkez orta saha": { label: "Central midfielder", group: "midfielder" },
-  "orta saha": { label: "Midfielder", group: "midfielder" },
-  "ön libero": { label: "Defensive midfielder", group: "midfielder" },
-  "midfielder": { label: "Midfielder", group: "midfielder" },
-  "stoper": { label: "Centre-back", group: "defender" },
-  "sağ bek": { label: "Right-back", group: "defender" },
-  "sol bek": { label: "Left-back", group: "defender" },
-  "defender": { label: "Defender", group: "defender" },
-  "kaleci": { label: "Goalkeeper", group: "goalkeeper" },
-  "goalkeeper": { label: "Goalkeeper", group: "goalkeeper" }
-};
 
 function readJson(relative, fallback) {
   try {

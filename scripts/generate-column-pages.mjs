@@ -535,8 +535,9 @@ export function columnPageHtml(column, locale = "tr") {
       ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
       : SHARE_IMAGE;
   // Sayfa içi kapak: Türkçe METİNLİ kapak (assets/columns/*.svg) İngilizce
-  // sayfada İngilizce karta döner. Fotoğraf (jpg) ve genel kart olduğu gibi.
-  const inlineImage = enCover && /^assets\/columns\/[^/]+\.svg$/i.test(column.featuredImage || "")
+  // sayfada İngilizce karta döner. Genel kart (og-image.svg) da Türkçe metin
+  // taşıdığı için aynı kurala uyar. Fotoğraf (jpg) olduğu gibi kalır.
+  const inlineImage = enCover && /^assets\/(?:columns\/[^/]+|og-image)\.svg$/i.test(column.featuredImage || "")
     ? enCover.svg
     : column.featuredImage;
   const badge = column.contentType || column.badge;

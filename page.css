@@ -25119,6 +25119,7 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
 .transfer-radar-meta { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0 0 8px; color: var(--muted, #64748b); font-size: .82rem; }
 .transfer-radar-badge { display: inline-flex; align-items: center; min-height: 28px; padding: 0 10px; border-radius: 999px; font-weight: 800; letter-spacing: .02em; }
 .transfer-radar-badge.is-claim { background: color-mix(in srgb, #b7791f 22%, var(--surface, #fff)); }
+.transfer-radar-badge.is-official { background: #0b8f5a; color: #fff; }
 .transfer-radar-badge.is-reported { background: color-mix(in srgb, #138a5b 18%, var(--surface, #fff)); }
 
 /* ----------------------------------------------------------------------------
@@ -25402,7 +25403,7 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
    çok uzundu (≈340–470px): yıldız, bildirim, "Analizi İncele" ve "X'te paylaş"
    alt alta dört tam satır kaplıyordu. Bu dört düğme artık ikişerli yan yana
    ve alçak; boşluklar ve yazılar bir tık küçük. İçerik kaybı yok. Dokunmatik
-   ekranda düğme yüksekliği 40px'in altına inmez. */
+   ekranda düğme yüksekliği 44px'in altına inmez. */
 .matches-grid .fixture-card {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 5px 6px;
@@ -25457,6 +25458,16 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
     min-height: 40px;
     font-size: 0.78rem;
   }
+}
+
+/* Dokunmatik genişlikte en az 44px: kompakt kart kuralları yukarıdaki genel
+   44px tabanını eziyordu (hızlı bağlantılar 24px'e inmişti). */
+@media (max-width: 900px) {
+  .matches-grid .fixture-card > .match-star-button,
+  .matches-grid .fixture-card > .match-follow-button,
+  .matches-grid .fixture-card > .fixture-card-action,
+  .matches-grid .fixture-card > .fixture-card-share,
+  .matches-grid .fixture-card-quicklinks a { min-height: 44px; }
 }
 
 /* ============================================================================
