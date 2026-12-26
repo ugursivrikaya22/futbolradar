@@ -2311,6 +2311,7 @@ function previewModelFor(entry, state) {
     competitionName: { tr: competitionLabel(competitionName, "tr"), en: competitionLabel(competitionName, "en") },
     roundLabel: { tr: roundTr, en: roundEn },
     venue: { tr: venueRaw ? venueLabel(venueRaw, "tr") : "", en: venueRaw ? venueLabel(venueRaw, "en") : "" },
+    referee: entry.referee || null,
     channel,
     standings: standingsModel,
     forms,

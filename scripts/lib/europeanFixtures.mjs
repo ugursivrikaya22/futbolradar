@@ -26,10 +26,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { normalizeKey } = require("../../services/competitionCatalog.js");
 const { sameClub } = require("../../services/superLigTeams.js");
+const MATCH_FACTS = require("./europeanMatchFacts.json");
 
 /** competitionId → kaynak kodları. Kodlar data/competitions.json ile aynı. */
 export const EUROPEAN_COMPETITIONS = Object.freeze({
-  "premier-league": { footballData: "PL", openfootball: "en.1", league: "Premier League", domestic: true },
+  "premier-league": { footballData: "PL", openfootball: "en.1", openfootballTimeZone: "Europe/London", league: "Premier League", domestic: true },
   "la-liga": { footballData: "PD", openfootball: "es.1", league: "La Liga", domestic: true },
   bundesliga: { footballData: "BL1", openfootball: "de.1", league: "Bundesliga", domestic: true },
   "serie-a": { footballData: "SA", openfootball: "it.1", league: "Serie A", domestic: true },
@@ -199,17 +200,49 @@ export function fromFootballData(match, competitionId, { resolveTeam, fetchedAt 
 }
 
 /**
- * openfootball satırı → takvim satırı. Saat ne olursa olsun TBD: yedek
- * kaynakta saat doğrulanmış değil. Yer tutucu saat 12:00 TSİ (gün doğru
- * kalsın diye); sayfa bunu basmaz.
+ * YAYIN SAATLERİ AÇIKLANMIŞ HAFTALAR. Kaynak, programı açıklanmamış haftada
+ * bütün maçlara aynı saati yazar (ör. on maçın onu 15:00); açıklanınca saatler
+ * ayrışır. Haftanın her maçında saat varsa ve en az iki farklı saat görülüyorsa
+ * o hafta kesin sayılır. 26-30 Aralık 2026'daki 20 Premier Lig maçının 20'si
+ * lisanslı veriyle birebir tuttu. Yalnızca saat dilimi tanımlı ligde uygulanır.
  */
-export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt }) {
+export function openfootballTimedRounds(matches, competitionId) {
+  const meta = EUROPEAN_COMPETITIONS[competitionId];
+  const rounds = new Map();
+  if (!meta || !meta.openfootballTimeZone) return new Set();
+  for (const match of matches || []) {
+    if (!match || !match.round) continue;
+    if (!rounds.has(match.round)) rounds.set(match.round, []);
+    rounds.get(match.round).push(/^\d{2}:\d{2}$/.test(String(match.time || "")) ? match.time : null);
+  }
+  return new Set([...rounds].filter(([, times]) => times.every(Boolean) && new Set(times).size >= 2).map(([round]) => round));
+}
+
+/** Yerel duvar saati → TSİ ISO (yaz saati geçişi dahil). */
+export function localTimeToIstanbulIso(date, time, timeZone) {
+  const asUtc = Date.parse(`${date}T${time}:00Z`);
+  if (!Number.isFinite(asUtc)) return null;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(asUtc)).map((part) => [part.type, part.value]));
+  const shown = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00Z`);
+  return toIstanbulIso(new Date(asUtc - (shown - asUtc)).toISOString());
+}
+
+/**
+ * openfootball satırı → takvim satırı. Haftanın programı açıklanmadıysa
+ * (`timed` false) saat TBD'dir: yer tutucu 12:00 TSİ (gün doğru kalsın diye);
+ * sayfa bunu basmaz.
+ */
+export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt, timed = false }) {
   const meta = EUROPEAN_COMPETITIONS[competitionId];
   if (!meta || !meta.openfootball || !match || !/^\d{4}-\d{2}-\d{2}$/.test(String(match.date || ""))) return { skipped: "invalid" };
   const homeTeam = resolveTeam(match.team1, competitionId);
   const awayTeam = resolveTeam(match.team2, competitionId);
   if (!homeTeam || !awayTeam) return { skipped: "unknown-team", detail: `${match.team1} - ${match.team2}` };
-  const kickoff = `${match.date}T12:00:00+03:00`;
+  const confirmed = timed && meta.openfootballTimeZone ? localTimeToIstanbulIso(match.date, match.time, meta.openfootballTimeZone) : null;
+  const kickoff = confirmed || `${match.date}T12:00:00+03:00`;
+  const leaguePair = leaguePairKey(competitionId, seasonOf(match.date), homeTeam, awayTeam);
   const ft = match.score && Array.isArray(match.score.ft) ? match.score.ft : null;
   const finished = Boolean(ft && ft.length === 2 && ft.every((value) => Number.isFinite(Number(value))));
   const round = Number(String(match.round || "").replace(/\D+/g, "")) || null;
@@ -217,8 +250,10 @@ export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt 
     row: {
       ...baseRow({ competitionId, kickoff, homeTeam, awayTeam, fetchedAt }),
       round,
-      providerStatus: finished ? "FT" : "TBD",
-      kickoffConfirmed: false,
+      venue: MATCH_FACTS.venues[homeTeam] || null,
+      referee: MATCH_FACTS.referees[leaguePair] || null,
+      providerStatus: finished ? "FT" : confirmed ? "TIMED" : "TBD",
+      kickoffConfirmed: Boolean(confirmed),
       status: finished ? "FINISHED" : "SCHEDULED",
       score: finished
         ? { home: Number(ft[0]), away: Number(ft[1]), halftimeHome: null, halftimeAway: null }
@@ -226,7 +261,7 @@ export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt 
       source: SOURCE_OPENFOOTBALL,
       providerName: SOURCE_OPENFOOTBALL,
       sourceCompetition: { provider: "openfootball", code: meta.openfootball },
-      providerIds: { leaguePair: leaguePairKey(competitionId, seasonOf(match.date), homeTeam, awayTeam) }
+      providerIds: { leaguePair }
     }
   };
 }
