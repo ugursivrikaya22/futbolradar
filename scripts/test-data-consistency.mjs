@@ -56,6 +56,7 @@ function extract(name) {
 const context = vm.createContext({
   URLSearchParams, Date, window: { location: { search: "" } },
   todayInIstanbul: () => "2026-09-13", matchDateValue: m => new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(m.kickoff)),
+  LiveGuard: { isLive: () => false },
   matchCompetitionMatches: () => true, matchIdentityKey: m => [m.homeTeam, m.awayTeam, m.kickoff].join("|"),
   hasReadableScore: m => m.score && m.score.home != null && m.score.away != null
 });
