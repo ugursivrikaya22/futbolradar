@@ -18061,6 +18061,46 @@ body,
   transition: background-color 160ms var(--ease, ease), border-color 160ms var(--ease, ease), color 160ms var(--ease, ease);
 }
 
+/* Yurt dışından gelen ziyaretçiye "English version" bandı (site.js#setupVisitorLocale). */
+.english-band {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--sp-2);
+  min-height: 44px;
+  padding: 0 var(--sp-2);
+  background: var(--surface-tint);
+  border-bottom: 1px solid var(--line-strong);
+  font-size: var(--fs-sm);
+}
+
+.english-band a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.english-band button {
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  background: none;
+  color: var(--text-soft);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.visitor-kickoff {
+  flex-basis: 100%;
+  color: var(--text);
+  font-weight: 700;
+}
+
 .lang-switch:hover,
 .lang-switch:focus-visible {
   border-color: var(--line-strong);
