@@ -722,13 +722,18 @@ function todayCalendarFixtureCount(gun) {
           await open(en ? 'en/news.html' : 'haberler.html');
           if (!en) {
             // Haberler sayfası sunucuda üretilir (scripts/lib/newsHub.mjs):
-            // kayan manşet ilerler ve durur, süzgeç çalışır, kart açılır.
-            const count = page.locator('.nh-count');
-            await count.waitFor();
-            const first = await count.textContent();
-            await click(page.locator('[data-news-carousel] [data-next]'));
-            await until(async () => await count.textContent() !== first, 'News carousel does not advance');
-            assert.equal(await page.locator('[data-news-carousel] [data-pause]').textContent(), 'Oynat', 'Carousel keeps moving after manual use');
+            // kayan manşet kendiliğinden ilerler ve durdurulur, süzgeç çalışır, kart açılır.
+            const current = page.locator('.nh-picker [aria-current="true"]');
+            await current.waitFor();
+            const first = await current.textContent();
+            await page.locator('[data-news-carousel]').scrollIntoViewIfNeeded();
+            // Hareketi azalt tercihinde manşet duraklatılmış açılır; oynat düğmesi başlatır.
+            const pause = page.locator('.nh-pause');
+            if (await pause.getAttribute('aria-label') === 'Manşetleri oynat') await click(pause);
+            await page.mouse.move(0, 0);
+            await until(async () => await current.textContent() !== first, 'News carousel does not advance by itself', 15000);
+            await click(pause);
+            assert.equal(await pause.getAttribute('aria-label'), 'Manşetleri oynat', 'Carousel cannot be paused');
             await click(page.locator('.nh-filters [data-filter="kose"]'));
             assert.equal(await page.locator('.nh-card:visible').count(), await page.locator('.nh-card[data-type="kose"]').count(), 'News filter');
             await navigate(page.locator('.nh-card:visible a').first());

@@ -16,6 +16,7 @@ const { writeDynamicRoutePairs } = createRequire(import.meta.url)("../services/i
 import { siteHeader, siteFooter, escapeLayoutHtml as escapeHtml } from "./lib/layout.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
 import { newsCoverPng } from "./lib/articleImage.mjs";
+import { writeNewsCard } from "./lib/newsCard.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { NEWS_SITEMAP_FILE, NEWS_SITEMAP_SOURCE_FILE, buildNewsSitemap, columnNewsItems } from "./lib/newsSitemap.mjs";
 // Otomatik keşif kaynaklı, şablon metinli ince haberler indekslenmez (bkz. servis).
@@ -298,6 +299,15 @@ function statusBadges(article, locale = "tr") {
   return badges.join("");
 }
 
+/** Son 45 günün haberi konusuna göre çizilen görseli, arşiv kulüp kapağını taşır. */
+const CARD_DAYS = 45;
+function newsVisual(article) {
+  if (Date.now() - Date.parse(article.publishedAt) <= CARD_DAYS * 864e5) {
+    return writeNewsCard(root, { key: articleSlug(article), type: "haber", title: article.title, summary: article.summary || article.spot, teams: [article.team, article.category] });
+  }
+  return newsCoverPng(article, root)?.replace(/\.png$/, ".svg") || null;
+}
+
 /** "Kısaca" kutusu: `keyPoints` alanı olan haberde, sayfanın dilindeki maddeler. */
 function keyPointsHtml(article, copy, locale) {
   const points = (locale === "en" ? article.enKeyPoints || article.en?.keyPoints : article.keyPoints) || [];
@@ -317,7 +327,7 @@ function moreNewsHtml(article, locale, copy) {
     .filter((other) => other.id !== article.id && Number.isFinite(Date.parse(other.publishedAt)) && !isThinAutomatedNews(other))
     .sort((a, b) => distance(a) - distance(b)).slice(0, 3);
   if (!picks.length || !Number.isFinite(time)) return "";
-  return `<section class="news-more" aria-labelledby="news-more-title"><h2 id="news-more-title">${escapeHtml(copy.moreNews)}</h2><ul>${picks.map((other) => `<li><a href="./${escapeHtml(articleSlug(other))}"><img src="${locale === "en" ? "../../" : "../"}${newsCoverPng(other, root).replace(/\.png$/, ".svg")}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><strong>${escapeHtml(other.title)}</strong></a></li>`).join("")}</ul></section>`;
+  return `<section class="news-more" aria-labelledby="news-more-title"><h2 id="news-more-title">${escapeHtml(copy.moreNews)}</h2><ul>${picks.map((other) => `<li><a href="./${escapeHtml(articleSlug(other))}"><img src="${locale === "en" ? "../../" : "../"}${newsVisual(other)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><strong>${escapeHtml(other.title)}</strong></a></li>`).join("")}</ul></section>`;
 }
 
 const NEWS_STYLE = `<style>
@@ -383,7 +393,7 @@ function pageHtml(article, locale = "tr") {
   const sourceHtml = sources.length
     ? `<section class="article-sources" aria-labelledby="article-sources-title"><h2 id="article-sources-title">${escapeHtml(copy.sources)}</h2><ul>${sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(sourceLabel(source, locale))}</a></li>`).join("")}</ul></section>`
     : "";
-  const cover = newsCoverPng(article, root);
+  const cover = newsVisual(article);
   const internalLinksHtml = internalLinks.length
     ? `<section class="article-sources" aria-labelledby="article-internal-links-title"><h2 id="article-internal-links-title">${escapeHtml(copy.internalLinks)}</h2><ul>${internalLinks.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`).join("")}</ul></section>`
     : "";
@@ -425,7 +435,7 @@ ${siteHeader({ base, locale })}
           <p class="lead">${escapeHtml(article.spot || article.summary || description)}</p>
           ${tagHtml}
         </header>
-        ${cover ? `<figure class="news-cover"><img src="${base}${cover.replace(/\.png$/, ".svg")}" alt="" width="1200" height="630" fetchpriority="high" decoding="async" /></figure>` : ""}
+        ${cover ? `<figure class="news-cover"><img src="${base}${cover}" alt="" width="1200" height="630" fetchpriority="high" decoding="async" /></figure>` : ""}
         ${updateNoteHtml}
         ${keyPointsHtml(article, copy, locale)}
         <div class="column-body">
