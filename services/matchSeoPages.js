@@ -42,6 +42,7 @@ const INDEXABLE_COMPETITION_IDS = Object.freeze([
   "super-lig",
   "1-lig",
   "turkiye-kupasi",
+  "turkcell-super-kupa",
   "sampiyonlar-ligi",
   "avrupa-ligi",
   "konferans-ligi",
