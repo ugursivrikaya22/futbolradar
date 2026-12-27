@@ -49,10 +49,13 @@ const tffSeasonIndex = buildTffSeasonIndex(readJson("data/tff-match-details.json
   leaders: readJson("data/league-leaders.json", {}), aliases: readJson("data/tff-player-aliases.json", {}),
   departures: readJson("data/player-departures.json", {})
 });
-const players = localizePlayers(withStoredRatings(
+// Kıyas eşleri TFF kanıtı eklenmemiş listeden seçilir: kıyas sayfalarını
+// üreten script de o listeyi görür, yoksa üretilmeyen sayfaya bağlanılır.
+const comparisonBase = localizePlayers(withStoredRatings(
   annotateDuplicates(getPlayers(JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8")))),
   readJson("data/player-ratings.json", { players: {} })
-)).map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
+));
+const players = comparisonBase.map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
 const confirmedTransfers = JSON.parse(fs.readFileSync(path.join(root, "data", "transfers.json"), "utf8"))
   .filter((transfer) => transfer.status === "confirmed")
   .map(localizeTransfer);
@@ -119,9 +122,9 @@ const playerUrls = createPlayerUrlResolver(readJson("data/player-url-slugs.json"
  * AYNI havuzu görmek zorunda — kıyas eşi seçiminin tek kaynak olmasının
  * sebebi de bu.
  */
-const comparablePlayers = players.filter((player) => !player.isDuplicate);
+const comparablePlayers = comparisonBase.filter((player) => !player.isDuplicate);
 /** Kıyas adresi, sayfaları üreten scriptle AYNI kaynaktan. */
-const slugForPair = createComparisonSlugResolver(players, comparablePlayers);
+const slugForPair = createComparisonSlugResolver(comparisonBase, comparablePlayers);
 
 const matchReportSlugs = generatedSlugs("mac-raporu");
 const newsSlugs = generatedSlugs("haber");

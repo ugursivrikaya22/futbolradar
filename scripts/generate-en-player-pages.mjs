@@ -170,16 +170,19 @@ const EN_ROUTES = {
   playerRadar: "en/player-radar.html"
 };
 const rawPlayers = JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8"));
-const players = annotateDuplicates(getPlayers(rawPlayers)).map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
+// Kıyas eşleri TFF kanıtı eklenmemiş listeden seçilir: kıyas sayfalarını
+// üreten script de o listeyi görür, yoksa üretilmeyen sayfaya bağlanılır.
+const comparisonBase = annotateDuplicates(getPlayers(rawPlayers));
+const players = comparisonBase.map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
 
 /**
  * Kıyas havuzu TR tarafıyla AYNI: yalnızca kanonik kayıtlar. Kıyas
  * sayfalarını üreten script de bu havuzu kullanıyor; farklı havuzlar
  * üretilmemiş sayfalara bağlantı demek.
  */
-const comparablePlayers = players.filter((player) => !player.isDuplicate);
+const comparablePlayers = comparisonBase.filter((player) => !player.isDuplicate);
 /** Kıyas adresi TR tarafıyla aynı kaynaktan; çözücü TAM listeyle kurulur. */
-const slugForPair = require("../services/playerComparisonPairs.js").createComparisonSlugResolver(players, comparablePlayers);
+const slugForPair = require("../services/playerComparisonPairs.js").createComparisonSlugResolver(comparisonBase, comparablePlayers);
 /** Kıyas üreticisinin bu veriyle yazacağı slug'lar (TR/EN ortak kaynak). */
 const builtComparisonSlugs = slugForPair.generatedSlugs;
 

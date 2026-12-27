@@ -1596,8 +1596,10 @@ await checkApi();
 await checkMatchAnalysisApi();
 
 if (failures.length) {
+  // process.exit() GitHub günlüğünde bekleyen satırları düşürüyordu; hata
+  // listesi hiç görünmeden kapanıyordu. Çıktı boşalınca doğal kapanır.
+  process.exitCode = 1;
   console.error(failures.join("\n"));
-  process.exit(1);
+} else {
+  console.log("FutbolRadar QA passed");
 }
-
-console.log("FutbolRadar QA passed");
