@@ -127,8 +127,8 @@ function testUnknownProviderValues() {
 }
 
 function testCompetitionCatalog() {
-  // Sürüklenme kapısı; 24. kayıt UEFA Uluslar Ligi (docs/milli-takim.md).
-  assert.equal(competitionCatalog.competitions.length, 24);
+  // Sürüklenme kapısı; 24. kayıt UEFA Uluslar Ligi (docs/milli-takim.md), 25. Turkcell Süper Kupa.
+  assert.equal(competitionCatalog.competitions.length, 25);
   assert.equal(competitionCatalog.providerLeagueValue("premier-league", "api-football"), 39);
   assert.equal(competitionCatalog.providerLeagueValue("sampiyonlar-ligi", "football-data"), "CL");
   assert.equal(competitionCatalog.providerLeagueValue("avrupa-ligi", "api-football"), 3);

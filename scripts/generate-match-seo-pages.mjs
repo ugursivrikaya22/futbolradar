@@ -224,7 +224,11 @@ const probabilityIndex = probabilityStore.indexStore(probabilityStore.readStore(
 const probabilitySourceCounts = { provider_prediction: 0, market_probability: 0, futbolradar_model: 0, none: 0 };
 const probabilityGaps = [];
 
+/** Tarafsız sahada oynanan yarışma: model ev sahibi avantajı ekler, bu yüzden yüzde basılmaz. */
+const NEUTRAL_VENUE_COMPETITIONS = new Set(["turkcell-super-kupa"]);
+
 function probabilityFor(entry, detail, state) {
+  if (NEUTRAL_VENUE_COMPETITIONS.has(entry.competitionId)) return null;
   // Ertelenmiş maç da OYNANMAMIŞ maçtır: tahmin kartı kaldırılmaz.
   // İptal edilmiş maçta tahmin anlamsızdır ve gösterilmez.
   if (state !== "pre" && state !== "postponed" && state !== "tbd") return null;
@@ -282,6 +286,7 @@ function probabilityFor(entry, detail, state) {
 const aiModelCache = new Map();
 
 function aiModelPredictionFor(entry, detail) {
+  if (NEUTRAL_VENUE_COMPETITIONS.has(entry.competitionId)) return null;
   const key = entry.slug || detail.naturalId || entry.id || "";
   if (aiModelCache.has(key)) return aiModelCache.get(key);
   const calendarRecord = detail.calendar || {};
@@ -1154,6 +1159,9 @@ const LEADER_PAGES = {
   "super-lig": { tr: { scorers: "gol-kralligi.html", assists: "asist-kralligi.html" } }
 };
 
+/** Süper Kupa'nın lig sayfası yok; program, statlar ve kanal bu rehberde. */
+const SUPER_CUP_GUIDE = { tr: "super-kupa-2027-ne-zaman-hangi-kanalda.html", en: "en/guides/turkish-super-cup-2027-dates-tv.html" };
+
 function leagueLinks(entry, locale, base) {
   const catalog = STANDINGS_LEAGUES[entry.competitionId];
   const leaguePage = `lig/${entry.competitionId}.html`;
@@ -1171,13 +1179,14 @@ function leagueLinks(entry, locale, base) {
     // adrese bakar.
     const enPage = catalog ? `en/${catalog.slugEn}.html` : null;
     // Kupa maçının üst sayfası İngilizce kupa ana sayfası (fikstür, sonuç, kanal).
-    const league = entry.competitionId === "turkiye-kupasi" ? `${base}en/turkish-cup.html` : null;
+    const league = entry.competitionId === "turkiye-kupasi" ? `${base}en/turkish-cup.html`
+      : entry.competitionId === "turkcell-super-kupa" ? `${base}${SUPER_CUP_GUIDE.en}` : null;
     return { standings: enPage && fileExists(enPage) ? `${base}en/${catalog.slugEn}` : null, league, leaders };
   }
   const trPage = catalog ? `${catalog.slugTr}.html` : null;
   return {
     standings: trPage && fileExists(trPage) ? `${base}${catalog.slugTr}` : null,
-    league: fileExists(leaguePage) ? `${base}${leaguePage}` : null,
+    league: entry.competitionId === "turkcell-super-kupa" ? `${base}${SUPER_CUP_GUIDE.tr}` : fileExists(leaguePage) ? `${base}${leaguePage}` : null,
     leaders
   };
 }
@@ -1504,6 +1513,7 @@ function pageHtml(entry, locale, options) {
     homeLogo: logoFor(entry.homeTeam, entry.homeTeamLogo),
     awayLogo: logoFor(entry.awayTeam, entry.awayTeamLogo),
     competitionName,
+    withoutTables: entry.competitionId === "turkcell-super-kupa",
     // Kupada "hafta" yok; tur adı TFF kaydından. Turu bilinmeyen kupa maçında etiket basılmaz.
     roundLabel: entry.competitionId === "turkiye-kupasi"
       ? (entry.cupRound ? (locale === "en" ? roundNameEn(entry.cupRound).replace(/^./, (c) => c.toUpperCase()) : roundNameTr(entry.cupRound)) : "")
@@ -1738,7 +1748,7 @@ function pageHtml(entry, locale, options) {
       .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
       .slice(0, 2)
       .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${column.path}` })),
-    league.league ? { kicker: locale === "en" ? (entry.competitionId === "turkiye-kupasi" ? "Cup" : "League") : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
+    league.league ? { kicker: locale === "en" ? (["turkiye-kupasi", "turkcell-super-kupa"].includes(entry.competitionId) ? "Cup" : "League") : entry.competitionId === "turkcell-super-kupa" ? "Kupa" : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
     // Süper Lig maçından Tahmin Ligi'ne iç bağlantı (yalnızca Türkçe sayfa var).
     locale === "tr" && entry.competitionId === "super-lig"
       ? { kicker: "Tahmin Ligi", title: state === "pre" ? "Bu maçın skorunu tahmin et" : "Tahmin Ligi sıralaması", href: `${base}tahmin-ligi` }
