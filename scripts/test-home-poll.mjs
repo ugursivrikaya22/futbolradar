@@ -214,7 +214,8 @@ console.log("home-poll");
 
   assert.equal(rejected.length, 0,
     `yayındaki anketlerde geçersiz kayıt var: ${rejected.map((row) => `${row.id} (${row.errors.join("; ")})`).join(", ")}`);
-  assert.ok(polls.length >= 1, "takvimde en az bir anket olmalı");
+  // Takvim BOŞ olabilir: anketler yayından kaldırıldığında (15 Aralık 2026)
+  // ana sayfa anket bloğunu hiç basmaz. Dosyada kayıt varsa geçerli olmalı.
 
   // Örnek kayıt YAYINA ÇIKMAZ: ayrım anahtarda (`_sample`), bir bayrakta değil.
   assert.ok(!polls.some((entry) => /ornek|sample/i.test(entry.id)), "örnek kayıt yayına çıkmış");
@@ -928,7 +929,8 @@ console.log("home-poll");
   const payload = JSON.parse(fs.readFileSync(path.join(root, "data", "home-polls.json"), "utf8"));
   const matches = JSON.parse(fs.readFileSync(path.join(root, "data", "matches.json"), "utf8"));
   const { entries } = listHomePolls({ polls: payload, teams, matches }, { surface: "all" });
-  assert.ok(entries.length >= 1, "takvimde anket olmalı");
+  // Takvim boşsa (anketler yayından kaldırıldığında) denetlenecek sayfa yok;
+  // temiz adres kuralları yine de durmalı.
 
   const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
   const rewrites = new Map((vercel.rewrites || []).map((rule) => [rule.source, rule.destination]));
@@ -1031,8 +1033,12 @@ console.log("home-poll");
   // ya da sıradaki henüz başlamadığında). Paylaşım kuralları ANKETTEN
   // bağımsızdır, bu yüzden test takvimdeki ilk kayda düşer — yoksa kurallar
   // sessizce denetlenmeden kalırdı.
-  const poll = selection.poll || scheduleFrom({ polls: payload, teams }).polls[0];
-  assert.ok(poll, "takvimde en az bir anket olmalı");
+  // Takvim boşsa (tüm anketler kaldırıldığında) kurallar örnek bir kayıtla
+  // denetlenir; paylaşım şablonları servisten gelir, anketten değil.
+  const poll = selection.poll
+    || scheduleFrom({ polls: payload, teams }).polls[0]
+    || scheduleFrom({ polls: [{ id: "test-paylasim", type: "top-four", startsAt: "2026-08-01T00:00:00+03:00", endsAt: "2026-09-01T00:00:00+03:00", optionSource: "super-lig-teams", question: { tr: "Soru?", en: "Question?" }, subtitle: { tr: "Okuyucu tahmini.", en: "A reader prediction." } }], teams }).polls[0];
+  assert.ok(poll, "paylaşım kurallarını denetleyecek bir anket kaydı olmalı");
 
   for (const locale of ["tr", "en"]) {
     const share = localizePoll(poll, locale).share;
@@ -1066,8 +1072,11 @@ console.log("home-poll");
   // İşaretleme: istenen kanalların hepsi basılı mı? Anket sayfası ana
   // sayfayla AYNI bloğu (`homePollBlock`) basar ve üretilmiş bir ana sayfaya
   // bağlı olmadan denetlenebilir.
-  const html = fs.readFileSync(
-    path.join(root, "anket", `${localizePoll(poll, "tr").slug}.html`), "utf8");
+  const pageFile = path.join(root, "anket", `${localizePoll(poll, "tr").slug}.html`);
+  // Takvim boşsa anket sayfası üretilmez; aynı blok doğrudan basılarak denetlenir.
+  const html = fs.existsSync(pageFile)
+    ? fs.readFileSync(pageFile, "utf8")
+    : homePollBlock(localizePoll(poll, "tr"), { locale: "tr", status: "open" });
   for (const platform of ["x", "whatsapp", "facebook", "telegram"]) {
     assert.ok(html.includes(`data-poll-share-link="${platform}"`), `${platform} paylaşım düğmesi yok`);
   }
@@ -1147,7 +1156,8 @@ console.log("home-poll");
   // Kimliğe göre arama takvimdeki anketi durumundan bağımsız bulur (anket
   // sayfasının ihtiyacı). Slug veriden okunuyor: tek bir anket kaldırıldığında
   // test, sabit bir adrese bağlı kalıp yanlış yere kırılmasın.
-  const sample7 = payload.polls[0];
+  // Takvim boşsa (anketler kaldırıldığında) maç anketinin kendi adresiyle aranır.
+  const sample7 = payload.polls[0] || { id: record.id, slug: { tr: localizePoll(forMatch.poll, "tr").slug } };
   const found = findPoll(sources, { slug: sample7.slug.tr });
   assert.equal(found.poll && found.poll.id, sample7.id);
 }

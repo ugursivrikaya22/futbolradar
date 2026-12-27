@@ -48,6 +48,17 @@ assert.ok(priority.isTopOfTable({ homeTeam: "Alpha", awayTeam: "Beta" }, standin
 assert.ok(!priority.isTopOfTable({ homeTeam: "Alpha", awayTeam: "Gamma" }, standings));
 assert.ok(!priority.isTopOfTable({ homeTeam: "Alpha", awayTeam: "Beta" }, null), "veri yoksa bonus yok");
 
+// --- Kart boyu (homeCardTier): derbi ve büyük Avrupa maçı büyük kart
+const tier = (m) => priority.homeCardTier(m);
+assert.equal(tier({ league: "Süper Lig", homeTeam: "Galatasaray", awayTeam: "Fenerbahçe" }), "mega", "Süper Lig derbisi mega kart");
+assert.equal(tier({ league: "UEFA Champions League", homeTeam: "Real Madrid", awayTeam: "Juventus" }), "mega", "ŞL'de iki büyük kulüp mega kart");
+assert.equal(tier({ league: "UEFA Europa League", homeTeam: "Fenerbahçe", awayTeam: "Midtjylland" }), "mega", "Avrupa kupasında Türk büyüğü mega kart");
+assert.equal(tier({ league: "Süper Lig", homeTeam: "Galatasaray", awayTeam: "Kasımpaşa" }), "big", "Süper Lig'de büyük takım büyük kart");
+assert.equal(tier({ league: "Eredivisie", homeTeam: "Utrecht", awayTeam: "Twente" }), "", "sıradan maç normal kart");
+assert.equal(tier({ league: "UEFA Youth League", homeTeam: "Galatasaray U19", awayTeam: "Barcelona U19" }), "", "altyapı maçı büyümez");
+assert.equal(priority.withHomePriority([{ league: "Süper Lig", homeTeam: "Beşiktaş", awayTeam: "Fenerbahçe" }])[0].homeTier, "mega", "withHomePriority homeTier damgalamalı");
+assert.match(block[1], new RegExp(`HOME_CARD_MEGA_SCORE = ${priority.CARD_MEGA_MIN_SCORE};`), "app.js mega eşiği modülle aynı olmalı");
+
 // --- Kart seçimi: 30 erken saatli alt kademe maç + akşam büyük maçlar
 const now = Date.parse("2026-10-20T12:00:00+03:00");
 const fixtures = [];

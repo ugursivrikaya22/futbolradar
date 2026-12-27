@@ -509,7 +509,26 @@ function loadSources(overrides = {}) {
     superLigFixtures: overrides.superLigFixtures || readJson("data/super-lig-fixtures.json", { rounds: [] }),
     radar: overrides.radar || readJson("data/transfer-radar.json", { items: [] }),
     players: overrides.players || readJson("data/players.json", []),
+    marketValues: overrides.marketValues || readJson("data/player-market-values.json", { players: [] }),
     helpers: { sameClub, teamSlug, applyVerifiedBroadcast, broadcastChannel, playerUrls, ...(overrides.helpers || {}) }
+  };
+}
+
+/**
+ * PİYASA DEĞERİ — data/player-market-values.json'dan, yalnızca tarihli ve
+ * izinli kaynaklı satır. Yoksa null: sayfa bölümü çizilmez, tahmin yok.
+ */
+function marketValueFor(star, sources) {
+  const { isAllowedSourceUrl } = require("./sourceLinks.js");
+  const rows = (sources.marketValues && Array.isArray(sources.marketValues.players)) ? sources.marketValues.players : [];
+  const row = rows.find((r) => r && r.id === star.id);
+  if (!row || !(Number(row.valueEur) > 0) || !/^\d{4}-\d{2}-\d{2}$/.test(String(row.asOf || ""))) return null;
+  if (!row.source || !isAllowedSourceUrl(row.source.url)) return null;
+  return {
+    valueEur: Number(row.valueEur),
+    asOf: row.asOf,
+    source: { name: row.source.name, url: row.source.url },
+    confirmed: Boolean(row.secondarySource)
   };
 }
 
@@ -537,6 +556,7 @@ function buildWorldStars({ config = loadConfig(), sources = loadSources(), analy
       teamLinks: teamLinks(team, sources.helpers),
       profile: profileLinks(star, sources),
       transfers: transferItemsFor(star, sources.radar),
+      marketValue: marketValueFor(star, sources),
       trPath: `${TR_DIR}/${star.id}.html`,
       enPath: `${EN_DIR}/${star.id}.html`
     };
@@ -550,6 +570,7 @@ function buildWorldStars({ config = loadConfig(), sources = loadSources(), analy
 }
 
 module.exports = {
+  marketValueFor,
   ANALYSIS_MAX_AGE_DAYS,
   ANALYSIS_PATH,
   CONFIG_PATH,

@@ -61,6 +61,18 @@ function formatDate(value, locale) {
   return dateFormatter(locale).format(parsed);
 }
 
+/** 65000000 → "65 milyon €" (tr) / "€65m" (en). */
+export function formatMarketValue(eur, locale) {
+  const m = Number(eur) / 1e6;
+  if (!Number.isFinite(m) || m <= 0) return null;
+  if (m < 1) {
+    const k = Math.round(Number(eur) / 1000);
+    return locale === "en" ? `€${k}k` : `${new Intl.NumberFormat("tr-TR").format(k)} bin €`;
+  }
+  const n = new Intl.NumberFormat(locale === "en" ? "en-GB" : "tr-TR", { maximumFractionDigits: 1 }).format(m);
+  return locale === "en" ? `€${n}m` : `${n} milyon €`;
+}
+
 function formatNumber(value, locale) {
   if (typeof value !== "number" || !Number.isFinite(value)) return String(value ?? "");
   return new Intl.NumberFormat(locale === "en" ? "en-GB" : "tr-TR").format(value);
@@ -114,8 +126,19 @@ function identityRows(identity, locale) {
   push("height", identity.height);
   push("foot", identity.preferredFoot);
   push("contractUntil", formatDate(identity.contractUntil, locale) || identity.contractUntil);
+  push("marketValue", formatMarketValue(identity.marketValueEur, locale), null, true);
 
   return rows;
+}
+
+/** Piyasa değerinin tarihi ve kaynağı — değer yoksa hiç çizilmez. */
+function marketValueNote(identity, locale) {
+  if (!identity || !(identity.marketValueEur > 0) || !identity.marketValueAsOf) return "";
+  const source = identity.marketValueSource;
+  const link = source && source.url
+    ? ` · <a href="${escapeHtml(source.url)}" rel="nofollow noopener noreferrer" target="_blank">${escapeHtml(source.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0])}</a>`
+    : "";
+  return `<p class="p360-source" data-market-value-asof="${escapeHtml(identity.marketValueAsOf)}">${escapeHtml(text("player360.identity.marketValueNote", locale, formatDateLong(identity.marketValueAsOf, locale)))}${link}</p>`;
 }
 
 function renderIdentity(model, locale) {
@@ -135,6 +158,7 @@ function renderIdentity(model, locale) {
         ${logo}
         <dl class="p360-id-grid">${rows.join("")}</dl>
         ${official}
+        ${marketValueNote(model.identity, locale)}
       </section>`;
 }
 
@@ -180,8 +204,12 @@ function renderSeason(model, locale) {
     ? `<h3 class="p360-subhead">${escapeHtml(text("player360.season.positional", locale))}</h3>
         <div class="p360-stat-grid">${stats.positional.map((row) => statCard(row.key, row.value, locale, row.suffix)).join("")}</div>`
     : "";
+  const scope = stats.leagueOnly
+    ? (locale === "en" ? "Süper Lig games only. The federation's match records do not list assists." : "Yalnızca Süper Lig maçları. TFF maç kayıtlarında asist yazmıyor.")
+    : "";
+  const checked = stats.leagueOnly ? formatDate(stats.verifiedAt, locale) : null;
   const source = stats.source
-    ? `<p class="p360-source">${escapeHtml(text("player360.season.sourceNote", locale, sourceNoteLabel(stats.source, locale)))}</p>`
+    ? `<p class="p360-source">${escapeHtml([text("player360.season.sourceNote", locale, sourceNoteLabel(stats.source, locale)), scope, checked].filter(Boolean).join(" · "))}</p>`
     : "";
 
   return `<section class="p360" aria-labelledby="p360-season-title" data-p360-section="season">
@@ -211,6 +239,8 @@ function renderSummary(model, locale) {
   if (player360ValuePresent(identity.age)) card(text("player360.identity.age", locale), String(identity.age).trim());
   if (player360ValuePresent(identity.nationality)) card(text("player360.identity.nationality", locale), String(identity.nationality).trim());
   if (player360ValuePresent(identity.team)) card(text("player360.identity.club", locale), String(identity.team).trim());
+  const marketValue = formatMarketValue(identity.marketValueEur, locale);
+  if (marketValue) card(text("player360.identity.marketValue", locale), marketValue);
 
   const stats = model.seasonStats;
   let hasSeasonCards = false;
@@ -271,71 +301,14 @@ function cardsCell(row) {
   return parts.join(" ");
 }
 
-/**
- * SEZON TEMEL KAYDI — "Performans verisi bekleniyor" kutusunun yerine.
- *
- * Kaynak services/playerSeasonBasics.js (yalnızca depodaki önbellek). İki
- * durum çizilir; üçüncüsünde ("bilinmiyor") `null` döner ve çağıran taraf
- * hiçbir şey eklemez:
- *
- *   • "no-minutes" → tek cümle: "Bu sezon henüz resmî maçta süre almadı."
- *   • "played"     → maç, dakika, gol, asist (kalecide gol yemediği maç).
- *
- * İkisi de veri tarihini taşır: iddia o tarihe kadardır. Kart sayısı
- * önbellekte olmadığı için basılmaz — ölçülmemiş sıfır yazılmaz.
- *
- * @returns {{kind: "note"|"stats", html: string} | null}
- */
-function seasonBasicsBlock(model, locale) {
-  const basics = model.seasonBasics;
-  if (!basics) return null;
-  const asOf = formatDate(basics.asOf, locale);
-  const asOfLine = asOf
-    ? `<p class="p360-source">${escapeHtml(text("player360.basics.asOf", locale, asOf))}</p>`
-    : "";
-
-  if (basics.status === "no-minutes") {
-    return {
-      kind: "note",
-      html: `<p class="p360-note" data-p360="no-minutes">${escapeHtml(text("player360.basics.noMinutes", locale))}</p>${asOfLine}`
-    };
-  }
-  if (basics.status !== "played") return null;
-
-  const cards = ["matches", "minutes", "goals", "assists"]
-    .map((key) => statCard(key === "matches" ? "appearances" : key, basics[key], locale));
-  if (typeof basics.cleanSheets === "number") cards.push(statCard("cleanSheets", basics.cleanSheets, locale));
-  const partial = basics.teamMatches > basics.coveredMatches
-    ? `<p class="p360-source">${escapeHtml(text("player360.basics.coverage", locale, String(basics.coveredMatches), String(basics.teamMatches)))}</p>`
-    : "";
-
-  return {
-    kind: "stats",
-    html: `<div class="p360-stat-grid p360-stat-grid-compact" data-p360="season-basics">${cards.join("")}</div>
-        <p class="p360-source">${escapeHtml(text("player360.basics.scope", locale, basics.season || model.season, basics.club))}</p>
-        ${partial}${asOfLine}`
-  };
-}
-
-/**
- * @param {"inline"|"note"} basicsMode
- *   "inline" (EN): temel sezon kaydı bu bölümde basılır — İngilizce sayfada
- *   bunun için ayrı bir bölüm yok ve yeni bir başlık açılmıyor.
- *   "note" (TR): sayılar sayfanın altındaki "Performans Verisi" bölümünde
- *   duruyor; burada yalnızca "süre almadı" cümlesi boş durum metninin
- *   yerine geçer (aksi hâlde "oynamadığı anlamına gelmez" notu aynı
- *   sayfada o cümleyle çelişirdi).
- */
-function renderMatches(model, locale, basicsMode = "inline") {
+function renderMatches(model, locale) {
   const name = model.identity.name;
   const heading = text("player360.matches.heading", locale, name);
-  const block = seasonBasicsBlock(model, locale);
-  const basics = block && (basicsMode === "inline" || block.kind === "note") ? block.html : "";
 
   if (!model.matchLog.available) {
     return `<section class="p360" aria-labelledby="p360-matches-title" data-p360-section="matches">
         <div class="p360-head"><h2 id="p360-matches-title">${escapeHtml(heading)}</h2></div>
-        ${basics || emptyNote(text("player360.matches.empty", locale))}
+        ${emptyNote(text("player360.matches.empty", locale))}
       </section>`;
   }
 
@@ -372,7 +345,6 @@ function renderMatches(model, locale, basicsMode = "inline") {
 
   return `<section class="p360" aria-labelledby="p360-matches-title" data-p360-section="matches">
         <div class="p360-head"><h2 id="p360-matches-title">${escapeHtml(heading)}</h2></div>
-        ${block && block.kind === "stats" && basicsMode === "inline" ? block.html : ""}
         <div class="p360-table-wrap">
           <table class="p360-table">
             <caption>${escapeHtml(text("player360.matches.caption", locale))}</caption>
@@ -452,12 +424,12 @@ function renderForm(model, locale) {
     return `<section class="p360" aria-labelledby="p360-form-title" data-p360-section="form">
         <div class="p360-head"><h2 id="p360-form-title">${escapeHtml(heading)}</h2><p>${escapeHtml(text("player360.form.chartLabel", locale))}</p></div>
         ${formChartSvg(model.formSeries, locale)}
-        <div class="p360-stat-grid p360-stat-grid-compact">
+        ${model.seasonStats.leagueOnly ? "" : `<div class="p360-stat-grid p360-stat-grid-compact">
           ${statCard("appearances", totals.matches, locale)}
           ${statCard("goals", totals.goals, locale)}
           ${statCard("assists", totals.assists, locale)}
         </div>
-        <p class="p360-source">${escapeHtml(text("player360.form.totals", locale))}</p>
+        <p class="p360-source">${escapeHtml(text("player360.form.totals", locale))}</p>`}
       </section>`;
   }
 
@@ -687,7 +659,7 @@ export function renderPlayer360(model, options = {}) {
     renderIdentity(model, locale),
     renderSeason(model, locale),
     renderRegisteredEvidence(model, locale),
-    renderMatches(model, locale, options.seasonBasics === "note" ? "note" : "inline"),
+    renderMatches(model, locale),
     renderForm(model, locale),
     renderAvailability(model, locale),
     renderTransfers(model, locale),
@@ -811,6 +783,10 @@ function formatDateLong(value, locale) {
   return new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(parsed);
 }
 
+function englishArticle(word) {
+  return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
 function midSentence(value) {
   const text = String(value || "").trim();
   if (!text) return text;
@@ -864,9 +840,9 @@ export function player360Bio(model, options = {}) {
     if (birth && age) who.push(`born ${birth} (age ${age})`);
     else if (birth) who.push(`born ${birth}`);
     else if (age) who.push(`${age} years old`);
-    if (nationality) who.push(`${nationality} nationality`);
-    if (position && who.length) sentences.push(`${name} is a ${position} (${who.join(", ")}).`);
-    else if (position) sentences.push(`${name} is a ${position}.`);
+    if (nationality) who.push(`from ${nationality}`);
+    if (position && who.length) sentences.push(`${name} is ${englishArticle(position)} ${midSentence(position)} (${who.join(", ")}).`);
+    else if (position) sentences.push(`${name} is ${englishArticle(position)} ${midSentence(position)}.`);
     else if (who.length) sentences.push(`${name} is a footballer (${who.join(", ")}).`);
 
     if (team) {
@@ -964,7 +940,7 @@ export function player360Faq(model, options = {}) {
     items.push({
       question: locale === "en" ? `What position does ${name} play?` : `${name} hangi mevkide oynuyor?`,
       answer: locale === "en"
-        ? `${name} plays as a ${position}.`
+        ? `${name} plays as ${englishArticle(position)} ${midSentence(position)}.`
         : `${name}, ${position} mevkiinde oynamaktadır.`
     });
   }
@@ -976,11 +952,12 @@ export function player360Faq(model, options = {}) {
         : `${name} şu anda ${shirt} numarayı giymektedir.`
     });
   }
+  items.push(...seasonQuestions(model, locale));
   if (nationality) {
     items.push({
       question: locale === "en" ? `Which country is ${name} from?` : `${name} hangi ülkeli?`,
       answer: locale === "en"
-        ? `${name} is ${nationality}.`
+        ? `${name} is from ${nationality}.`
         : `${name}, ${nationality} uyrukludur.`
     });
   }
@@ -1029,6 +1006,47 @@ export function renderPlayer360Faq(model, options = {}) {
         <div class="p360-head"><h2 id="p360-faq-title">${escapeHtml(heading)}</h2></div>
         <dl class="p360-faq-list">${rows}</dl>
       </section>`;
+}
+
+/**
+ * "Kaç gol attı", "boyu kaç", "piyasa değeri ne kadar" soruları.
+ * Yalnızca sayfadaki kartlarda da duran, kaynaklı değerler cevap olur.
+ */
+function seasonQuestions(model, locale) {
+  const { name, height, marketValueEur, marketValueAsOf } = model.identity;
+  const en = locale === "en";
+  const items = [];
+  const stats = model.seasonStats;
+  if (stats && stats.available && stats.leagueOnly) {
+    const value = (key) => stats.core.find((row) => row.key === key)?.value ?? 0;
+    const [matches, starts, minutes, goals] = ["appearances", "starts", "minutes", "goals"].map(value);
+    const asOf = formatDateLong(stats.verifiedAt, locale);
+    const minuteText = formatNumber(minutes, locale);
+    if (stats.family !== "goalkeeper") items.push({
+      question: en ? `How many goals has ${name} scored this season?` : `${name} bu sezon kaç gol attı?`,
+      answer: en
+        ? `${name} has ${goals === 0 ? "no goals" : `${goals} goal${goals === 1 ? "" : "s"}`} in ${matches} Süper Lig game${matches === 1 ? "" : "s"} in ${stats.season}${stats.penalties ? `, including ${stats.penalties} from the penalty spot` : ""}${asOf ? ` (as of ${asOf})` : ""}.`
+        : `${name}, ${stats.season} Süper Lig sezonunda ${matches} maçta ${goals === 0 ? "gol atmadı" : `${goals} gol attı`}${stats.penalties ? `. Gollerin ${stats.penalties} tanesi penaltıdan` : ""}${asOf ? ` (${asOf} itibarıyla)` : ""}.`
+    });
+    items.push({
+      question: en ? `How many games has ${name} played this season?` : `${name} bu sezon kaç maç oynadı?`,
+      answer: en
+        ? `${name} has played ${matches} Süper Lig game${matches === 1 ? "" : "s"} (${starts} start${starts === 1 ? "" : "s"}) and ${minuteText} minutes in ${stats.season}.`
+        : `${name}, ${stats.season} Süper Lig sezonunda ${matches} maça çıktı, ${starts === 0 ? "ilk 11'de başlamadı" : `${starts} maça ilk 11'de başladı`} ve ${minuteText} dakika sahada kaldı.`
+    });
+  }
+  const worth = formatMarketValue(marketValueEur, locale);
+  if (worth) {
+    const asOf = formatDateLong(marketValueAsOf, locale);
+    items.push({
+      question: en ? `What is ${name}'s market value?` : `${name} piyasa değeri ne kadar?`,
+      answer: en ? `${name}'s market value is ${worth}${asOf ? ` (${asOf})` : ""}.` : `${name} için piyasa değeri ${worth}${asOf ? ` (${asOf})` : ""}.`
+    });
+  }
+  if (player360ValuePresent(height)) {
+    items.push({ question: en ? `How tall is ${name}?` : `${name} boyu kaç?`, answer: en ? `${name} is ${height} tall.` : `${name} ${height} boyunda.` });
+  }
+  return items;
 }
 
 /** Hero altındaki kimdir bloğu: biyografi + FAQ, aynı metin şemaya da gider. */
@@ -1113,7 +1131,7 @@ export function player360Description(model, options = {}) {
 
   const position = model.identity.position;
   if (model.identity.team) {
-    parts.push(`${name} plays for ${model.identity.team}${position ? ` as a ${position}` : ""}`);
+    parts.push(`${name} plays for ${model.identity.team}${position ? ` as ${englishArticle(position)} ${midSentence(position)}` : ""}`);
   } else {
     parts.push(`${name} player profile${position ? `, ${position}` : ""}`);
   }

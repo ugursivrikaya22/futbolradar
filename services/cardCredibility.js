@@ -19,6 +19,7 @@
  */
 
 const { hasMojibake } = require("./textEncodingRepair.js");
+const { isAllowedSourceUrl } = require("./sourceLinks.js");
 
 /** Yer tutucu kimlik kalıbı. Gerçek sağlayıcı kimliği yalnızca rakamdır. */
 const MOCK_ID_PATTERN = /^mock[-_]/i;
@@ -36,6 +37,8 @@ const REJECTED_RATING_STATUS = new Set(["stale"]);
  * değildir.
  */
 const MAX_VERIFICATION_AGE_DAYS = 45;
+/** Profil sayfasında TFF maç kadrosunun kulüp kanıtı sayıldığı süre. */
+const MAX_OFFICIAL_SQUAD_AGE_DAYS = 120;
 
 function providerIdOf(record) {
   return String((record && (record.providerId || record.provider_id)) || "").trim();
@@ -76,7 +79,9 @@ function identityEvidenceStamp(record) {
     record.lastSyncedAt,
     record.lastUpdatedAt,
     record.lastProviderSeenAt,
-    snapshot.lastSyncedAt
+    snapshot.lastSyncedAt,
+    // Resmî maç kadrosu (TFF) — services/tffPlayerSeason.js yazar.
+    record.officialMatchSeenAt
   ];
   let latest = 0;
   let raw = "";
@@ -333,11 +338,37 @@ function statsAreVerified(player, field) {
   return played;
 }
 
+/**
+ * PİYASA DEĞERİNİN KENDİ KÜNYESİ.
+ *
+ * Piyasa değeri sağlayıcıdan gelmiyor; data/player-market-values.json'dan
+ * (scripts/apply-player-market-values.mjs) tarih ve izinli kaynak künyesiyle
+ * işleniyor. Böyle bir değer kaydın geri kalanından bağımsız olarak
+ * doğrulanmıştır: kimin hakkında olduğu kimlikten, rakamı ve tarihi kendi
+ * kaynağından gelir. Bu yüzden kaydın sağlayıcı doğrulaması eskimiş olsa bile
+ * yayımlanır — yanında tarihi ve kaynağıyla.
+ *
+ * Künye eksikse, kaynak beyaz listede değilse ya da değer
+ * MAX_MARKET_VALUE_AGE_DAYS'ten eskiyse eski kural geçerli kalır.
+ */
+const MAX_MARKET_VALUE_AGE_DAYS = 240;
+
+function marketValueHasProvenance(player, now) {
+  if (!player || !(Number(player.marketValueEur) > 0)) return false;
+  const asOf = String(player.marketValueAsOf || "");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(asOf)) return false;
+  const source = player.marketValueSource;
+  if (!source || !source.name || !isAllowedSourceUrl(source.url)) return false;
+  const at = now instanceof Date ? now : new Date();
+  const ageDays = (at.getTime() - new Date(`${asOf}T00:00:00Z`).getTime()) / 86400000;
+  return Number.isFinite(ageDays) && ageDays >= -2 && ageDays <= MAX_MARKET_VALUE_AGE_DAYS;
+}
+
 function restrictedFieldIsPublishable(player, key) {
   if (PROVIDER_SUPPLIED_FIELDS.has(key)) return true;
   if (RATING_FIELDS.has(key)) return ratingIsVerified(player);
   if (COUNTING_STAT_FIELDS.has(key)) return statsAreVerified(player, key);
-  if (MARKET_VALUE_FIELDS.has(key)) return statsAreVerified(player, key);
+  if (MARKET_VALUE_FIELDS.has(key)) return marketValueHasProvenance(player) || statsAreVerified(player, key);
   return false;
 }
 
@@ -366,14 +397,24 @@ function evaluatePlayerCardForProfile(player, options = {}) {
   if (!player || typeof player !== "object") {
     return { publishable: false, reasons: identity.reasons, confidence: "none" };
   }
-  const reasons = identity.reasons.slice();
+  let reasons = identity.reasons.slice();
   if (REJECTED_RATING_STATUS.has(String((player && player.ratingStatus) || "").toLowerCase())) {
     reasons.push(`ratingStatus "${player.ratingStatus}"`);
   }
   const age = verificationAgeDays(player, now, identityEvidenceStamp(player));
-  if (age !== null && age > MAX_VERIFICATION_AGE_DAYS) {
+  // Uzun sakatlıkta oyuncu haftalarca kadroya girmez ama kulübü değişmez:
+  // resmî maç kadrosu profil sayfasında daha uzun süre kanıt sayılır.
+  const officialAge = verificationAgeDays(player, now, player.officialMatchSeenAt || "");
+  const officiallySeen = officialAge !== null && officialAge <= MAX_OFFICIAL_SQUAD_AGE_DAYS;
+  if (age !== null && age > MAX_VERIFICATION_AGE_DAYS && !officiallySeen) {
     reasons.push(`son doğrulama ${Math.round(age)} gün önce`);
   }
+  // Yer tutucu sağlayıcı kimliği yerine TFF kadrosundaki tek ve kesin ad
+  // eşleşmesi: kayıt künye alanlarına indirilmiş olarak gelir, sayı taşımaz.
+  if (player.officialIdentity && officiallySeen) {
+    reasons = reasons.filter((reason) => !/sağlayıcı kimliği|doğrulama zamanı yok/.test(reason));
+  }
+  if (player.leftClubAt) reasons.push("oyuncu kulübünden ayrıldı");
   return { publishable: reasons.length === 0, reasons, confidence: reasons.length === 0 ? "high" : "none" };
 }
 
@@ -402,6 +443,18 @@ function publicPlayerView(player, options = {}) {
     }
   }
 
+  // Künyeli piyasa değeri kayıt kararından bağımsız yayımlanır (bkz.
+  // marketValueHasProvenance); tarih ve kaynak da onunla birlikte gider.
+  if (marketValueHasProvenance(player, options.now)) {
+    fields.marketValueEur = Number(player.marketValueEur);
+    if (player.marketValue) fields.marketValue = player.marketValue;
+    fields.marketValueAsOf = player.marketValueAsOf;
+    fields.marketValueSource = { name: player.marketValueSource.name, url: player.marketValueSource.url };
+    for (let i = withheld.length - 1; i >= 0; i -= 1) {
+      if (MARKET_VALUE_FIELDS.has(withheld[i])) withheld.splice(i, 1);
+    }
+  }
+
   return {
     verified: verdict.publishable,
     reasons: verdict.reasons,
@@ -410,7 +463,8 @@ function publicPlayerView(player, options = {}) {
     // basıp gerçek bir ölçüm sanılmasındansa, alanın yokluğu açıkça bildirilir.
     restricted: verdict.publishable
       ? withheld
-      : RESTRICTED_FIELDS.filter((key) => player && player[key] !== null && player[key] !== undefined && String(player[key]).trim() !== ""),
+      : RESTRICTED_FIELDS.filter((key) => player && player[key] !== null && player[key] !== undefined && String(player[key]).trim() !== ""
+        && !(MARKET_VALUE_FIELDS.has(key) && fields[key] !== undefined)),
     meta: sourceMetadata(player)
   };
 }
@@ -458,6 +512,8 @@ module.exports = {
   evaluatePlayerIdentity,
   identityEvidenceStamp,
   restrictedFieldIsPublishable,
+  marketValueHasProvenance,
+  MAX_MARKET_VALUE_AGE_DAYS,
   ratingIsVerified,
   statsAreVerified,
   MAX_VERIFICATION_AGE_DAYS,

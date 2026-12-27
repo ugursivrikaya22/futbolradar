@@ -117,6 +117,22 @@ const PIN_COUNT = 8;
 /** Sabitlenmek için gereken en düşük puan ("büyük maç" eşiği). */
 const PIN_MIN_SCORE = 95;
 
+/**
+ * KART BOYU — maçın önemine göre ana sayfa kartı büyür.
+ *
+ *   "mega": puanı CARD_MEGA_MIN_SCORE ve üstü (derbiler, Şampiyonlar Ligi'nde
+ *           iki büyük kulüp) YA DA Avrupa kupasında Türk büyüğü. Masaüstünde
+ *           iki sütun kaplar.
+ *   "big":  puanı PIN_MIN_SCORE ve üstü (sabitlenen büyük maç). Aynı genişlik,
+ *           vurgulu çerçeve ve büyük takım adları.
+ *   "":     normal kart.
+ *
+ * Boyut SIRAYI değiştirmez; sıra kuralı (Türk maçı önce, sonra puan) aynen
+ * korunur. Kural sunucuda; istemciye yalnızca `homeTier` alanı iner.
+ */
+const CARD_MEGA_MIN_SCORE = 140;
+const EUROPEAN_CUPS = new Set(["sampiyonlar-ligi", "avrupa-ligi", "konferans-ligi"]);
+
 function key(value) {
   return String(value || "")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\u0131/g, "i")
@@ -189,12 +205,25 @@ function homePriorityScore(match, options = {}) {
   return league + teams + derby + top;
 }
 
-/** Puanı kayda damgalar (kopya); istemci yalnızca sayıyı görür. */
+function homeCardTier(match, score) {
+  if (!match) return "";
+  const value = Number.isFinite(score) ? score : homePriorityScore(match);
+  const leagueKey = leagueKeyOf(match);
+  const turkishBigInEurope = EUROPEAN_CUPS.has(leagueKey) &&
+    (TURKISH_BIG.has(key(match.homeTeam)) || TURKISH_BIG.has(key(match.awayTeam)));
+  if (value >= CARD_MEGA_MIN_SCORE || turkishBigInEurope) return "mega";
+  if (value >= PIN_MIN_SCORE) return "big";
+  return "";
+}
+
+/** Puanı ve kart boyunu kayda damgalar (kopya); istemci yalnızca sonucu görür. */
 function withHomePriority(matches, options = {}) {
   if (!Array.isArray(matches)) return [];
-  return matches.map((match) => (match && typeof match === "object"
-    ? { ...match, homePriority: homePriorityScore(match, options) }
-    : match));
+  return matches.map((match) => {
+    if (!match || typeof match !== "object") return match;
+    const homePriority = homePriorityScore(match, options);
+    return { ...match, homePriority, homeTier: homeCardTier(match, homePriority) };
+  });
 }
 
 /**
@@ -244,6 +273,8 @@ module.exports = {
   TOP_OF_TABLE_WEIGHT,
   PIN_COUNT,
   PIN_MIN_SCORE,
+  CARD_MEGA_MIN_SCORE,
+  homeCardTier,
   homePriorityScore,
   isDerby,
   isTopOfTable,

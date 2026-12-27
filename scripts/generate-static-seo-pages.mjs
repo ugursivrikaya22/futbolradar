@@ -281,10 +281,17 @@ const legalPages = [
   {
     file: "hakkinda.html",
     title: "Hakkında | FutbolRadar",
-    description: "FutbolRadar hakkında; futbolu canlı skor, momentum, oyuncu radarı ve veri odaklı analizle okuyan platform vizyonunu anlatır.",
+    description: "FutbolRadar kimdir, haberleri nasıl doğrular, iddia ile resmî açıklamayı nasıl ayırır? Yayın ilkeleri, yapay zekâ kullanımı ve düzeltme yolu.",
     h1: "FutbolRadar Hakkında",
-    lead: "FutbolRadar, maçları skorun ötesinde form, momentum, oyuncu performansı ve veri güvenilirliğiyle yorumlar.",
-    cards: ["Premium futbol dashboard deneyimi.", "Oyuncu ve takım radarları.", "API destekli veri omurgası."]
+    lead: "FutbolRadar, Türkiye'den yayın yapan bir futbol haber ve analiz sitesidir. Süper Lig'i, Avrupa kupalarını ve büyük ligleri izler.",
+    cards: [],
+    sections: [
+      ["Kim yazıyor?", "Köşe yazıları ve haberler “futbolradar” imzasıyla yayımlanır. Köşe yazıları yorumdur ve sayfada “Köşe Yazısı” etiketi taşır. Her yazıda yayın tarihi görünür."],
+      ["Haberi nasıl doğruluyoruz?", "Haber ve transfer sayfalarında kaynağın adını ve bağlantısını veririz. Kulüp ya da KAP duyurusu “Resmî” etiketi alır. Basın haberleri “İddia” olarak kalır ve kesinleşmiş gibi yazılmaz."],
+      ["Yazılım ve yapay zekâ kullanımı", "Skor, fikstür, puan durumu ve istatistik sayfaları veriden otomatik üretilir. Haber ve yazıların hazırlanmasında yapay zekâ araçlarından yararlanılır."],
+      ["Reklam ve bahis", "Sitede reklam yayımlanmaz. Tahmin ve olasılık sayfaları bilgi amaçlıdır, bahis yönlendirmesi değildir."],
+      ["Hata gördüysen", "Yanlış bir skor, kadro ya da haber gördüğünde <a href=\"./iletisim.html\">iletişim sayfasından</a> bildir. Doğrulanan hatalar düzeltilir."]
+    ]
   }
 ];
 
@@ -433,7 +440,7 @@ ${nav}
       <section class="player-filter-note"><span data-landing-count>Oyuncu listesi hazırlanıyor</span></section>
       <section class="grid" data-api-section="player-landing" data-api-target="player-seo-landing" data-player-landing="${page.landing}">
         <article class="data-empty" data-card="empty-state"><strong>Oyuncular yükleniyor</strong><span>Doğrulanmış oyuncu profilleri hazırlanıyor.</span></article>
-      </section>${landingExtraLinksHtml(page)}` : `<section class="grid three">${cardsHtml(page.cards)}</section>`}
+      </section>${landingExtraLinksHtml(page)}` : page.sections ? `<section class="grid two">${page.sections.map(([title, text]) => `<article class="card"><h2>${title}</h2><p>${text}</p></article>`).join("")}</section>` : `<section class="grid three">${cardsHtml(page.cards)}</section>`}
       ${teamContentHtml(page)}
       <section class="source-strip" aria-label="İlgili bağlantılar">
         <div><span>İlgili ekran</span><b><a href="./oyuncu-radari.html">Oyuncu Radarı</a></b></div>

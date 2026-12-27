@@ -33,6 +33,11 @@ const SHOTS = path.resolve(process.argv[2] || path.join(os.tmpdir(), "match-push
 fs.mkdirSync(SHOTS, { recursive: true });
 
 process.env.FOOTBALL_MATCH_PROVIDER = "mock"; // dış veri isteği yok
+// Sunucu saati maçın oynandığı ana (14 Aralık 21:00 TSİ) kaydırılır: aksi hâlde
+// test, maç tarihi geçince "maç sona erdi" (410) yanıtı alıp kırılır.
+const REAL_NOW = Date.now;
+const CLOCK_OFFSET = REAL_NOW() - Date.parse("2026-12-14T18:00:00.000Z");
+Date.now = () => REAL_NOW() - CLOCK_OFFSET;
 const webPush = require("../services/webPush");
 const vapid = webPush.generateVapidKeys();
 process.env.VAPID_PUBLIC_KEY = vapid.publicKey;
@@ -178,6 +183,16 @@ const server = http.createServer(async (req, res) => {
     const context = await browser.newContext({ viewport: { width: 412, height: 860 }, deviceScaleFactor: 2, locale: "tr-TR", timezoneId: "Europe/Istanbul" });
     await context.grantPermissions(["notifications"], { origin });
     await context.route(/^https?:\/\/(?!localhost)/, (route) => route.abort()); // dış istek yok
+    // Tarayıcı saati de maçın oynandığı ana kaydırılır (sunucu saatiyle aynı fark).
+    await context.addInitScript((offset) => {
+      const RealDate = Date;
+      const realNow = RealDate.now.bind(RealDate);
+      class ShiftedDate extends RealDate {
+        constructor(...args) { super(...(args.length ? args : [realNow() - offset])); }
+        static now() { return realNow() - offset; }
+      }
+      globalThis.Date = ShiftedDate;
+    }, CLOCK_OFFSET);
     await context.addInitScript(({ endpoint, keys, appKey }) => {
       // Headless Chromium'un üretici push servisi yok: abonelik nesnesini test anahtarlarıyla ver.
       const raw = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));

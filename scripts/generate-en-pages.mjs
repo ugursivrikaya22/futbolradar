@@ -18,6 +18,7 @@
  * takımlar, tarihler, saatler, skorlar, sıralamalar.
  */
 import fs from "node:fs";
+import { POSITION_EN } from "./lib/positionEn.mjs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
@@ -69,7 +70,7 @@ const { buildDailyHeadlines, scoreOf } = require("../services/dailyHeadlines.js"
 const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
-const { isPublishableEnglish, rankEnglishNews } = require("../services/englishNews.js");
+const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -111,7 +112,7 @@ const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((
   }
 })());
 
-const { filterPlayerCards, publicPlayerView } = require("../services/cardCredibility.js");
+const { evaluatePlayerIdentity, filterPlayerCards, identityEvidenceStamp, publicPlayerView } = require("../services/cardCredibility.js");
 const { computeTrendCategories } = require("../services/trendPlayerCategories.js");
 const { fixtureTeamNames, slug: teamSlug } = require("../services/superLigTeams.js");
 // "Başlangıçta kaç kart görünür?" sayısı TEK yerde durur; Türkçe ön derleme,
@@ -284,7 +285,7 @@ const turkishOriginEnglish = publishableNews(readJson("news.json", []), { locale
   });
 
 const englishNewsList = rankEnglishNews(
-  [...englishSourced, ...turkishOriginEnglish].filter(isPublishableEnglish)
+  [...englishSourced, ...turkishOriginEnglish].map(withVerifiedSpeaker).filter(isPublishableEnglish)
 );
 
 /**
@@ -816,8 +817,8 @@ function featuredCarousel() {
     return `<div class="featured-carousel is-compact-mode" data-featured-carousel data-featured-interval="10000" data-featured-count="1" aria-roledescription="carousel" aria-label="Featured matches">
       <div class="featured-carousel-viewport"><div class="featured-carousel-slide is-active" data-featured-slide="0" role="group" aria-roledescription="slide" aria-label="1 / 1">
       <div class="featured-fixture">
-      <div class="featured-fixture-head"><span class="featured-fixture-league">Live score board</span><span>Checking the schedule</span></div>
-      <div class="home-match-command-empty"><strong>The match schedule is loading.</strong><span>Today's verified fixtures will be listed here.</span></div>
+      <div class="featured-fixture-head"><span class="featured-fixture-league">Live score board</span><span>No headline match right now</span></div>
+      <div class="home-match-command-empty"><strong>No featured match at the moment.</strong><span>Live scores and today's full schedule are one tap away.</span></div>
       <div class="home-match-command-actions featured-match-actions"><a class="button primary" href="./live-football-scores.html">${escapeHtml(t("nav.liveScores", LOCALE))}</a><a class="button secondary" href="./todays-matches.html">${escapeHtml(t("nav.todayMatches", LOCALE))}</a></div>
     </div></div></div>
     </div>${stats}`;
@@ -1612,7 +1613,7 @@ function homeGrowthSection() {
           <div class="grid tight">
             <article class="card"><span class="card-kicker">1 · Match day</span><h3>Goals, bookings and substitutions</h3><p>${escapeHtml("A goal, a booking or a substitution is written into the match page event list, and the live score follows the same feed. A short story or a graphic is added only when one is actually published.")}</p><a class="detail-link" href="./live-football-scores.html">Live scores</a></article>
             <article class="card"><span class="card-kicker">2 · Community</span><h3>Comments, when the store is open</h3><p>${escapeHtml("Comments are not open on every page. On a match page the box appears only when the comment store is available. Profanity and links are rejected, and a reported comment is reviewed. If the store is off, the box stays hidden.")}</p></article>
-            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/futbolradar", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
+            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/Futbolradarcom", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
           </div>
         </section>`;
 }
@@ -1968,6 +1969,22 @@ function verifiedPlayerCards() {
   }).filter((row) => row.name);
 }
 
+/**
+ * KADRO DOĞRULAMASI ESKİDİĞİNDE. Kartların 45 günlük tazelik kapısı kapanınca
+ * sayfa "0 players" yazıp boş kalıyordu. Kimliği doğrulanmış oyuncular dizin
+ * olarak listelenir; kulüp, puan ve sezon sayıları `publicPlayerView`
+ * tarafından gizli kalır ve son kontrol tarihi sayfada yazar.
+ */
+function playerDirectoryFallback() {
+  const rows = players
+    .filter((player) => player.isCurrentSuperLigPlayer && evaluatePlayerIdentity(player).publishable)
+    .map((player) => ({ player, fields: publicPlayerView(player).fields }))
+    .filter((row) => row.fields.name && fs.existsSync(path.join(root, "en", "player", `${playerUrls.slugFor(row.player.id)}.html`)));
+  const checkedAt = rows.map((row) => Date.parse(identityEvidenceStamp(row.player))).filter(Number.isFinite)
+    .reduce((latest, stamp) => Math.max(latest, stamp), 0);
+  return { rows, checkedAt };
+}
+
 /** Gizlenmiş alan sıfırla doldurulmaz: yokluğu açıkça gösterilir. */
 function statCell(value) {
   return value === null || value === undefined || String(value).trim() === "" ? "—" : String(value);
@@ -1990,8 +2007,23 @@ function playerRadarPage() {
             </div>
           </article>`).join("");
 
-  const body = `      <section class="grid two" aria-label="Süper Lig players">
-${cards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
+  const directory = roster.length ? { rows: [], checkedAt: 0 } : playerDirectoryFallback();
+  const directoryCards = directory.rows
+    .sort((left, right) => Number(right.fields.marketValueEur || 0) - Number(left.fields.marketValueEur || 0)
+      || String(left.fields.name).localeCompare(String(right.fields.name), "tr"))
+    .slice(0, 40)
+    .map(({ player, fields }) => `<article class="player-card">
+            <header><div><h3><a href="./player/${escapeHtml(playerUrls.slugFor(player.id))}.html">${escapeHtml(fields.name)}</a></h3>
+            <span>${escapeHtml(POSITION_EN[String(fields.position || "").trim().toLocaleLowerCase("tr-TR")]?.label || "Player profile")}</span></div></header>
+            ${fields.marketValueEur !== undefined ? `<div class="metric-grid compact"><span>Value <b>${escapeHtml(formatMarketValueEur(fields.marketValueEur))}</b></span></div>` : ""}
+          </article>`).join("");
+  const checkedOn = directory.checkedAt
+    ? new Date(directory.checkedAt).toLocaleDateString("en-GB", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" })
+    : "";
+
+  const body = `      ${directoryCards ? `<section class="data-panel"><p class="muted-copy">Squads were last checked on ${escapeHtml(checkedOn)}. Clubs, ratings and season numbers stay hidden until the next check; every profile below is open.</p></section>
+      ` : ""}<section class="grid two" aria-label="Süper Lig players">
+${cards || directoryCards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}
       </section>
       <section class="data-panel"><p class="muted-copy">A metric that has been deliberately withheld is shown as “—” rather than zero: an unmeasured value must not read as a measured one.</p></section>
 ${sectionLinks()}`;
@@ -2003,7 +2035,7 @@ ${sectionLinks()}`;
     heroKicker: "Players",
     heroTitle: "Turkish Süper Lig Player Radar",
     heroLead: "Süper Lig players ranked by rating, goal contribution and market value. Only verified records appear.",
-    heroMeta: `${roster.length} players`,
+    heroMeta: `${roster.length || directory.rows.length} players`,
     body,
     schema: schemaFor("playerRadar", "en/player-radar.html", "CollectionPage")
   });

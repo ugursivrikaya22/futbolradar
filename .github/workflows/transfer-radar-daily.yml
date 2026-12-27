@@ -1,0 +1,53 @@
+name: Transfer Radar daily
+
+# Günlük SEO dalındaki yeni radar kayıtlarını testler geçince main'e alır
+# (site sahibinin onayı, 26 Aralık 2026). Yalnızca data/transfer-radar.json
+# değişir; sayfayı Vercel derlemesi üretir. Ücretli veri isteği yok.
+on:
+  schedule:
+    # Günlük SEO dalı ~18:30 UTC'de geliyor; sabahki koşu geciken dalı yakalar.
+    - cron: "52 18 * * *"
+    - cron: "12 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: transfer-radar-daily
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 20
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /scripts/
+            /services/
+            /api/
+            /data/
+            /locales/
+            /package.json
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Sözleşme denetimi
+        run: node scripts/test-merge-daily-transfer-radar.mjs
+      - name: Son günlük dalın radar verisi
+        run: |
+          branch=$(git ls-remote --heads origin 'refs/heads/seo/daily-*' | awk '{print $2}' | grep -E '^refs/heads/seo/daily-[0-9]{4}-[0-9]{2}-[0-9]{2}$' | sort | tail -1)
+          test -n "$branch" || { echo "Günlük dal yok."; exit 1; }
+          echo "Kaynak: $branch"
+          git fetch --depth=1 origin "$branch"
+          git show FETCH_HEAD:data/transfer-radar.json > "$RUNNER_TEMP/daily-radar.json"
+          node scripts/merge-daily-transfer-radar.mjs "$RUNNER_TEMP/daily-radar.json" --apply
+      - name: Üretilen sayfa denetimi
+        run: node scripts/test-transfer-radar-render.mjs
+      - name: Değişiklikleri işle
+        run: |
+          node scripts/ci-commit-push.mjs "ci(transfer-radar): günlük kaynaklı transfer kayıtları"

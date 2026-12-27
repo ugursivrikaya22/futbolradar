@@ -1,7 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
-import { execFileSync } from "node:child_process";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import {
   player360Description,
@@ -22,15 +21,10 @@ import { playerPageIsIndexable } from "./lib/playerIndexing.mjs";
 
 const root = process.cwd();
 const require = createRequire(import.meta.url);
-
-// SEZON TEMEL İSTATİSTİK DİZİNİ sayfalardan ÖNCE yenilenir: bu üretici,
-// İngilizce üretici ve profil kartı ön-renderi aynı dosyayı okur
-// (data/player-season-basics.json). Ayrı bir derleme adımı yerine burada
-// çağrılıyor ki oyuncu sayfasını üreten HER yol (tam derleme, saatlik hat,
-// transfer güncellemesi) dizini kendiliğinden tazelesin. Ağa çıkmaz.
-execFileSync(process.execPath, [path.join(root, "scripts", "build-player-season-basics.mjs")], { cwd: root, stdio: "inherit" });
 const { getPlayers } = require("../services/playerService.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
+const { buildTffSeasonIndex, tffSeasonFor, withOfficialSquadEvidence } = require("../services/tffPlayerSeason.js");
+const { trSlugFor } = require("../services/matchSeoPages.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { resolvePlayerPhoto, playerPhotoAlt } = require("../services/playerPhotoService.js");
 const { publicPlayerView, statsAreVerified, publishedOverallLabel } = require("../services/cardCredibility.js");
@@ -51,10 +45,17 @@ const { formatFreshnessDate } = require("../services/freshnessService.js");
 // `readJson` bir fonksiyon bildirimi olduğu için burada zaten çağrılabilir.
 // Kulüp ve ad yazımı TEK tablodan (services/turkishNames.js): sağlayıcının
 // ASCII "Besiktas"ı sayfada "Beşiktaş" olur. Kimlik ve adres değişmez.
-const players = localizePlayers(withStoredRatings(
+const tffSeasonIndex = buildTffSeasonIndex(readJson("data/tff-match-details.json", { matches: {} }), {
+  leaders: readJson("data/league-leaders.json", {}), aliases: readJson("data/tff-player-aliases.json", {}),
+  departures: readJson("data/player-departures.json", {})
+});
+// Kıyas eşleri TFF kanıtı eklenmemiş listeden seçilir: kıyas sayfalarını
+// üreten script de o listeyi görür, yoksa üretilmeyen sayfaya bağlanılır.
+const comparisonBase = localizePlayers(withStoredRatings(
   annotateDuplicates(getPlayers(JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8")))),
   readJson("data/player-ratings.json", { players: {} })
 ));
+const players = comparisonBase.map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
 const confirmedTransfers = JSON.parse(fs.readFileSync(path.join(root, "data", "transfers.json"), "utf8"))
   .filter((transfer) => transfer.status === "confirmed")
   .map(localizeTransfer);
@@ -121,12 +122,13 @@ const playerUrls = createPlayerUrlResolver(readJson("data/player-url-slugs.json"
  * AYNI havuzu görmek zorunda — kıyas eşi seçiminin tek kaynak olmasının
  * sebebi de bu.
  */
-const comparablePlayers = players.filter((player) => !player.isDuplicate);
+const comparablePlayers = comparisonBase.filter((player) => !player.isDuplicate);
 /** Kıyas adresi, sayfaları üreten scriptle AYNI kaynaktan. */
-const slugForPair = createComparisonSlugResolver(players, comparablePlayers);
+const slugForPair = createComparisonSlugResolver(comparisonBase, comparablePlayers);
 
 const matchReportSlugs = generatedSlugs("mac-raporu");
 const newsSlugs = generatedSlugs("haber");
+const matchPageSlugs = generatedSlugs("mac");
 
 const newsItems = publishableNews(readJson("data/news.json", []));
 const matchRecords = readJson("data/matches.json", []);
@@ -390,7 +392,7 @@ function ratingSectionHtml(player) {
   return `<section class="player-rating-section" aria-label="${escapeHtml(player.name)} özellik puanları">
         <div class="profile-section-head">
           <h2>${escapeHtml(player.name)} özellik puanları</h2>
-          <span>Overall, form, hücum, yaratıcılık, savunma, disiplin, süreklilik ve potansiyel</span>
+          <span>${stamp ? `Puanlar ${escapeHtml(formatFreshnessDate(stamp))} tarihindeki verilerle hesaplandı; güncel sezon rakamları yukarıdaki tabloda.` : "Overall, form, hücum, yaratıcılık, savunma, disiplin, süreklilik ve potansiyel"}</span>
         </div>
         ${card}
       </section>`;
@@ -443,11 +445,16 @@ function pageHtml(player) {
     matches: matchRecords,
     archive: archiveRecords,
     squadStatuses,
+    tffSeason: tffSeasonFor(player, tffSeasonIndex),
     displayName: personDisplayName(playerUrls.playerDisplayName(player)),
     comparisonSlugFor: slugForPair,
     basePrefix: "../",
     routes: {
       matchReportHref: (matchId) => (matchId && matchReportSlugs.has(matchId) ? `mac-raporu/${matchId}.html` : null),
+      matchHref: (row) => {
+        const slug = trSlugFor(row.homeTeam, row.awayTeam, row.kickoff);
+        return slug && matchPageSlugs.has(slug) ? `mac/${slug}.html` : null;
+      },
       newsHref: (slug) => (slug && newsSlugs.has(slug) ? `haber/${slug}.html` : null)
     }
   }));
@@ -597,10 +604,8 @@ function pageHtml(player) {
       </section>
       ${renderPlayer360Kimdir(model, { locale: "tr" })}
       ${recentTransfer ? transferHeroHtml(player, recentTransfer, age) : ""}
+      ${renderPlayer360(model, { locale: "tr" })}
       ${ratingSectionHtml(player)}
-      ${/* Temel sezon sayıları aşağıdaki "Performans Verisi" bölümünde
-         (profil kartı); 360 yığını yalnızca "süre almadı" cümlesini taşır. */ ""}
-      ${renderPlayer360(model, { locale: "tr", seasonBasics: "note" })}
       ${/* "Doğrulanmış veri bekleniyor" yer tutucusu KALDIRILDI: sayfa yalnızca
          elindeki kaynaklı veriyi (kariyer, maçlar, haber, transfer) gösterir.
          Hiçbiri yoksa sayfa noindex olur ve site haritasından düşer

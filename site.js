@@ -1163,6 +1163,88 @@
     });
   }
 
+  // visitor-locale:start
+  /**
+   * YURT DIŞINDAN GELEN ZİYARETÇİ.
+   *
+   * Kimse yönlendirilmez ve sayfa içeriği değişmez: arama motoru da ziyaretçi
+   * de aynı sayfayı görür. Konum sorulmaz, IP okunmaz; yalnızca tarayıcının
+   * dil listesi ve saat dilimi kullanılır.
+   *   • Tarayıcı dillerinde Türkçe yoksa Türkçe sayfada "English version"
+   *     bandı çıkar. Almanya'daki Türk okur (dili Türkçe) bandı görmez.
+   *   • Saat dilimi Türkiye değilse maç sayfasında başlama saatinin yanına
+   *     ziyaretçinin kendi saati de yazılır.
+   */
+  function visitorLocale(languages, timeZone, pageLang) {
+    var list = (languages || []).map(function (value) { return String(value || "").toLowerCase(); }).filter(Boolean);
+    var readsTurkish = list.some(function (value) { return value === "tr" || value.indexOf("tr-") === 0; });
+    return {
+      offerEnglish: pageLang === "tr" && list.length > 0 && !readsTurkish,
+      localTime: Boolean(timeZone) && ["Europe/Istanbul", "Asia/Istanbul", "Turkey"].indexOf(timeZone) === -1
+    };
+  }
+
+  function visitorKickoffText(kickoffMs, timeZone, english) {
+    var base = english ? "en-US" : "tr-TR";
+    var dayKey = function (zone) { return new Intl.DateTimeFormat("en-CA", { timeZone: zone, year: "numeric", month: "2-digit", day: "2-digit" }).format(kickoffMs); };
+    var clock = new Intl.DateTimeFormat(base, { timeZone: timeZone, hour: "2-digit", minute: "2-digit" }).format(kickoffMs);
+    if (clock === new Intl.DateTimeFormat(base, { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit" }).format(kickoffMs)) return "";
+    // Maç ziyaretçide başka bir güne düşüyorsa gün de yazılır.
+    var day = dayKey(timeZone) === dayKey("Europe/Istanbul") ? "" :
+      new Intl.DateTimeFormat(base, { timeZone: timeZone, weekday: "short", day: "numeric", month: "short" }).format(kickoffMs) + ", ";
+    return day + clock + (english ? " your time" : " (senin saatin)");
+  }
+
+  function setupVisitorLocale() {
+    var pageLang = String(document.documentElement.lang || "").toLowerCase().slice(0, 2);
+    var timeZone = "";
+    try { timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (error) { timeZone = ""; }
+    var visitor = visitorLocale(navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language], timeZone, pageLang);
+
+    var match = document.querySelector("[data-msp-countdown-kickoff]");
+    var clock = match && match.querySelector(".msp-countdown-when");
+    var kickoff = match ? Date.parse(match.getAttribute("data-msp-countdown-kickoff")) : NaN;
+    if (visitor.localTime && clock && isFinite(kickoff)) {
+      try {
+        var text = visitorKickoffText(kickoff, timeZone, pageLang === "en");
+        if (text) {
+          var own = document.createElement("small");
+          own.className = "visitor-kickoff";
+          own.textContent = text;
+          clock.appendChild(own);
+        }
+      } catch (error) { /* tanınmayan saat dilimi: Türkiye saati kalır */ }
+    }
+
+    if (!visitor.offerEnglish) return;
+    var KEY = "futbolradar:english-band";
+    try { if (localStorage.getItem(KEY) === "closed") return; } catch (error) { /* depo kapalı */ }
+    var target = document.querySelector('[data-lang-switch="en"]');
+    var shell = document.querySelector(".shell") || document.body;
+    if (!target || !shell) return;
+    // Sayfanın İngilizcesi yoksa bağlantı İngilizce ana sayfaya gider; metin de öyle der.
+    var paired = Boolean(document.querySelector('link[rel="alternate"][hreflang="en"]'));
+    var band = document.createElement("aside");
+    band.className = "english-band";
+    band.lang = "en";
+    band.setAttribute("aria-label", "English version");
+    var link = document.createElement("a");
+    link.href = target.href;
+    link.hreflang = "en";
+    link.textContent = paired ? "Read this page in English" : "Go to the English site";
+    var close = document.createElement("button");
+    close.type = "button";
+    close.setAttribute("aria-label", "Close");
+    close.textContent = "\u00d7";
+    close.addEventListener("click", function () {
+      band.remove();
+      try { localStorage.setItem(KEY, "closed"); } catch (error) { /* depo kapalı */ }
+    });
+    band.append(link, close);
+    shell.insertBefore(band, shell.firstChild);
+  }
+  // visitor-locale:end
+
   /**
    * Yapışkan başlık, sayfa kaydırıldığında gölge/opaklık kazanır. Böylece
    * içerik başlığın altından geçerken sınır belirsizleşmiyor.
@@ -1872,6 +1954,7 @@
   setupFeaturedCarousel();
   setupMatchListToggles();
   setupSharePopups();
+  setupVisitorLocale();
 
   // app.js istemci tarafında şerit bastığında yeniden bağlanır.
   document.addEventListener("futbolradar:rendered", setupSliders);

@@ -102,7 +102,7 @@ const T = {
     homeAway: (home) => (home ? "home" : "away"), readReport: "Match report",
     analysis: "Playing style and role", analysisNote: (dt) => `Built only from the numbers and refreshed once a week (last refresh: ${dt}).`,
     next: "Where they play this week", kickoff: "Kick-off", channel: "TV channel (Türkiye)", tsi: "Turkey time (GMT+3)", watchLink: "Where to watch (TR)",
-    compare: "Compare with another star", stat: "Stat", per90g: "Goals per 90", per90ga: "Goal involvements per 90",
+    compare: "Compare with another star", stat: "Metric", per90g: "Goals per 90", per90ga: "Goal involvements per 90",
     compareIntro: (other) => `Same position, closest goal involvement: ${other}.`, openPage: (name) => `${name} page`,
     readMore: "Read next", teamPage: (team) => `${team} team page`, profilePage: (name) => `${name} player profile`,
     transferRadar: "Transfer radar", hubLink: "All world stars",
@@ -194,6 +194,29 @@ function statsSection(m, l) {
             <div class="ws-cards">${cards}</div>
             ${ranks.length ? `<ul class="ws-ranks">${ranks.join("")}</ul>` : ""}
             <p class="ws-note">${esc(notes.join(" "))}</p>
+          </section>`;
+}
+
+/** 250000000 → "250 milyon €" / "€250m". */
+function eur(value, l) {
+  const m = Number(value) / 1e6;
+  if (!Number.isFinite(m) || m <= 0) return "";
+  const v = new Intl.NumberFormat(l === "en" ? "en-GB" : "tr-TR", { maximumFractionDigits: 1 }).format(m);
+  return l === "en" ? `€${v}m` : `${v} milyon €`;
+}
+
+function marketValueSection(m, l) {
+  const mv = m.marketValue;
+  if (!mv) return "";
+  const heading = l === "en" ? "Market value" : "Piyasa değeri";
+  const note = l === "en"
+    ? `Transfermarkt estimate as of ${day(mv.asOf, l)}.`
+    : `Transfermarkt tahmini, ${day(mv.asOf, l)} itibarıyla.`;
+  const host = String(mv.source.url).replace(/^https?:\/\/(www\.)?/, "").split("/")[0];
+  return `<section class="evergreen-section" aria-labelledby="ws-piyasa" data-ws-market-value="${esc(mv.valueEur)}">
+            <h2 id="ws-piyasa">${esc(heading)}</h2>
+            <div class="ws-cards"><article class="glass-card ws-card"><span class="card-kicker">${esc(heading)}</span><strong>${esc(eur(mv.valueEur, l))}</strong></article></div>
+            <p class="ws-note">${esc(note)} ${esc(l === "en" ? "Source" : "Kaynak")}: <a href="${esc(mv.source.url)}" rel="nofollow noopener noreferrer" target="_blank">${esc(host)}</a></p>
           </section>`;
 }
 
@@ -351,6 +374,7 @@ export function renderPlayerPage(m, l, { now = new Date() } = {}) {
   const dir = "./";
   const sections = [
     statsSection(m, l),
+    marketValueSection(m, l),
     recentSection(m, l, base),
     analysisSection(m, l),
     nextSection(m, l, base),
@@ -402,7 +426,8 @@ export function renderHub(models, l, { now = new Date() } = {}) {
     const line = s
       ? (l === "en" ? `${n(s.goals ?? 0, l)} G · ${n(s.assists ?? 0, l)} A · ${n(s.appearances, l)} matches` : `${n(s.goals ?? 0, l)} gol · ${n(s.assists ?? 0, l)} asist · ${n(s.appearances, l)} maç`)
       : "";
-    return `<li data-league="${esc(m.league)}" data-position="${esc(m.position || "")}"><a class="ws-player" href="${dir}${esc(m.id)}.html"><b>${esc(m.name)}</b><span>${esc([m.team, leagueLabel(m.league, l), positionLabel(m.position, l)].filter(Boolean).join(" · "))}</span>${line ? `<em>${esc(line)}</em>` : ""}</a></li>`;
+    const value = m.marketValue ? `${l === "en" ? "Market value" : "Piyasa değeri"} ${eur(m.marketValue.valueEur, l)}` : "";
+    return `<li data-league="${esc(m.league)}" data-position="${esc(m.position || "")}"><a class="ws-player" href="${dir}${esc(m.id)}.html"><b>${esc(m.name)}</b><span>${esc([m.team, leagueLabel(m.league, l), positionLabel(m.position, l)].filter(Boolean).join(" · "))}</span>${line ? `<em>${esc(line)}</em>` : ""}${value ? `<em class="ws-value">${esc(value)}</em>` : ""}</a></li>`;
   }).join("");
   const h1 = l === "en" ? `World Stars: soccer stats and analysis ${WS.SEASON_LABEL}` : `Dünya Yıldızları: istatistik ve analiz ${WS.SEASON_LABEL}`;
   const intro = l === "en"

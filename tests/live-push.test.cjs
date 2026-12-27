@@ -281,7 +281,11 @@ async function call(method, body) {
 }
 const SUB = { endpoint: "https://push.example/device", keys: { p256dh: "pk", auth: "au" } };
 
-test("subscription endpoint: GET exposes only the env public key; POST/DELETE/PUT validate the match", async () => {
+test("subscription endpoint: GET exposes only the env public key; POST/DELETE/PUT validate the match", async (t) => {
+  // Saat maçın oynandığı ana sabitlenir; aksi hâlde test maç tarihi geçince kırılır.
+  const realNow = Date.now;
+  Date.now = () => Date.parse("2026-12-14T18:00:00.000Z");
+  t.after(() => { Date.now = realNow; });
   let res = await call("GET");
   assert.deepEqual(res.body.data, { configured: true, publicKey: "BTestPublicKey" });
   delete process.env.VAPID_PRIVATE_KEY;
@@ -331,4 +335,76 @@ test("store builds PostgREST filters that only touch the given device/match", as
   assert.equal(seen[2][1], "push_match_subscriptions?endpoint=eq.https://push.example/d");
   assert.match(seen[3][1], /match_key=in\.\("page:.*","pid:1"\)/);
   assert.match(seen[4][1], /match_key=in\.\("pid:1"\)&expires_at=gt\./);
+});
+
+/* ------------------------------------------------------------------ */
+/* SSE kapalıyken: /api/matches'in zaten okuduğu canlı satırlar        */
+/* ------------------------------------------------------------------ */
+
+function observerHub(clock) {
+  return new LiveScoreHub({
+    provider: { name: "test" },
+    fetchMatches: async () => { throw new Error("observe() veri isteği atmamalı"); },
+    now: () => clock.now,
+    onMatchEvents: notifier.notifyMatchEvents,
+    setTimer: () => ({ unref() {} }),
+    clearTimer: () => {}
+  });
+}
+
+test("observe(): /api/matches rows trigger the push without any SSE client and without a provider request", async () => {
+  const { observeLiveScoresForPush } = require("../services/liveScoreStream");
+  const clock = { now: Date.parse("2026-12-14T17:33:00.000Z") };
+  const hub = observerHub(clock);
+  // Bugünün listesi: canlı maç + başlamamış maç (yok sayılır).
+  const notStarted = { ...liveMatch(), id: "1700009", providerId: "1700009", status: "SCHEDULED", providerStatus: "NS", score: { home: null, away: null } };
+  assert.equal(await observeLiveScoresForPush([liveMatch({ minute: 33, score: { home: 0, away: 0 } }), notStarted], { hub, waitUntil: null }), false, "ilk görüntü taban çizgisidir");
+  assert.equal(sent.length, 0);
+
+  clock.now += 20000;
+  const goalRows = [liveMatch({ events: [{ type: "Goal", detail: "Normal Goal", time: "34'", teamId: "549", team: { name: "Besiktas" }, player: "C. Immobile" }] }), notStarted];
+  assert.equal(await observeLiveScoresForPush(goalRows, { hub, waitUntil: null }), true);
+  assert.deepEqual(sent.map((item) => item.endpoint).sort(), ["https://push.example/fan-a", "https://push.example/fan-b"], "yalnızca bu maça abone olanlar");
+  assert.equal(sent[0].payload.title, "GOL! Gaziantep FK 0-1 Beşiktaş (34')");
+
+  // Aynı satırlar tekrar gelirse (CDN ıskası, ikinci okur) yeni olay yok.
+  clock.now += 20000;
+  await observeLiveScoresForPush(goalRows, { hub, waitUntil: null });
+  assert.equal(sent.length, 2);
+
+  // Başka bir sunucu örneği aynı golü kendi taban çizgisinden görse de olay kimliği tekilleştirir.
+  const hub2 = observerHub(clock);
+  await observeLiveScoresForPush([liveMatch({ minute: 33, score: { home: 0, away: 0 } })], { hub: hub2, waitUntil: null });
+  clock.now += 20000;
+  await observeLiveScoresForPush(goalRows, { hub: hub2, waitUntil: null });
+  assert.equal(sent.length, 2, "aynı gol ikinci kez gitmez");
+});
+
+test("observe(): a long gap only re-baselines; finished match deletes its subscriptions", async () => {
+  const { observeLiveScoresForPush } = require("../services/liveScoreStream");
+  const clock = { now: Date.parse("2026-12-14T17:33:00.000Z") };
+  const hub = observerHub(clock);
+  await observeLiveScoresForPush([liveMatch({ minute: 33, score: { home: 0, away: 0 } })], { hub, waitUntil: null });
+  clock.now += 11 * 60 * 1000; // 10 dakikadan uzun boşluk
+  await observeLiveScoresForPush([liveMatch({ minute: 44, score: { home: 0, away: 1 } })], { hub, waitUntil: null });
+  assert.equal(sent.length, 0, "boşluktan sonraki ilk görüntü eski golü yeni saymaz");
+
+  clock.now += 20000;
+  const registered = [];
+  await observeLiveScoresForPush([liveMatch({ status: "FINISHED", providerStatus: "FT", minute: 90, score: { home: 0, away: 1 } })], { hub, waitUntil: (promise) => registered.push(promise) });
+  assert.equal(registered.length, 1, "Vercel'de gönderim waitUntil ile yanıtı bekletmez");
+  await Promise.all(registered);
+  assert.ok(calls.some(([name, keys]) => name === "deleteMatch" && keys.includes(`page:${SLUG}`)), "maç bitince abonelik silinir");
+  assert.equal(rows.some((row) => row.match_key === `page:${SLUG}` || row.match_key === "pid:1700001"), false);
+  assert.equal(sent.length, 0, "maç sonu bildirimi gitmez");
+});
+
+test("/api/matches feeds the push watcher only for today's full list", () => {
+  const { isCurrentListQuery } = require("../api/matches.js");
+  const today = require("../services/matchStatus").istanbulDay(new Date().toISOString());
+  assert.equal(isCurrentListQuery({}), true);
+  assert.equal(isCurrentListQuery({ live: "all" }), true);
+  assert.equal(isCurrentListQuery({ date: today, locale: "en" }), true);
+  assert.equal(isCurrentListQuery({ date: "2020-01-01" }), false, "başka günün listesi");
+  assert.equal(isCurrentListQuery({ league: "203" }), false, "kısmi liste bitiş sanılmasın");
 });

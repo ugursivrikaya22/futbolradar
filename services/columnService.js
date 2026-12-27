@@ -338,6 +338,9 @@ function presentColumn(entry, locale) {
     // Ana sayfada (öne çıkan yazı + Son Köşe Yazıları) gösterme; yazı sayfası,
     // arşiv, site haritası ve takım sayfaları etkilenmez.
     hideFromHome: Boolean(entry.hideFromHome),
+    // HAFTANIN 11'İ saha dizilişi (dilden bağımsız). Görseli
+    // scripts/lib/teamOfWeekPitch.mjs çizer; yoksa null.
+    teamOfWeek: entry.teamOfWeek && typeof entry.teamOfWeek === "object" ? entry.teamOfWeek : null,
     // Yazının konu aldığı maç için doğrulanmış etkinlik künyesi (SportsEvent).
     sportsEvent: entry.sportsEvent && typeof entry.sportsEvent === "object" ? entry.sportsEvent : null,
     generated: entry.generated && typeof entry.generated === "object" ? entry.generated : null,

@@ -71,11 +71,28 @@ const sources = {
  * Denenen şey anketin kendisi değil, İSTEMCİ akışıdır; testi takvimin o
  * günkü hâline bağlamak, kapıyı aylarca sessizce kapalı tutardı.
  */
-const { entries } = listHomePolls(sources);
+// Takvim tamamen BOŞ olabilir (15 Aralık 2026: tüm anketler yayından
+// kaldırıldı). O zaman da istemci akışı denenir: aynı şekilli, hiçbir yere
+// yazılmayan bir örnek kayıtla. Kayıt takvime eklenmez, yayına çıkmaz.
+const FIXTURE_POLL = {
+  id: "test-paylasim-akisi",
+  type: "top-four",
+  surface: "home",
+  slug: { tr: "test-paylasim-akisi", en: "test-share-flow" },
+  startsAt: "2026-08-01T00:00:00+03:00",
+  endsAt: "2026-09-01T00:00:00+03:00",
+  optionSource: "super-lig-teams",
+  question: { tr: "Bu Sezon Süper Lig'i İlk 4'te Kim Bitirir?", en: "Who Will Finish in the Süper Lig Top 4 This Season?" },
+  subtitle: { tr: "Okuyucu tahmini.", en: "A reader prediction." }
+};
+const listed = listHomePolls(sources).entries;
+const entries = listed.length
+  ? listed
+  : listHomePolls({ ...sources, polls: { polls: [FIXTURE_POLL] } }).entries;
 const live = entries.find((entry) => entry.status === "open")
   || entries.find((entry) => entry.status === "upcoming")
   || entries.find((entry) => entry.status === "closed");
-assert.ok(live, "takvimde hiç anket yok: paylaşım akışı denenemez");
+assert.ok(live, "paylaşım akışını deneyecek bir anket kaydı kurulamadı");
 
 const pollTr = localizePoll(live.poll, "tr");
 const pageUrl = `${BASE}/anket/${pollTr.slug}.html`;

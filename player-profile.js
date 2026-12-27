@@ -547,8 +547,14 @@
     );
   }
 
-  function peerSection(title, subtitle, block, hrefPrefix) {
+  function peerSection(title, subtitle, block, hrefPrefix, hideEmpty) {
     if (!block.available) {
+      // Yayımlanan oyuncu sayfasında (360 yığını olan) eşleşen oyuncu yoksa
+      // bölüm hiç çizilmez; "hazır değil" kutusu basılmaz. Tek başına
+      // kullanılan kart eski davranışını korur.
+      if (hideEmpty) {
+        return "";
+      }
       return sectionShell(title, subtitle, emptyBlock(title + " hazır değil", block.note), "player-peer-section");
     }
 
@@ -622,7 +628,7 @@
       profileItem("Kayıt durumu", data.status) +
       profileItem("Rating durumu", data.ratingStatus) +
       profileItem("Metrik kapsamı", data.metricCoverage.available + "/" + data.metricCoverage.total) +
-      (data.matchLogAvailable ? profileItem("Maç kırılımı", "Maç kayıtlarından geliyor") : "") +
+      profileItem("Maç kırılımı", data.matchLogAvailable ? "Sağlayıcıdan geliyor" : "Bekleniyor") +
       profileItem("Son güncelleme", formatDate(data.updatedAt)) +
       profileItem("Transfer kontrolü", formatDate(data.transferUpdatedAt)) +
       "</div>" +
@@ -656,8 +662,12 @@
    * ELENEN BÖLÜM VERİ KAYBI DEĞİL: 360 yığınındaki karşılığı AYNI kapıdan
    * (services/cardCredibility.js) geçiyor ve son maçlar ile form için
    * DAHA DOLU — kart bu ikisini "hazır değil" diye basıyordu.
+   *
+   * "credibility" ve "data" da elenir: 360 yığını kulübü ve sezonu kendi
+   * kaynağıyla basarken alttaki kart "kulüp ve performans yayımlanmıyor"
+   * diyordu. Sayfa kendisiyle çelişmesin.
    */
-  var P360_SUPERSEDED = ["hero", "identity", "season", "recent", "form", "history", "rumor"];
+  var P360_SUPERSEDED = ["hero", "credibility", "identity", "season", "recent", "form", "history", "rumor", "data"];
 
   function omitSet(options) {
     var omit = (options && options.omit) || [];
@@ -666,56 +676,6 @@
       set[omit[index]] = true;
     }
     return set;
-  }
-
-  /**
-   * PUAN YOKSA: "veri bekleniyor" kutusu YERİNE temel sezon kaydı.
-   *
-   * Kaynak `profile.seasonBasics` (services/playerSeasonBasics.js — yalnızca
-   * depodaki önbellek, ağ isteği yok). Üç durum:
-   *
-   *   • "no-minutes" → tek cümle, kutusuz.
-   *   • "played"     → maç, dakika, gol, asist (kalecide gol yemediği maç).
-   *   • kayıt yok    → bölüm HİÇ çizilmez; boş bir kutu basılmaz.
-   *
-   * Kart sayısı önbellekte olmadığı için basılmaz: ölçülmemiş sıfır yazılmaz.
-   */
-  function seasonBasicsSection(profile) {
-    var basics = profile.seasonBasics;
-    if (!basics || (basics.status !== "played" && basics.status !== "no-minutes")) {
-      return "";
-    }
-
-    var asOf = formatDate(basics.asOf);
-    var asOfNote = asOf ? '<p class="profile-note">Son veri tarihi: ' + escapeHtml(asOf) + "</p>" : "";
-
-    if (basics.status === "no-minutes") {
-      return sectionShell("Performans Verisi", basics.season ? basics.season + " sezonu" : "",
-        '<p class="profile-note player-no-minutes-note" data-season-basics="no-minutes">Bu sezon henüz resmî maçta süre almadı.</p>' +
-        asOfNote, "player-measurement-section");
-    }
-
-    var cards = [
-      ["Maç", basics.matches],
-      ["Dakika", basics.minutes],
-      ["Gol", basics.goals],
-      ["Asist", basics.assists]
-    ];
-    if (typeof basics.cleanSheets === "number") {
-      cards.push(["Gol yemediği maç", basics.cleanSheets]);
-    }
-    var partial = basics.teamMatches > basics.coveredMatches
-      ? '<p class="profile-note">Kayıtlı maç: ' + escapeHtml(basics.coveredMatches) + " / " + escapeHtml(basics.teamMatches) +
-        " (kulübün bitmiş resmî maçları). Sayılar yalnızca kayıtlı maçları kapsar.</p>"
-      : "";
-
-    return sectionShell("Performans Verisi",
-      [basics.season, basics.club ? basics.club + " formasıyla resmî maçlar" : "Resmî maçlar"].filter(Boolean).join(" · "),
-      '<div class="player-stat-grid" data-season-basics="played">' +
-      cards.map(function (card) {
-        return '<article class="player-stat-card"><span>' + escapeHtml(card[0]) + "</span><b>" + escapeHtml(card[1]) + "</b></article>";
-      }).join("") +
-      "</div>" + partial + asOfNote, "player-measurement-section");
   }
 
   function measurementSectionsHtml(profile, options) {
@@ -727,8 +687,11 @@
       profile.strengths.available ||
       profile.weaknesses.available;
 
+    // ÖLÇÜM YOKSA BÖLÜM HİÇ ÇİZİLMEZ. "Performans verisi bekleniyor" kutusu
+    // okuyucuya bilgi vermiyordu; sezon sayıları (maç, dakika, gol, kart)
+    // sayfanın üstündeki 360 yığınında, TFF maç kayıtlarından basılıyor.
     if (!hasAny) {
-      return seasonBasicsSection(profile);
+      return "";
     }
 
     var omitted = omitSet(options);
@@ -751,8 +714,8 @@
     { key: "credibility", render: credibilitySection },
     { key: "identity", render: identitySection },
     { key: "measurements", render: measurementSectionsHtml },
-    { key: "similar", render: function (profile, options) { return peerSection("Benzer Oyuncular", "Rol, yaş ve piyasa değeri yakınlığı", profile.similarPlayers, options.hrefPrefix); } },
-    { key: "alternatives", render: function (profile, options) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", profile.alternatives, options.hrefPrefix); } },
+    { key: "similar", render: function (profile, options) { return peerSection("Benzer Oyuncular", "Rol, yaş ve piyasa değeri yakınlığı", profile.similarPlayers, options.hrefPrefix, options.hideEmpty); } },
+    { key: "alternatives", render: function (profile, options) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", profile.alternatives, options.hrefPrefix, options.hideEmpty); } },
     { key: "rumor", render: rumorSection },
     { key: "history", render: historySection },
     { key: "data", render: dataSection }
@@ -788,8 +751,8 @@
         // Benzer oyuncu ve alternatif listeleri bu oyuncu hakkında bir iddia
         // taşımaz; başka profillere giden bağlantılardır ve doğrulanmamış
         // kayıtta da yararlıdır.
-        { key: "similar", render: function (item, opts) { return peerSection("Benzer Oyuncular", "Rol, yaş ve mevki yakınlığı", item.similarPlayers, opts.hrefPrefix); } },
-        { key: "alternatives", render: function (item, opts) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", item.alternatives, opts.hrefPrefix); } },
+        { key: "similar", render: function (item, opts) { return peerSection("Benzer Oyuncular", "Rol, yaş ve mevki yakınlığı", item.similarPlayers, opts.hrefPrefix, opts.hideEmpty); } },
+        { key: "alternatives", render: function (item, opts) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", item.alternatives, opts.hrefPrefix, opts.hideEmpty); } },
         { key: "data", render: dataSection }
       ]);
 
@@ -798,7 +761,9 @@
       renderers.map(function (entry) {
         // `omit` alt bölümlere de geçer: ölçüm bloğu kendi listesini aynı
         // anahtar kümesiyle süzer.
-        return omitted[entry.key] ? "" : entry.render(profile, { hrefPrefix: hrefPrefix, omit: settings.omit });
+        // `omit` yalnızca 360 yığını taşıyan yayımlanmış sayfada verilir
+        // (ön render ve tarayıcı tazelemesi aynı listeyi geçirir).
+        return omitted[entry.key] ? "" : entry.render(profile, { hrefPrefix: hrefPrefix, omit: settings.omit, hideEmpty: Boolean(settings.omit && settings.omit.length) });
       }).join("") +
       '<div class="player-actions">' +
       '<a class="detail-link" href="' + escapeHtml(settings.rootPrefix || "../") + "oyuncu-karsilastir.html?p1=" + encodeURIComponent(profile.id) + '">Karşılaştır</a>' +

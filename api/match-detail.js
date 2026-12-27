@@ -135,6 +135,20 @@ module.exports = async function handler(req, res) {
     source = mockProvider.source;
   }
 
+  // Sağlayıcı kimliği olmayan (ücretsiz fikstürden gelen) maç, sayfası açıkken
+  // de canlı skoru göstersin: skor, zaten önbellekte olan canlı listeden gelir.
+  if (detail && detail === localDetail && !localOnly && provider !== mockProvider) {
+    try {
+      const overlaid = await withTimeout(require("../services/liveDetailOverlay").overlayLiveScore(detail, provider), DEFAULT_TIMEOUT_MS);
+      if (overlaid && overlaid !== detail) {
+        detail = overlaid;
+        source = provider.source;
+      }
+    } catch (error) {
+      /* Canlı liste okunamadı: kayıtlı detay aynen döner. */
+    }
+  }
+
   if (detail) detail = require("../services/broadcastSchedule.js").applyVerifiedBroadcast(detail);
   const data = detail ? [detail] : [];
 

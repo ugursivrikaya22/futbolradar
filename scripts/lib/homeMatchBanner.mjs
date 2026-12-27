@@ -52,15 +52,27 @@ export function selectHomeMatchBannerItems(data, now = new Date()) {
 }
 
 const CSS = `.home-match-banner{margin:12px auto 0;padding:0 12px;max-width:1200px;box-sizing:border-box}
-.home-match-banner__card{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#a90432 0%,#fdb912 140%);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.home-match-banner__card{display:flex;flex-direction:column;gap:0;padding:14px 16px;border-radius:14px;background:linear-gradient(135deg,#a90432 0%,#fdb912 140%);color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.18)}
+.home-match-banner__inner{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.home-match-banner__row+.home-match-banner__row>.home-match-banner__inner{margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.35)}
 .home-match-banner__text{flex:1 1 220px;min-width:0}
 .home-match-banner__eyebrow{display:block;font-size:12px;font-weight:600;opacity:.92;letter-spacing:.02em}
 .home-match-banner__headline{margin:2px 0;font-size:clamp(19px,5.4vw,26px);line-height:1.2;font-weight:800;color:#fff;overflow-wrap:anywhere}
 .home-match-banner__detail{margin:0;font-size:14px;font-weight:600}
+.home-match-banner__actions{display:flex;flex-wrap:wrap;gap:8px;max-width:100%}
 .home-match-banner__cta{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 16px;border-radius:10px;background:#fff;color:#a90432;font-weight:800;text-decoration:none;max-width:100%;box-sizing:border-box;text-align:center}
+.home-match-banner__cta--ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.85)}
 .home-match-banner__source{flex-basis:100%;font-size:11px;opacity:.9}
 .home-match-banner__source a{color:#fff;display:inline-block;min-height:32px;line-height:32px}
-@media (max-width:480px){.home-match-banner__cta{width:100%}}`;
+.home-match-banner--multi .home-match-banner__card{padding:10px 14px}
+.home-match-banner--multi .home-match-banner__inner{gap:6px 12px}
+.home-match-banner--multi .home-match-banner__headline{font-size:clamp(16px,4.4vw,20px)}
+.home-match-banner--multi .home-match-banner__detail{font-size:13px}
+.home-match-banner--multi .home-match-banner__eyebrow{font-size:11px}
+.home-match-banner--multi .home-match-banner__cta{min-height:44px;padding:8px 12px;font-size:14px}
+.home-match-banner--multi .home-match-banner__source{font-size:10px}
+.home-match-banner--multi .home-match-banner__source a{min-height:24px;line-height:24px}
+@media (max-width:480px){.home-match-banner__actions{width:100%}.home-match-banner__cta{flex:1 1 0}}`;
 
 const payloadOf = (item) => ({
   id: item.id,
@@ -69,6 +81,7 @@ const payloadOf = (item) => ({
   detail: item.detail || "",
   cta: item.cta || "Maç sayfasını aç",
   url: item.url,
+  analysisUrl: item.analysisUrl || "",
   showFrom: item.showFrom,
   expiresAt: new Date(effectiveExpiresMs(item)).toISOString(),
   sourceUrl: item.sourceUrl,
@@ -98,38 +111,67 @@ function liveMarkup(item, base, hidden) {
     </div>`;
 }
 
-function bannerMarkup(item, href, hidden, live = "") {
-  return `<section class="home-match-banner" data-home-match-banner data-expires="${esc(new Date(effectiveExpiresMs(item)).toISOString())}" aria-label="${esc(item.headline)}"${hidden ? " hidden" : ""}>
-  <div class="home-match-banner__card">
-    <div class="home-match-banner__text">
-      ${item.eyebrow ? `<span class="home-match-banner__eyebrow">${esc(item.eyebrow)}</span>` : `<span class="home-match-banner__eyebrow" hidden></span>`}
-      <h2 class="home-match-banner__headline">${esc(item.headline)}</h2>
-      ${item.detail ? `<p class="home-match-banner__detail">${esc(item.detail)}</p>` : `<p class="home-match-banner__detail" hidden></p>`}
-    </div>
-    ${live}
-    <a class="home-match-banner__cta" href="${esc(href)}">${esc(item.cta || "Maç sayfasını aç")}</a>
-    <span class="home-match-banner__source">Kaynak: <a href="${esc(item.sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">${esc(item.sourceName)}</a></span>
-  </div>
-</section>`;
+function isAllowedAnalysisUrl(url) {
+  return typeof url === "string" && url.startsWith("/") && !url.startsWith("//");
 }
 
+function rowMarkup(item, base, visible, live = "") {
+  const href = `${base}${item.url.slice(1)}`;
+  const analysis = isAllowedAnalysisUrl(item.analysisUrl) ? `${base}${item.analysisUrl.slice(1)}` : "";
+  const actions = analysis
+    ? `<a class="home-match-banner__cta" href="${esc(analysis)}">${esc(item.analysisCta || "Maç önü analizi")}</a>
+        <a class="home-match-banner__cta home-match-banner__cta--ghost" href="${esc(href)}">${esc(item.cta || "Maç sayfasını aç")}</a>`
+    : `<a class="home-match-banner__cta" href="${esc(href)}">${esc(item.cta || "Maç sayfasını aç")}</a>`;
+  return `<div class="home-match-banner__row" data-banner-row data-id="${esc(item.id)}" data-from="${esc(new Date(Date.parse(item.showFrom)).toISOString())}" data-expires="${esc(new Date(effectiveExpiresMs(item)).toISOString())}"${item.kickoff ? ` data-kickoff="${esc(item.kickoff)}"` : ""}${visible ? "" : " hidden"}><div class="home-match-banner__inner">
+    <div class="home-match-banner__text">
+      ${item.eyebrow ? `<span class="home-match-banner__eyebrow">${esc(item.eyebrow)}</span>` : ""}
+      <h2 class="home-match-banner__headline">${esc(item.headline)}</h2>
+      ${item.detail ? `<p class="home-match-banner__detail">${esc(item.detail)}</p>` : ""}
+    </div>
+    ${live}
+    <div class="home-match-banner__actions">
+        ${actions}
+    </div>
+    <span class="home-match-banner__source">Kaynak: <a href="${esc(item.sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">${esc(item.sourceName)}</a></span>
+  </div></div>`;
+}
+
+const isCurrent = (item, nowMs) => Date.parse(item.showFrom) <= nowMs && nowMs < effectiveExpiresMs(item);
+
+/**
+ * Aynı anda birden çok maç penceresi açıksa (ör. iki 20.00 maçı) hepsi tek
+ * kırmızı kartta alt alta, küçültülmüş (--multi) satırlar olarak basılır.
+ * Henüz açılmamış pencereler gizli satır olarak durur; istemci betiği
+ * showFrom/expiresAt'e göre satırları açar/kapatır, hiç satır kalmazsa bandı kaldırır.
+ */
 export function renderHomeMatchBanner(items, { base = "./", now = new Date() } = {}) {
   const list = Array.isArray(items) ? items.filter(isValidItem) : [];
   if (!list.length) return "";
-  const current = list.find((item) => Date.parse(item.showFrom) <= now.getTime() && now.getTime() < effectiveExpiresMs(item)) || null;
-  const shown = current || list[0];
-  const href = `${base}${shown.url.slice(1)}`;
+  const nowMs = now.getTime();
+  const current = list.filter((item) => isCurrent(item, nowMs));
+  const rows = current.length ? [...current, ...list.filter((item) => !isCurrent(item, nowMs))] : list;
   const payload = JSON.stringify(list.map(payloadOf)).replaceAll("<", "\\u003c");
-  // Canlı yuva yalnızca GÖRÜNEN öğe bir fikstüre bağlıysa basılır.
-  const live = current ? liveMarkup(current, base, false) : "";
-  return `<style>${CSS}${live ? `\n${LIVE_CSS}\n${BAND_LIVE_CSS}` : ""}</style>
-${bannerMarkup(shown, href, !current, live)}
+  let anyLive = false;
+  const rowsHtml = rows.map((item) => {
+    const visible = current.includes(item);
+    const live = visible ? liveMarkup(item, base, false) : "";
+    if (live) anyLive = true;
+    return rowMarkup(item, base, visible, live);
+  }).join("\n  ");
+  const label = current.length ? current.map((i) => i.headline).join(" · ") : rows[0].headline;
+  const multi = current.length > 1;
+  const sectionExpires = new Date(Math.max(...list.map(effectiveExpiresMs))).toISOString();
+  return `<style>${CSS}${anyLive ? `\n${LIVE_CSS}\n${BAND_LIVE_CSS}` : ""}</style>
 <script type="application/json" id="home-match-banner-data">${payload}</script>
-<script>(function(){var d=document.getElementById("home-match-banner-data");if(!d)return;var items;try{items=JSON.parse(d.textContent)}catch(e){return}var base=${JSON.stringify(base)};
-function pick(){var now=Date.now();for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from<=now&&now<to)return items[i];}return null}
+<section class="home-match-banner${multi ? " home-match-banner--multi" : ""}" data-home-match-banner data-expires="${esc(sectionExpires)}" aria-label="${esc(label)}"${current.length ? "" : " hidden"}>
+  <div class="home-match-banner__card">
+  ${rowsHtml}
+  </div>
+</section>
+<script>(function(){var b=document.querySelector("[data-home-match-banner]");if(!b)return;
 function dayOf(ms){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date(ms))}
 function relabel(text,kickoff){var kick=Date.parse(kickoff||"");if(!isFinite(kick))return text;var today=dayOf(Date.now()),kickDay=dayOf(kick),tomorrow=dayOf(Date.now()+86400000);var word=kickDay===today?"Bugün":(kickDay===tomorrow?"Yarın":"");if(!word)return text;return String(text||"").replace(/^(Bugün|Yarın)\\b/,word)}
-function apply(item){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var headline=relabel(item.headline,item.kickoff);b.setAttribute("data-expires",item.expiresAt);b.setAttribute("aria-label",headline);var h=b.querySelector(".home-match-banner__headline");if(h)h.textContent=headline;var e=b.querySelector(".home-match-banner__eyebrow");if(e){if(item.eyebrow){e.textContent=item.eyebrow;e.removeAttribute("hidden")}else{e.textContent="";e.setAttribute("hidden","")}}var p=b.querySelector(".home-match-banner__detail");if(p){if(item.detail){p.textContent=item.detail;p.removeAttribute("hidden")}else{p.textContent="";p.setAttribute("hidden","")}}var a=b.querySelector(".home-match-banner__cta");if(a){a.setAttribute("href",base+String(item.url||"").replace(/^\\//,""));a.textContent=item.cta||"Maç sayfasını aç"}var s=b.querySelector(".home-match-banner__source a");if(s){s.setAttribute("href",item.sourceUrl);s.textContent=item.sourceName}var l=b.querySelector("[data-lsw]");if(l){if(item.fixtureId&&item.fixtureId===l.getAttribute("data-lsw-fixture"))l.removeAttribute("hidden");else l.setAttribute("hidden","")}b.removeAttribute("hidden")}
-function tick(){var b=document.querySelector("[data-home-match-banner]");if(!b)return;var item=pick();if(!item){b.remove();return}apply(item);var now=Date.now(),next=Infinity;for(var i=0;i<items.length;i++){var from=Date.parse(items[i].showFrom),to=Date.parse(items[i].expiresAt);if(from>now&&from<next)next=from;if(to>now&&to<next)next=to}if(isFinite(next))setTimeout(tick,Math.max(50,Math.min(next-now+50,2147483647)))}
-tick();})();</script>${live ? `\n<script src="/live-score-widget.js" defer></script>` : ""}`;
+function tick(){var rows=b.querySelectorAll("[data-banner-row]"),now=Date.now(),next=Infinity,shown=0,future=0,labels=[];for(var i=0;i<rows.length;i++){var r=rows[i],from=Date.parse(r.getAttribute("data-from")),to=Date.parse(r.getAttribute("data-expires"));if(from<=now&&now<to){r.removeAttribute("hidden");shown++;var h=r.querySelector(".home-match-banner__headline");if(h){h.textContent=relabel(h.textContent,r.getAttribute("data-kickoff"));labels.push(h.textContent)}var l=r.querySelector("[data-lsw]");if(l)l.removeAttribute("hidden")}else{r.setAttribute("hidden","");if(now>=to){r.remove();continue}future++}if(from>now&&from<next)next=from;if(to>now&&to<next)next=to}
+if(!shown&&!future){b.remove();return}if(shown){b.removeAttribute("hidden");b.setAttribute("aria-label",labels.join(" · "))}else b.setAttribute("hidden","");b.classList.toggle("home-match-banner--multi",shown>1);if(isFinite(next))setTimeout(tick,Math.max(50,Math.min(next-now+50,2147483647)))}
+tick();})();</script>${anyLive ? `\n<script src="/live-score-widget.js" defer></script>` : ""}`;
 }

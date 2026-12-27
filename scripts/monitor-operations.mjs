@@ -45,6 +45,10 @@ export async function monitor({fetcher=boundedFetch,github=gh,root=process.cwd()
     checks.push({name:'deployment',state:deployment?.state||'unknown',commit:commit.sha,url:deployment?.target_url||null});
     if(['failure','error'].includes(deployment?.state)) issues.push('deployment-failed');
   } catch { issues.push('github-observation-unavailable'); }
+  // Güncelleyici GitHub'da elle kapatıldıysa (disabled_manually) bunu bilinen
+  // durum olarak kaydet; okunamazsa açık kabul edilir ve eski davranış sürer.
+  let schedulerPaused=false;
+  try { const wf=github(`repos/${REPO}/actions/workflows/${WORKFLOW}`); schedulerPaused=typeof wf?.state==='string'&&wf.state.startsWith('disabled'); } catch { /* bilinmiyorsa açık say */ }
   let codeChecks={state:'unavailable'};
   try {
     const codeRuns=github(`repos/${REPO}/actions/workflows/${CODE_WORKFLOW}/runs?branch=main&per_page=5`).workflow_runs||[];
@@ -125,7 +129,12 @@ export async function monitor({fetcher=boundedFetch,github=gh,root=process.cwd()
     const good=/FutbolRadar/i.test(html)&&/<(?:main|body)\b/i.test(html)&&/canonical/i.test(html)&&!/DEPLOYMENT_PAUSED|Payment Required/i.test(html);
     checks.push({name:route,state:good?'ok':'invalid-page'}); if(!good) issues.push('page-'+route);
   } catch { issues.push('page-'+route); }
-  const unique=[...new Set(issues)], uniqueWarnings=[...new Set(warnings)].filter(w=>!unique.includes(w));
+  const paused=policy.toleratePausedPipeline({issues,warnings,paused:schedulerPaused,runtimeFresh});
+  if(schedulerPaused) {
+    checks.push({name:'scheduler-paused',state:runtimeFresh?'paused':'paused-runtime-not-fresh',workflow:WORKFLOW,softened:[...new Set(paused.softened)]});
+    info.push(runtimeFresh?`Zamanlanmış güncelleyici (${WORKFLOW}) kasten kapalı; canlı API taze olduğu için statik veri bayatlığı uyarı olarak raporlanır.`:`Zamanlanmış güncelleyici (${WORKFLOW}) kapalı ve canlı API taze değil; bulgular kritik kalır.`);
+  }
+  const unique=[...new Set(paused.issues)], uniqueWarnings=[...new Set(paused.warnings)].filter(w=>!unique.includes(w));
   const report={checkedAt:new Date(now).toISOString(),status:unique.length?'attention':uniqueWarnings.length?'delayed':'ok',issues:unique,warnings:uniqueWarnings,info,operations:{critical:unique,warnings:uniqueWarnings},codeChecks,fingerprint:policy.version([...unique].sort()),checks,externalMonitor:'not-configured',ownerChannel:'panel-and-actions-summary',limitations:['GitHub-wide outages require an independent external monitor; none is configured.','No billing totals or analytics access; values are unavailable, not zero.']};
   return report;
 }

@@ -257,7 +257,22 @@ function assessSourceFreshness(id, source, now = Date.now(), table = SOURCE_FRES
   return {level:'ok', code:null, detail:`${id}: fresh.`, ageMs: age};
 }
 
+/**
+ * KASTEN KAPATILMIŞ GÜNCELLEYİCİ (30 Kasım 2026): match-analysis.yml GitHub'da
+ * elle devre dışı bırakıldığında statik dosyalar (takvim, kadrolar, kaynak
+ * defteri) doğal olarak eskir. Ziyaretçinin gördüğü canlı API taze olduğu
+ * sürece bu bir arıza değil, bilinen bir durumdur: yalnızca bu güncelleyiciye
+ * bağlı kodlar uyarıya iner. Canlı API bozulursa ya da yayın/sayfa hatası
+ * varsa hiçbir şey yumuşatılmaz ve iş kırmızı kalır.
+ */
+const PAUSED_PIPELINE_CODE = /^(?:scheduler-[a-z-]+|full-update-[a-z-]+|source-stale-[a-z-]+|source-unknown-[a-z-]+|fixtures-stale|wrong-fixture-day)$/;
+function toleratePausedPipeline({issues = [], warnings = [], paused = false, runtimeFresh = false} = {}) {
+  if (!paused || !runtimeFresh) return {issues: [...issues], warnings: [...warnings], softened: []};
+  const softened = issues.filter(code => PAUSED_PIPELINE_CODE.test(code));
+  return {issues: issues.filter(code => !PAUSED_PIPELINE_CODE.test(code)), warnings: [...warnings, ...softened], softened};
+}
+
 module.exports = { semantic, version, modeFor, skipReason, STOP_CODES, istanbulDay, istanbulHour, hourlyKey, fullKey, assessRun,
-  assessCompletion, fullDayState, lastVerifiedFull, decideUpdateType, assessFullDaily, assessScheduler, assessFixtureFreshness, assessFixtureDay, assessSourceFreshness, SOURCE_FRESHNESS,
+  assessCompletion, fullDayState, lastVerifiedFull, decideUpdateType, assessFullDaily, assessScheduler, assessFixtureFreshness, assessFixtureDay, assessSourceFreshness, SOURCE_FRESHNESS, toleratePausedPipeline,
   limits: {FULL_TARGET_HOUR, FULL_LAST_START_HOUR, FULL_MAX_ATTEMPTS_PER_DAY, FULL_RETRY_COOLDOWN_MS, FULL_GRACE_MS, FULL_OVERDUE_MS,
     SCHEDULER_DELAY_WARN_MS, SCHEDULER_MISSED_MS, STATIC_FIXTURE_WARN_MS, STATIC_FIXTURE_CRITICAL_MS} };
