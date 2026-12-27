@@ -158,6 +158,22 @@ await check("birleştirme: birincil kazanır, yedek boşluğu doldurur, diğer s
   assert.ok(dropped.matches.some((row) => row.source === "openfootball"), "yedek yanıt vermediyse önceki yedek satırları korunur");
 });
 
+await check("sayfası yayımlanmış maç gün dönünce takvimden silinmez", () => {
+  const timed = { ...fromOpenfootball({ date: "2026-12-05", team1: "Fulham FC", team2: "Brentford FC" }, "premier-league", { resolveTeam, fetchedAt }).row, kickoffConfirmed: true, kickoff: "2026-12-05T23:00:00+03:00" };
+  const untimed = fromOpenfootball({ date: "2026-12-05", team1: "Liverpool FC", team2: "Everton FC" }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const result = fromOpenfootball({ date: "2026-12-05", team1: "Fulham FC", team2: "Brentford FC", score: { ft: [2, 1] } }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const run = (previous, ofRows, today = "2026-12-06") => mergeEuropeanCalendar(previous, { fdRows: [], ofRows, fdOk: false, ofOk: true, fdCompetitions: [], today }).matches;
+  const next = run([timed, untimed], []);
+  assert.deepEqual(next.map((row) => row.id), [timed.id], "saati kesin satır kalır, saatsiz satır düşer");
+  assert.equal(run(next, [], "2027-03-01").length, 1, "aylar sonra da kalır");
+  const scored = run(next, [result]);
+  assert.equal(scored.length, 1, "aynı maç iki kez yazılmaz");
+  assert.equal(scored[0].status, "FINISHED");
+  assert.deepEqual([scored[0].score.home, scored[0].score.away], [2, 1]);
+  assert.equal(scored[0].kickoff, timed.kickoff, "saat ve adres değişmez");
+  assert.equal(run([{ ...timed, kickoff: "2026-12-09T23:00:00+03:00" }], []).length, 0, "ertelenen gelecek maç eskisi gibi düşer");
+});
+
 await check("üretilen satırlar sicile uygun; yedek satır 'tbd' ve dizine girmez", () => {
   const fd = fromFootballData(fdMatch(), "premier-league", { resolveTeam, fetchedAt }).row;
   const of = fromOpenfootball({ date: "2026-12-13", team1: "Real Madrid CF", team2: "FC Barcelona" }, "la-liga", { resolveTeam, fetchedAt }).row;
