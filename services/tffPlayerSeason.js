@@ -122,6 +122,8 @@ function buildTffSeasonIndex(details, { leaders, aliases, departures } = {}) {
       }
     }
   }
+  // Adı iki kaynakta farklı yazılan oyuncular (Fabinho ↔ Fabio Henrique Tavares).
+  for (const [id, row] of Object.entries((aliases && aliases.lineupNames) || {})) verified.set(id, fold(row.tffName));
   return { clubs, squads, verified, departures: (departures && departures.departures) || {}, matchCount: matches.length, updatedAt: (details && details.updatedAt) || null };
 }
 
@@ -151,7 +153,13 @@ function tffSeasonFor(player, index) {
   if (!player || !index || !index.clubs) return null;
   const names = index.clubs.get(clubKey(player.currentTeam || player.team));
   if (!names) return null;
-  const rows = tffNamesFor(player, names, index.verified).flatMap((name) => names.get(name))
+  const found = tffNamesFor(player, names, index.verified);
+  const current = found.flatMap((name) => names.get(name));
+  const firstHere = current.map((row) => row.kickoff).sort()[0] || "";
+  // Sezon içinde lig içinden gelen oyuncunun eski kulübündeki maçları da sezonuna girer.
+  const earlier = [...index.clubs.values()].filter((other) => other !== names)
+    .flatMap((other) => found.flatMap((name) => other.get(name) || []));
+  const rows = (earlier.every((row) => row.kickoff < firstHere) ? [...current, ...earlier] : current)
     .sort((a, b) => String(b.kickoff).localeCompare(String(a.kickoff)));
   if (!rows.length || new Set(rows.map((row) => row.matchId)).size !== rows.length) return null;
   const sum = (field) => rows.reduce((total, row) => total + row[field], 0);
