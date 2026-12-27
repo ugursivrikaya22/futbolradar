@@ -540,7 +540,7 @@ function renderCareer(model, locale) {
   const rows = model.career.stints.map((stint) => `<tr>
             <th scope="row">${escapeHtml(stint.club)}</th>
             <td>${escapeHtml(formatDate(stint.joinedAt, locale) || "")}</td>
-            <td>${escapeHtml(stint.leftAt ? (formatDate(stint.leftAt, locale) || "") : text("player360.career.present", locale))}</td>
+            <td>${escapeHtml(stint.leftAt ? (formatDate(stint.leftAt, locale) || "") : stint.leftUnknown ? "—" : text("player360.career.present", locale))}</td>
             <td>${escapeHtml([stint.type, stint.fee].filter(Boolean).join(" · "))}</td>
           </tr>`).join("\n");
 
