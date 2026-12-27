@@ -133,7 +133,7 @@ const DIRECTIONS = [
   { id: "stay", tr: "Kalması / sözleşmesi konuşulan", en: "Staying / new deal talk" }
 ];
 
-function nextWindow(dateModified) {
+export function nextWindow(dateModified) {
   try {
     const windows = JSON.parse(fs.readFileSync(WINDOW_FILE, "utf8")).windows || [];
     const ref = Date.parse(`${dateModified}T12:00:00+03:00`);
@@ -147,7 +147,7 @@ function nextWindow(dateModified) {
  * GERİ SAYIM. Sayfa her gün üretilmeyebilir; gün sayısını tarayıcı hesaplar.
  * JavaScript yoksa satır gizli kalır, tarihler zaten yukarıda yazılı.
  */
-function windowCountdown(win, locale) {
+export function windowCountdown(win, locale) {
   const text = locale === "en"
     ? { before: "Winter window opens in {n}", during: "Winter window is open · {n} left", day: "day", days: "days", last: "Winter window: final day" }
     : { before: "Ara transferin açılmasına {n} kaldı", during: "Ara transfer dönemi açık · bitmesine {n} kaldı", day: "gün", days: "gün", last: "Ara transferde son gün" };
@@ -196,6 +196,7 @@ export function teamBoard(data, locale) {
     return `<article class="evergreen-card transfer-board-team" id="pano-${escapeHtml(team.id)}">
               <h3>${escapeHtml(locale === "en" ? team.en : team.tr)}</h3>
               ${lists || `<p>${escapeHtml(empty)}</p>`}
+              ${locale === "tr" && CLUB_PAGES[team.id] ? `<p><a href="./${CLUB_PAGES[team.id]}">${escapeHtml(team.tr)} transfer haberleri</a></p>` : ""}
             </article>`;
   }).join("\n");
   const title = locale === "en" ? "January window: who could come, who could go" : "Ocak ara transfer: kim gelir, kim gider";
@@ -210,6 +211,14 @@ export function teamBoard(data, locale) {
             <div class="transfer-board-grid">${cards}</div>
           </section>`;
 }
+
+/** Takım kartından o takımın kalıcı transfer sayfasına (generate-keyword-hub-pages.mjs). */
+const CLUB_PAGES = {
+  galatasaray: "galatasaray-transfer.html",
+  fenerbahce: "fenerbahce-transfer.html",
+  besiktas: "besiktas-yeni-transferleri-2026-2027.html",
+  trabzonspor: "trabzonspor-transfer.html"
+};
 
 const BOARD_CSS = `<style>.transfer-countdown{display:inline-block;margin:0 0 12px;padding:8px 14px;border-radius:999px;background:var(--green-soft,#e6f4ed);color:var(--green-text,#086a43);font-weight:800}
 .transfer-countdown[hidden]{display:none}

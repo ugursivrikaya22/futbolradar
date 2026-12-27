@@ -14,6 +14,7 @@ const { editorialStatusOf } = createRequire(import.meta.url)("../services/editor
 const { writeDynamicRoutePairs } = createRequire(import.meta.url)("../services/i18n.js");
 import { siteHeader, siteFooter, escapeLayoutHtml as escapeHtml } from "./lib/layout.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
+import { newsCoverPng } from "./lib/articleImage.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { NEWS_SITEMAP_FILE, NEWS_SITEMAP_SOURCE_FILE, buildNewsSitemap, columnNewsItems } from "./lib/newsSitemap.mjs";
 // Otomatik keşif kaynaklı, şablon metinli ince haberler indekslenmez (bkz. servis).
@@ -205,6 +206,12 @@ function formatDate(value, locale = "tr") {
   }).format(date) + copy.timeSuffix;
 }
 
+/** Türkçe haber takım kapağını, İngilizce haber mevcut genel kartı kullanır. */
+function articleImage(article, locale = "tr") {
+  const cover = locale === "tr" ? newsCoverPng(article, root) : null;
+  return cover ? `${domain}/${cover}` : DEFAULT_ARTICLE_IMAGE;
+}
+
 function publishableArticles() {
   return publishableNews(news);
 }
@@ -222,7 +229,7 @@ function jsonLd(article, locale = "tr") {
     // sonucunda bu alanlar basılır. Dil etiketi metnin diliyle uyuşmalı.
     inLanguage: copy.inLanguage,
     mainEntityOfPage: articleUrl(article, locale),
-    image: DEFAULT_ARTICLE_IMAGE,
+    image: articleImage(article, locale),
     author: organizationAuthorNode(),
     publisher: publisherNode(),
     keywords: Array.isArray(article.tags) ? article.tags.join(", ") : undefined,
@@ -360,11 +367,11 @@ function pageHtml(article, locale = "tr") {
     <meta property="og:url" content="${escapeHtml(url)}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:image" content="${domain}/assets/og-image.png" />
+    <meta property="og:image" content="${articleImage(article, locale)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <meta name="twitter:image" content="${domain}/assets/og-image.png" />
+    <meta name="twitter:image" content="${articleImage(article, locale)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd(article, locale))}</script>
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
