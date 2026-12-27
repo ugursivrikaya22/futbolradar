@@ -720,7 +720,22 @@ function todayCalendarFixtureCount(gun) {
           const tickerAll = page.locator('.news-ticker-all').first();
           await navigate(await tickerAll.isVisible() ? tickerAll : page.locator('main a.section-link[href$="' + (en ? 'news.html' : 'haberler.html') + '"]').first());
           await open(en ? 'en/news.html' : 'haberler.html');
-          if (!en) await page.locator('[data-api-target="news-page"][data-state="ready"]').waitFor();
+          if (!en) {
+            // Haberler sayfası sunucuda üretilir (scripts/lib/newsHub.mjs):
+            // kayan manşet ilerler ve durur, süzgeç çalışır, kart açılır.
+            const count = page.locator('.nh-count');
+            await count.waitFor();
+            const first = await count.textContent();
+            await click(page.locator('[data-news-carousel] [data-next]'));
+            await until(async () => await count.textContent() !== first, 'News carousel does not advance');
+            assert.equal(await page.locator('[data-news-carousel] [data-pause]').textContent(), 'Oynat', 'Carousel keeps moving after manual use');
+            await click(page.locator('.nh-filters [data-filter="kose"]'));
+            assert.equal(await page.locator('.nh-card:visible').count(), await page.locator('.nh-card[data-type="kose"]').count(), 'News filter');
+            await navigate(page.locator('.nh-card:visible a').first());
+            await open('haberler.html');
+            // Eski haber sayfaları aylara ayrılmış arşivde durur.
+            await click(page.locator('.nh-archive summary').first());
+          }
           // HABER ROTASI DİLE GÖRE AYRI.
           //
           // İngilizce kart eskiden Türkçe `haber/<slug>` sayfasına
@@ -736,7 +751,7 @@ function todayCalendarFixtureCount(gun) {
           // "No news article route" ile yanlış yere düşerdi.
           const news = page.locator(en
             ? 'main a[href*="news/"]'
-            : 'main a[href*="/haber/"], main a[href*="haber/"]').first();
+            : '.nh-archive details[open] a[href*="haber/"]').first();
           assert.ok(await news.count(), 'No news article route');
           await navigate(news);
           await open(en ? 'en/columns.html' : 'kose-yazilari.html');
