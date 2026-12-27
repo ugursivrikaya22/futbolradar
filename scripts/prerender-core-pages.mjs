@@ -2297,7 +2297,7 @@ writePage("index.html", {
   // İki bağlantı birden: okuyucu bugünü de yarını da buradan açar. Yarın
   // sayfası yalnızca sitemap'te dursaydı hiçbir yerden bağlanmayan bir
   // sayfa olurdu (test-seo-integrity bunu "orphan" diye kırmızı yakar).
-  "home-news-carousel": homeNewsCarousel({ items: newsHubItems(), matches: newsHubMatches() }),
+  "home-news-carousel": homeNewsCarousel({ items: newsHubItems(), matches: newsHubMatches(), root }),
   "today-quicklink": '<a class="section-link" href="./bugun-hangi-mac-hangi-kanalda.html">Bugün hangi maç hangi kanalda?</a><a class="section-link" href="./yarinki-maclar-hangi-kanalda.html">Yarın hangi maçlar hangi kanalda?</a>',
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
@@ -2445,7 +2445,7 @@ writePage("canli-maclar.html", {
 });
 
 // Haberler sayfası: kayan manşet + akış + arşiv (scripts/lib/newsHub.mjs).
-writePage("haberler.html", {}, fixtureFreshness, { "news-hub": newsHubHtml({ items: newsHubItems(), matches: newsHubMatches() }) });
+writePage("haberler.html", {}, fixtureFreshness, { "news-hub": newsHubHtml({ items: newsHubItems(), matches: newsHubMatches(), root }) });
 
 /**
  * "Bugünün Maçları" sayfasının statik hâli: liste + SSS + yapılandırılmış

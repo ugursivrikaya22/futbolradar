@@ -15,7 +15,7 @@ export const trCoverSvgPath = (slug) => `${TR_COVER_DIR}/${slug}.svg`;
 export const trCoverPngPath = (slug) => `${TR_COVER_DIR}/${slug}.png`;
 
 /** [ana renk, ikinci renk, desen] — desen: s düz, v dikey çizgi, h yatay bant. */
-const TEAM_COLORS = {
+export const TEAM_COLORS = {
   "Galatasaray": ["#a4161a", "#f6b21b", "v2"], "Fenerbahçe": ["#13296b", "#ffdd1f", "v"], "Beşiktaş": ["#17191c", "#f4f5f6", "v"],
   "Trabzonspor": ["#7a1636", "#3aa0dc", "v"], "Başakşehir": ["#f06a1d", "#152c57", "s"], "Kasımpaşa": ["#1b3d8f", "#f4f5f6", "h"],
   "Alanyaspor": ["#f28a1c", "#128a4a", "s"], "Kocaelispor": ["#128a4a", "#17191c", "v"], "Göztepe": ["#c8202b", "#ffd21f", "v"],
@@ -47,7 +47,7 @@ export function coverTeams(tags) {
   return out;
 }
 
-function hash(text) {
+export function hash(text) {
   let h = 2166136261;
   for (const ch of String(text)) h = Math.imul(h ^ ch.codePointAt(0), 16777619) >>> 0;
   return h;
@@ -55,7 +55,7 @@ function hash(text) {
 
 const SHIRT = "M-62 -128 C-40 -108 40 -108 62 -128 L128 -98 L176 -8 L116 26 L96 -8 L100 150 C60 164 -60 164 -100 150 L-96 -8 L-116 26 L-176 -8 L-128 -98 Z";
 
-function shirt(id, [main, second, pattern], x, y, scale, rotate) {
+export function shirt(id, [main, second, pattern], x, y, scale, rotate) {
   const stripes = pattern === "v"
     ? [-84, -28, 28, 84].map((sx) => `<rect x="${sx - 14}" y="-140" width="28" height="320" fill="${second}"/>`).join("")
     : pattern === "v2"
@@ -73,7 +73,7 @@ function shirt(id, [main, second, pattern], x, y, scale, rotate) {
   </g>`;
 }
 
-function ball(x, y, r) {
+export function ball(x, y, r) {
   const pent = (cx, cy, s, rot) => `<polygon points="${[0, 1, 2, 3, 4].map((i) => { const a = (rot + i * 72 - 90) * Math.PI / 180; return `${(cx + s * Math.cos(a)).toFixed(1)},${(cy + s * Math.sin(a)).toFixed(1)}`; }).join(" ")}" fill="#17211d"/>`;
   const outer = [0, 72, 144, 216, 288].map((deg) => { const a = (deg - 90) * Math.PI / 180; return pent(x + r * 0.92 * Math.cos(a), y + r * 0.92 * Math.sin(a), r * 0.34, deg + 180); }).join("");
   const seams = [0, 72, 144, 216, 288].map((deg) => { const a = (deg - 90) * Math.PI / 180; return `<path d="M${(x + r * 0.34 * Math.cos(a)).toFixed(1)} ${(y + r * 0.34 * Math.sin(a)).toFixed(1)} L${(x + r * 0.62 * Math.cos(a)).toFixed(1)} ${(y + r * 0.62 * Math.sin(a)).toFixed(1)}" stroke="#17211d" stroke-width="${(r * 0.05).toFixed(1)}"/>`; }).join("");
