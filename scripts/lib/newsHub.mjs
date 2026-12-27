@@ -1,9 +1,10 @@
 /**
  * HABERLER SAYFASI (/haberler.html) — kayan manşet + süzülebilir akış + arşiv.
  *
- * Üç kaynak tek akışta birleşir: köşe yazıları (data/columns.json), Transfer
- * Radarı kayıtları (data/transfer-radar.json) ve haber arşivi
- * (data/news.json). Sayfa yalnızca news.json'a bağlıyken son haber haftalarca
+ * Üç kaynak tek akışta birleşir: haberler (data/news.json), köşe yazıları
+ * (data/columns.json) ve Transfer Radarı kayıtları (data/transfer-radar.json).
+ * Yaklaşan büyük maçlar manşete ve kendi rafına girer. Köşe yazıları akışın
+ * en çok üçte biridir: site sahibi "genelde köşe yazıları var" dedi (27 Aralık 2026). Sayfa yalnızca news.json'a bağlıyken son haber haftalarca
  * eski kalabiliyordu; yazılar ve radar her gün yenileniyor.
  *
  * GÖRSELLER: yalnızca sitenin kendi çizimleri (scripts/lib/trCover.mjs) ve
@@ -19,6 +20,13 @@ export const RADAR_DAYS = 14;
 export const SLIDES = 8;
 export const FEED_CARDS = 36;
 export const COVER_VARIANTS = 4;
+export const FRESH_NEWS_DAYS = 4;
+export const SLIDE_COLUMNS = 2;
+export const FEED_COLUMNS = 12;
+const SLIDE_ORDER = ["haber", "kose", "haber", "mac", "haber", "transfer", "haber", "kose"];
+export const MATCH_DAYS = 14;
+/** Dört büyükler, millî takım ve Türk kulüplerinin öne çıkan maçları (services/matchRelevance.js kademesi). */
+const MATCH_SCORE = 1000;
 export const CLUBS = [["galatasaray", "Galatasaray"], ["fenerbahce", "Fenerbahçe"], ["besiktas", "Beşiktaş"], ["trabzonspor", "Trabzonspor"]];
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
 const DAY = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" });
@@ -54,25 +62,56 @@ export function hubItems({ columns, radar, articles, root, now }) {
       return { type: "transfer", label: STATUS[r.status], status: r.status, title: r.headlineTr, summary: r.textTr, href: `./transfer-radari.html#${r.id}`, date: `${r.date}T12:00:00+03:00`, timed: false, club: CLUBS.some(([id]) => id === ids[0]) ? ids[0] : "futbol", clubs: ids };
     }),
     ...articles.filter((a) => a.slug && a.title && a.publishedAt).map((a) => ({
-      type: /transfer/i.test(`${a.category} ${(a.tags || []).join(" ")}`) ? "transfer" : "haber", label: "Haber", status: "reported", title: a.title, summary: a.summary || a.spot || "", href: `./haber/${a.slug}`, date: a.publishedAt, timed: true, archive: true,
+      type: /transfer/i.test(`${a.category} ${(a.tags || []).join(" ")}`) ? "transfer" : "haber", label: "Haber", status: "reported", title: a.title, summary: a.summary || a.spot || "", href: `./haber/${a.slug}`, date: a.publishedAt, timed: true, archive: true, fresh: now - Date.parse(a.publishedAt) <= FRESH_NEWS_DAYS * 864e5,
       club: clubOf([a.team, a.category]), clubs: clubsIn([a.team, a.category])
     }))
   ].filter((item) => Number.isFinite(Date.parse(item.date)) && Date.parse(item.date) <= now + 12 * 36e5);
   return list.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 }
 
-/** Manşet: en yeni yazılar ile en yeni transfer kayıtları sırayla; resmî kayıt öne alınır. */
-export function pickSlides(items, count = SLIDES) {
+/**
+ * Yaklaşan büyük maçlar. Yalnızca maç sayfası gerçekten var olan karşılaşma
+ * kart alır; `exists` bunu denetler.
+ */
+export function hubMatches({ matches, now, score, slugFor, channelOf, exists }) {
+  const seen = new Set();
+  return matches
+    .filter((m) => { const t = Date.parse(m.kickoff); return m.homeTeam && m.awayTeam && t > now && t <= now + MATCH_DAYS * 864e5 && score(m) >= MATCH_SCORE; })
+    .sort((a, b) => Date.parse(a.kickoff) - Date.parse(b.kickoff))
+    .map((m) => {
+      const slug = slugFor(m.homeTeam, m.awayTeam, m.kickoff);
+      const names = [m.homeTeam, m.awayTeam];
+      const channel = channelOf(m) || "";
+      return { type: "mac", label: "Maç", status: "match", title: `${m.homeTeam} - ${m.awayTeam} maçı ne zaman, hangi kanalda?`, summary: [m.league, m.venue, channel].filter(Boolean).join(" · "), href: `./mac/${slug}`, slug, date: m.kickoff, timed: true, club: clubOf(names), clubs: clubsIn(names) };
+    })
+    .filter((m) => !seen.has(m.slug) && seen.add(m.slug) && exists(m.slug));
+}
+
+/**
+ * Manşet sırası SLIDE_ORDER'dır: sekiz kartın dördü haber. Bir kaynak boşsa
+ * yerini ötekiler alır; köşe yazısı ancak en sonda SLIDE_COLUMNS'u aşabilir.
+ */
+export function pickSlides(items, matches = [], count = SLIDES) {
   const columns = items.filter((i) => i.type === "kose");
-  const others = items.filter((i) => i.type !== "kose" && !i.archive);
-  const official = others.filter((i) => i.status === "official" && i.clubs.length);
-  const news = [...official, ...others.filter((i) => !official.includes(i))];
+  const moves = items.filter((i) => i.type !== "kose" && !i.archive);
+  const official = moves.filter((i) => i.status === "official" && i.clubs.length);
+  const pools = {
+    haber: items.filter((i) => i.fresh),
+    kose: columns.slice(0, SLIDE_COLUMNS),
+    mac: matches.slice(0, 2),
+    transfer: [...official, ...moves.filter((i) => !official.includes(i))]
+  };
   const out = [];
-  for (let i = 0; out.length < count && (columns[i] || news[i]); i += 1) {
-    if (columns[i]) out.push(columns[i]);
-    if (news[i] && out.length < count) out.push(news[i]);
+  while (out.length < count && Object.values(pools).some((pool) => pool.length)) {
+    for (const kind of SLIDE_ORDER) if (pools[kind].length && out.length < count) out.push(pools[kind].shift());
   }
-  return out;
+  return [...out, ...columns.slice(SLIDE_COLUMNS)].slice(0, count);
+}
+
+/** Akış: tarih sırası korunur, köşe yazısı FEED_COLUMNS kartı aşmaz. */
+export function pickFeed(items, count = FEED_CARDS) {
+  let columns = 0;
+  return items.filter((i) => i.type !== "kose" || (columns += 1) <= FEED_COLUMNS).slice(0, count);
 }
 
 const when = (item) => `<time datetime="${esc(item.timed ? item.date : item.date.slice(0, 10))}">${esc(DAY.format(new Date(item.date)))}${item.timed ? ` ${esc(TIME.format(new Date(item.date)))}` : ""}</time>`;
@@ -84,7 +123,7 @@ function slideHtml(item, index, total, eager = true) {
 }
 
 function cardHtml(item) {
-  return `<li class="nh-card" data-type="${item.type}" data-clubs="${item.clubs.join(" ")}"><a href="${esc(item.href)}"><img src="./${esc(item.image)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><span class="nh-meta">${badge(item)}${when(item)}</span><strong>${esc(item.title)}</strong><span class="nh-sum">${esc(short(item.summary, 130))}</span></a></li>`;
+  return `<li class="nh-card" data-type="${item.type}" data-clubs="${[...item.clubs, ...(item.archive ? ["haber"] : [])].join(" ")}"><a href="${esc(item.href)}"><img src="./${esc(item.image)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><span class="nh-meta">${badge(item)}${when(item)}</span><strong>${esc(item.title)}</strong><span class="nh-sum">${esc(short(item.summary, 130))}</span></a></li>`;
 }
 
 const CSS = `<style>
@@ -99,7 +138,7 @@ const CSS = `<style>
 .nh-slide .nh-meta{color:#dfe9e5}
 .nh-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:.8125rem;color:var(--muted,#5b6b65)}
 .nh-badge{border-radius:999px;padding:3px 9px;font-size:.75rem;font-weight:700;color:#fff;background:#0b7a4c}
-.nh-badge[data-status="claim"]{background:#8f5600}.nh-badge[data-status="reported"]{background:#1f5f99}.nh-badge[data-status="column"]{background:#5b3d99}
+.nh-badge[data-status="claim"]{background:#8f5600}.nh-badge[data-status="reported"]{background:#1f5f99}.nh-badge[data-status="column"]{background:#5b3d99}.nh-badge[data-status="match"]{background:#a3263b}
 .nh-controls{display:flex;align-items:center;gap:8px;margin-top:12px}
 .nh-controls[hidden]{display:none}
 .nh-controls button,.nh-filters button{min-height:44px;min-width:44px;border:1px solid var(--line-strong,#cfe3da);border-radius:999px;background:var(--surface,#fff);color:var(--text,#0e1a16);font:inherit;font-weight:700;cursor:pointer}
@@ -142,17 +181,18 @@ function carouselHtml(slides, labelId, eager) {
 }
 
 /** Ana sayfa girişi: "Maçlar ve canlı skorlar" bölümünün hemen altında. */
-export function homeNewsCarousel({ items }) {
-  const slides = assignCovers(pickSlides(items));
+export function homeNewsCarousel({ items, matches = [] }) {
+  const slides = assignCovers(pickSlides(items, matches));
   if (!slides.length) return "";
   return `${CSS}<div class="section-head"><div class="section-title"><h2 id="ana-haberler-baslik">Haberler</h2></div><a class="section-link" href="./haberler.html">Tüm haberler</a></div>
         ${carouselHtml(slides, "ana-haberler-baslik", false)}
         ${SCRIPT}`;
 }
 
-export function newsHubHtml({ items }) {
-  const slides = assignCovers(pickSlides(items));
-  const feed = assignCovers(items.slice(0, FEED_CARDS));
+export function newsHubHtml({ items, matches = [] }) {
+  const slides = assignCovers(pickSlides(items, matches));
+  const feed = assignCovers(pickFeed(items));
+  const next = assignCovers(matches.slice(0, 4));
   const shown = new Set(feed.map((i) => i.href));
   const months = new Map();
   for (const item of items.filter((i) => i.archive && !shown.has(i.href))) {
@@ -160,12 +200,15 @@ export function newsHubHtml({ items }) {
     if (!months.has(key)) months.set(key, []);
     months.get(key).push(item);
   }
-  const filters = [["", "Tümü"], ["transfer", "Transfer"], ["kose", "Köşe yazıları"], ...CLUBS];
+  const filters = [["", "Tümü"], ["haber", "Haber"], ["transfer", "Transfer"], ["kose", "Köşe yazıları"], ...CLUBS];
   const schema = { "@context": "https://schema.org", "@type": "ItemList", itemListElement: feed.map((item, i) => ({ "@type": "ListItem", position: i + 1, name: item.title, url: `${DOMAIN}/${item.href.slice(2)}` })) };
   return `${CSS}
       <section class="container" aria-labelledby="manset-baslik"><h2 id="manset-baslik">Manşetler</h2>
         ${carouselHtml(slides, "manset-baslik", true)}
       </section>
+      ${next.length ? `<section class="container section" aria-labelledby="buyuk-maclar-baslik"><h2 id="buyuk-maclar-baslik">Yaklaşan büyük maçlar</h2>
+        <ul class="nh-grid">${next.map(cardHtml).join("")}</ul>
+      </section>` : ""}
       <section class="container section" aria-labelledby="akis-baslik"><h2 id="akis-baslik">Son haberler</h2>
         <div class="nh-filters" role="group" aria-label="Haberleri süz" hidden>${filters.map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${id ? "false" : "true"}">${esc(label)}</button>`).join("")}</div>
         <ul class="nh-grid">${feed.map(cardHtml).join("")}</ul>

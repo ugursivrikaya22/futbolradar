@@ -16,7 +16,7 @@ import {
   isLineupAlertStale
 } from "./lib/matchCards.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
-import { homeNewsCarousel, hubItems, newsHubHtml } from "./lib/newsHub.mjs";
+import { homeNewsCarousel, hubItems, hubMatches, newsHubHtml } from "./lib/newsHub.mjs";
 import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
@@ -2247,6 +2247,20 @@ function newsHubItems() {
   });
 }
 
+/** Haber vitrinine giren yaklaşan büyük maçlar; sayfası üretilmemiş maç kart almaz. */
+function newsHubMatches() {
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(root, "data", file), "utf8"));
+  const { applyVerifiedBroadcast, broadcastChannel } = require("../services/broadcastSchedule.js");
+  return hubMatches({
+    matches: [...read("matches.json"), ...read("fixture-calendar.json").matches],
+    now: Date.now(),
+    score: require("../services/matchRelevance.js").relevanceScore,
+    slugFor: require("../services/matchSeoPages.js").trSlugFor,
+    channelOf: (match) => broadcastChannel(applyVerifiedBroadcast(match)),
+    exists: (slug) => fs.existsSync(path.join(root, "mac", `${slug}.html`))
+  });
+}
+
 writePage("index.html", {
   "featured-match": staticFeaturedFixture(),
   "daily-headlines": dailyHeadlineCards(),
@@ -2283,7 +2297,7 @@ writePage("index.html", {
   // İki bağlantı birden: okuyucu bugünü de yarını da buradan açar. Yarın
   // sayfası yalnızca sitemap'te dursaydı hiçbir yerden bağlanmayan bir
   // sayfa olurdu (test-seo-integrity bunu "orphan" diye kırmızı yakar).
-  "home-news-carousel": homeNewsCarousel({ items: newsHubItems() }),
+  "home-news-carousel": homeNewsCarousel({ items: newsHubItems(), matches: newsHubMatches() }),
   "today-quicklink": '<a class="section-link" href="./bugun-hangi-mac-hangi-kanalda.html">Bugün hangi maç hangi kanalda?</a><a class="section-link" href="./yarinki-maclar-hangi-kanalda.html">Yarın hangi maçlar hangi kanalda?</a>',
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
@@ -2431,7 +2445,7 @@ writePage("canli-maclar.html", {
 });
 
 // Haberler sayfası: kayan manşet + akış + arşiv (scripts/lib/newsHub.mjs).
-writePage("haberler.html", {}, fixtureFreshness, { "news-hub": newsHubHtml({ items: newsHubItems() }) });
+writePage("haberler.html", {}, fixtureFreshness, { "news-hub": newsHubHtml({ items: newsHubItems(), matches: newsHubMatches() }) });
 
 /**
  * "Bugünün Maçları" sayfasının statik hâli: liste + SSS + yapılandırılmış

@@ -5,7 +5,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { feedItems, renderFeed, withFeedLink } from "./generate-rss-feed.mjs";
 import { turkishColumnCovers } from "./generate-tr-column-covers.mjs";
-import { CLUBS, COVER_VARIANTS, homeNewsCarousel, hubItems, newsHubHtml, pickSlides, variantFile } from "./lib/newsHub.mjs";
+import { CLUBS, COVER_VARIANTS, homeNewsCarousel, hubItems, hubMatches, newsHubHtml, pickFeed, pickSlides, variantFile } from "./lib/newsHub.mjs";
 import { trCoverPngPath, trCoverSvgPath, trColumnCoverSvg } from "./lib/trCover.mjs";
 import { newsCoverPng, NEWS_COVERS, trCover } from "./lib/articleImage.mjs";
 
@@ -52,6 +52,19 @@ const hub = hubItems({ root, now: day,
   articles: [{ slug: "h", title: "Arşiv <haberi>", publishedAt: "2026-11-01T10:00:00+03:00", team: "Fenerbahçe" }] });
 assert.equal(hub.length, 4, "14 günden eski radar kaydı akışa girmez");
 assert.deepEqual(pickSlides(hub).map((i) => i.title), ["Yazı", "Resmî Y", "İddia: X"], "resmî kayıt manşette önde");
+// Haber alanı köşe yazısından ibaret kalmasın: taze haber önde, yazı sınırlı, büyük maç kartı var.
+const daysAgo = (n) => new Date(Date.parse("2027-01-05T12:00:00+03:00") - n * 864e5).toISOString();
+const many = hubItems({ root, now: Date.parse("2027-01-06T12:00:00+03:00"), radar: { items: [] },
+  columns: Array.from({ length: 30 }, (_, i) => ({ title: `Yazı ${i}`, path: `kose-yazilari/y${i}.html`, date: daysAgo(i / 10), tags: [] })),
+  articles: Array.from({ length: 4 }, (_, i) => ({ slug: `n${i}`, title: `Haber ${i}`, publishedAt: daysAgo(i / 2), team: "Galatasaray" })) });
+const games = hubMatches({ now: Date.parse("2027-01-04T12:00:00+03:00"), score: (m) => m.score, slugFor: (h) => h, channelOf: () => "ATV", exists: (slug) => slug !== "Sayfasız",
+  matches: [["Büyük", 1300, "05"], ["Büyük", 1300, "05"], ["Küçük", 300, "05"], ["Sayfasız", 1300, "06"], ["Oynanmış", 1300, "03"]].map(([homeTeam, score, d]) => ({ homeTeam, awayTeam: "Fenerbahçe", score, kickoff: `2027-01-${d}T20:30:00+03:00`, league: "Süper Kupa" })) });
+assert.deepEqual(games.map((g) => g.slug), ["Büyük"], "yalnızca sayfası olan, oynanmamış büyük maç kart alır");
+assert.deepEqual(pickSlides(many, games).slice(0, 4).map((i) => i.title.split(" ")[0]), ["Haber", "Yazı", "Haber", "Büyük"]);
+assert.equal(pickSlides(many, games).filter((i) => i.type === "haber").length, 4);
+assert.equal(pickFeed(many).filter((i) => i.type === "kose").length, 12, "akışta köşe yazısı sınırı");
+assert.match(newsHubHtml({ items: many, matches: games }), /Yaklaşan büyük maçlar/);
+assert.doesNotMatch(newsHubHtml({ items: many }), /Yaklaşan büyük maçlar/, "maç yoksa raf da yok");
 const home = homeNewsCarousel({ items: hub });
 assert.match(home, /data-status="claim">İddia</);
 assert.match(home, /data-pause/, "kendiliğinden kayan içerik durdurulabilmeli");
