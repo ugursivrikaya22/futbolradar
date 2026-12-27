@@ -884,6 +884,10 @@ const COMPETITION_KEYS = Object.freeze({
   "ziraat turkiye kupasi": "turkish-cup",
   "ziraat türkiye kupası": "turkish-cup",
   "turkish cup": "turkish-cup",
+  // Yalın "Süper Kupa" yazılmaz: UEFA, İtalya ve İspanya kupalarıyla karışır.
+  "turkcell süper kupa": "turkish-super-cup",
+  "tff süper kupa": "turkish-super-cup",
+  "turkish super cup": "turkish-super-cup",
   "1. lig": "first-league",
   "trendyol 1. lig": "first-league",
   "tff 1. lig": "first-league",
