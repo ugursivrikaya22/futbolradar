@@ -1087,6 +1087,21 @@ const items = [
     dims: { demand: 0, trend: 0, turkey: 95, fit: 85, comp: 70, time: 15, links: 75, evergreen: 95 }
   }),
   opportunity({
+    id: "super-kupa-2027",
+    query: "süper kupa ne zaman hangi kanalda",
+    suggestedTitle: "Süper Kupa 2027 ne zaman, hangi kanalda?",
+    contentType: "evergreen-guide",
+    classifications: ["informational", "match-intent"],
+    decision: "new",
+    plannedSlug: "super-kupa-2027-ne-zaman-hangi-kanalda",
+    publishWindow: "2026-12-27",
+    linkTargets: ["galatasaray-maclari.html", "fenerbahce-maclari.html", "trabzonspor-maclari.html", "bugun-hangi-mac-hangi-kanalda.html"],
+    evidence: [
+      MR("https://www.tff.org/default.aspx?pageID=267&ftxtID=52116", "TFF programı: yarı finaller 4-5 Ocak, final 9 Ocak 2027, 20.30. Arama hacmi ölçülmedi; boyutlar editoryal tahmindir.")
+    ],
+    dims: { demand: 70, trend: 85, turkey: 100, fit: 95, comp: 40, time: 95, links: 80, evergreen: 20 }
+  }),
+  opportunity({
     id: "mls-2027-sprint-sezonu",
     query: "mls 2027 season start date",
     suggestedTitle: "MLS 2027 ne zaman başlıyor? Sprint Sezonu takvimi",
