@@ -29,7 +29,7 @@ import { createRequire } from "node:module";
 import { siteFooter, siteHeader } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
-import { JANUARY_CSS, clubMoves, injectJanuary, januaryAnswer, januarySection, readRadar } from "./lib/clubJanuary.mjs";
+import { JANUARY_CSS, clubDateModified, clubMoves, injectJanuary, januaryAnswer, januarySection, readRadar } from "./lib/clubJanuary.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://www.futbolradar.com";
@@ -279,7 +279,7 @@ function clubTransferPage({ id, name, file }) {
   const outs = own.filter((t) => t.fromTeam === name);
   const headlines = news.filter((n) => n.status === "verified" && (n.team === name || n.category === name || String(n.title).includes(name)) && TRANSFER_RE.test(`${n.title} ${n.summary}`) && exists(`haber/${n.slug}.html`))
     .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 8);
-  const dateModified = maxDay(radar.dateModified, ...own.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)));
+  const dateModified = maxDay(clubDateModified(radar, id), ...own.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)));
   const headers = ["Tarih", "Oyuncu", "Kulüp", "Tür", "Bedel", "Kaynak"];
   const moves = clubMoves(radar, id);
   const faq = [
