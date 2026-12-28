@@ -63,6 +63,16 @@ const stale = { id: "s", name: "G. Orban", fullName: "Gift Orban", team: "Amed",
 assert.equal(publicPlayerView(stale, { now }).verified, false);
 assert.equal(publicPlayerView(withOfficialSquadEvidence(stale, index), { now }).fields.currentTeam, "Amed", "resmî maç kadrosu kulübü kanıtlar");
 assert.equal(publicPlayerView(withOfficialSquadEvidence(stale, { ...index, departures: { s: { date: "2026-12-27" } } }), { now }).verified, false, "ayrılan oyuncu eski kulübünde görünmez");
+// Süre, site üretiminin ortasında dolmaz: 120. günün her saatinde karar aynıdır,
+// kulüp ancak gün değişince gizlenir (28 Aralık 2026'daki kilitlenme).
+{
+  const seen = { ...stale, officialMatchSeenAt: "2026-08-30T21:30:00+03:00" };
+  const at = (iso) => publicPlayerView(seen, { now: new Date(iso) }).verified;
+  assert.equal(at("2026-12-28T21:20:00+03:00"), true);
+  assert.equal(at("2026-12-28T21:40:00+03:00"), true, "aynı gün içinde karar değişmez");
+  assert.equal(at("2026-12-29T02:59:00+03:00"), true);
+  assert.equal(at("2026-12-29T03:01:00+03:00"), false, "gün değişince süre dolar");
+}
 // Yer tutucu kimlikli kayıt: kulüp TFF kadrosundan açılır, uydurma sayılar kayıttan düşer.
 const mock = withOfficialSquadEvidence({ ...stale, providerId: "mock-orban-1", goals: 7, xg: 3.8, rating: 84, sourceUrl: "" }, index);
 assert.equal(publicPlayerView(mock, { now }).fields.currentTeam, "Amed");
