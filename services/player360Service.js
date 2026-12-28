@@ -378,6 +378,15 @@ function buildCareer(player) {
     });
   }
 
+  // Transfer kaydı oyuncunun son hareketini kaçırmış olabilir. Kulüp TFF maç
+  // kadrosundan kanıtlıysa eski kulüp "hâlen" görünmez, güncel kulüp eklenir.
+  const last = stints.at(-1);
+  if (last && !last.leftAt && player.leftClubAt) last.leftAt = player.leftClubAt;
+  if (last && !last.leftAt && player.officialMatchSeenAt && player.currentTeam && clubKey(last.club) !== clubKey(player.currentTeam)) {
+    last.leftUnknown = true;
+    stints.push({ club: player.currentTeam, joinedAt: null, leftAt: null, type: null, loan: false, fee: null, source: null });
+  }
+
   const formerTeams = (Array.isArray(player && player.formerTeams) ? player.formerTeams : [])
     .filter((name) => name && !stints.some((stint) => clubKey(stint.club) === clubKey(name)));
 
