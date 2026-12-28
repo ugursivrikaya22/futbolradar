@@ -153,40 +153,60 @@ const make = (title, sourceName, link, publishedAt = "2026-09-16T11:30:00.000Z")
   }
 }
 
-// ── 12. BİRLEŞİK AKIŞ: ÇEVİRİ GİREBİLİR, ARKADAN ────────────────────────
+// ── 12. BİRLEŞİK AKIŞ: EDİTORYAL + TAZELİK ─────────────────────────────
 //
-// /en tek sıralı akış: İngilizce kaynaklı haberler önde, Türkçe masadan
-// çevrilenler arkada. Denetim iki şeyi birden sabitliyor, çünkü ikisi de
-// kolayca bozulur: çeviri akışa GİREBİLMELİ (yoksa Türkiye gündemi
-// İngilizce okura hiç ulaşmaz) ama İngilizce kaynaklının ÜSTÜNE
-// çıkamamalı — tazelik ya da resmî olmak bile onu öne almamalı.
+// /en üst akışı indekslenebilir editoryal haberlere aittir. İnce keşif
+// şablonları (noindex) silinmez ama editoryalin üstüne çıkamaz. Çeviri
+// akışa girebilir; köken cezası yalnızca aynı günkü taze kayıtlarda küçük
+// bir fark yaratır ve 48 saati aşmış kaydın altına düşürmez.
 {
-  const translated = {
-    ...make("Fenerbahce confirm midfielder signing", "FutbolRadar", "https://www.futbolradar.com/1"),
+  const editorialTranslated = {
+    slug: "editorial-translated-fresh",
+    title: "Fenerbahce confirm midfielder signing",
+    summary: "The club confirmed the signing through an official channel.",
+    body: ["The club confirmed the signing through an official channel. ".repeat(20)],
+    sources: [{ name: "FutbolRadar", url: "https://www.futbolradar.com/1" }],
     origin: "translated",
     editorialStatus: STATUS.OFFICIAL,
     isBreaking: true,
     publishedAt: "2026-09-16T11:59:00.000Z"
   };
-  // İngilizce kaynaklı taraf bilerek ZAYIF: eski, öncelikli turnuva değil,
-  // resmî değil, son dakika değil. Yine de üstte kalmalı.
-  const englishSourced = {
+  const staleThinEnglish = {
     ...make("Refereeing standards under review", "BBC Sport", "https://www.bbc.co.uk/9"),
     publishedAt: "2026-09-13T08:00:00.000Z"
   };
 
-  assert.equal(isPublishableEnglish(translated), true,
+  assert.equal(isPublishableEnglish(editorialTranslated), true,
     "İngilizce metni olan çeviri akışa girebilmeli");
 
-  const ranked = rankEnglishNews([translated, englishSourced], { now: NOW });
-  assert.equal(ranked[0].slug, englishSourced.slug,
-    "İngilizce kaynaklı haber, resmî ve taze bir çevirinin bile üstünde olmalı");
-  assert.equal(ranked[1].slug, translated.slug, "çeviri akıştan düşmemeli, arkaya geçmeli");
+  const ranked = rankEnglishNews([staleThinEnglish, editorialTranslated], { now: NOW });
+  assert.equal(ranked[0].slug, editorialTranslated.slug,
+    "taze editoryal çeviri, bayat ince keşif kaydının üstünde olmalı");
+  assert.equal(ranked[1].slug, staleThinEnglish.slug, "ince keşif kaydı listeden düşmemeli");
 
-  // `origin` taşımayan kayıt İngilizce kaynaklı sayılır: mevcut
-  // çağıranların davranışı değişmemeli.
-  const untagged = { ...translated, origin: undefined };
-  const pair = rankEnglishNews([untagged, englishSourced], { now: NOW });
+  const sameDayEnglish = {
+    slug: "editorial-english-same-day",
+    title: "UEFA confirms Champions League kick-off times",
+    summary: "UEFA published the confirmed kick-off times.",
+    body: ["UEFA published the confirmed kick-off times. ".repeat(20)],
+    sources: [{ name: "UEFA", url: "https://www.uefa.com/1" }],
+    publishedAt: "2026-09-16T10:00:00.000Z"
+  };
+  const sameDay = rankEnglishNews([editorialTranslated, sameDayEnglish], { now: NOW });
+  assert.equal(sameDay[0].slug, sameDayEnglish.slug,
+    "aynı günkü taze İngilizce kaynaklı haber, küçük farkla çevirinin üstünde olmalı");
+
+  const staleEditorialEnglish = {
+    ...sameDayEnglish,
+    slug: "editorial-english-stale",
+    publishedAt: "2026-09-13T08:00:00.000Z"
+  };
+  const freshnessWins = rankEnglishNews([editorialTranslated, staleEditorialEnglish], { now: NOW });
+  assert.equal(freshnessWins[0].slug, editorialTranslated.slug,
+    "çeviri cezası taze haberi 48 saati aşmış kaydın altına düşürmemeli");
+
+  const untagged = { ...editorialTranslated, origin: undefined };
+  const pair = rankEnglishNews([untagged, sameDayEnglish], { now: NOW });
   assert.equal(pair[0].slug, untagged.slug,
     "köken işareti olmayan kayıt cezalandırılmamalı");
 }

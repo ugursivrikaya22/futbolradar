@@ -443,8 +443,8 @@ const ROUTE_META = Object.freeze({
       description: "Doğrulanmış futbol haberleri; her haber kaynağıyla birlikte yayımlanır."
     },
     en: {
-      title: "Turkish Football News | FutbolRadar",
-      description: "Verified Turkish football news, each story published with the source it was confirmed against."
+      title: "Turkish Soccer News | FutbolRadar",
+      description: "Verified Turkish soccer news, each story published with the source it was confirmed against."
     }
   },
   worldStars: {
