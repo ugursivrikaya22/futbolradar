@@ -57,6 +57,20 @@ function verificationAgeDays(record, now, stampValue) {
 }
 
 /**
+ * Takvim günüyle yaş (UTC). Site üretimi 25-45 dakika sürüyor ve kulüp kanıtı
+ * birkaç ayrı adımda okunuyor. Yaş dakikasıyla ölçülünce süre üretimin tam
+ * ortasında dolabiliyordu: sayfanın bir yarısı kulübü doğrulanmış, öbür yarısı
+ * doğrulanmamış basıyor ve denetim bütün paketleri durduruyordu (28 Aralık
+ * 2026, 21.30: 30 Ağustos maçının kadrosu 120 günü doldurdu). Gün sayınca süre
+ * günün içinde değil, gece 03.00'te (TSİ) doluyor.
+ */
+function calendarAgeDays(stampValue, now) {
+  const stamp = Date.parse(stampValue || "");
+  if (Number.isNaN(stamp)) return null;
+  return Math.floor(now.getTime() / 86400000) - Math.floor(stamp / 86400000);
+}
+
+/**
  * Kimlik tazeliği için en geç tarihli sağlayıcı/kadro damgası.
  *
  * Kadro senkronu `lastUpdatedAt` ve `providerSnapshot.lastSyncedAt`
@@ -401,10 +415,10 @@ function evaluatePlayerCardForProfile(player, options = {}) {
   if (REJECTED_RATING_STATUS.has(String((player && player.ratingStatus) || "").toLowerCase())) {
     reasons.push(`ratingStatus "${player.ratingStatus}"`);
   }
-  const age = verificationAgeDays(player, now, identityEvidenceStamp(player));
+  const age = calendarAgeDays(identityEvidenceStamp(player), now);
   // Uzun sakatlıkta oyuncu haftalarca kadroya girmez ama kulübü değişmez:
   // resmî maç kadrosu profil sayfasında daha uzun süre kanıt sayılır.
-  const officialAge = verificationAgeDays(player, now, player.officialMatchSeenAt || "");
+  const officialAge = calendarAgeDays(player.officialMatchSeenAt, now);
   const officiallySeen = officialAge !== null && officialAge <= MAX_OFFICIAL_SQUAD_AGE_DAYS;
   if (age !== null && age > MAX_VERIFICATION_AGE_DAYS && !officiallySeen) {
     reasons.push(`son doğrulama ${Math.round(age)} gün önce`);
