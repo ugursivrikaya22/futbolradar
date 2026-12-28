@@ -72,6 +72,7 @@ const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
 const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
 const { isThinAutomatedNews } = require("../services/newsIndexPolicy.js");
+const { categoryEn } = require("../services/sporxNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -304,13 +305,19 @@ function englishStatusBadges(item) {
   return badges.join("");
 }
 
+/** Kart üstündeki etiket İngilizce olmalı; "Avrupa Futbolu" gibi Türkçe kategori adları yerelleşir. */
+function englishNewsKicker(item) {
+  const raw = item.team || item.competition || item.category || "FutbolRadar";
+  return categoryEn(raw) || raw;
+}
+
 /** Tek bir İngilizce haber kartı — iki bölüm de, iki köken de bunu kullanır. */
 function englishNewsCard(item) {
   const published = item.publishedAt || item.date || "";
   return `<a class="news-card" data-card="news" data-news="${escapeHtml(item.id || item.slug || "")}" data-origin="${escapeHtml(item.origin || "english-source")}" href="${escapeHtml(item.href)}">` +
     `<div class="news-card-meta">${englishStatusBadges(item)}` +
     `<time datetime="${escapeHtml(published)}">${escapeHtml(formatDate(published, LOCALE))}</time></div>` +
-    `<div><span class="card-kicker">${escapeHtml(item.team || item.competition || "FutbolRadar")}</span>` +
+    `<div><span class="card-kicker">${escapeHtml(englishNewsKicker(item))}</span>` +
     `<h3>${escapeHtml(item.title || "")}</h3><p>${escapeHtml(item.summary || "")}</p></div>` +
     `<div class="news-card-footer"><span>${escapeHtml(item.sourceName || "Source")}</span>` +
     `<span class="detail-link">Read the story</span></div></a>`;
@@ -1303,7 +1310,7 @@ function newsSection() {
   const cards = items.map(englishNewsCard).join("");
 
   return `<section class="container section home-news" id="football-agenda" aria-labelledby="news-title">
-          ${sectionHead("Soccer agenda", "news-title", "Match, fixture and transfer flow", "Written in English from English-language sources, with the original report linked on every story.", "./news.html", "All updates")}
+          ${sectionHead("Football agenda", "news-title", "Match, fixture and transfer flow", "Written in English from English-language sources, with the original report linked on every story.", "./news.html", "All updates")}
           <div class="news-grid">${cards}</div>
         </section>`;
 }
@@ -1730,7 +1737,7 @@ ${sectionLinks()}`;
     enPath: "en/live-football-scores.html",
     heroKicker: "Live",
     heroTitle: "Live Football Scores",
-    heroLead: "Live football scores and live soccer scores for the Turkish Süper Lig and European competitions — match states and minutes, in Türkiye time.",
+    heroLead: "Live football scores for the Turkish Süper Lig and European competitions — match states and minutes, in Türkiye time.",
     heroMeta: todayLabel,
     body,
     schema: schemaFor("liveScores", "en/live-football-scores.html", "CollectionPage")
@@ -2342,13 +2349,13 @@ function newsPage() {
   }).join("");
 
   const body = `      <section class="data-panel" aria-labelledby="en-news-title">
-        <h2 class="panel-title" id="en-news-title">Soccer agenda</h2>
+        <h2 class="panel-title" id="en-news-title">Football agenda</h2>
         <div class="news-grid">${cards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}</div>
         <p class="muted-copy">Every story is published in English and links back to the source it was confirmed against — either written from an English-language source, or from our own Turkish desk. Each one carries a status — Official, In talks, Claim or Reported — so you can see how firm it is.</p>
       </section>
       <section class="data-panel" aria-labelledby="en-news-columns-title">
         <h2 class="panel-title" id="en-news-columns-title">English columns</h2>
-        <p class="muted-copy">Opinion from FutbolRadar writers, kept separate from the verified soccer news above. <a href="./columns.html">All English columns</a></p>
+        <p class="muted-copy">Opinion from FutbolRadar writers, kept separate from the verified football news above. <a href="./columns.html">All English columns</a></p>
         <div class="column-grid">${columnCards || `<p class="muted-copy">English columns will appear here when a piece is published in English.</p>`}</div>
       </section>
       ${discovery.length ? `<section class="data-panel" aria-labelledby="en-news-discovery-title">
@@ -2366,8 +2373,8 @@ ${sectionLinks()}`;
     trPath: "haberler.html",
     enPath: "en/news.html",
     heroKicker: "News",
-    heroTitle: "Soccer News",
-    heroLead: "Turkish and world soccer, written in English with the source and status on every story.",
+    heroTitle: "Football News",
+    heroLead: "Turkish and world football, written in English with the source and status on every story.",
     heroMeta: `${editorial.length} stories`,
     schema: schemaFor("news", "en/news.html", "CollectionPage"),
     body

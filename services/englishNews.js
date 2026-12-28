@@ -443,7 +443,7 @@ const COMPETITION_INTERNAL_LINKS = Object.freeze({
   MLS: [
     { label: "MLS table and fixtures", href: "../league/mls.html" },
     { label: "Match centre", href: "../match-centre.html" },
-    { label: "All soccer news", href: "../news.html" }
+    { label: "All football news", href: "../news.html" }
   ]
 });
 
