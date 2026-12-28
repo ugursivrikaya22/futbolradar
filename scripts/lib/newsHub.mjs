@@ -1,10 +1,14 @@
 /**
- * HABERLER SAYFASI (/haberler.html) — kayan manşet + süzülebilir akış + arşiv.
+ * HABERLER SAYFASI (/haberler.html) — kayan manşet + süzgeç + bölümler + arşiv.
+ *
+ * Bölüm sırası (28 Aralık 2026): gün gün haberler → transfer iddiaları →
+ * büyük maçlar → köşe yazıları → arşiv. Kesinleşmiş haber ile iddia aynı
+ * listede durmaz; okur neyin haber, neyin söylenti olduğunu yerinden anlar.
  *
  * Üç kaynak tek akışta birleşir: haberler (data/news.json), köşe yazıları
  * (data/columns.json) ve Transfer Radarı kayıtları (data/transfer-radar.json).
- * Yaklaşan büyük maçlar manşete ve kendi rafına girer. Köşe yazıları akışın
- * en çok üçte biridir: site sahibi "genelde köşe yazıları var" dedi (27 Aralık 2026). Sayfa yalnızca news.json'a bağlıyken son haber haftalarca
+ * Yaklaşan büyük maçlar manşete ve kendi rafına girer. Köşe yazıları kendi
+ * bölümünde durur: site sahibi "genelde köşe yazıları var" dedi (27 Aralık 2026). Sayfa yalnızca news.json'a bağlıyken son haber haftalarca
  * eski kalabiliyordu; yazılar ve radar her gün yenileniyor.
  *
  * GÖRSELLER: yalnızca sitenin kendi çizimleri (scripts/lib/trCover.mjs) ve
@@ -13,17 +17,25 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
 import { coverPng, trCover, NEWS_COVER_DIR } from "./articleImage.mjs";
 import { writeNewsCard } from "./newsCard.mjs";
+
+const { editorialStatusOf } = createRequire(import.meta.url)("../../services/editorialStatus.js");
 
 const DOMAIN = "https://www.futbolradar.com";
 export const RADAR_DAYS = 14;
 export const SLIDES = 6;
-export const FEED_CARDS = 36;
+export const NEWS_CARDS = 24;
+export const NEWS_MIN = 9;
+export const NEWS_DAYS = 2;
+export const CLAIM_CARDS = 36;
+export const CLAIM_SHOWN = 8;
 export const COVER_VARIANTS = 4;
 export const FRESH_NEWS_DAYS = 4;
 export const SLIDE_COLUMNS = 1;
-export const FEED_COLUMNS = 12;
+export const COLUMN_CARDS = 12;
+export const COLUMN_SHOWN = 6;
 const SLIDE_ORDER = ["haber", "haber", "haber", "mac", "transfer", "kose"];
 export const MATCH_DAYS = 14;
 /** Dört büyükler, millî takım ve Türk kulüplerinin öne çıkan maçları (services/matchRelevance.js kademesi). */
@@ -31,6 +43,8 @@ const MATCH_SCORE = 1000;
 export const CLUBS = [["galatasaray", "Galatasaray"], ["fenerbahce", "Fenerbahçe"], ["besiktas", "Beşiktaş"], ["trabzonspor", "Trabzonspor"]];
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#039;" }[c]));
 const DAY = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" });
+const WEEKDAY = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", weekday: "long" });
+const DAY_KEY = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" });
 const TIME = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const MONTH = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", month: "long", year: "numeric" });
 const STATUS = { official: "Resmî", reported: "Haber", claim: "İddia" };
@@ -55,6 +69,11 @@ function assignCovers(items, root) {
   return items;
 }
 
+function articleBadge(article, now) {
+  const { status } = editorialStatusOf(article, { now });
+  return status === "official" || status === "claim" ? { status, label: STATUS[status] } : { status: "reported", label: STATUS.reported };
+}
+
 export function hubItems({ columns, radar, articles, root, now }) {
   const limit = now - RADAR_DAYS * 864e5;
   const list = [
@@ -68,8 +87,11 @@ export function hubItems({ columns, radar, articles, root, now }) {
       return { type: "transfer", label: STATUS[r.status], status: r.status, title: r.headlineTr, summary: r.textTr, href: `./transfer-radari.html#${r.id}`, date: `${r.date}T12:00:00+03:00`, timed: false, club: CLUBS.some(([id]) => id === ids[0]) ? ids[0] : "futbol", clubs: ids };
     }),
     ...articles.filter((a) => a.slug && a.title && a.publishedAt).map((a) => ({
-      type: /transfer/i.test(`${a.category} ${(a.tags || []).join(" ")}`) ? "transfer" : "haber", label: "Haber", status: "reported", title: a.title, summary: a.summary || a.spot || "", href: `./haber/${a.slug}`, date: a.publishedAt, timed: true, archive: true, fresh: now - Date.parse(a.publishedAt) <= FRESH_NEWS_DAYS * 864e5,
-      club: clubOf([a.team, a.category]), clubs: clubsIn([a.team, a.category])
+      // Etiket, haber sayfasının kendi etiketiyle aynı kuraldan gelir.
+      ...articleBadge(a, now),
+      type: /transfer/i.test(`${a.category} ${(a.tags || []).join(" ")}`) ? "transfer" : "haber", title: a.title, summary: a.summary || a.spot || "", href: `./haber/${a.slug}`, date: a.publishedAt, timed: true, archive: true, fresh: now - Date.parse(a.publishedAt) <= FRESH_NEWS_DAYS * 864e5,
+      // Süzgeç etikete de bakar: üç kulübü birden anlatan haber üçünde de çıkar.
+      club: clubOf([a.team, a.category]), clubs: clubsIn([a.team, a.category, ...(a.tags || [])])
     }))
   ].filter((item) => Number.isFinite(Date.parse(item.date)) && Date.parse(item.date) <= now + 12 * 36e5);
   return list.sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
@@ -114,10 +136,30 @@ export function pickSlides(items, matches = [], count = SLIDES) {
   return [...out, ...columns.slice(SLIDE_COLUMNS)].slice(0, count);
 }
 
-/** Akış: tarih sırası korunur, köşe yazısı FEED_COLUMNS kartı aşmaz. */
-export function pickFeed(items, count = FEED_CARDS) {
-  let columns = 0;
-  return items.filter((i) => i.type !== "kose" || (columns += 1) <= FEED_COLUMNS).slice(0, count);
+/**
+ * Sayfanın bölümleri. Haber: yazdığımız haberler ve kesinleşmiş (iddia olmayan)
+ * transfer kayıtları; son 14 gün, az kalırsa eskilerle NEWS_MIN'e tamamlanır.
+ */
+export function pickSections(items, now = Date.now()) {
+  const limit = now - RADAR_DAYS * 864e5;
+  const news = items.filter((i) => i.type !== "kose" && i.status !== "claim");
+  const recent = news.filter((i) => Date.parse(i.date) >= limit);
+  return {
+    news: (recent.length >= NEWS_MIN ? recent : news.slice(0, NEWS_MIN)).slice(0, NEWS_CARDS),
+    claims: items.filter((i) => i.status === "claim" && Date.parse(i.date) >= limit).slice(0, CLAIM_CARDS),
+    columns: items.filter((i) => i.type === "kose").slice(0, COLUMN_CARDS)
+  };
+}
+
+/** Haberleri İstanbul gününe göre öbekler; sıra korunur. */
+export function groupByDay(items) {
+  const days = new Map();
+  for (const item of items) {
+    const key = DAY_KEY.format(new Date(item.date));
+    if (!days.has(key)) days.set(key, []);
+    days.get(key).push(item);
+  }
+  return [...days];
 }
 
 const when = (item) => `<time datetime="${esc(item.timed ? item.date : item.date.slice(0, 10))}">${esc(DAY.format(new Date(item.date)))}${item.timed ? ` ${esc(TIME.format(new Date(item.date)))}` : ""}</time>`;
@@ -132,8 +174,31 @@ function pickerHtml(item, index) {
   return `<li><a href="${esc(item.href)}" data-go="${index}" aria-label="${index + 1}. haber: ${esc(item.title)}"><b>${index + 1}</b><span>${esc(item.title)}</span></a></li>`;
 }
 
-function cardHtml(item) {
-  return `<li class="nh-card" data-type="${item.type}" data-clubs="${[...item.clubs, ...(item.archive ? ["haber"] : [])].join(" ")}"><a href="${esc(item.href)}"><img src="./${esc(item.image)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><span class="nh-text"><span class="nh-meta">${badge(item)}${when(item)}</span><strong>${esc(item.title)}</strong></span></a></li>`;
+/** `extra`: "Daha fazla" ile ya da süzgeçle açılan kart. `lead`: günün ilk haberi, özetiyle. */
+function cardHtml(item, { extra = false, lead = false } = {}) {
+  const tags = [...item.clubs, ...(item.archive ? ["haber"] : []), ...(item.clubs.length ? [] : ["diger"])];
+  return `<li class="nh-card${lead ? " nh-lead" : ""}" data-type="${item.type}" data-clubs="${tags.join(" ")}"${extra ? " data-extra hidden" : ""}><a href="${esc(item.href)}"><img src="./${esc(item.image)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><span class="nh-text"><span class="nh-meta">${badge(item)}${when(item)}</span><strong>${esc(item.title)}</strong>${lead && item.summary ? `<span class="nh-sum">${esc(item.summary)}</span>` : ""}</span></a></li>`;
+}
+
+/** Gün başlığı takvim günüdür; "Bugün" ve "Dün" sözünü tarayıcı ekler, sayfa bayatlasa da yanlış olmaz. */
+function dayHtml([key, rows], index) {
+  const date = new Date(rows[0].date);
+  return `<div class="nh-day" data-date="${key}"><h3><b></b>${esc(DAY.format(date))} ${esc(WEEKDAY.format(date))}</h3><ul class="nh-grid">${rows.map((item, i) => cardHtml(item, { lead: index === 0 && i === 0 })).join("")}</ul></div>`;
+}
+
+/** En yeni iki gün kendi başlığını alır, gerisi tek öbekte toplanır: tek haberli günler sayfayı uzatmasın. */
+function newsDaysHtml(news) {
+  const days = groupByDay(news);
+  const older = days.slice(NEWS_DAYS).flatMap(([, rows]) => rows);
+  return days.slice(0, NEWS_DAYS).map(dayHtml).join("") + (older.length ? `<div class="nh-day"><h3>Önceki günler</h3><ul class="nh-grid">${older.map((item) => cardHtml(item)).join("")}</ul></div>` : "");
+}
+
+function shelfHtml({ id, title, note = "", items, shown, more }) {
+  if (!items.length) return "";
+  return `<section class="container section nh-section" aria-labelledby="${id}"><div class="nh-head"><h2 id="${id}">${title}</h2>${more ? `<a class="section-link" href="${more[0]}">${more[1]}</a>` : ""}</div>${note ? `<p class="nh-note">${note}</p>` : ""}
+        <ul class="nh-grid">${items.map((item, i) => cardHtml(item, { extra: i >= shown })).join("")}</ul>
+        ${items.length > shown ? `<button type="button" class="nh-more" hidden>Daha fazla göster</button>` : ""}
+      </section>`;
 }
 
 const CSS = `<style>
@@ -176,6 +241,14 @@ const CSS = `<style>
 .nh-card .nh-meta{font-size:.75rem;gap:6px}.nh-card .nh-badge{padding:2px 7px;font-size:.6875rem}
 .nh-card strong{font-size:.96875rem;line-height:1.32;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}
 .nh-card a:hover strong,.nh-picker a:hover span{text-decoration:underline}
+.nh-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 16px}.nh-note{margin:0 0 8px;font-size:.875rem;color:var(--muted,#5b6b65)}
+.nh-section[hidden],.nh-day[hidden],.nh-more[hidden]{display:none}
+.nh-day h3{margin:18px 0 8px;font-size:1rem;text-transform:none}.nh-day:first-of-type h3{margin-top:4px}
+.nh-day h3 b{margin-right:8px;padding:3px 10px;border-radius:999px;background:var(--green-fill,#087a4d);color:#fff;font-size:.8125rem}.nh-day h3 b:empty{display:none}
+.nh-sum{display:none;font-size:.875rem;line-height:1.45;color:var(--muted,#5b6b65)}
+.nh-more{min-height:44px;margin-top:10px;padding:0 20px;border:1px solid var(--line-strong,#cfe3da);border-radius:999px;background:var(--surface,#fff);color:var(--text,#0e1a16);font:inherit;font-weight:700;cursor:pointer}
+.nh-more:focus-visible{outline:3px solid var(--green,#0b8f5a);outline-offset:2px}
+@media(min-width:560px){.nh-lead{grid-column:1/-1}.nh-lead .nh-sum{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden}.nh-lead strong{font-size:1.125rem}.nh-lead a{grid-template-columns:248px minmax(0,1fr);gap:18px}.nh-lead img{width:248px;height:140px}}
 .nh-archive details{border-top:1px solid var(--line-strong,#cfe3da)}
 .nh-archive summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:700}
 .nh-archive ul{margin:0 0 14px;padding-left:18px;line-height:1.7}
@@ -202,7 +275,12 @@ r.addEventListener("mouseenter",function(){wait(true)});r.addEventListener("mous
 if("IntersectionObserver" in window)new IntersectionObserver(function(e){seen=e[0].isIntersecting},{threshold:.4}).observe(t);
 addEventListener("resize",function(){t.scrollLeft=now*t.clientWidth});
 setInterval(function(){if(off||hold||!seen||document.hidden)return;left-=250;if(left<=0)go(now+1)},250)});
-var f=document.querySelector(".nh-filters");if(f){f.hidden=false;var cards=[].slice.call(document.querySelectorAll(".nh-card")),e=document.querySelector(".nh-empty");f.addEventListener("click",function(v){var b=v.target.closest("button");if(!b)return;var k=b.dataset.filter,m=0;[].forEach.call(f.children,function(x){x.setAttribute("aria-pressed",String(x===b))});cards.forEach(function(x){var ok=!k||x.dataset.type===k||x.dataset.clubs.split(" ").indexOf(k)>-1;x.hidden=!ok;if(ok)m++});e.hidden=m>0})}})();</script>`;
+var iso=function(d){return new Intl.DateTimeFormat("en-CA",{timeZone:"Europe/Istanbul",year:"numeric",month:"2-digit",day:"2-digit"}).format(d)},today=iso(new Date()),before=iso(new Date(Date.now()-864e5));
+[].forEach.call(document.querySelectorAll(".nh-day[data-date]"),function(d){var b=d.querySelector("h3 b");b.textContent=d.dataset.date===today?"Bugün":d.dataset.date===before?"Dün":""});
+var f=document.querySelector(".nh-filters");if(f){f.hidden=false;var sections=[].slice.call(document.querySelectorAll(".nh-section")),e=document.querySelector(".nh-empty"),k="";
+var draw=function(){var m=0;sections.forEach(function(s){var open=s.hasAttribute("data-open"),n=0,left=false;[].forEach.call(s.querySelectorAll(".nh-card"),function(x){var ok=!k||x.dataset.type===k||x.dataset.clubs.split(" ").indexOf(k)>-1,x2=ok&&!k&&!open&&x.hasAttribute("data-extra");x.hidden=!ok||x2;if(x2)left=true;if(!x.hidden)n++});[].forEach.call(s.querySelectorAll(".nh-day"),function(d){d.hidden=!d.querySelector(".nh-card:not([hidden])")});var b=s.querySelector(".nh-more");if(b)b.hidden=!left;s.hidden=!n;m+=n});e.hidden=m>0};
+f.addEventListener("click",function(v){var b=v.target.closest("button");if(!b)return;k=b.dataset.filter;[].forEach.call(f.children,function(x){x.setAttribute("aria-pressed",String(x===b))});draw()});
+sections.forEach(function(s){var b=s.querySelector(".nh-more");if(b)b.onclick=function(){s.setAttribute("data-open","");draw();var c=s.querySelector("[data-extra] a");if(c)c.focus({preventScroll:true})}});draw()}})();</script>`;
 
 /** Kayan manşet: haberler sayfası ve ana sayfa aynı işaretlemeyi kullanır. */
 function carouselHtml(slides, labelId, eager) {
@@ -221,9 +299,11 @@ export function homeNewsCarousel({ items, matches = [], root }) {
         ${SCRIPT}`;
 }
 
-export function newsHubHtml({ items, matches = [], root }) {
+export function newsHubHtml({ items, matches = [], root, now = Date.now() }) {
   const slides = assignCovers(pickSlides(items, matches), root);
-  const feed = assignCovers(pickFeed(items), root);
+  const { news, claims, columns } = pickSections(items, now);
+  const feed = [...news, ...claims, ...columns];
+  assignCovers(feed, root);
   const next = assignCovers(matches.slice(0, 4), root);
   const shown = new Set(feed.map((i) => i.href));
   const months = new Map();
@@ -232,21 +312,21 @@ export function newsHubHtml({ items, matches = [], root }) {
     if (!months.has(key)) months.set(key, []);
     months.get(key).push(item);
   }
-  const filters = [["", "Tümü"], ["haber", "Haber"], ["transfer", "Transfer"], ["kose", "Köşe yazıları"], ...CLUBS];
+  const filters = [["", "Tümü"], ["haber", "Haber"], ["transfer", "Transfer"], ...CLUBS, ["diger", "Diğer takımlar"], ["kose", "Köşe yazıları"]];
   const schema = { "@context": "https://schema.org", "@type": "ItemList", itemListElement: feed.map((item, i) => ({ "@type": "ListItem", position: i + 1, name: item.title, url: `${DOMAIN}/${item.href.slice(2)}` })) };
   return `${CSS}<style>.subpage-hero.hero{padding-block:14px 4px;min-height:0;gap:4px 24px}.subpage-hero h1{font-size:clamp(1.45rem,5vw,2rem);margin:0}.subpage-hero p{margin:0;font-size:.875rem;line-height:1.45}.subpage-hero .hero-actions{display:none}</style>
       <section class="container" aria-labelledby="manset-baslik"><h2 id="manset-baslik" class="sr-only">Manşetler</h2>
         ${carouselHtml(slides, "manset-baslik", true)}
       </section>
-      ${next.length ? `<section class="container section" aria-labelledby="buyuk-maclar-baslik"><h2 id="buyuk-maclar-baslik">Yaklaşan büyük maçlar</h2>
-        <ul class="nh-grid">${next.map(cardHtml).join("")}</ul>
+      <div class="container"><div class="nh-filters" role="group" aria-label="Haberleri süz" hidden>${filters.map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${id ? "false" : "true"}">${esc(label)}</button>`).join("")}</div>
+        <p class="nh-empty" hidden>Son günlerde bu başlıkta kayıt yok.</p></div>
+      ${news.length ? `<section class="container section nh-section" aria-labelledby="akis-baslik"><h2 id="akis-baslik">Son haberler</h2>
+        ${newsDaysHtml(news)}
       </section>` : ""}
-      <section class="container section" aria-labelledby="akis-baslik"><h2 id="akis-baslik">Son haberler</h2>
-        <div class="nh-filters" role="group" aria-label="Haberleri süz" hidden>${filters.map(([id, label]) => `<button type="button" data-filter="${id}" aria-pressed="${id ? "false" : "true"}">${esc(label)}</button>`).join("")}</div>
-        <ul class="nh-grid">${feed.map(cardHtml).join("")}</ul>
-        <p class="nh-empty" hidden>Son haberler arasında bu başlıkta kayıt yok.</p>
-      </section>
-      <section class="container section nh-archive" aria-labelledby="arsiv-baslik"><h2 id="arsiv-baslik">Haber arşivi</h2>${[...months].map(([month, rows]) => `<details><summary>${esc(month)} (${rows.length})</summary><ul>${rows.map((row) => `<li><a href="${esc(row.href)}">${esc(row.title)}</a></li>`).join("")}</ul></details>`).join("")}</section>
+      ${shelfHtml({ id: "iddia-baslik", title: "Transfer iddiaları", note: "Basında yer alan, kulüplerin henüz doğrulamadığı haberler.", items: claims, shown: CLAIM_SHOWN, more: ["./transfer-radari.html", "Transfer Radarı"] })}
+      ${shelfHtml({ id: "buyuk-maclar-baslik", title: "Yaklaşan büyük maçlar", items: next, shown: next.length })}
+      ${shelfHtml({ id: "kose-baslik", title: "Köşe yazıları", items: columns, shown: COLUMN_SHOWN, more: ["./kose-yazilari.html", "Tüm yazılar"] })}
+      ${months.size ? `<section class="container section nh-archive" aria-labelledby="arsiv-baslik"><h2 id="arsiv-baslik">Haber arşivi</h2>${[...months].map(([month, rows]) => `<details><summary>${esc(month)} (${rows.length})</summary><ul>${rows.map((row) => `<li><a href="${esc(row.href)}">${esc(row.title)}</a></li>`).join("")}</ul></details>`).join("")}</section>` : ""}
       <script type="application/ld+json">${JSON.stringify(schema).replaceAll("<", "\\u003c")}</script>
       ${SCRIPT}`;
 }
