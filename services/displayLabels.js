@@ -204,6 +204,7 @@ function broadcastLabel(value, locale) {
  * tanınmayan künye olduğu gibi geçer.
  */
 const SOURCE_NOTE_EN = [
+  [/^Türkiye Futbol Federasyonu — Süper Lig maç kayıtları$/, "Turkish Football Federation (TFF), Süper Lig match records"],
   [/manuel doğrulama/gi, "Manually verified"],
   [/manuel dogrulama/gi, "Manually verified"],
   [/gol\/asist tabloları/gi, "goal/assist tables"],

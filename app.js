@@ -996,7 +996,11 @@
     var selectedLeague = params.get("league") || "all";
 
     return data.filter(function (match) {
-      return matchDateValue(match) === selectedDate && matchCompetitionMatches(match, selectedLeague);
+      // GECE YARISINI AŞAN CANLI MAÇ. Dün 23:00'te başlayan maç 00:00'dan
+      // sonra hâlâ oynanıyorsa listeden düşmez; başka gün istenmişse uygulanmaz.
+      var inDay = matchDateValue(match) === selectedDate ||
+        (selectedDate === todayInIstanbul() && LiveGuard.isLive(match));
+      return inDay && matchCompetitionMatches(match, selectedLeague);
     });
   }
 
@@ -5782,7 +5786,8 @@
     var today = todayInIstanbul();
 
     var scoped = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return isTodaySuperLigMatch(match, teamList, today) && isHomeFixtureMatch(match);
+      return isHomeFixtureMatch(match) && (isTodaySuperLigMatch(match, teamList, today) ||
+        (matchLiveVerdict(match).live && isTodaySuperLigMatch(match, teamList, matchDateValue(match))));
     });
 
     // Aynı karşılaşma canlı yoklama + statik veri birleşiminde birden
@@ -5833,7 +5838,13 @@
     if (terminal.includes(status) || terminal.includes(String(match.providerStatus || "").toUpperCase())) return false;
     if (featuredIsLiveMatch(match, now)) return true;
     var kickoff = Date.parse(match.kickoff);
-    return ["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) && isFinite(kickoff) && kickoff >= now;
+    if (!["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) || !isFinite(kickoff)) return false;
+    // TBD: kayıttaki saat yer tutucu; maç gün bitene kadar görünür kalır.
+    if (status === "TBD" || String(match.providerStatus || "").toUpperCase() === "TBD") {
+      var dayOf = function (ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }); };
+      return dayOf(kickoff) >= dayOf(now);
+    }
+    return kickoff >= now;
   }
 
   // Değerler services/homeMatchPriority.js ile aynı (PIN_COUNT, PIN_MIN_SCORE);
@@ -5863,7 +5874,10 @@
     var settings = options || {};
     var today = settings.today || todayInIstanbul();
     var list = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return match && istanbulDayOf(match.kickoff || match.date || match.utcDate) === today && isHomeFixtureMatch(match, settings.nowMs);
+      if (!match || !isHomeFixtureMatch(match, settings.nowMs)) return false;
+      // Dün başlayıp gece yarısından sonra süren canlı maç kartı kalır.
+      return istanbulDayOf(match.kickoff || match.date || match.utcDate) === today ||
+        featuredIsLiveMatch(match, typeof settings.nowMs === "number" ? settings.nowMs : Date.now());
     });
 
     function rank(match) {
@@ -5930,7 +5944,7 @@
     var teamList = superLigTeamLogoList(teams || latestSuperLigTeams || []);
     var today = todayInIstanbul();
     var remaining = matches.filter(function (match) {
-      return !isTodaySuperLigMatch(match, teamList, today);
+      return !isTodaySuperLigMatch(match, teamList, matchLiveVerdict(match).live ? matchDateValue(match) : today);
     });
     var ordered = selectTodayMatchCards(remaining);
     if (!ordered.length) return "";
@@ -6335,7 +6349,7 @@
   function todayRadarMatchesHtml(matches, analysesIndex) {
     var today = todayInIstanbul();
     var todaysMatches = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return matchDateValue(match) === today && isHomeFixtureMatch(match);
+      return isHomeFixtureMatch(match) && (matchDateValue(match) === today || matchLiveVerdict(match).live);
     });
 
     if (!todaysMatches.length) {
@@ -6548,7 +6562,8 @@
   // yeterli değildir: örneğin Kazakistan'ın Altay takımı Türk kulübüyle,
   // aynı adlı Serie A ligleri de birbirleriyle karışmamalı.
   function isLiveMatchInFutbolRadarScope(match, base) {
-    if (matchDateValue(match) !== todayInIstanbul()) {
+    // Dün başlayıp gece yarısından sonra süren canlı maç da kapsam içidir.
+    if (matchDateValue(match) !== todayInIstanbul() && !LiveGuard.isLive(match)) {
       return false;
     }
     if (match && match.providerLeagueId != null) {

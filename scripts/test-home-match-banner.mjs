@@ -17,6 +17,8 @@ const matchDay = "2026-11-12T12:00:00+03:00";
 const after = "2026-11-13T00:00:00+03:00";
 
 const at = (iso) => new Date(iso);
+// Süper Kupa yarı finalleri (4 ve 5 Ocak 2027, TFF kurası).
+const superKupa = ["galatasaray-konyaspor-2027-01-04-yarin", "galatasaray-konyaspor-2027-01-04-aksam", "trabzonspor-fenerbahce-2027-01-05-yarin", "trabzonspor-fenerbahce-2027-01-05-aksam"];
 const ids = (list) => list.map((i) => i.id);
 
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at(yarin))), ["turkiye-belcika-2026-11-12-yarin"]);
@@ -44,6 +46,10 @@ assert.deepEqual(ids(sched), [
   "besiktas-caykur-rizespor-2026-12-20-aksam",
   "trabzonspor-kocaelispor-2026-12-21-yarin",
   "trabzonspor-kocaelispor-2026-12-21-bugun",
+  "galatasaray-konyaspor-2027-01-04-yarin",
+  "galatasaray-konyaspor-2027-01-04-aksam",
+  "trabzonspor-fenerbahce-2027-01-05-yarin",
+  "trabzonspor-fenerbahce-2027-01-05-aksam",
 ]);
 
 const html = renderHomeMatchBanner(sched, { base: "./", now: at(yarin) });
@@ -159,6 +165,7 @@ assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-07T22:45:00
   "besiktas-caykur-rizespor-2026-12-20-aksam",
   "trabzonspor-kocaelispor-2026-12-21-yarin",
   "trabzonspor-kocaelispor-2026-12-21-bugun",
+  ...superKupa,
 ]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-07T22:45:00+03:00"))), []);
 // İstemci betiği de aynı sınırı kullanır: JSON'daki expiresAt etkin bitiş saatidir.
@@ -176,6 +183,7 @@ assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-18T22:45:00
   "besiktas-caykur-rizespor-2026-12-20-aksam",
   "trabzonspor-kocaelispor-2026-12-21-yarin",
   "trabzonspor-kocaelispor-2026-12-21-bugun",
+  ...superKupa,
 ]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-18T22:45:00+03:00"))), []);
 assert.match(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-18T22:45:00+03:00")), { now: at("2026-12-18T22:45:00+03:00") }), /data-home-match-banner[^>]*hidden/);
@@ -193,7 +201,8 @@ assert.match(dec20Html, /Beşiktaş Park · Hakem: Batuhan Kolak/);
 assert.match(dec20Html, /Yarın Trabzonspor – Kocaelispor/);
 assert.match(dec20Html, /Papara Park · Hakem: Halil Umut Meler/);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-21T08:50:00+03:00"))), ["trabzonspor-kocaelispor-2026-12-21-bugun"]);
-const kfHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-18T12:00:00+03:00")), { base: "./", now: at("2026-12-18T12:00:00+03:00") });
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-28T12:00:00+03:00"))), []);
+const kfHtml = renderHomeMatchBanner(selectHomeMatchBannerItems(data, at("2026-12-18T12:00:00+03:00")), { base: "./", now: at("2026-12-18T12:00:00+03:00") });
 assert.match(kfHtml, /Bu akşam Kasımpaşa – Fenerbahçe/);
 assert.match(kfHtml, /Recep Tayyip Erdoğan Stadyumu · Hakem: Ozan Ergün/);
 assert.match(kfHtml, /href="\.\/mac\/kasimpasa-fenerbahce-18-aralik-2026"/);
@@ -202,9 +211,8 @@ assert.match(kfHtml, /href="\.\/mac\/kasimpasa-fenerbahce-18-aralik-2026"/);
 assert.match(kfHtml, /class="home-match-banner home-match-banner--multi"/);
 assert.match(kfHtml, /Bu akşam Kasımpaşa – Fenerbahçe[\s\S]*Bu akşam Amedspor – Göztepe/);
 assert.equal((kfHtml.match(/class="home-match-banner__card"/g) || []).length, 1);
-assert.equal((kfHtml.match(/data-banner-row /g) || []).length, 7);
-assert.doesNotMatch(kfHtml, /data-id="kasimpasa-fenerbahce-2026-12-18-aksam"[^>]*hidden/);
-assert.doesNotMatch(kfHtml, /data-id="amedspor-goztepe-2026-12-18-aksam"[^>]*hidden/);
+assert.equal((kfHtml.match(/data-banner-row /g) || []).length, 2);
+assert.doesNotMatch(kfHtml, /data-banner-row [^>]*hidden/);
 assert.match(kfHtml, /href="\.\/kose-yazilari\/kasimpasa-fenerbahce-mac-onu-analizi-18-aralik-2026\.html">Maç önü analizi</);
 assert.match(kfHtml, /href="\.\/kose-yazilari\/amedspor-goztepe-mac-onu-analizi-18-aralik-2026\.html">Maç önü analizi</);
 assert.match(kfHtml, /href="\.\/mac\/amed-sportif-faaliyetler-goztepe-18-aralik-2026"/);
@@ -215,5 +223,15 @@ for (const url of ["kose-yazilari/kasimpasa-fenerbahce-mac-onu-analizi-18-aralik
 }
 // Tek maçlık akşamda küçültme yok.
 assert.doesNotMatch(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-07T12:00:00+03:00")), { now: at("2026-12-07T12:00:00+03:00") }), /class="home-match-banner home-match-banner--multi"/);
+
+// Süper Kupa: 4 Ocak'ta GS–Konyaspor "Bu akşam" + TS–FB "Yarın"; 5 Ocak'ta yalnızca TS–FB; sonra bant boş.
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2027-01-03T12:00:00+03:00"))), [superKupa[0]]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2027-01-04T12:00:00+03:00"))), [superKupa[1], superKupa[2]]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2027-01-05T12:00:00+03:00"))), [superKupa[3]]);
+assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2027-01-05T23:01:00+03:00"))), []);
+assert.equal(renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2027-01-05T23:01:00+03:00")), { now: at("2027-01-05T23:01:00+03:00") }), "");
+const skHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2027-01-04T12:00:00+03:00")), { base: "./", now: at("2027-01-04T12:00:00+03:00") });
+assert.match(skHtml, /Bu akşam Galatasaray – Konyaspor[\s\S]*Yarın Trabzonspor – Fenerbahçe/);
+assert.match(skHtml, /Maç önü analizi</);
 
 console.log("home-match-banner: Yarın/Bu akşam pencereleri, TFF kaynağı, z-index yok, istemci geçiş verisi passed");
