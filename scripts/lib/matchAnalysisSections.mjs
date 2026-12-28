@@ -698,7 +698,7 @@ export function matchInfoSection(match, calendarRec, venueFallback, cityFallback
   }
   if (match.roundLabel) rows.push(["Hafta", match.roundLabel]);
   if (match.league) rows.push(["Yarışma", match.league]);
-  const referee = (calendarRec && calendarRec.referee) || null;
+  const referee = (match && match.referee) || (calendarRec && calendarRec.referee) || null;
   rows.push(["Hakem", referee || "Henüz açıklanmadı"]);
 
   if (!rows.length) return "";

@@ -297,6 +297,12 @@ check("hakem açıklanmadıysa 'Henüz açıklanmadı' denir, ad uydurulmaz", ()
   assert.ok(html.includes("Henüz açıklanmadı"));
 });
 
+check("fikstürdeki TFF hakemi takvim kaydından önce gelir", () => {
+  const html = matchInfoSection({ venue: "A", kickoff: "2026-12-18T20:00:00+03:00", referee: "Ozan Ergün" }, { referee: "Eski Hakem" }, null, null);
+  assert.ok(html.includes("Ozan Ergün"));
+  assert.ok(!html.includes("Eski Hakem"));
+});
+
 // --- live stats shell ---
 
 check("canlı istatistik kabuğu yalnızca sağlayıcı kimliği varken basılır ve sayı içermez", () => {
