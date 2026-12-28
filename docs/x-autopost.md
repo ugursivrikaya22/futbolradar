@@ -4,6 +4,16 @@ Cron işi: `/api/cron/x-autopost` (her 15 dk, `CRON_SECRET` korumalı, `server/c
 Kod: `services/xAutopost/` (oauth1.js, compose.js, store.js, index.js). Yeni npm bağımlılığı yok:
 X API v2 `POST /2/tweets` yerleşik `fetch` + `node:crypto` HMAC-SHA1 OAuth 1.0a ile çağrılır.
 
+## Açma (Aralık 2026)
+X anahtarları haber botu için zaten girili. Maç gönderilerini açmak için Vercel'de (Production) yalnızca
+`X_AUTOPOST_ENABLED=1` eklenir ve yeniden yayınlanır; kapatmak için 0.
+- Varsayılan türler `X_AUTOPOST_KINDS=result,prematch` (maç sonu + maç öncesi anket). `goal`, `column`, `filler` ya da `all` eklenebilir.
+- Yalnızca favori takımların (GS, FB, BJK, TS) ve Türkiye'nin maçları; `X_RESULTS_ALL=1` tüm Süper Lig sonuçlarını açar.
+- Süper Lig verisi TFF eşitlemesinden: `data/super-lig-fixtures.json`, `data/tff-match-details.json` (önce depo, sonra site).
+- Avrupa maçları `data/fixture-calendar.json`den; kaydın sonucu/sayfası yoksa gönderi yok.
+- Günlük tavan (`X_MAX_PER_DAY`, 8) yalnızca bu botun gönderilerini sayar; haber botu ayrı.
+- Her gönderide takım etiketleri + `#futbolradar`.
+
 ## Ne paylaşılır
 | Tür | Kaynak | Pencere | Anahtar |
 |---|---|---|---|
@@ -19,8 +29,8 @@ yalnızca kalıcı `/mac/<slug>` sayfası olan maçlar (bağlantı her zaman var
 Yeni API-Football isteği yok: dosyalar `SITE_URL/data/...`den okunur (saatlik iş zaten üretiyor).
 
 ## Maç öncesi anket / "Senin tahminin ne?"
-- **Varsayılan KAPALI.** `X_PREMATCH_POLLS_ENABLED=1` ile açılır (ek maliyet olduğu için ayrı, bilinçli açılır);
-  ayrıca `X_AUTOPOST_ENABLED=1` ve X anahtarları gerekir — aksi hâlde yalnızca kuru koşu logu.
+- `X_AUTOPOST_ENABLED=1` ile birlikte açılır; `X_PREMATCH_POLLS_ENABLED=0` yalnızca maç öncesini kapatır;
+  X anahtarları gerekir — aksi hâlde yalnızca kuru koşu logu.
 - Kapsam: favori takımların (`X_FAVORITE_TEAMS`) ve Türkiye millî takımının `/mac/` sayfası olan maçları.
 - `X_PREMATCH_MODE`: `poll` (varsayılan; "Kim kazanır?" anketi: ev sahibi / Beraberlik / deplasman),
   `ask` (anketsiz "Senin tahminin ne? Skor tahminini yanıtlara yaz 👇"), `both` (ikisi de).

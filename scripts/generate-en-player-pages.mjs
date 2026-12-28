@@ -69,6 +69,8 @@ const { resolvePlayerPhoto } = require("../services/playerPhotoService.js");
 const { publicPlayerView } = require("../services/cardCredibility.js");
 const { slug: teamSlug } = require("../services/superLigTeams.js");
 const { buildPlayer360 } = require("../services/player360Service.js");
+const { buildTffSeasonIndex, tffSeasonFor, withOfficialSquadEvidence } = require("../services/tffPlayerSeason.js");
+const { enSlugFor } = require("../services/matchSeoPages.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
 
@@ -130,6 +132,10 @@ const newsItems = publishableNews(readJson("data/news.json", []), { locale: "en"
 const matchRecords = readJson("data/matches.json", []);
 const archiveRecords = readJson("data/historical-match-archive.json", { records: [] }).records || [];
 const squadStatuses = readJson("data/squad-statuses.json", { teams: [] });
+const tffSeasonIndex = buildTffSeasonIndex(readJson("data/tff-match-details.json", { matches: {} }), {
+  leaders: readJson("data/league-leaders.json", {}), aliases: readJson("data/tff-player-aliases.json", {}),
+  departures: readJson("data/player-departures.json", {})
+});
 const confirmedTransfers = readJson("data/transfers.json", [])
   .filter((transfer) => transfer && transfer.status === "confirmed");
 
@@ -151,6 +157,10 @@ const EN_ROUTES = {
     return team ? `en/team/${teamSlug(team.name)}.html` : null;
   },
   matchReportHref: () => null,
+  matchHref: (row) => {
+    const slug = enSlugFor(row.homeTeam, row.awayTeam, row.kickoff);
+    return slug && fs.existsSync(path.join(root, "en", "match", `${slug}.html`)) ? `en/match/${slug}.html` : null;
+  },
   newsHref: (slug) => (slug && newsSlugs.has(slug) ? `en/news/${slug}.html` : null),
   comparisonHref: (slug) => `karsilastirma/${slug}.html`,
   comparePickerHref: (playerId) => `oyuncu-karsilastir.html?player=${encodeURIComponent(playerId)}`,
@@ -160,16 +170,19 @@ const EN_ROUTES = {
   playerRadar: "en/player-radar.html"
 };
 const rawPlayers = JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8"));
-const players = annotateDuplicates(getPlayers(rawPlayers));
+// Kıyas eşleri TFF kanıtı eklenmemiş listeden seçilir: kıyas sayfalarını
+// üreten script de o listeyi görür, yoksa üretilmeyen sayfaya bağlanılır.
+const comparisonBase = annotateDuplicates(getPlayers(rawPlayers));
+const players = comparisonBase.map((player) => withOfficialSquadEvidence(player, tffSeasonIndex));
 
 /**
  * Kıyas havuzu TR tarafıyla AYNI: yalnızca kanonik kayıtlar. Kıyas
  * sayfalarını üreten script de bu havuzu kullanıyor; farklı havuzlar
  * üretilmemiş sayfalara bağlantı demek.
  */
-const comparablePlayers = players.filter((player) => !player.isDuplicate);
+const comparablePlayers = comparisonBase.filter((player) => !player.isDuplicate);
 /** Kıyas adresi TR tarafıyla aynı kaynaktan; çözücü TAM listeyle kurulur. */
-const slugForPair = require("../services/playerComparisonPairs.js").createComparisonSlugResolver(players, comparablePlayers);
+const slugForPair = require("../services/playerComparisonPairs.js").createComparisonSlugResolver(comparisonBase, comparablePlayers);
 /** Kıyas üreticisinin bu veriyle yazacağı slug'lar (TR/EN ortak kaynak). */
 const builtComparisonSlugs = slugForPair.generatedSlugs;
 
@@ -243,6 +256,7 @@ function pageHtml(player) {
     matches: matchRecords,
     archive: archiveRecords,
     squadStatuses,
+    tffSeason: tffSeasonFor(player, tffSeasonIndex),
     basePrefix: BASE,
     routes: EN_ROUTES,
     displayName: playerUrls.playerDisplayName(player),

@@ -19,6 +19,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { trCover } from "./lib/articleImage.mjs";
 import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
@@ -493,6 +494,16 @@ function sportsEventJsonLd(event) {
 }
 
 /** İngilizce yazının paylaşım kartı — PNG'si depoda varsa. */
+/**
+ * Kendi görseli olmayan Türkçe yazı, genel kart yerine kendi kapağını alır
+ * (scripts/lib/trCover.mjs). Kart, sayfa içi görsel, og:image ve
+ * NewsArticle.image aynı kaynaktan beslensin diye alan burada değişir.
+ */
+function withTurkishCover(column) {
+  const cover = trCover(column, root);
+  return cover ? { ...column, featuredImage: cover.svg } : column;
+}
+
 function englishCover(column) {
   const slug = path.basename(String(column.path || ""), ".html");
   if (!slug) return null;
@@ -535,8 +546,9 @@ export function columnPageHtml(column, locale = "tr") {
       ? publicAssetUrl(column.featuredImage.replace(/\.svg$/i, ".png"))
       : SHARE_IMAGE;
   // Sayfa içi kapak: Türkçe METİNLİ kapak (assets/columns/*.svg) İngilizce
-  // sayfada İngilizce karta döner. Fotoğraf (jpg) ve genel kart olduğu gibi.
-  const inlineImage = enCover && /^assets\/columns\/[^/]+\.svg$/i.test(column.featuredImage || "")
+  // sayfada İngilizce karta döner. Genel kart (og-image.svg) da Türkçe metin
+  // taşıdığı için aynı kurala uyar. Fotoğraf (jpg) olduğu gibi kalır.
+  const inlineImage = enCover && /^assets\/(?:columns\/[^/]+|og-image)\.svg$/i.test(column.featuredImage || "")
     ? enCover.svg
     : column.featuredImage;
   const badge = column.contentType || column.badge;
@@ -827,12 +839,13 @@ function updateSitemap(columns) {
 /** Liste yuvasını yeniden yazar; yazı sayfalarına ve site haritasına dokunmaz. */
 export function renderListingSlot() {
   const { columns } = publishedColumns(readStore());
-  return listingHtml(columns);
+  return listingHtml(columns.map(withTurkishCover));
 }
 
 export function generateColumnPages() {
   const store = readStore();
-  const { columns, rejected } = publishedColumns(store);
+  const { columns: storedColumns, rejected } = publishedColumns(store);
+  const columns = storedColumns.map(withTurkishCover);
   const authors = groupAuthors(columns);
   logRejected("columns", rejected);
 

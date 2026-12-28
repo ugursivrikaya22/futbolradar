@@ -19,6 +19,8 @@ import {
   createTeamResolver,
   fromFootballData,
   fromOpenfootball,
+  localTimeToIstanbulIso,
+  openfootballTimedRounds,
   leaguePairKey,
   mergeEuropeanCalendar,
   seasonOf,
@@ -93,6 +95,26 @@ await check("football-data: kesin saat, TBD, skor, lig eşleşmesi anahtarı", (
   assert.equal(cl.providerIds.leaguePair, undefined, "kupada lig eşleşmesi anahtarı yok");
 });
 
+await check("openfootball: yalnızca programı açıklanmış haftanın saati basılır", () => {
+  const week = (round, times) => times.map((time) => ({ round, date: "2026-12-26", time, team1: "Arsenal FC", team2: "Chelsea FC" }));
+  const list = [...week("Matchday 17", ["12:30", "15:00", "17:30"]), ...week("Matchday 21", ["15:00", "15:00"]), ...week("Matchday 22", ["15:00", undefined, "17:30"])];
+  assert.deepEqual([...openfootballTimedRounds(list, "premier-league")], ["Matchday 17"]);
+  assert.equal(openfootballTimedRounds(list, "serie-a").size, 0, "saat dilimi tanımsız ligde saat basılmaz");
+  const row = fromOpenfootball(list[2], "premier-league", { resolveTeam, fetchedAt, timed: true }).row;
+  assert.equal(row.kickoff, "2026-12-26T20:30:00+03:00");
+  assert.equal(row.providerStatus, "TIMED");
+  assert.equal(row.kickoffConfirmed, true);
+  assert.equal(row.venue, "Emirates Stadium");
+  assert.equal(localTimeToIstanbulIso("2027-04-10", "15:00", "Europe/London"), "2027-04-10T17:00:00+03:00", "İngiltere yaz saati");
+});
+
+await check("takvime yazılan her kaynak yayın kapısından geçer", async () => {
+  const { evaluateMatch } = (await import("../services/matchEligibility.js")).default;
+  const row = fromOpenfootball({ date: "2026-12-26", team1: "Arsenal FC", team2: "Chelsea FC" }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const verdict = evaluateMatch(row);
+  assert.equal(verdict.eligible, true, verdict.reason);
+});
+
 await check("openfootball: her satır TBD, gün doğru, biten maç skorlu", () => {
   const row = fromOpenfootball({ round: "Matchday 16", date: "2026-12-12", time: "15:00", team1: "Arsenal FC", team2: "Chelsea FC" }, "premier-league", { resolveTeam, fetchedAt }).row;
   assert.equal(row.kickoffConfirmed, false);
@@ -134,6 +156,22 @@ await check("birleştirme: birincil kazanır, yedek boşluğu doldurur, diğer s
   const dropped = mergeEuropeanCalendar(merged.matches, { fdRows: [], ofRows: [], fdOk: true, ofOk: false, fdCompetitions: ["premier-league"], today });
   assert.ok(!dropped.matches.some((row) => row.source === "football-data"));
   assert.ok(dropped.matches.some((row) => row.source === "openfootball"), "yedek yanıt vermediyse önceki yedek satırları korunur");
+});
+
+await check("sayfası yayımlanmış maç gün dönünce takvimden silinmez", () => {
+  const timed = { ...fromOpenfootball({ date: "2026-12-05", team1: "Fulham FC", team2: "Brentford FC" }, "premier-league", { resolveTeam, fetchedAt }).row, kickoffConfirmed: true, kickoff: "2026-12-05T23:00:00+03:00" };
+  const untimed = fromOpenfootball({ date: "2026-12-05", team1: "Liverpool FC", team2: "Everton FC" }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const result = fromOpenfootball({ date: "2026-12-05", team1: "Fulham FC", team2: "Brentford FC", score: { ft: [2, 1] } }, "premier-league", { resolveTeam, fetchedAt }).row;
+  const run = (previous, ofRows, today = "2026-12-06") => mergeEuropeanCalendar(previous, { fdRows: [], ofRows, fdOk: false, ofOk: true, fdCompetitions: [], today }).matches;
+  const next = run([timed, untimed], []);
+  assert.deepEqual(next.map((row) => row.id), [timed.id], "saati kesin satır kalır, saatsiz satır düşer");
+  assert.equal(run(next, [], "2027-03-01").length, 1, "aylar sonra da kalır");
+  const scored = run(next, [result]);
+  assert.equal(scored.length, 1, "aynı maç iki kez yazılmaz");
+  assert.equal(scored[0].status, "FINISHED");
+  assert.deepEqual([scored[0].score.home, scored[0].score.away], [2, 1]);
+  assert.equal(scored[0].kickoff, timed.kickoff, "saat ve adres değişmez");
+  assert.equal(run([{ ...timed, kickoff: "2026-12-09T23:00:00+03:00" }], []).length, 0, "ertelenen gelecek maç eskisi gibi düşer");
 });
 
 await check("üretilen satırlar sicile uygun; yedek satır 'tbd' ve dizine girmez", () => {

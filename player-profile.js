@@ -655,8 +655,12 @@
    * ELENEN BÖLÜM VERİ KAYBI DEĞİL: 360 yığınındaki karşılığı AYNI kapıdan
    * (services/cardCredibility.js) geçiyor ve son maçlar ile form için
    * DAHA DOLU — kart bu ikisini "hazır değil" diye basıyordu.
+   *
+   * "credibility" ve "data" da elenir: 360 yığını kulübü ve sezonu kendi
+   * kaynağıyla basarken alttaki kart "kulüp ve performans yayımlanmıyor"
+   * diyordu. Sayfa kendisiyle çelişmesin.
    */
-  var P360_SUPERSEDED = ["hero", "identity", "season", "recent", "form", "history", "rumor"];
+  var P360_SUPERSEDED = ["hero", "credibility", "identity", "season", "recent", "form", "history", "rumor", "data"];
 
   function omitSet(options) {
     var omit = (options && options.omit) || [];

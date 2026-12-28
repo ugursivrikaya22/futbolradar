@@ -51,10 +51,12 @@ function columnCovers() {
   const list = [];
   // `assets/columns/en/`: İngilizce yazıların paylaşım kartları
   // (scripts/generate-en-column-covers.mjs).
-  for (const sub of ["assets/columns", "assets/columns/en"]) {
+  for (const sub of ["assets/columns", "assets/columns/en", "assets/columns/tr", "assets/news"]) {
     const dir = path.join(root, sub);
     if (!fs.existsSync(dir)) continue;
     for (const file of fs.readdirSync(dir)) {
+      // Haber kartı varyantları (…-1.svg) yalnızca sayfa içinde kullanılır.
+      if (sub === "assets/news" && /-\d+\.svg$/.test(file)) continue;
       if (file.endsWith(".svg")) list.push(`${sub}/${file}`);
     }
   }

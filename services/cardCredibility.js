@@ -37,6 +37,8 @@ const REJECTED_RATING_STATUS = new Set(["stale"]);
  * değildir.
  */
 const MAX_VERIFICATION_AGE_DAYS = 45;
+/** Profil sayfasında TFF maç kadrosunun kulüp kanıtı sayıldığı süre. */
+const MAX_OFFICIAL_SQUAD_AGE_DAYS = 120;
 
 function providerIdOf(record) {
   return String((record && (record.providerId || record.provider_id)) || "").trim();
@@ -77,7 +79,9 @@ function identityEvidenceStamp(record) {
     record.lastSyncedAt,
     record.lastUpdatedAt,
     record.lastProviderSeenAt,
-    snapshot.lastSyncedAt
+    snapshot.lastSyncedAt,
+    // Resmî maç kadrosu (TFF) — services/tffPlayerSeason.js yazar.
+    record.officialMatchSeenAt
   ];
   let latest = 0;
   let raw = "";
@@ -393,14 +397,24 @@ function evaluatePlayerCardForProfile(player, options = {}) {
   if (!player || typeof player !== "object") {
     return { publishable: false, reasons: identity.reasons, confidence: "none" };
   }
-  const reasons = identity.reasons.slice();
+  let reasons = identity.reasons.slice();
   if (REJECTED_RATING_STATUS.has(String((player && player.ratingStatus) || "").toLowerCase())) {
     reasons.push(`ratingStatus "${player.ratingStatus}"`);
   }
   const age = verificationAgeDays(player, now, identityEvidenceStamp(player));
-  if (age !== null && age > MAX_VERIFICATION_AGE_DAYS) {
+  // Uzun sakatlıkta oyuncu haftalarca kadroya girmez ama kulübü değişmez:
+  // resmî maç kadrosu profil sayfasında daha uzun süre kanıt sayılır.
+  const officialAge = verificationAgeDays(player, now, player.officialMatchSeenAt || "");
+  const officiallySeen = officialAge !== null && officialAge <= MAX_OFFICIAL_SQUAD_AGE_DAYS;
+  if (age !== null && age > MAX_VERIFICATION_AGE_DAYS && !officiallySeen) {
     reasons.push(`son doğrulama ${Math.round(age)} gün önce`);
   }
+  // Yer tutucu sağlayıcı kimliği yerine TFF kadrosundaki tek ve kesin ad
+  // eşleşmesi: kayıt künye alanlarına indirilmiş olarak gelir, sayı taşımaz.
+  if (player.officialIdentity && officiallySeen) {
+    reasons = reasons.filter((reason) => !/sağlayıcı kimliği|doğrulama zamanı yok/.test(reason));
+  }
+  if (player.leftClubAt) reasons.push("oyuncu kulübünden ayrıldı");
   return { publishable: reasons.length === 0, reasons, confidence: reasons.length === 0 ? "high" : "none" };
 }
 

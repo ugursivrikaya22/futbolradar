@@ -7,6 +7,7 @@ const root = process.cwd();
 const require = createRequire(import.meta.url);
 const { getPlayers, formatMarketValueEur } = require("../services/playerService.js");
 const { publicPlayerView } = require("../services/cardCredibility.js");
+const { buildTffSeasonIndex, withOfficialSquadEvidence } = require("../services/tffPlayerSeason.js");
 const { buildPlayerProfile } = require("../services/playerProfileService.js");
 const { createPlayerUrlResolver } = require("../services/playerUrl.js");
 const { collapseDuplicates } = require("../services/duplicatePlayerService.js");
@@ -29,6 +30,11 @@ const playerUrls = createPlayerUrlResolver((() => {
 })());
 const playerProfileView = require("../player-profile.js");
 const players = localizePlayers(getPlayers(JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8"))));
+const tffSeasonIndex = buildTffSeasonIndex(JSON.parse(fs.readFileSync(path.join(root, "data", "tff-match-details.json"), "utf8")), {
+  leaders: JSON.parse(fs.readFileSync(path.join(root, "data", "league-leaders.json"), "utf8")),
+  aliases: JSON.parse(fs.readFileSync(path.join(root, "data", "tff-player-aliases.json"), "utf8")),
+  departures: JSON.parse(fs.readFileSync(path.join(root, "data", "player-departures.json"), "utf8"))
+});
 // Liste sayfalarında aynı oyuncu kısa ("A. Batagov") ve uzun ("Arseniy Batagov")
 // adla iki kez çıkmasın: profil sayfaları tüm kayıtlarla, listeler tekilleştirilmişle.
 const listPlayers = collapseDuplicates(players);
@@ -142,7 +148,10 @@ function profileShell(player) {
     omit: playerProfileView.P360_SUPERSEDED
   });
 
-  return `<section class="player-profile-shell" data-api-target="player-detail" data-player-id="${escapeHtml(player.id)}" data-player-verified="${view.verified ? "true" : "false"}" data-prerendered="1" data-p360="1">${html}</section>`;
+  // İskelet, sayfanın kulüp beyanını taşır: üst yığın kulübü TFF maç
+  // kadrosundan kanıtladıysa burada da doğrulanmış sayılır.
+  const clubVerified = publicPlayerView(withOfficialSquadEvidence(player, tffSeasonIndex)).verified;
+  return `<section class="player-profile-shell" data-api-target="player-detail" data-player-id="${escapeHtml(player.id)}" data-player-verified="${clubVerified ? "true" : "false"}" data-prerendered="1" data-p360="1">${html}</section>`;
 }
 
 /**
