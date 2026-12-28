@@ -117,6 +117,17 @@ export function istanbulIso(value) {
   return `${parts.year}-${parts.month}-${parts.day}T${hour}:${parts.minute}:${parts.second}+03:00`;
 }
 
+/** "20:30" → "20:30'da", "20:45" → "20:45'te": bulunma eki son okunan sayıya uyar. */
+export function clockLocativeTr(value) {
+  const [hour, minute] = String(value || "").split(":").map(Number);
+  if (!Number.isInteger(hour) || !Number.isInteger(minute)) return `${value}'da`;
+  const spoken = minute || hour;
+  const suffix = spoken % 10
+    ? ["", "de", "de", "te", "te", "te", "da", "de", "de", "da"][spoken % 10]
+    : { 0: "da", 10: "da", 20: "de", 30: "da", 40: "ta", 50: "de" }[spoken];
+  return `${value}'${suffix}`;
+}
+
 export const STR = {
   tr: {
     // Sözlüğün kendi dili. `text` nesnesi aşağıda dile bakması gereken her
@@ -144,7 +155,7 @@ export const STR = {
     whenBodyPast: (h, a, day, competition) => `${h} - ${a} maçı ${day} tarihinde${competition ? ` ${competition} kapsamında` : ""} oynandı.`,
     timeTitle: (h, a) => `${h} - ${a} maçı saat kaçta?`,
     timeTitlePast: (h, a) => `${h} - ${a} maçı saat kaçta başladı?`,
-    timeBody: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başlayacak.`,
+    timeBody: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${clockLocativeTr(hour)} başlayacak.`,
     timeBodyPast: (h, a, hour) => `${h} - ${a} maçı Türkiye saatiyle ${hour}'da başladı.`,
     channelTitle: (h, a) => `${h} - ${a} maçı hangi kanalda?`,
     channelTitlePast: (h, a) => `${h} - ${a} maçı hangi kanalda yayınlandı?`,
@@ -1171,6 +1182,8 @@ export function h2hSectionHtml(entries, ctx) {
  * "başlık doğru, tablo yanlış" durumu testle yakalanabilir.
  */
 export function standingsSectionHtml(resolved, ctx, options = {}) {
+  // Dört takımlı Süper Kupa'nın puan durumu ve gol krallığı yok; boş kutu basılmaz.
+  if (ctx.withoutTables) return "";
   const { locale, homeTeam, awayTeam } = ctx;
   const text = STR[locale];
   const standings = resolved || {};
@@ -1267,6 +1280,8 @@ export function scorersSectionHtml(players, ctx, options = {}) {
  * başlığı değiştirip veriyi olduğu gibi bırakmak bu hatanın ta kendisiydi.
  */
 export function leadersSectionHtml(leaders, ctx) {
+  // Dört takımlı Süper Kupa'nın puan durumu ve gol krallığı yok; boş kutu basılmaz.
+  if (ctx.withoutTables) return "";
   const { locale, base } = ctx;
   const text = STR[locale];
   const data = leaders || { status: "unknown-league", topScorers: [], topAssists: [] };

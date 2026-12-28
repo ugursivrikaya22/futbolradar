@@ -35,6 +35,12 @@ const { publishableNews } = require("../services/newsFeed.js");
 const { isThinAutomatedNews } = require("../services/newsIndexPolicy.js");
 // Yayıncı (logo dahil) ve kurum-yazar düğümü Türkçe tarafla aynı tek tanımdan gelir.
 const { DEFAULT_ARTICLE_IMAGE, organizationAuthorNode, publisherNode } = require("../services/newsArticleSchema.js");
+const {
+  buildNewsInternalLinks,
+  loadPlayerIndex,
+  renderNewsInternalLinksHtml
+} = require("../services/newsInternalLinks.js");
+const { publishedColumns } = require("../services/columnService.js");
 
 const root = process.cwd();
 const domain = "https://www.futbolradar.com";
@@ -74,16 +80,6 @@ function articleUrl(article) {
 function articleSources(article) {
   return (Array.isArray(article.sources) ? article.sources : [])
     .filter((source) => source && source.name && /^https?:\/\//i.test(String(source.url || "")));
-}
-
-function articleInternalLinks(article) {
-  return (Array.isArray(article.internalLinks) ? article.internalLinks : [])
-    .filter((link) =>
-      link &&
-      link.label &&
-      typeof link.href === "string" &&
-      !/^https?:\/\//i.test(link.href) &&
-      !/^javascript:/i.test(link.href));
 }
 
 /** Tarih İngilizce biçimde; Türkçe ay adı /en'e düşmesin. */
@@ -154,7 +150,14 @@ function pageHtml(article) {
     : "";
   const tags = Array.isArray(article.tags) ? article.tags.filter(Boolean) : [];
   const sources = articleSources(article);
-  const internalLinks = articleInternalLinks(article);
+  const internalLinks = buildNewsInternalLinks(article, {
+    locale: "en",
+    root,
+    pageFile: `en/news/${article.slug}.html`,
+    cache: targetHtmlCache,
+    players: englishPlayerIndex,
+    columns: englishColumns
+  });
   const bodyAnchors = Array.isArray(article.bodyAnchors) ? article.bodyAnchors : [];
   const body = (Array.isArray(article.body) ? article.body : [])
     .map((paragraph, index) => ({
@@ -173,9 +176,10 @@ function pageHtml(article) {
   const sourceHtml = sources.length
     ? `<section class="article-sources" aria-labelledby="article-sources-title"><h2 id="article-sources-title">Sources</h2><ul>${sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(source.name)}</a></li>`).join("")}</ul></section>`
     : "";
-  const internalLinksHtml = internalLinks.length
-    ? `<section class="article-sources" aria-labelledby="article-internal-links-title"><h2 id="article-internal-links-title">Related pages</h2><ul>${internalLinks.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`).join("")}</ul></section>`
-    : "";
+  const internalLinksHtml = renderNewsInternalLinksHtml(internalLinks, {
+    heading: "Related pages",
+    escapeHtml
+  });
 
   return `<!doctype html>
 <html lang="en">
@@ -201,6 +205,13 @@ function pageHtml(article) {
     <link rel="icon" href="../../favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="../../site.webmanifest" />
     <link rel="stylesheet" href="../../page.css" />
+    <style>
+.news-internal-links{max-width:100%;overflow-x:clip}
+.news-internal-links ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.news-internal-links li{max-width:100%;min-width:0}
+.news-internal-links a{display:inline-flex;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:390px){.news-internal-links ul{flex-direction:column}.news-internal-links a{width:100%}}
+    </style>
   </head>
   <body class="subpage">
 ${siteHeader({ base: "../../", locale: "en" })}
@@ -311,6 +322,9 @@ function updateSitemap(allArticles) {
  * kaydın kalıcı slug'ı kullanılır. Sıra `rankEnglishNews` sırasıdır, yani
  * aynı girdi her koşuda aynı çıktıyı verir.
  */
+const targetHtmlCache = new Map();
+const englishPlayerIndex = loadPlayerIndex(root, "en");
+const englishColumns = publishedColumns(JSON.parse(fs.readFileSync(path.join(root, "data", "columns.json"), "utf8")), { locale: "en" }).columns;
 const articles = withUniqueEnglishMetadata(rankEnglishNews(readNews().map(withVerifiedSpeaker).filter(isPublishableEnglish)));
 for (const article of articles) writeArticle(article);
 const removed = pruneRemoved(articles.map((article) => article.slug));

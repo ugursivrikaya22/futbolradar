@@ -15,8 +15,8 @@ import {
   officialLineupAlertHtml,
   isLineupAlertStale
 } from "./lib/matchCards.mjs";
-import { interleavePollPromo, pollPromoCardHtml } from "./lib/homePoll.mjs";
 import { renderStandingsTabsInner } from "./lib/standingsHomeWidget.mjs";
+import { homeNewsCarousel, hubItems, hubMatches, newsHubHtml } from "./lib/newsHub.mjs";
 import { homeBroadcastBoxHtml, dropFinishedMatches } from "./lib/broadcastBoxes.mjs";
 import { renderTrendCategoryTabs } from "./lib/trendPlayerCategoriesHtml.mjs";
 import { ROBOTS_INDEX, ROBOTS_META_RE, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
@@ -68,7 +68,6 @@ const { publishableNews, newsHref, isExternalHref } = require("../services/newsF
 // Haber durumu (Resmî / Görüşme / İddia / Haber) tek yerden gelir; İngilizce
 // taraf da aynı servisi kullanır, iki dil aynı ölçüyle etiketlenir.
 const { editorialStatusOf } = require("../services/editorialStatus.js");
-const { localizePoll, selectHomePoll } = require("../services/homePoll.js");
 // Transfer bandının seçim/sıralama kuralı da tek yerde; İngilizce bant da
 // aynı servisi kullanıyor.
 const { selectLiveTickerRecords } = require("../services/liveScoresTicker.js");
@@ -1763,24 +1762,6 @@ function newsCards(limit) {
   return newsCardList(limit, { freshOnly: true }).join("");
 }
 
-/**
- * HABERLER SAYFASI — TAM LİSTE, ANKET VİTRİN KARTI SERPİŞTİRİLMİŞ.
- *
- * Ana sayfanın 3 kartlık önizlemesi (`newsCards(3)`) BUNU kullanmaz: 3 kart
- * "her 6-8 karttan sonra" kuralına giremeyecek kadar az, gerekçe kullanıcı
- * onayında ("haberler.html — tam liste") netleşti.
- */
-function newsPageCards() {
-  const selection = selectHomePoll({
-    polls: require("../data/home-polls.json"),
-    teams: require("../data/teams.json")
-  });
-  const promo = selection.poll
-    ? pollPromoCardHtml(localizePoll(selection.poll, "tr"), { locale: "tr", status: selection.status, href: "./anketler.html" })
-    : "";
-  return interleavePollPromo(newsCardList(), promo);
-}
-
 function fixtureMatchRowHtml(match, round) {
   const status = normalizeMatchStatus(match.status);
   const statusSlug = FIXTURE_STATUS_SLUG[status] || "scheduled";
@@ -2254,6 +2235,32 @@ function homeTickerSlot() {
 
 const topPlayers = players.slice().sort((left, right) => Number(right.overallRating || 0) - Number(left.overallRating || 0));
 
+/** Haberler sayfasının ve ana sayfadaki kayan haberlerin ortak akışı. */
+function newsHubItems() {
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(root, "data", file), "utf8"));
+  return hubItems({
+    root,
+    now: Date.now(),
+    columns: require("../services/columnService.js").publishedColumns(read("columns.json")).columns,
+    radar: read("transfer-radar.json"),
+    articles: require("../services/newsFeed.js").publishableNews(read("news.json"))
+  });
+}
+
+/** Haber vitrinine giren yaklaşan büyük maçlar; sayfası üretilmemiş maç kart almaz. */
+function newsHubMatches() {
+  const read = (file) => JSON.parse(fs.readFileSync(path.join(root, "data", file), "utf8"));
+  const { applyVerifiedBroadcast, broadcastChannel } = require("../services/broadcastSchedule.js");
+  return hubMatches({
+    matches: [...read("matches.json"), ...read("fixture-calendar.json").matches],
+    now: Date.now(),
+    score: require("../services/matchRelevance.js").relevanceScore,
+    slugFor: require("../services/matchSeoPages.js").trSlugFor,
+    channelOf: (match) => broadcastChannel(applyVerifiedBroadcast(match)),
+    exists: (slug) => fs.existsSync(path.join(root, "mac", `${slug}.html`))
+  });
+}
+
 writePage("index.html", {
   "featured-match": staticFeaturedFixture(),
   "daily-headlines": dailyHeadlineCards(),
@@ -2290,6 +2297,7 @@ writePage("index.html", {
   // İki bağlantı birden: okuyucu bugünü de yarını da buradan açar. Yarın
   // sayfası yalnızca sitemap'te dursaydı hiçbir yerden bağlanmayan bir
   // sayfa olurdu (test-seo-integrity bunu "orphan" diye kırmızı yakar).
+  "home-news-carousel": homeNewsCarousel({ items: newsHubItems(), matches: newsHubMatches(), root }),
   "today-quicklink": '<a class="section-link" href="./bugun-hangi-mac-hangi-kanalda.html">Bugün hangi maç hangi kanalda?</a><a class="section-link" href="./yarinki-maclar-hangi-kanalda.html">Yarın hangi maçlar hangi kanalda?</a>',
   // "Bugünün Maç Yayınları" kutusu: yayın sayfasıyla AYNI maç listesi ve AYNI
   // kanal kuralı (scripts/lib/broadcastBoxes.mjs). Yalnızca kanal adı basılır;
@@ -2436,9 +2444,8 @@ writePage("canli-maclar.html", {
   "results-faq-schema": faqSchemaBlock(RESULTS_FAQ.canliMaclar)
 });
 
-writePage("haberler.html", {
-  "news-page": newsPageCards()
-}, fixtureFreshness);
+// Haberler sayfası: kayan manşet + akış + arşiv (scripts/lib/newsHub.mjs).
+writePage("haberler.html", {}, fixtureFreshness, { "news-hub": newsHubHtml({ items: newsHubItems(), matches: newsHubMatches(), root }) });
 
 /**
  * "Bugünün Maçları" sayfasının statik hâli: liste + SSS + yapılandırılmış

@@ -21,6 +21,7 @@
 
 const { promotedNewsId } = require('./newsPriority.js');
 const { editorialStatusOf, STATUS } = require("./editorialStatus.js");
+const { isThinAutomatedNews } = require("./newsIndexPolicy.js");
 
 /**
  * İNGİLİZCE BESLEMELER.
@@ -442,7 +443,7 @@ const COMPETITION_INTERNAL_LINKS = Object.freeze({
   MLS: [
     { label: "MLS table and fixtures", href: "../league/mls.html" },
     { label: "Match centre", href: "../match-centre.html" },
-    { label: "All soccer news", href: "../news.html" }
+    { label: "All football news", href: "../news.html" }
   ]
 });
 
@@ -1078,11 +1079,31 @@ function isPublishableEnglish(article) {
 /**
  * ÖNCELİK SIRASI.
  *
- * Önce tazelik değil ÖNEM: öncelikli turnuvalar üste çıkar, sonra tarih.
- * Bayat içerik geri plana alınır — `stalenessPenaltyHours` sonrası her
- * haber sıralamada aşağı iner, silinmez.
+ * /en akışının üstü editoryal ve taze haberlere aittir. İnce otomatik
+ * keşif kayıtları (`discovery` + gövde < 800, noindex) silinmez ama her
+ * zaman indekslenebilir editoryal haberlerin altında kalır — aksi hâlde
+ * 30 Kasım'da donmuş yüzlerce şablon kart, 28 Aralık tarihli taze
+ * editoryal İngilizce haberlerin üstüne çıkıyordu.
+ *
+ * Çeviri kökeni cezası küçüktür ve YALNIZCA taze (48 saat içi) kayıtlara
+ * uygulanır: aynı günkü İngilizce kaynaklı haberle çeviri arasında küçük
+ * bir fark yaratır, bayat kayıtların altına düşürmez.
+ *
+ * Grup içinde önce tarih, sonra öncelikli turnuva ve resmî durum sıralar.
+ * Bayat içerik geri plana alınır — eşik sonrası her 12 saat için puan
+ * düşer, haber silinmez.
  */
-const TRANSLATED_ORIGIN_PENALTY = 1000;
+const TRANSLATED_ORIGIN_PENALTY = 8;
+
+function istanbulDayKey(publishedMs) {
+  if (!Number.isFinite(publishedMs) || publishedMs <= 0) return "";
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Europe/Istanbul",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit"
+  }).format(new Date(publishedMs));
+}
 
 function rankEnglishNews(articles, options = {}) {
   const now = options.now ? new Date(options.now).getTime() : Date.now();
@@ -1094,25 +1115,44 @@ function rankEnglishNews(articles, options = {}) {
       const published = Date.parse(text(article.publishedAt));
       const ageHours = Number.isFinite(published) ? (now - published) / 3600000 : Number.MAX_SAFE_INTEGER;
       const priorityIndex = PRIORITY_COMPETITIONS.indexOf(article.competition || article.category);
+      const editorial = !isThinAutomatedNews(article);
+      const fresh = ageHours <= staleAfterHours;
       let score = 0;
       if (priorityIndex >= 0) score += 40 - priorityIndex * 2;
       if (article.editorialStatus === STATUS.OFFICIAL) score += 25;
       if (article.isBreaking) score += 20;
-      // KÖKEN. /en öncelikle İngilizce kaynaklı bir yayın; Türkçe masadan
-      // çevrilen haberler arkadan doldurur. Ceza öteki terimlerin toplam
-      // aralığından büyük seçildi, yani ayrım KESİN: tazelik ya da resmî
-      // olmak bir çeviriyi İngilizce kaynaklının üstüne çıkaramaz. Bedeli
-      // bilinçli — dün yazılmış bir UEFA duyurusu, bugünkü bir transfer
-      // çevirisinin üstünde kalır; karşılığında okur /en'e girdiğinde önce
-      // kendi basınını görür. Sıralama her iki grubun İÇİNDE aynı kurallarla
-      // sürer. `origin` taşımayan kayıt İngilizce kaynaklı sayılır, yani
-      // mevcut çağıranların davranışı birebir korunur.
-      if (article.origin === "translated") score -= TRANSLATED_ORIGIN_PENALTY;
+      // Taze çeviri, aynı günkü İngilizce kaynaklı haberin biraz gerisinde
+      // kalır. 48 saati aşmış kayıtlara bu ceza uygulanmaz.
+      if (article.origin === "translated" && fresh) score -= TRANSLATED_ORIGIN_PENALTY;
       // Bayatlık cezası: eşikten sonra her 12 saat için puan düşer.
       if (ageHours > staleAfterHours) score -= Math.min(60, ((ageHours - staleAfterHours) / 12) * 10);
-      return { article, score, published: Number.isFinite(published) ? published : 0 };
+      return {
+        article,
+        score,
+        editorial,
+        fresh,
+        day: istanbulDayKey(Number.isFinite(published) ? published : 0),
+        published: Number.isFinite(published) ? published : 0
+      };
     })
-    .sort((left, right) => Number(right.article.id === lead) - Number(left.article.id === lead) || right.score - left.score || right.published - left.published)
+    .sort((left, right) => {
+      const leadDelta = Number(right.article.id === lead) - Number(left.article.id === lead);
+      if (leadDelta) return leadDelta;
+      // Editoryal / indekslenebilir kayıt, ince noindex şablonun üstündedir.
+      const editorialDelta = Number(right.editorial) - Number(left.editorial);
+      if (editorialDelta) return editorialDelta;
+      // Aynı katmanda taze kayıt bayat kaydın üstündedir.
+      const freshDelta = Number(right.fresh) - Number(left.fresh);
+      if (freshDelta) return freshDelta;
+      // Aynı günkü taze kayıtlarda İngilizce kaynak, küçük farkla önde durur.
+      if (left.fresh && right.fresh && left.day && left.day === right.day) {
+        const leftTranslated = left.article.origin === "translated" ? 1 : 0;
+        const rightTranslated = right.article.origin === "translated" ? 1 : 0;
+        if (leftTranslated !== rightTranslated) return leftTranslated - rightTranslated;
+      }
+      // Tazelik, grup içindeki ikincil puanlardan önce gelir.
+      return right.published - left.published || right.score - left.score;
+    })
     .map((entry) => entry.article);
 }
 
@@ -1143,6 +1183,7 @@ module.exports = {
   jaccard,
   matchesExpectedDomain,
   rankEnglishNews,
+  TRANSLATED_ORIGIN_PENALTY,
   slugify,
   stableDigest
 };

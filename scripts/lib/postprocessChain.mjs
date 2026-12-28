@@ -240,6 +240,8 @@ export const POSTPROCESS_CHAIN = [
   { id: "privacy-notice", script: "inject-privacy-notice.mjs", args: [], timeoutMinutes: 2 },
   // Sitemap ↔ robots tutarlılığı: noindex URL sitemap'e girmez, köşe yazıları lastmod ile girer.
   { id: "sitemap-indexability", script: "sync-sitemap-indexability.mjs", args: [], timeoutMinutes: 2 },
+  // /rss.xml ve haber/köşe sayfalarındaki besleme bağlantısı (Discover "Takip et").
+  { id: "rss-feed", script: "generate-rss-feed.mjs", args: [], timeoutMinutes: 2 },
   // Birleşik urlset → türe göre çocuk haritalar + sitemap-index.xml (üretici sırasına dokunulmaz).
   { id: "sitemap-index", script: "sync-sitemap-index.mjs", args: [], timeoutMinutes: 2 },
   // Google Discover: haber/köşe yazısı sayfalarına 16:9 öne çıkan görsel,

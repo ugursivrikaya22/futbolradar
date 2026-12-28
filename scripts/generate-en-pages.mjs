@@ -71,6 +71,8 @@ const { isHomeFixture } = require("../services/homeFixtureVisibility.js");
 const { publishableNews, newsHref } = require("../services/newsFeed.js");
 const { publishedColumns } = require("../services/columnService.js");
 const { isPublishableEnglish, rankEnglishNews, withVerifiedSpeaker } = require("../services/englishNews.js");
+const { isThinAutomatedNews } = require("../services/newsIndexPolicy.js");
+const { categoryEn } = require("../services/sporxNews.js");
 const { pageShareHtml } = require("../services/columnShare.js");
 const { canonicalFromPath, columnShareHtml } = require("../services/columnShare.js");
 const { statusLabel, BREAKING_LABEL, editorialStatusOf } = require("../services/editorialStatus.js");
@@ -303,13 +305,19 @@ function englishStatusBadges(item) {
   return badges.join("");
 }
 
+/** Kart üstündeki etiket İngilizce olmalı; "Avrupa Futbolu" gibi Türkçe kategori adları yerelleşir. */
+function englishNewsKicker(item) {
+  const raw = item.team || item.competition || item.category || "FutbolRadar";
+  return categoryEn(raw) || raw;
+}
+
 /** Tek bir İngilizce haber kartı — iki bölüm de, iki köken de bunu kullanır. */
 function englishNewsCard(item) {
   const published = item.publishedAt || item.date || "";
   return `<a class="news-card" data-card="news" data-news="${escapeHtml(item.id || item.slug || "")}" data-origin="${escapeHtml(item.origin || "english-source")}" href="${escapeHtml(item.href)}">` +
     `<div class="news-card-meta">${englishStatusBadges(item)}` +
     `<time datetime="${escapeHtml(published)}">${escapeHtml(formatDate(published, LOCALE))}</time></div>` +
-    `<div><span class="card-kicker">${escapeHtml(item.team || item.competition || "FutbolRadar")}</span>` +
+    `<div><span class="card-kicker">${escapeHtml(englishNewsKicker(item))}</span>` +
     `<h3>${escapeHtml(item.title || "")}</h3><p>${escapeHtml(item.summary || "")}</p></div>` +
     `<div class="news-card-footer"><span>${escapeHtml(item.sourceName || "Source")}</span>` +
     `<span class="detail-link">Read the story</span></div></a>`;
@@ -1297,7 +1305,7 @@ function quickNavSection() {
  * kökenli haberler, tek sıralamada.
  */
 function newsSection() {
-  const items = englishNewsList.slice(0, 3);
+  const items = englishNewsList.filter((item) => !isThinAutomatedNews(item)).slice(0, 3);
   if (!items.length) return "";
   const cards = items.map(englishNewsCard).join("");
 
@@ -1613,7 +1621,7 @@ function homeGrowthSection() {
           <div class="grid tight">
             <article class="card"><span class="card-kicker">1 · Match day</span><h3>Goals, bookings and substitutions</h3><p>${escapeHtml("A goal, a booking or a substitution is written into the match page event list, and the live score follows the same feed. A short story or a graphic is added only when one is actually published.")}</p><a class="detail-link" href="./live-football-scores.html">Live scores</a></article>
             <article class="card"><span class="card-kicker">2 · Community</span><h3>Comments, when the store is open</h3><p>${escapeHtml("Comments are not open on every page. On a match page the box appears only when the comment store is available. Profanity and links are rejected, and a reported comment is reviewed. If the store is off, the box stays hidden.")}</p></article>
-            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/futbolradar", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
+            <article class="card"><span class="card-kicker">3 · Social</span><h3>Share and follow</h3><p>${escapeHtml("Share buttons on a page pass its link. Follow FutbolRadar on these accounts.")}</p>${social("https://x.com/Futbolradarcom", "X")}${social("https://www.instagram.com/futbolradar", "Instagram")}${social("https://www.youtube.com/@futbolradar", "YouTube")}</article>
           </div>
         </section>`;
 }
@@ -1729,7 +1737,7 @@ ${sectionLinks()}`;
     enPath: "en/live-football-scores.html",
     heroKicker: "Live",
     heroTitle: "Live Football Scores",
-    heroLead: "Live football scores and live soccer scores for the Turkish Süper Lig and European competitions — match states and minutes, in Türkiye time.",
+    heroLead: "Live football scores for the Turkish Süper Lig and European competitions — match states and minutes, in Türkiye time.",
     heroMeta: todayLabel,
     body,
     schema: schemaFor("liveScores", "en/live-football-scores.html", "CollectionPage")
@@ -2310,29 +2318,54 @@ ${sectionLinks()}`;
 /**
  * Haberler — tamamı İngilizce: çerçeve de, haberin kendisi de.
  *
- * LİSTE KESİLMİYOR. Eski 24'lük sınır, akışta yalnızca bir köken varken
- * görünmez bir kusurdu; iki köken birleşince gerçek bir kusura dönüştü:
- * İngilizce kaynaklı haber sayısı sınırı aştığı anda, arkada sıralanan
- * çeviriler listeye HİÇ giremiyordu — 450 sayfa üretilip site haritasına
- * yazılıyor ama okurun gidebileceği bir liste bağlantısı kalmıyordu.
- * Türkçe kardeşi (`haberler.html`) zaten akışın tamamını listeliyor;
- * buradaki kural da artık aynı. Sıralama değişmiyor: önce İngilizce
- * kaynaklılar, sonra çeviriler.
+ * ÜST AKIŞ EDİTORYAL. İnce `discovery` kayıtları noindex şablonlardır;
+ * yüzlercesi üst akışa yığılırsa taze editoryal haber görünmez. Üst
+ * bölüm indekslenebilir editoryal haberleri `rankEnglishNews` sırasıyla
+ * listeler. Tekil keşif URL'leri silinmez: altta ayrı bir arşiv
+ * bölümünde durur, böylece mevcut adresler kırılmaz.
  */
 function newsPage() {
-  // main artık haberlerin TAMAMINI listeliyor; site haritasıyla hub aynı
-  // kümeyi taşıdığı için öksüz sayfa kalmıyor.
-  const cardList = englishNewsList.map(englishNewsCard);
-  // Ana sayfanın 3 kartlık önizlemesinden farklı olarak bu TAM liste; anket
-  // vitrin kartı her 7 haberden sonra araya giriyor (gerekçe
-  // scripts/lib/homePoll.mjs#interleavePollPromo).
+  const editorial = englishNewsList.filter((item) => !isThinAutomatedNews(item));
+  const discovery = englishNewsList.filter((item) => isThinAutomatedNews(item));
+  const cardList = editorial.map(englishNewsCard);
   const cards = interleavePollPromo(cardList, pollPromoSection("./polls.html"));
+  const discoveryCards = discovery.map(englishNewsCard).join("");
+  const columns = englishColumnList()
+    .sort((left, right) => String(right.date || "").localeCompare(String(left.date || "")))
+    .slice(0, 3);
+  const columnCards = columns.map((column) => {
+    const english = englishColumn(column);
+    const href = escapeHtml(english
+      ? english.href
+      : `${BASE}${String(column.path || "").replace(/^\.?\//, "")}`);
+    const published = column.publishedAt || column.date || "";
+    return `<article class="column-card" data-card="column">
+        <h3><a href="${href}">${escapeHtml((english && english.title) || column.title || "")}</a></h3>
+        ${(english && english.excerpt) || column.excerpt ? `<p>${escapeHtml((english && english.excerpt) || column.excerpt)}</p>` : ""}
+        <div class="column-card-meta"><span>${escapeHtml(column.author || "FutbolRadar")}</span>
+        ${published ? `<time datetime="${escapeHtml(published)}">${escapeHtml(formatDate(published, LOCALE))}</time>` : ""}</div>
+        <a class="detail-link" href="${href}">Read the column</a>
+      </article>`;
+  }).join("");
 
   const body = `      <section class="data-panel" aria-labelledby="en-news-title">
         <h2 class="panel-title" id="en-news-title">Football agenda</h2>
         <div class="news-grid">${cards || `<p class="muted-copy">${escapeHtml(label("common.noData"))}</p>`}</div>
         <p class="muted-copy">Every story is published in English and links back to the source it was confirmed against — either written from an English-language source, or from our own Turkish desk. Each one carries a status — Official, In talks, Claim or Reported — so you can see how firm it is.</p>
       </section>
+      <section class="data-panel" aria-labelledby="en-news-columns-title">
+        <h2 class="panel-title" id="en-news-columns-title">English columns</h2>
+        <p class="muted-copy">Opinion from FutbolRadar writers, kept separate from the verified football news above. <a href="./columns.html">All English columns</a></p>
+        <div class="column-grid">${columnCards || `<p class="muted-copy">English columns will appear here when a piece is published in English.</p>`}</div>
+      </section>
+      ${discovery.length ? `<section class="data-panel" aria-labelledby="en-news-discovery-title">
+        <h2 class="panel-title" id="en-news-discovery-title">Automated updates</h2>
+        <p class="muted-copy">Short sourced updates generated from English-language reports. These pages stay available at their original addresses.</p>
+        <details>
+          <summary>Show ${discovery.length} automated updates</summary>
+          <div class="news-grid">${discoveryCards}</div>
+        </details>
+      </section>` : ""}
 ${sectionLinks()}`;
 
   return pageShell({
@@ -2342,7 +2375,7 @@ ${sectionLinks()}`;
     heroKicker: "News",
     heroTitle: "Football News",
     heroLead: "Turkish and world football, written in English with the source and status on every story.",
-    heroMeta: `${englishNewsList.length} stories`,
+    heroMeta: `${editorial.length} stories`,
     schema: schemaFor("news", "en/news.html", "CollectionPage"),
     body
   });
@@ -2454,14 +2487,16 @@ const EXTERNAL_PAGE_OWNERS = {
 fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const onlyHome = process.argv.includes("--only-home");
+const onlyNews = process.argv.includes("--only-news");
 const ONLY_HOME_KEYS = new Set(["home", "todaysMatches"]);
+const ONLY_NEWS_KEYS = new Set(["home", "news"]);
 
 let written = 0;
 for (const route of ROUTES) {
   const build = PAGE_BUILDERS[route.key];
   if (!build) {
     const owner = EXTERNAL_PAGE_OWNERS[route.key];
-    if (onlyHome) continue;
+    if (onlyHome || onlyNews) continue;
     if (!owner) {
       throw new Error(`Route "${route.key}" has no English page builder; the route map and the generator disagree.`);
     }
@@ -2473,6 +2508,7 @@ for (const route of ROUTES) {
     continue;
   }
   if (onlyHome && !ONLY_HOME_KEYS.has(route.key)) continue;
+  if (onlyNews && !ONLY_NEWS_KEYS.has(route.key)) continue;
   const target = path.join(root, route.en);
   let html = build();
   // `/en` eğik çizgisiz sunulur: göreli href'ler kök dizine düşmesin.
@@ -2487,7 +2523,7 @@ for (const route of ROUTES) {
 
 // Karşılık denetimi: eşlemedeki her Türkçe sayfa gerçekten var mı? Yoksa dil
 // kutusu 404'e bağlanır ve hreflang çifti tek yönlü kalır.
-const missingTurkish = onlyHome
+const missingTurkish = onlyHome || onlyNews
   ? []
   : ROUTES.filter((route) => !fs.existsSync(path.join(root, route.tr))).map((route) => route.tr);
 if (missingTurkish.length) {

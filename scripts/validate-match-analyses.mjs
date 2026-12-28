@@ -104,6 +104,12 @@ function checkOverconfidentLowData(record) {
   }
 }
 
+function isPlayed(record) {
+  const day = String(record.fixtureId || "").match(/\d{4}-\d{2}-\d{2}$/);
+  const kickoff = Date.parse(record.kickoff || record.matchDate || (day ? `${day[0]}T23:59:59+03:00` : ""));
+  return Number.isFinite(kickoff) && kickoff < Date.now();
+}
+
 function checkLineupIntegrity(record) {
   ["home", "away"].forEach((side) => {
     const lineup = record.probableLineups && record.probableLineups[side];
@@ -113,6 +119,9 @@ function checkLineupIntegrity(record) {
     const dupes = findDuplicates(ids);
     expect(dupes.length === 0, `${record.fixtureId}/${side}: duplicate player(s) in starting lineup: ${dupes.join(", ")}`);
 
+    // Oynanmış maçın kadro tahmini o günün kaydıdır; oyuncu sonradan kulüp
+    // değiştirince geçmiş analiz hatalı sayılmaz. Kural sıradaki maçları korur.
+    if (isPlayed(record)) return;
     const teamName = record[`${side}Context`] && record[`${side}Context`].teamName;
     for (const starter of lineup.starters) {
       if (!starter.id) continue;

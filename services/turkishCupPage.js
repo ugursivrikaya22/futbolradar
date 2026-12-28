@@ -31,11 +31,16 @@ function ordinal(n) {
   return ORDINAL[n] || `${n}th`;
 }
 
+// 5. eleme turundan sonrası adıyla anılır; "6. eleme turu" diye bir tur yok.
+const LATE_ROUNDS = { 6: ["Son 16 Turu", "round of 16"], 7: ["Çeyrek Final", "quarter-finals"], 8: ["Yarı Final", "semi-finals"], 9: ["Final", "final"] };
+
 function roundNameEn(round) {
+  if (LATE_ROUNDS[round]) return LATE_ROUNDS[round][1];
   return round ? `${ordinal(round)} qualifying round` : "";
 }
 
 function roundNameTr(round) {
+  if (LATE_ROUNDS[round]) return LATE_ROUNDS[round][0];
   return round ? `${round}. Eleme Turu` : "";
 }
 

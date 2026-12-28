@@ -1087,6 +1087,66 @@ const items = [
     dims: { demand: 0, trend: 0, turkey: 95, fit: 85, comp: 70, time: 15, links: 75, evergreen: 95 }
   }),
   opportunity({
+    id: "super-kupa-2027",
+    query: "süper kupa ne zaman hangi kanalda",
+    suggestedTitle: "Süper Kupa 2027 ne zaman, hangi kanalda?",
+    contentType: "evergreen-guide",
+    classifications: ["informational", "match-intent"],
+    decision: "new",
+    plannedSlug: "super-kupa-2027-ne-zaman-hangi-kanalda",
+    publishWindow: "2026-12-27",
+    linkTargets: ["galatasaray-maclari.html", "fenerbahce-maclari.html", "trabzonspor-maclari.html", "bugun-hangi-mac-hangi-kanalda.html"],
+    evidence: [
+      MR("https://www.tff.org/default.aspx?pageID=267&ftxtID=52116", "TFF programı: yarı finaller 4-5 Ocak, final 9 Ocak 2027, 20.30. Arama hacmi ölçülmedi; boyutlar editoryal tahmindir.")
+    ],
+    dims: { demand: 70, trend: 85, turkey: 100, fit: 95, comp: 40, time: 95, links: 80, evergreen: 20 }
+  }),
+  opportunity({
+    id: "super-lig-ikinci-yari",
+    query: "süper lig ikinci yarı ne zaman başlıyor",
+    suggestedTitle: "Süper Lig ikinci yarı ne zaman başlıyor?",
+    contentType: "evergreen-guide",
+    classifications: ["informational", "evergreen"],
+    decision: "new",
+    plannedSlug: "super-lig-ikinci-yari-ne-zaman-basliyor",
+    publishWindow: "2026-12-27",
+    linkTargets: ["super-lig-fikstur.html", "super-lig-puan-durumu.html", "super-kupa-2027-ne-zaman-hangi-kanalda.html"],
+    evidence: [
+      MR("https://www.milliyet.com.tr/skorer/super-ligde-17-18-ve-19-haftalarin-programi-aciklandi-7719050", "TFF programı: 17. hafta 15-18 Ocak 2027. Arama hacmi ölçülmedi; boyutlar editoryal tahmindir.")
+    ],
+    dims: { demand: 70, trend: 80, turkey: 95, fit: 95, comp: 40, time: 85, links: 80, evergreen: 20 }
+  }),
+  opportunity({
+    id: "super-lig-yabanci-kurali",
+    query: "süper lig yabancı kuralı 10+4",
+    suggestedTitle: "Süper Lig'de yabancı kuralı ne, 10+4 ne demek?",
+    contentType: "evergreen-guide",
+    classifications: ["informational", "evergreen"],
+    decision: "new",
+    plannedSlug: "super-lig-yabanci-kurali-2026-2027",
+    publishWindow: "2026-12-27",
+    linkTargets: ["super-lig-kadrolari-2026-2027.html", "transfer-donemi-2026-27.html", "transfer-radari.html"],
+    evidence: [
+      MR("https://www.haberler.com/spor/tff-yabanci-kuralini-resmi-olarak-duyurdu-19868072-haberi/", "TFF kuralı: en fazla 14 yabancı, 10+4. Arama hacmi ölçülmedi; boyutlar editoryal tahmindir.")
+    ],
+    dims: { demand: 70, trend: 80, turkey: 95, fit: 95, comp: 40, time: 85, links: 80, evergreen: 80 }
+  }),
+  opportunity({
+    id: "sampiyonlar-ligi-ilk-8",
+    query: "şampiyonlar ligi ilk 8 e girince ne oluyor",
+    suggestedTitle: "Şampiyonlar Ligi'nde ilk 8'e girince ne oluyor?",
+    contentType: "evergreen-guide",
+    classifications: ["informational", "evergreen"],
+    decision: "new",
+    plannedSlug: "sampiyonlar-ligi-ilk-8-kurali",
+    publishWindow: "2026-12-27",
+    linkTargets: ["sampiyonlar-ligi-puan-durumu.html", "avrupa-ligi-ilk-8-kurali.html", "galatasaray-maclari.html", "fenerbahce-maclari.html"],
+    evidence: [
+      MR("https://documents.uefa.com/r/Regulations-of-the-UEFA-Champions-League-2026/27/Article-17-Match-system-league-phase-Online", "UEFA madde 17: 1-8 son 16, 9-24 play-off, 25-36 elenir. Arama hacmi ölçülmedi; boyutlar editoryal tahmindir.")
+    ],
+    dims: { demand: 70, trend: 80, turkey: 95, fit: 95, comp: 40, time: 85, links: 80, evergreen: 90 }
+  }),
+  opportunity({
     id: "mls-2027-sprint-sezonu",
     query: "mls 2027 season start date",
     suggestedTitle: "MLS 2027 ne zaman başlıyor? Sprint Sezonu takvimi",

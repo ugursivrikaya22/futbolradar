@@ -8,12 +8,14 @@ const { SOURCE_LINK_REL } = createRequire(import.meta.url)("../services/sourceLi
 // (canlıda 404 veren iki bağlantı) yapısal olarak imkânsız.
 const { publishableNews } = createRequire(import.meta.url)("../services/newsFeed.js");
 const { teamHubFile } = createRequire(import.meta.url)("../services/teamHubLinks.js");
-const { internalHref } = createRequire(import.meta.url)("../services/siteLinks.js");
 // Haber durumu rozeti — İngilizce tarafla aynı servis, aynı ölçü.
+const { columnShareHtml } = createRequire(import.meta.url)("../services/columnShare.js");
 const { editorialStatusOf } = createRequire(import.meta.url)("../services/editorialStatus.js");
 const { writeDynamicRoutePairs } = createRequire(import.meta.url)("../services/i18n.js");
 import { siteHeader, siteFooter, escapeLayoutHtml as escapeHtml } from "./lib/layout.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
+import { newsCoverPng } from "./lib/articleImage.mjs";
+import { writeNewsCard } from "./lib/newsCard.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { NEWS_SITEMAP_FILE, NEWS_SITEMAP_SOURCE_FILE, buildNewsSitemap, columnNewsItems } from "./lib/newsSitemap.mjs";
 // Discover: 16:9 öne çıkan görsel + og:image/JSON-LD image (bkz. lib).
@@ -21,6 +23,11 @@ import { withDiscoverMedia } from "./lib/discoverMedia.mjs";
 // Otomatik keşif kaynaklı, şablon metinli ince haberler indekslenmez (bkz. servis).
 const { isThinAutomatedNews } = createRequire(import.meta.url)("../services/newsIndexPolicy.js");
 const { publishedColumns } = createRequire(import.meta.url)("../services/columnService.js");
+const {
+  buildNewsInternalLinks,
+  loadPlayerIndex,
+  renderNewsInternalLinksHtml
+} = createRequire(import.meta.url)("../services/newsInternalLinks.js");
 // Yayıncı (logo dahil) ve kurum-yazar düğümü tek tanımdan gelir.
 const { DEFAULT_ARTICLE_IMAGE, organizationAuthorNode, publisherNode } = createRequire(import.meta.url)("../services/newsArticleSchema.js");
 
@@ -78,6 +85,7 @@ const PAGE_COPY = {
     breadcrumbLabel: "Sayfa yolu", home: "Ana Sayfa",
     indexLabel: "Haberler", indexPath: "haberler.html",
     sources: "Kaynaklar", internalLinks: "İlgili bağlantılar",
+    keyPoints: "Kısaca", moreNews: "Bunlar da var",
     updateNote: "Güncellenecek", updatedPrefix: "Güncelleme",
     defaultCategory: "Futbol Gündemi", noDate: "Tarih bekleniyor",
     stripAgenda: "Gündem", stripAll: "Tüm haberler",
@@ -90,6 +98,7 @@ const PAGE_COPY = {
     breadcrumbLabel: "Breadcrumb", home: "Home",
     indexLabel: "News", indexPath: "en/news.html",
     sources: "Sources", internalLinks: "Related pages",
+    keyPoints: "The short version", moreNews: "More news",
     updateNote: "To be updated", updatedPrefix: "Updated",
     defaultCategory: "Football Agenda", noDate: "Date to be confirmed",
     stripAgenda: "Agenda", stripAll: "All news",
@@ -157,21 +166,6 @@ function sourceLabel(source, locale) {
   }
 }
 
-function articleInternalLinks(article) {
-  return (Array.isArray(article.internalLinks) ? article.internalLinks : [])
-    .filter((link) =>
-      link &&
-      link.label &&
-      typeof link.href === "string" &&
-      !/^https?:\/\//i.test(link.href) &&
-      !/^javascript:/i.test(link.href))
-    // Kayıtlı hedef 301'liyse (ör. "../galatasaray-puan-durumu.html") zincirin
-    // son adresine bağlanır; haber sayfaları haber/ altında.
-    .map((link) => (link.href.startsWith("../")
-      ? { ...link, href: internalHref(link.href.slice(3), { from: "haber/_.html" }) }
-      : link));
-}
-
 /** İngilizce takım sayfası; yoksa İngilizce takım listesi. */
 function teamPageEn(article) {
   const slug = slugify(article.team || "");
@@ -207,6 +201,12 @@ function formatDate(value, locale = "tr") {
   }).format(date) + copy.timeSuffix;
 }
 
+/** Türkçe haber takım kapağını, İngilizce haber mevcut genel kartı kullanır. */
+function articleImage(article, locale = "tr") {
+  const cover = locale === "tr" ? newsCoverPng(article, root) : null;
+  return cover ? `${domain}/${cover}` : DEFAULT_ARTICLE_IMAGE;
+}
+
 function publishableArticles() {
   return publishableNews(news);
 }
@@ -224,7 +224,7 @@ function jsonLd(article, locale = "tr") {
     // sonucunda bu alanlar basılır. Dil etiketi metnin diliyle uyuşmalı.
     inLanguage: copy.inLanguage,
     mainEntityOfPage: articleUrl(article, locale),
-    image: DEFAULT_ARTICLE_IMAGE,
+    image: articleImage(article, locale),
     author: organizationAuthorNode(),
     publisher: publisherNode(),
     keywords: Array.isArray(article.tags) ? article.tags.join(", ") : undefined,
@@ -290,6 +290,52 @@ function statusBadges(article, locale = "tr") {
   return badges.join("");
 }
 
+/** Son 45 günün haberi konusuna göre çizilen görseli, arşiv kulüp kapağını taşır. */
+const CARD_DAYS = 45;
+function newsVisual(article) {
+  if (Date.now() - Date.parse(article.publishedAt) <= CARD_DAYS * 864e5) {
+    return writeNewsCard(root, { key: articleSlug(article), type: "haber", title: article.title, summary: article.summary || article.spot, teams: [article.team, article.category] });
+  }
+  return newsCoverPng(article, root)?.replace(/\.png$/, ".svg") || null;
+}
+
+/** "Kısaca" kutusu: `keyPoints` alanı olan haberde, sayfanın dilindeki maddeler. */
+function keyPointsHtml(article, copy, locale) {
+  const points = (locale === "en" ? article.enKeyPoints || article.en?.keyPoints : article.keyPoints) || [];
+  if (!points.length) return "";
+  return `<aside class="news-brief" aria-labelledby="news-brief-title"><h2 id="news-brief-title">${escapeHtml(copy.keyPoints)}</h2><ul>${points.map((point) => `<li>${escapeHtml(point)}</li>`).join("")}</ul></aside>`;
+}
+
+/**
+ * Yazının altındaki üç haber. Tarihe en yakın olanlar seçilir, aynı takımın
+ * haberi öne geçer; böylece yeni haber eklendiğinde arşivdeki binlerce
+ * bağlantı değişmez.
+ */
+function moreNewsHtml(article, locale, copy) {
+  const time = Date.parse(article.publishedAt);
+  const distance = (other) => Math.abs(Date.parse(other.publishedAt) - time) + (other.team === article.team ? 0 : 3 * 864e5);
+  const picks = publishableNews(news, { locale })
+    .filter((other) => other.id !== article.id && Number.isFinite(Date.parse(other.publishedAt)) && !isThinAutomatedNews(other))
+    .sort((a, b) => distance(a) - distance(b)).slice(0, 3);
+  if (!picks.length || !Number.isFinite(time)) return "";
+  return `<section class="news-more" aria-labelledby="news-more-title"><h2 id="news-more-title">${escapeHtml(copy.moreNews)}</h2><ul>${picks.map((other) => `<li><a href="./${escapeHtml(articleSlug(other))}"><img src="${locale === "en" ? "../../" : "../"}${newsVisual(other)}" alt="" width="1200" height="630" loading="lazy" decoding="async" /><strong>${escapeHtml(other.title)}</strong></a></li>`).join("")}</ul></section>`;
+}
+
+const NEWS_STYLE = `<style>
+.news-cover{margin:0;border-radius:var(--radius-lg,14px);overflow:hidden}.news-cover img{display:block;width:100%;height:auto;aspect-ratio:40/21;object-fit:cover}
+.news-brief{padding:16px 18px;border-left:4px solid var(--green,#0b8f5a);border-radius:var(--radius,8px);background:var(--surface-soft,rgba(11,143,90,.08))}
+.news-brief h2,.news-more h2{margin:0 0 8px;font-size:1.0625rem}.news-brief ul{margin:0;padding-left:18px;display:grid;gap:6px;line-height:1.5}
+.news-more ul{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:16px;margin:0;padding:0;list-style:none}
+.news-more a{display:grid;gap:8px;color:inherit;text-decoration:none}.news-more a:hover strong{text-decoration:underline}
+.news-more img{width:100%;height:auto;aspect-ratio:40/21;object-fit:cover;border-radius:var(--radius,8px)}.news-more strong{line-height:1.35}
+@media(max-width:520px){.news-more a{grid-template-columns:112px 1fr;align-items:center}}
+.news-internal-links{max-width:100%;overflow-x:clip}
+.news-internal-links ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.news-internal-links li{max-width:100%;min-width:0}
+.news-internal-links a{display:inline-flex;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:390px){.news-internal-links ul{flex-direction:column}.news-internal-links a{width:100%}}
+</style>`;
+
 function pageHtml(article, locale = "tr") {
   if (locale === "tr" && article.liveMatchNews === "1584424") {
     return createRequire(import.meta.url)("../services/matchNews.js").renderPage();
@@ -311,11 +357,17 @@ function pageHtml(article, locale = "tr") {
     : "";
   const tags = Array.isArray(article.tags) ? article.tags.filter(Boolean) : [];
   const sources = articleSources(article);
-  // `internalLinks` etiketleri ve hedefleri Türkçe ("Galatasaray oyuncu
-  // radarı" → `galatasaray-oyuncu-radari.html`). İngilizce sayfada hem
-  // metin hem varış Türkçe olacağı için bu blok basılmaz; alt şeritteki
-  // İngilizce rotalar okuyucuyu zaten devam ettiriyor.
-  const internalLinks = locale === "en" ? [] : articleInternalLinks(article);
+  // İç bağlantılar sayfanın dilinde, diskte duran ve indekslenebilir
+  // hedeflere gider. İngilizce sayfada Türkçe `internalLinks` kullanılmaz;
+  // futbolcu / köşe / takım eşleri `en/` altından doğrulanır.
+  const internalLinks = buildNewsInternalLinks(article, {
+    locale,
+    root,
+    pageFile: articleFile(article, locale),
+    cache: targetHtmlCache,
+    players: locale === "en" ? englishPlayerIndex : turkishPlayerIndex,
+    columns: locale === "en" ? englishColumns : turkishColumns
+  });
   const bodyAnchors = Array.isArray(article.bodyAnchors) ? article.bodyAnchors : [];
   const body = article.body
     .map((paragraph, index) => ({
@@ -343,9 +395,11 @@ function pageHtml(article, locale = "tr") {
   const sourceHtml = sources.length
     ? `<section class="article-sources" aria-labelledby="article-sources-title"><h2 id="article-sources-title">${escapeHtml(copy.sources)}</h2><ul>${sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(sourceLabel(source, locale))}</a></li>`).join("")}</ul></section>`
     : "";
-  const internalLinksHtml = internalLinks.length
-    ? `<section class="article-sources" aria-labelledby="article-internal-links-title"><h2 id="article-internal-links-title">${escapeHtml(copy.internalLinks)}</h2><ul>${internalLinks.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`).join("")}</ul></section>`
-    : "";
+  const cover = newsVisual(article);
+  const internalLinksHtml = renderNewsInternalLinksHtml(internalLinks, {
+    heading: copy.internalLinks,
+    escapeHtml
+  });
 
   return `<!doctype html>
 <html lang="${copy.lang}">
@@ -362,15 +416,16 @@ function pageHtml(article, locale = "tr") {
     <meta property="og:url" content="${escapeHtml(url)}" />
     <meta property="og:title" content="${escapeHtml(title)}" />
     <meta property="og:description" content="${escapeHtml(description)}" />
-    <meta property="og:image" content="${domain}/assets/og-image.png" />
+    <meta property="og:image" content="${articleImage(article, locale)}" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="${escapeHtml(title)}" />
     <meta name="twitter:description" content="${escapeHtml(description)}" />
-    <meta name="twitter:image" content="${domain}/assets/og-image.png" />
+    <meta name="twitter:image" content="${articleImage(article, locale)}" />
     <script type="application/ld+json">${JSON.stringify(jsonLd(article, locale))}</script>
     <link rel="icon" href="${base}favicon.svg" type="image/svg+xml" />
     <link rel="manifest" href="${base}site.webmanifest" />
     <link rel="stylesheet" href="${base}page.css" />
+    ${NEWS_STYLE}
   </head>
   <body class="subpage">
 ${siteHeader({ base, locale })}
@@ -383,13 +438,17 @@ ${siteHeader({ base, locale })}
           <p class="lead">${escapeHtml(article.spot || article.summary || description)}</p>
           ${tagHtml}
         </header>
+        ${cover ? `<figure class="news-cover"><img src="${base}${cover}" alt="" width="1200" height="630" fetchpriority="high" decoding="async" /></figure>` : ""}
         ${updateNoteHtml}
+        ${keyPointsHtml(article, copy, locale)}
         <div class="column-body">
         ${body}
         </div>
         ${internalLinksHtml}
         ${sourceHtml}
       </article>
+      ${columnShareHtml({ url, title: article.title, locale })}
+      ${moreNewsHtml(article, locale, copy)}
       <section class="source-strip" aria-label="${escapeHtml(copy.breadcrumbLabel)}">
         <div><span>${escapeHtml(copy.stripAgenda)}</span><b><a href="${base}${copy.indexPath}">${escapeHtml(copy.stripAll)}</a></b></div>
         <div><span>${escapeHtml(copy.stripTeam)}</span><b><a href="${base}${escapeHtml(locale === "en" ? teamPageEn(article) : teamPage(article))}">${escapeHtml(article.team || copy.stripTeamFallback)}</a></b></div>
@@ -480,6 +539,11 @@ function updateNewsSitemap(articles) {
 
 const selectedId = process.argv.find(arg => arg.startsWith('--id='))?.slice(5);
 const newsSitemapOnly = process.argv.includes("--news-sitemap-only");
+const targetHtmlCache = new Map();
+const turkishPlayerIndex = newsSitemapOnly ? [] : loadPlayerIndex(root, "tr");
+const englishPlayerIndex = newsSitemapOnly ? [] : loadPlayerIndex(root, "en");
+const turkishColumns = newsSitemapOnly ? [] : publishedColumns(JSON.parse(fs.readFileSync(path.join(root, "data", "columns.json"), "utf8")), { locale: "tr" }).columns;
+const englishColumns = newsSitemapOnly ? [] : publishedColumns(JSON.parse(fs.readFileSync(path.join(root, "data", "columns.json"), "utf8")), { locale: "en" }).columns;
 const articles = publishableArticles().filter(article => !selectedId || article.id === selectedId);
 if (!newsSitemapOnly) {
   for (const article of articles) {
