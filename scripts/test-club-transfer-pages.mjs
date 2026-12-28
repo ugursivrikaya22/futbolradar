@@ -50,6 +50,12 @@ assert.equal(clubDateModified(split, "fenerbahce"), "2027-01-05");
 assert.match(januarySection(split, { id: "galatasaray", name: "Galatasaray" }), /datetime="2027-01-03"/);
 assert.doesNotMatch(januarySection(split, { id: "galatasaray", name: "Galatasaray" }), /datetime="2027-01-05"/);
 
+// "Son 24 saat" bugüne göre: üç günlük kayıt yeni diye sunulmaz.
+const recentOf = (at) => januarySection(split, { id: "galatasaray", name: "Galatasaray" }, Date.parse(at)).match(/id="son-24-saat"[\s\S]*?<\/section>/)[0];
+assert.match(recentOf("2027-01-04T12:00:00+03:00"), /GS metin/, "dünkü kayıt görünür");
+assert.doesNotMatch(recentOf("2027-01-06T12:00:00+03:00"), /GS metin/, "eski kayıt son 24 saatte görünmez");
+assert.match(recentOf("2027-01-06T12:00:00+03:00"), /yeni kayıt yok\. Son kayıt/);
+
 // Beşiktaş enjeksiyonu yinelenmez.
 const once = injectJanuary("<main><header><h1>B</h1></header><section></section></main>", radar, { id: "besiktas", name: "Beşiktaş" });
 const twice = injectJanuary(once, radar, { id: "besiktas", name: "Beşiktaş" });
