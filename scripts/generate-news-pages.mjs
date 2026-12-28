@@ -8,7 +8,6 @@ const { SOURCE_LINK_REL } = createRequire(import.meta.url)("../services/sourceLi
 // (canlıda 404 veren iki bağlantı) yapısal olarak imkânsız.
 const { publishableNews } = createRequire(import.meta.url)("../services/newsFeed.js");
 const { teamHubFile } = createRequire(import.meta.url)("../services/teamHubLinks.js");
-const { internalHref } = createRequire(import.meta.url)("../services/siteLinks.js");
 // Haber durumu rozeti — İngilizce tarafla aynı servis, aynı ölçü.
 const { columnShareHtml } = createRequire(import.meta.url)("../services/columnShare.js");
 const { editorialStatusOf } = createRequire(import.meta.url)("../services/editorialStatus.js");
@@ -22,6 +21,11 @@ import { NEWS_SITEMAP_FILE, NEWS_SITEMAP_SOURCE_FILE, buildNewsSitemap, columnNe
 // Otomatik keşif kaynaklı, şablon metinli ince haberler indekslenmez (bkz. servis).
 const { isThinAutomatedNews } = createRequire(import.meta.url)("../services/newsIndexPolicy.js");
 const { publishedColumns } = createRequire(import.meta.url)("../services/columnService.js");
+const {
+  buildNewsInternalLinks,
+  loadPlayerIndex,
+  renderNewsInternalLinksHtml
+} = createRequire(import.meta.url)("../services/newsInternalLinks.js");
 // Yayıncı (logo dahil) ve kurum-yazar düğümü tek tanımdan gelir.
 const { DEFAULT_ARTICLE_IMAGE, organizationAuthorNode, publisherNode } = createRequire(import.meta.url)("../services/newsArticleSchema.js");
 
@@ -158,21 +162,6 @@ function sourceLabel(source, locale) {
   } catch {
     return publisher || name;
   }
-}
-
-function articleInternalLinks(article) {
-  return (Array.isArray(article.internalLinks) ? article.internalLinks : [])
-    .filter((link) =>
-      link &&
-      link.label &&
-      typeof link.href === "string" &&
-      !/^https?:\/\//i.test(link.href) &&
-      !/^javascript:/i.test(link.href))
-    // Kayıtlı hedef 301'liyse (ör. "../galatasaray-puan-durumu.html") zincirin
-    // son adresine bağlanır; haber sayfaları haber/ altında.
-    .map((link) => (link.href.startsWith("../")
-      ? { ...link, href: internalHref(link.href.slice(3), { from: "haber/_.html" }) }
-      : link));
 }
 
 /** İngilizce takım sayfası; yoksa İngilizce takım listesi. */
@@ -338,6 +327,11 @@ const NEWS_STYLE = `<style>
 .news-more a{display:grid;gap:8px;color:inherit;text-decoration:none}.news-more a:hover strong{text-decoration:underline}
 .news-more img{width:100%;height:auto;aspect-ratio:40/21;object-fit:cover;border-radius:var(--radius,8px)}.news-more strong{line-height:1.35}
 @media(max-width:520px){.news-more a{grid-template-columns:112px 1fr;align-items:center}}
+.news-internal-links{max-width:100%;overflow-x:clip}
+.news-internal-links ul{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.news-internal-links li{max-width:100%;min-width:0}
+.news-internal-links a{display:inline-flex;max-width:100%;box-sizing:border-box;white-space:normal;overflow-wrap:anywhere;word-break:break-word}
+@media(max-width:390px){.news-internal-links ul{flex-direction:column}.news-internal-links a{width:100%}}
 </style>`;
 
 function pageHtml(article, locale = "tr") {
@@ -361,11 +355,17 @@ function pageHtml(article, locale = "tr") {
     : "";
   const tags = Array.isArray(article.tags) ? article.tags.filter(Boolean) : [];
   const sources = articleSources(article);
-  // `internalLinks` etiketleri ve hedefleri Türkçe ("Galatasaray oyuncu
-  // radarı" → `galatasaray-oyuncu-radari.html`). İngilizce sayfada hem
-  // metin hem varış Türkçe olacağı için bu blok basılmaz; alt şeritteki
-  // İngilizce rotalar okuyucuyu zaten devam ettiriyor.
-  const internalLinks = locale === "en" ? [] : articleInternalLinks(article);
+  // İç bağlantılar sayfanın dilinde, diskte duran ve indekslenebilir
+  // hedeflere gider. İngilizce sayfada Türkçe `internalLinks` kullanılmaz;
+  // futbolcu / köşe / takım eşleri `en/` altından doğrulanır.
+  const internalLinks = buildNewsInternalLinks(article, {
+    locale,
+    root,
+    pageFile: articleFile(article, locale),
+    cache: targetHtmlCache,
+    players: locale === "en" ? englishPlayerIndex : turkishPlayerIndex,
+    columns: locale === "en" ? englishColumns : turkishColumns
+  });
   const bodyAnchors = Array.isArray(article.bodyAnchors) ? article.bodyAnchors : [];
   const body = article.body
     .map((paragraph, index) => ({
@@ -394,9 +394,10 @@ function pageHtml(article, locale = "tr") {
     ? `<section class="article-sources" aria-labelledby="article-sources-title"><h2 id="article-sources-title">${escapeHtml(copy.sources)}</h2><ul>${sources.map((source) => `<li><a href="${escapeHtml(source.url)}" target="_blank" rel="${SOURCE_LINK_REL}">${escapeHtml(sourceLabel(source, locale))}</a></li>`).join("")}</ul></section>`
     : "";
   const cover = newsVisual(article);
-  const internalLinksHtml = internalLinks.length
-    ? `<section class="article-sources" aria-labelledby="article-internal-links-title"><h2 id="article-internal-links-title">${escapeHtml(copy.internalLinks)}</h2><ul>${internalLinks.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.label)}</a></li>`).join("")}</ul></section>`
-    : "";
+  const internalLinksHtml = renderNewsInternalLinksHtml(internalLinks, {
+    heading: copy.internalLinks,
+    escapeHtml
+  });
 
   return `<!doctype html>
 <html lang="${copy.lang}">
@@ -536,6 +537,11 @@ function updateNewsSitemap(articles) {
 
 const selectedId = process.argv.find(arg => arg.startsWith('--id='))?.slice(5);
 const newsSitemapOnly = process.argv.includes("--news-sitemap-only");
+const targetHtmlCache = new Map();
+const turkishPlayerIndex = newsSitemapOnly ? [] : loadPlayerIndex(root, "tr");
+const englishPlayerIndex = newsSitemapOnly ? [] : loadPlayerIndex(root, "en");
+const turkishColumns = newsSitemapOnly ? [] : publishedColumns(JSON.parse(fs.readFileSync(path.join(root, "data", "columns.json"), "utf8")), { locale: "tr" }).columns;
+const englishColumns = newsSitemapOnly ? [] : publishedColumns(JSON.parse(fs.readFileSync(path.join(root, "data", "columns.json"), "utf8")), { locale: "en" }).columns;
 const articles = publishableArticles().filter(article => !selectedId || article.id === selectedId);
 if (!newsSitemapOnly) {
   for (const article of articles) {
