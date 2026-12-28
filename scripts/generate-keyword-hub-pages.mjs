@@ -29,7 +29,7 @@ import { createRequire } from "node:module";
 import { siteFooter, siteHeader } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
-import { JANUARY_CSS, clubMoves, injectJanuary, januaryAnswer, januarySection, readRadar } from "./lib/clubJanuary.mjs";
+import { JANUARY_CSS, clubDateModified, clubMoves, injectJanuary, januaryAnswer, januarySection, readRadar } from "./lib/clubJanuary.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://www.futbolradar.com";
@@ -279,7 +279,7 @@ function clubTransferPage({ id, name, file }) {
   const outs = own.filter((t) => t.fromTeam === name);
   const headlines = news.filter((n) => n.status === "verified" && (n.team === name || n.category === name || String(n.title).includes(name)) && TRANSFER_RE.test(`${n.title} ${n.summary}`) && exists(`haber/${n.slug}.html`))
     .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 8);
-  const dateModified = maxDay(radar.dateModified, ...own.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)));
+  const dateModified = maxDay(clubDateModified(radar, id), ...own.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)));
   const headers = ["Tarih", "Oyuncu", "Kulüp", "Tür", "Bedel", "Kaynak"];
   const moves = clubMoves(radar, id);
   const faq = [
@@ -365,7 +365,11 @@ function cupPage() {
   const file = "turkiye-kupasi-fikstur.html";
   const calendarRows = cup.roundCalendar.map((r) => `<tr><th scope="row">${esc(r.round)}</th><td>${esc(r.dates)}</td></tr>`);
   const roundKeys = Object.keys(cup.rounds).sort().reverse();
-  const roundsHtml = roundKeys.map((key) => `<section class="evergreen-section" aria-labelledby="tk-${esc(key[0])}"><h2 id="tk-${esc(key[0])}">${esc(key)} maçları (${cup.rounds[key].length})</h2>${table(["Tarih / saat", "Ev sahibi", "Skor", "Deplasman"], cup.rounds[key].map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(m.home)}</td><td>${esc(m.score || "Oynanmadı")}</td><td>${esc(m.away)}</td></tr>`), `Ziraat Türkiye Kupası ${key} (TFF)`)}</section>`).join("");
+  // Kurası çekilmiş, TFF fikstürüne maçları henüz girilmemiş tur: eşleşmeler kura kaydından.
+  const next = cup.nextRound && cup.nextRound.drawn && !cup.tffRounds.some((r) => r.round === cup.nextRound.round) ? cup.nextRound : null;
+  const nextHtml = next ? `<section class="evergreen-section" aria-labelledby="tk-next"><h2 id="tk-next">Son 16 turu eşleşmeleri</h2>${table(["Ev sahibi", "Deplasman"], next.pairings.map(([home, away]) => `<tr><th scope="row">${esc(home)}</th><td>${esc(away)}</td></tr>`), "Ziraat Türkiye Kupası son 16 turu, 12-14 Ocak 2027")}<p class="evergreen-note">Tek maç oynanıyor. Kazanan 8 takım çeyrek finale çıkıyor. Gün ve saatler TFF açıklayınca eklenecek.</p></section>` : "";
+  const roundTitle = (key) => ({ "6. eleme turu": "Son 16 turu", "7. eleme turu": "Çeyrek final" })[key] || key;
+  const roundsHtml = roundKeys.map((key) => `<section class="evergreen-section" aria-labelledby="tk-${esc(key[0])}"><h2 id="tk-${esc(key[0])}">${esc(roundTitle(key))} maçları (${cup.rounds[key].length})</h2>${table(["Tarih / saat", "Ev sahibi", "Skor", "Deplasman"], cup.rounds[key].map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(m.home)}</td><td>${esc(m.score || "Oynanmadı")}</td><td>${esc(m.away)}</td></tr>`), `Ziraat Türkiye Kupası ${roundTitle(key)} (TFF)`)}</section>`).join("");
   return {
     file, dateModified: cup.retrievedAt,
     html: page({
@@ -376,10 +380,11 @@ function cupPage() {
       intro: `Tur tarihleri ve maç sonuçları TFF'nin resmî fikstür sayfasından alınmıştır. ${cup.note} ${cup.draw}`,
       crumbs: [{ name: "Ligler", href: "./lig/super-lig.html", url: `${SITE}/lig/super-lig.html` }],
       content: `<section class="evergreen-section" aria-labelledby="tk-cal"><h2 id="tk-cal">2026-27 tur takvimi</h2>${table(["Tur", "Tarih"], calendarRows, "Ziraat Türkiye Kupası 2026-27 tur tarihleri (TFF)")}</section>
+${nextHtml}
 ${roundsHtml}
 ${linkGrid("Kupa ve lig sayfaları", [["./lig/turkiye-kupasi.html", "Türkiye Kupası lig sayfası"], ["./super-lig-fikstur.html", "Süper Lig fikstürü"], ["./bugunun-maclari.html", "Bugünün maçları"], ["./mac-takvimi.html", "Maç takvimi"], ["./canli-skor.html", "Canlı skor"]])}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([{ ...cup.sources.fixture, note: `erişim ${trDate(cup.retrievedAt)}` }, cup.sources.calendar, cup.sources.calendarAa, cup.sources.draw])}`
+${sourcesSection([{ ...cup.sources.fixture, note: `erişim ${trDate(cup.retrievedAt)}` }, cup.sources.calendar, cup.sources.calendarAa, cup.sources.draw, cup.sources.quarterFinal].filter(Boolean))}`
     })
   };
 }

@@ -291,6 +291,11 @@ function pairOf(row) {
  *  • openfootball yalnızca BUGÜN ve sonrası için, aynı lig eşleşmesi başka
  *    hiçbir satırda (birincil kaynak ya da eski sağlayıcı satırı, ±7 gün)
  *    yokken girer — geçmiş maçta yedeğin bayat tarihi yinelenen adres açar.
+ *  • SAYFASI YAYIMLANMIŞ MAÇ SİLİNMEZ: saati kesinleşmiş (kickoffConfirmed)
+ *    yedek satır, günü geçince de takvimde kalır. Satır düşerse /mac/… ve
+ *    /en/match/… sayfası gece yarısından sonra 404 verir; X paylaşımları ve
+ *    köşe yazıları kırık adrese bağlanır (26 Aralık 2026). Kaynak sonradan
+ *    skoru yazarsa skor işlenir, saat ve adres değişmez.
  *  • Kaynak bu koşuda cevap vermediyse (`fdOk`/`ofOk` false) o kaynağın
  *    önceki satırları KORUNUR.
  */
@@ -301,14 +306,23 @@ export function mergeEuropeanCalendar(previousMatches, { fdRows = [], ofRows = [
     return Number.isFinite(ms) && ms >= start && ms < end;
   };
   const fdCovered = new Set(fdCompetitions);
+  const todayStart = Date.parse(`${today}T00:00:00+03:00`);
+  const publishedPast = (row) => row.source === SOURCE_OPENFOOTBALL && row.kickoffConfirmed === true && Date.parse(row.kickoff) < todayStart;
+  const finishedOf = new Map(ofRows.filter((row) => row.status === "FINISHED").map((row) => [pairOf(row), row]));
   const keepPrevious = (row) => {
     if (!OWN_SOURCES.has(row && row.source)) return true;
+    if (publishedPast(row)) return true;
     if (row.source === SOURCE_FOOTBALL_DATA) return !(fdOk && fdCovered.has(row.competitionId)) && inWindow(row);
     return !ofOk && inWindow(row);
   };
-  const others = (previousMatches || []).filter(keepPrevious);
   const freshFd = fdRows.filter(inWindow);
   const fdPairs = new Set(freshFd.map(pairOf).filter(Boolean));
+  const others = (previousMatches || []).filter(keepPrevious)
+    .filter((row) => !(publishedPast(row) && fdPairs.has(pairOf(row))))
+    .map((row) => {
+      const result = publishedPast(row) && row.status !== "FINISHED" ? finishedOf.get(pairOf(row)) : null;
+      return result ? { ...row, status: "FINISHED", providerStatus: "FT", score: result.score } : row;
+    });
   const fdIds = new Set(freshFd.map((row) => row.providerIds.footballData));
   // Birincil kaynak yanıt verdiyse, aynı maçın eski birincil satırı yerine yenisi.
   const base = others.filter((row) => !(row.source === SOURCE_FOOTBALL_DATA && row.providerIds && fdIds.has(row.providerIds.footballData)));
@@ -320,7 +334,6 @@ export function mergeEuropeanCalendar(previousMatches, { fdRows = [], ofRows = [
     list.push(Date.parse(row.kickoff));
     nearPair.set(pair, list);
   }
-  const todayStart = Date.parse(`${today}T00:00:00+03:00`);
   const fallback = [];
   const skipped = { past: 0, covered: 0 };
   for (const row of ofRows) {

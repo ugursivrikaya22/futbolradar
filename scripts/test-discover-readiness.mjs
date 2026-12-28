@@ -5,7 +5,8 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { feedItems, renderFeed, withFeedLink } from "./generate-rss-feed.mjs";
 import { turkishColumnCovers } from "./generate-tr-column-covers.mjs";
-import { CLUBS, COVER_VARIANTS, homeNewsCarousel, hubItems, newsHubHtml, pickSlides, variantFile } from "./lib/newsHub.mjs";
+import { cardTeams, cardTopic, newsCardSvg } from "./lib/newsCard.mjs";
+import { CLUBS, COVER_VARIANTS, homeNewsCarousel, hubItems, hubMatches, newsHubHtml, groupByDay, pickSections, pickSlides, variantFile } from "./lib/newsHub.mjs";
 import { trCoverPngPath, trCoverSvgPath, trColumnCoverSvg } from "./lib/trCover.mjs";
 import { newsCoverPng, NEWS_COVERS, trCover } from "./lib/articleImage.mjs";
 
@@ -49,12 +50,38 @@ const hub = hubItems({ root, now: day,
     { id: "r1", status: "claim", date: "2027-01-10", headlineTr: "İddia: X", textTr: "t", moves: [{ team: "galatasaray", direction: "in", player: "X" }] },
     { id: "r2", status: "official", date: "2027-01-05", headlineTr: "Resmî Y", textTr: "t", moves: [{ team: "trabzonspor", direction: "in", player: "Y" }] },
     { id: "r3", status: "claim", date: "2026-12-01", headlineTr: "Eski", textTr: "t" }] },
-  articles: [{ slug: "h", title: "Arşiv <haberi>", publishedAt: "2026-11-01T10:00:00+03:00", team: "Fenerbahçe" }] });
+  articles: [{ slug: "h", title: "Arşiv <haberi>", publishedAt: "2026-11-01T10:00:00+03:00", team: "Fenerbahçe", sources: [{ name: "AA", url: "https://www.aa.com.tr/x" }] }] });
 assert.equal(hub.length, 4, "14 günden eski radar kaydı akışa girmez");
-assert.deepEqual(pickSlides(hub).map((i) => i.title), ["Yazı", "Resmî Y", "İddia: X"], "resmî kayıt manşette önde");
+assert.deepEqual(pickSlides(hub).map((i) => i.title), ["Resmî Y", "Yazı", "İddia: X"], "resmî kayıt manşette önde");
+// Haber alanı köşe yazısından ibaret kalmasın: taze haber önde, yazı sınırlı, büyük maç kartı var.
+const daysAgo = (n) => new Date(Date.parse("2027-01-05T12:00:00+03:00") - n * 864e5).toISOString();
+const many = hubItems({ root, now: Date.parse("2027-01-06T12:00:00+03:00"), radar: { items: [] },
+  columns: Array.from({ length: 30 }, (_, i) => ({ title: `Yazı ${i}`, path: `kose-yazilari/y${i}.html`, date: daysAgo(i / 10), tags: [] })),
+  articles: Array.from({ length: 4 }, (_, i) => ({ slug: `n${i}`, title: `Haber ${i}`, publishedAt: daysAgo(i / 2), team: "Galatasaray" })) });
+const games = hubMatches({ now: Date.parse("2027-01-04T12:00:00+03:00"), score: (m) => m.score, slugFor: (h) => h, channelOf: () => "ATV", exists: (slug) => slug !== "Sayfasız",
+  matches: [["Büyük", 1300, "05"], ["Büyük", 1300, "05"], ["Küçük", 300, "05"], ["Sayfasız", 1300, "06"], ["Oynanmış", 1300, "03"]].map(([homeTeam, score, d]) => ({ homeTeam, awayTeam: "Fenerbahçe", score, kickoff: `2027-01-${d}T20:30:00+03:00`, league: "Süper Kupa" })) });
+assert.deepEqual(games.map((g) => g.slug), ["Büyük"], "yalnızca sayfası olan, oynanmamış büyük maç kart alır");
+assert.deepEqual(pickSlides(many, games).map((i) => i.title.split(" ")[0]), ["Haber", "Haber", "Haber", "Büyük", "Yazı", "Haber"], "manşet altı kart, ağırlık haberde");
+// Bölümler: haber, iddia ve köşe yazısı ayrı durur; haberler günlere ayrılır.
+const parts = pickSections(hub, day);
+assert.deepEqual([parts.news.map((i) => i.title), parts.claims.map((i) => i.title), parts.columns.map((i) => i.title)], [["Resmî Y", "Arşiv <haberi>"], ["İddia: X"], ["Yazı"]], "iddia haber bölümüne girmez");
+assert.equal(hubItems({ root, now: day, columns: [], radar: { items: [] }, articles: [{ slug: "i", title: "Yıldız oyuncu iddiası", publishedAt: "2027-01-10T10:00:00+03:00" }] })[0].label, "İddia", "etiket haber sayfasıyla aynı kuraldan");
+assert.equal(pickSections(many, day).columns.length, 12, "köşe yazısı sınırı");
+assert.deepEqual(groupByDay([{ date: "2027-01-10T00:30:00+03:00" }, { date: "2027-01-09T23:30:00+03:00" }]).map(([key]) => key), ["2027-01-10", "2027-01-09"], "gün İstanbul saatine göre");
+const tagged = hubItems({ root, now: day, columns: [], radar: { items: [] }, articles: [{ slug: "t", title: "T", publishedAt: "2027-01-10T10:00:00+03:00", team: "Süper Lig", tags: ["Beşiktaş", "Galatasaray"] }] });
+assert.deepEqual(tagged[0].clubs, ["galatasaray", "besiktas"], "etiketteki kulübün süzgecinde de çıkar");
+assert.match(newsHubHtml({ items: many, matches: games }), /Yaklaşan büyük maçlar/);
+assert.doesNotMatch(newsHubHtml({ items: many }), /Yaklaşan büyük maçlar/, "maç yoksa raf da yok");
 const home = homeNewsCarousel({ items: hub });
 assert.match(home, /data-status="claim">İddia</);
-assert.match(home, /data-pause/, "kendiliğinden kayan içerik durdurulabilmeli");
+assert.match(home, /class="nh-pause"/, "kendiliğinden kayan içerik durdurulabilmeli");
+assert.equal((home.match(/data-go="/g) || []).length, (home.match(/class="nh-slide"/g) || []).length, "her manşetin numarası var");
+// Görsel haberin konusunu ve adı geçen kulüpleri taşır.
+assert.equal(cardTopic({ type: "haber", title: "UEFA, Galatasaray'a soruşturma açtı" }), "ceza");
+assert.equal(cardTopic({ type: "transfer", title: "Fenerbahçe, Guirassy için yeniden devrede", summary: "Oyuncu kulübünden ayrılmak istiyor." }), "transfer");
+assert.deepEqual(cardTeams({ title: "Beşiktaş ve Galatasaray anlaştı", teams: ["Fenerbahçe"] }), ["Beşiktaş", "Galatasaray"]);
+assert.deepEqual(cardTeams({ title: "Uluslararası karar", teams: ["Fenerbahçe"] }), ["Fenerbahçe"], "başlıkta kulüp yoksa kaydın kulübü");
+assert.doesNotMatch(newsCardSvg({ key: "x", type: "haber", title: "Deneme <b>" }), /<b>|NaN|undefined/);
 assert.doesNotMatch(home, /<img src="(?!\.\/assets\/)/, "yalnızca sitenin kendi görselleri");
 assert.match(newsHubHtml({ items: hub }), /Arşiv &lt;haberi&gt;/);
 for (const [id] of CLUBS) for (let i = 0; i < COVER_VARIANTS; i += 1) assert.ok(fs.existsSync(path.join(root, variantFile(id, i))), id);

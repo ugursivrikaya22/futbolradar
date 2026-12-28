@@ -96,21 +96,22 @@ const commonLinks = [
 const pages = [
   {
     file: "transfer-sezonu-ne-zaman-bitiyor.html",
-    title: "Transfer Sezonu Ne Zaman Bitiyor? 2026-2027 Tarihleri | FutbolRadar",
-    description: "2026-2027 yaz transfer dönemi ne zaman bitiyor? Süper Lig yaz ve ara transfer tarihlerini, kalan süreyi ve transfer takibini inceleyin.",
+    updatedAt: "2026-12-27",
+    title: "Ara Transfer Ne Zaman Bitiyor? 2027 Transfer Sezonu Tarihleri | FutbolRadar",
+    description: "Süper Lig’de ara transfer dönemi 1 Ocak 2027’de açılıyor, 5 Şubat 2027 Cuma günü bitiyor. Açılış, kapanış ve ikinci yarı tarihleri.",
     h1: "Transfer Sezonu Ne Zaman Bitiyor?",
-    lead: "2026-2027 sezonunda Türkiye'deki yaz transfer ve tescil dönemi 4 Eylül 2026'da sona erecek. Tarihleri, takip akışını ve doğrulanmış hareketleri tek ekranda oku.",
+    lead: "Süper Lig'de ara transfer dönemi 1 Ocak 2027 Cuma günü açılıyor, 5 Şubat 2027 Cuma günü bitiyor. Kulüpler yeni oyuncularını bu tarihler arasında tescil ettirebiliyor.",
     facts: [
-      { label: "Yaz dönemi başlangıcı", value: "22 Haziran 2026", note: "Birinci transfer ve tescil döneminin başlangıcı." },
-      { label: "Yaz dönemi bitişi", value: "4 Eylül 2026", note: "Kulüpler için yaz penceresinin son günü." },
-      { label: "Ara transfer dönemi", value: "1 Ocak - 5 Şubat 2027", note: "İkinci transfer ve tescil dönemi." }
+      { label: "Ara transfer başlangıcı", value: "1 Ocak 2027", note: "Cuma. İkinci transfer ve tescil dönemi açılıyor." },
+      { label: "Ara transfer bitişi", value: "5 Şubat 2027", note: "Cuma. Kulüpler için son gün." },
+      { label: "Yaz dönemi", value: "22 Haziran - 4 Eylül 2026", note: "Kapandı." }
     ],
-    body: () => `${section("2026-2027 transfer takvimi", "Takvim, Türkiye Futbol Federasyonunun ilan ettiği tescil dönemlerini gösterir.", `<div class="trend-timeline"><article><span>22 Haziran</span><div><h3>Yaz penceresi açıldı</h3><p>Kulüpler yeni sezon kadrolarını resmileştirmeye başladı.</p></div></article><article class="is-current"><span>22 Temmuz</span><div><h3>Transfer dönemi sürüyor</h3><p>FutbolRadar yalnızca doğrulanan kulüp değişikliklerini kesinleşmiş kayıt olarak gösterir.</p></div></article><article><span>4 Eylül</span><div><h3>Yaz penceresi kapanacak</h3><p>Son gün işlemleri tamamlandıktan sonra kadro görünümü yeniden doğrulanır.</p></div></article></div>`, "Resmî takvim")}${section("Transferleri nasıl takip ediyoruz?", "Güncel takım, eski kulüp, transfer tipi ve doğrulama tarihi ayrı alanlarda tutulur.", `<div class="trend-note"><strong>Söylenti ile kesinleşmiş transfer ayrılır.</strong><p>Bir kayıt doğrulanmadan oyuncu profilindeki güncel takım bilgisi değiştirilmez. Bedel açıklanmadıysa tahmini rakam yazılmaz.</p><a class="button primary" href="./super-lig-transferleri-2026-2027.html">Süper Lig transferlerini aç</a></div>`, "Veri güveni")}`,
+    body: () => `${section("2026-2027 transfer takvimi", "Takvim, Türkiye Futbol Federasyonunun ilan ettiği tescil dönemlerini gösterir.", `<div class="trend-timeline"><article><span>1 Ocak</span><div><h3>Ara transfer dönemi açılıyor</h3><p>Yeni oyuncular bu tarihten itibaren tescil edilebiliyor.</p></div></article><article><span>15 Ocak</span><div><h3>Süper Lig’in ikinci yarısı başlıyor</h3><p>Tescili tamamlanan transferler ilk maçlarda oynayabilir.</p></div></article><article><span>5 Şubat</span><div><h3>Ara transfer dönemi bitiyor</h3><p>Süper Lig kulüpleri için tescilin son günü.</p></div></article></div>`, "Resmî takvim")}${section("Transferleri nasıl takip ediyoruz?", "Güncel takım, eski kulüp, transfer tipi ve doğrulama tarihi ayrı alanlarda tutulur.", `<div class="trend-note"><strong>Söylenti ile kesinleşmiş transfer ayrılır.</strong><p>Bir kayıt doğrulanmadan oyuncu profilindeki güncel takım bilgisi değiştirilmez. Bedel açıklanmadıysa tahmini rakam yazılmaz.</p><a class="button primary" href="./super-lig-transferleri-2026-2027.html">Süper Lig transferlerini aç</a></div>`, "Veri güveni")}`,
     links: [
-      { href: "./super-lig-transferleri-2026-2027.html", kicker: "Sezon", title: "2026-2027 Süper Lig Transferleri", text: "Takım bazlı gelen ve giden oyuncuları gör." },
-      { href: "./galatasaray-oyuncu-radari.html", kicker: "Galatasaray", title: "Galatasaray Oyuncu Radarı", text: "Kadro hareketlerinin oyuncu etkisini oku." },
-      { href: "./fenerbahce-oyuncu-radari.html", kicker: "Fenerbahçe", title: "Fenerbahçe Oyuncu Radarı", text: "Gelen oyuncuları ve kadro etkisini incele." },
-      ...commonLinks.slice(0, 1)
+      { href: "./transfer-radari.html", kicker: "Gündem", title: "Transfer Radarı", text: "Kaynaklı transfer haberleri, iddia ve resmî ayrı." },
+      { href: "./transfer-donemi-2026-27.html", kicker: "Yasaklar", title: "Transfer yasağı olan takımlar", text: "FIFA listesindeki Türk kulüpleri." },
+      { href: "./super-lig-ikinci-yari-ne-zaman-basliyor.html", kicker: "Takvim", title: "İkinci yarı ne zaman başlıyor?", text: "17. haftanın gün ve saatleri." },
+      { href: "./super-lig-yabanci-kurali-2026-2027.html", kicker: "Kural", title: "Yabancı kuralı: 10+4", text: "Kulüpler kaç yabancı yazabiliyor?" }
     ]
   },
   {
@@ -253,7 +254,7 @@ function pageHtml(page) {
     ${siteHeader({ base: "./" })}
     <main class="container">
       <nav class="breadcrumb" aria-label="Sayfa yolu"><a href="./index.html">Ana Sayfa</a><span>/</span><a href="./index.html">Trend Radar</a><span>/</span><span>${escapeHtml(page.h1)}</span></nav>
-      <section class="trend-hero"><div><span class="eyebrow">Gündem · Veri · Analiz</span><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p></div><aside><span>Son kontrol</span><strong>22 Temmuz 2026</strong><small>Doğrulanmayan alanlar kesin bilgi gibi sunulmaz.</small></aside></section>
+      <section class="trend-hero"><div><span class="eyebrow">Gündem · Veri · Analiz</span><h1>${escapeHtml(page.h1)}</h1><p>${escapeHtml(page.lead)}</p></div><aside><span>Son kontrol</span><strong>${new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${page.updatedAt || updatedAt}T12:00:00+03:00`))}</strong><small>Doğrulanmayan alanlar kesin bilgi gibi sunulmaz.</small></aside></section>
       ${factCards(page.facts)}
       ${page.body()}
       ${page.team ? renderTeamNewsSection(readVerifiedTeamNews(root, page.team, 3), { team: page.team, base: "./" }) : ""}
