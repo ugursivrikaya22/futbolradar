@@ -25537,6 +25537,22 @@ a.home-featured-column__note-link:focus-visible { outline: none; box-shadow: var
    tarayıcının madde imleri de görünüyordu. */
 .article-sources ul { margin: 0; padding: 0; list-style: none; }
 
+/* Haber iç bağlantı kartları: 390 px'te uzun oyuncu/köşe başlığı taşmasın. */
+.news-internal-links { max-width: 100%; overflow-x: clip; }
+.news-internal-links ul { display: flex; flex-wrap: wrap; gap: 8px; }
+.news-internal-links li { max-width: 100%; min-width: 0; }
+.news-internal-links a {
+  max-width: 100%;
+  box-sizing: border-box;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+@media (max-width: 390px) {
+  .news-internal-links ul { flex-direction: column; }
+  .news-internal-links a { width: 100%; }
+}
+
 /* Tüm sayfaların altındaki "İlgili sayfalar": hiç stili yoktu (düz madde
    listesi). Haber kaynaklarıyla aynı hap görünümü. */
 .related-pages { margin-block: var(--sp-8); }
