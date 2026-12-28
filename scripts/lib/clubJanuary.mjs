@@ -94,11 +94,12 @@ function itemRowsHtml(items) {
   return `<ul class="kw-list">${items.map((item) => `<li data-confidence="${esc(item.status)}"><span class="kw-badge ${badgeClass(item.status)}">${LABEL[item.status]}</span> <strong>${esc(item.headlineTr)}</strong><p>${esc(item.textTr)}</p><small><time datetime="${esc(item.date)}">${esc(day(item.date))}</time> · Kaynak: <a href="${esc(item.sourceUrl)}" target="_blank" rel="nofollow noopener noreferrer">${esc(item.sourceName)}</a> · <a href="./transfer-radari.html#${esc(item.id)}">Ayrıntı</a></small></li>`).join("")}</ul>`;
 }
 
-function recentItems(radar, teamId) {
-  const asOf = clubDateModified(radar, teamId);
-  const from = shiftDay(asOf, -1);
+/** "Son 24 saat" bugüne göredir: takımın son kaydı eskiyse bölüm onu yeni diye göstermez. */
+function recentItems(radar, teamId, now) {
+  const today = ISO_DAY.format(new Date(now));
+  const from = shiftDay(today, -1);
   return teamItems(radar, teamId)
-    .filter((item) => item.date >= from && item.date <= asOf)
+    .filter((item) => item.date >= from && item.date <= today)
     .sort((a, b) => b.date.localeCompare(a.date) || a.id.localeCompare(b.id));
 }
 
@@ -106,18 +107,18 @@ function block(id, title, body) {
   return `<section class="club-january-block" aria-labelledby="${esc(id)}"><h3 id="${esc(id)}">${esc(title)}</h3>${body}</section>`;
 }
 
-export function januarySection(radar, team) {
+export function januarySection(radar, team, now = Date.now()) {
   const moves = clubMoves(radar, team.id);
   const win = nextWindow(radar.dateModified);
   const asOf = clubDateModified(radar, team.id);
-  const recent = recentItems(radar, team.id);
+  const recent = recentItems(radar, team.id, now);
   const confirmedIn = moves.in.filter((row) => row.status !== "claim");
   const confirmedOut = moves.out.filter((row) => row.status !== "claim");
   const claims = [...moves.in, ...moves.out, ...moves.stay].filter((row) => row.status === "claim");
   const stayKept = moves.stay.filter((row) => row.status !== "claim");
   const recentBody = recent.length
     ? itemRowsHtml(recent)
-    : "<p>Son 24 saatte bu takım için kaynaklı yeni kayıt yok.</p>";
+    : `<p>Son 24 saatte bu takım için kaynaklı yeni kayıt yok. Son kayıt: <time datetime="${esc(asOf)}">${esc(day(asOf))}</time>.</p>`;
   const inBody = confirmedIn.length ? rowsHtml(confirmedIn) : "<p>Resmen açıklanmış gelen transfer yok.</p>";
   const outBody = confirmedOut.length ? rowsHtml(confirmedOut) : "<p>Resmen açıklanmış giden transfer yok.</p>";
   const claimBody = claims.length ? rowsHtml(claims) : "<p>Kaynaklı iddia yok.</p>";
