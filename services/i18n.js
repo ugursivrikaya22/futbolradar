@@ -300,7 +300,7 @@ const ROUTE_META = Object.freeze({
     },
     en: {
       title: "Live Football Scores | FutbolRadar",
-      description: "Live football scores and live soccer scores for the Turkish Süper Lig and European competitions — never shown as live without verification."
+      description: "Live football scores for the Turkish Süper Lig and European competitions — never shown as live without verification."
     }
   },
   standings: {
@@ -453,18 +453,18 @@ const ROUTE_META = Object.freeze({
       description: "Premier Lig, La Liga, Serie A, Bundesliga, Ligue 1 ve Süper Lig'in en etkili 50 oyuncusu: sezon istatistikleri, son maçlar, analiz, sıradaki maç ve karşılaştırma."
     },
     en: {
-      title: "World Stars: Soccer Stats and Analysis 2026-27 | FutbolRadar",
-      description: "50 of the most influential soccer players in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Süper Lig: season stats, recent form, analysis and next match."
+      title: "World Stars: Football Stats and Analysis 2026-27 | FutbolRadar",
+      description: "50 of the most influential football players in the Premier League, La Liga, Serie A, Bundesliga, Ligue 1 and Süper Lig: season stats, recent form, analysis and next match."
     }
   },
   transferRadar: {
     tr: {
-      title: "Günün transfer radarı | FutbolRadar",
-      description: "24 Kasım 2026 transfer radarı: Süper Lig, Premier Lig, La Liga, Serie A, Bundesliga ve Ligue 1 için kaynaklı haber ve iddialar."
+      title: "Transfer Radarı: Ocak 2027 Ara Transfer Haberleri | FutbolRadar",
+      description: "Transfer radarı: Galatasaray, Fenerbahçe, Beşiktaş ve Trabzonspor'da kim gelir, kim gider? Resmî transferler, kaynaklı haber ve iddialar."
     },
     en: {
       title: "Transfer radar | six leagues | FutbolRadar",
-      description: "Sourced transfer news for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1. Rumours stay labelled as claims."
+      description: "January transfer news: official deals and sourced rumours for the Süper Lig, Premier League, La Liga, Serie A, Bundesliga and Ligue 1."
     }
   },
   turkishCup: {
@@ -884,6 +884,10 @@ const COMPETITION_KEYS = Object.freeze({
   "ziraat turkiye kupasi": "turkish-cup",
   "ziraat türkiye kupası": "turkish-cup",
   "turkish cup": "turkish-cup",
+  // Yalın "Süper Kupa" yazılmaz: UEFA, İtalya ve İspanya kupalarıyla karışır.
+  "turkcell süper kupa": "turkish-super-cup",
+  "tff süper kupa": "turkish-super-cup",
+  "turkish super cup": "turkish-super-cup",
   "1. lig": "first-league",
   "trendyol 1. lig": "first-league",
   "tff 1. lig": "first-league",

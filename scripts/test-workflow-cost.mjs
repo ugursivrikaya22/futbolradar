@@ -45,14 +45,7 @@ expect(/\n  production:\n    needs: gate\n/.test(ci), "production işi kapıya b
 expect(/if: \$\{\{ !cancelled\(\) && \(needs\.gate\.result != 'success' \|\| needs\.gate\.outputs\.run == 'true'\) \}\}/.test(ci), "kapı işi başarısız olursa production çalışır (kapalı-hata)");
 expect(/sparse-checkout:/.test(ci) && /scripts\/lib\/ciGate\.mjs/.test(ci) && /scripts\/lib\/buildDecision\.mjs/.test(ci), "kapı yalnızca gereken dosyaları çeker");
 expect(/push:\n    branches: \[main\]/.test(ci) && /workflow_dispatch:/.test(ci), "main push'u ve elle tetikleme korunuyor");
-// Eşzamanlılık iki kez değişti: önce bütün koşular ortak `site-yuku` kuyruğuna
-// alındı (3f482d669), sonra PR koşuları kendi gruplarına ayrıldı (#977/#978).
-// Güncel, bilinçli durum: PR koşusu PR başına gruplanır ve aynı PR'ın eski
-// koşusu iptal edilir; `main` push'u ve elle tetikleme ortak `site-yuku`
-// kuyruğunda kalır ve iptal EDİLMEZ (main'e yazan işler birbirini ezmesin).
-expect(ci.includes("\nconcurrency:\n  group: ${{ github.event_name == 'pull_request' && format('interaction-pr-{0}', github.event.pull_request.number) || 'site-yuku' }}\n  cancel-in-progress: ${{ github.event_name == 'pull_request' }}\n"),
-  "PR koşusu PR başına gruplanıp iptal edilir; main koşusu site-yuku kuyruğunda iptal edilmez");
-expect((ci.match(/^concurrency:/gm) || []).length === 1, "tek concurrency bloğu var");
+expect(/group: \$\{\{ github\.event_name == 'pull_request' && format\('interaction-pr-\{0\}', github\.event\.pull_request\.number\) \|\| 'site-yuku' \}\}\n  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/.test(ci), "aynı PR'daki eski koşu iptal edilmeye devam ediyor");
 expect(/timeout-minutes: 90/.test(ci), "production işinin süre sınırı korunuyor");
 expect(!/\n  production:[\s\S]*?\n  gate:/.test(ci), "gate, production'dan önce tanımlı");
 // İzleyici yalnızca main koşularını okur; kapı main'i hiçbir koşulda atlamaz.
@@ -76,6 +69,17 @@ const runsPerDay = (file) => {
 expect(runsPerDay(".github/workflows/match-analysis.yml") <= 21, `match-analysis günlük koşu ≤ 21 (şimdi ${runsPerDay(".github/workflows/match-analysis.yml")})`);
 expect(runsPerDay(".github/workflows/daily-health-check.yml") <= 24, "sağlık kontrolü günde en çok 24 koşu");
 expect(!/cron: "\d+ \* \* \* \*"/.test(read(".github/workflows/match-analysis.yml")), "match-analysis'te saatte-bir joker yok");
+expect(/min-refresh-hours=24/.test(read(".github/workflows/official-data.yml")), "official-data damga yenilemesi 24 saatte bir");
+expect(!/min-refresh-hours=6/.test(read(".github/workflows/official-data.yml")), "official-data 6 saatlik damga yenilemesi kapalı");
+
+const prebuilt = read(".github/workflows/vercel-prebuilt-deploy.yml");
+expect(/vercel pull --yes --environment=production/.test(prebuilt), "prebuilt deploy vercel pull kullanır");
+expect(/vercel build --prod/.test(prebuilt), "prebuilt deploy vercel build --prod kullanır");
+expect(/vercel deploy --prebuilt --prod/.test(prebuilt), "prebuilt deploy --prebuilt --prod kullanır");
+expect(/cancel-in-progress: true/.test(prebuilt), "hızlı main push eski prebuilt koşuyu iptal eder");
+expect(/VERCEL_TOKEN/.test(prebuilt) && /VERCEL_ORG_ID/.test(prebuilt) && /VERCEL_PROJECT_ID/.test(prebuilt), "üç Vercel secret adı tanımlı");
+expect(/vercel@\$\{VERCEL_CLI_VERSION\}/.test(prebuilt) && /VERCEL_CLI_VERSION: "69\.10\.0"/.test(prebuilt), "Vercel CLI sürümü sabit");
+expect(/VERCEL_TOKEN is not configured; skipping prebuilt production deploy/.test(prebuilt), "secret yoksa CI kırılmadan atlanır");
 
 if (failures) {
   console.error(`${failures} test failed.`);

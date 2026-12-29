@@ -32,6 +32,8 @@ const { buildPlayerMatchLog, nameKey, namesMatch, normalizeName } = require("./p
 const { bestTrustTierOf, TRUST_TIER } = require("./sourceTrust.js");
 const { createComparisonSlugResolver, profileCompareCandidates } = require("./playerComparisonPairs.js");
 
+const { SOURCE_NAME: TFF_SOURCE, SOURCE_URL: TFF_SOURCE_URL } = require("./tffPlayerSeason.js");
+
 const SEASON_LABEL = "2026/27";
 
 /**
@@ -51,6 +53,8 @@ const DEFAULT_ROUTES = Object.freeze({
     return slug ? `takimlar/${slug}.html` : (teamName ? `takimlar.html?team=${encodeURIComponent(teamName)}` : null);
   },
   matchReportHref: (matchId) => (matchId ? `mac-raporu/${matchId}.html` : null),
+  /** Rapor sayfası yoksa maçın kendi sayfası; üretici sayfanın varlığını denetler. */
+  matchHref: () => null,
   newsHref: (slug) => (slug ? `haber/${slug}.html` : null),
   comparisonHref: (slug) => `karsilastirma/${slug}.html`,
   comparePickerHref: (playerId) => `oyuncu-karsilastir.html?player=${encodeURIComponent(playerId)}`,
@@ -164,6 +168,19 @@ const POSITION_METRICS = Object.freeze({
     { field: "duelsWon", key: "duelsWon" }
   ]
 });
+
+/**
+ * TFF maç kâğıtlarından gelen lig sezonu (services/tffPlayerSeason.js).
+ * Sağlayıcı kaydından yenidir ve kaynağı resmîdir; ikisi varsa bu basılır.
+ */
+function tffSeasonStats(player, season) {
+  const keys = ["appearances", "starts", "minutes", "goals", "yellowCards", "redCards"];
+  return {
+    available: true, season: SEASON_LABEL, family: positionFamily(player),
+    core: keys.map((key) => ({ key, value: season.totals[key] })), positional: [],
+    source: TFF_SOURCE, verifiedAt: season.updatedAt, leagueOnly: true, penalties: season.totals.penalties
+  };
+}
 
 function buildSeasonStats(player, view) {
   if (player.seasonStatistics?.provider === "api-football" && view.verified) {
@@ -359,6 +376,15 @@ function buildCareer(player) {
       fee: meaningful(entry.feeLabel),
       source: meaningful(entry.source)
     });
+  }
+
+  // Transfer kaydı oyuncunun son hareketini kaçırmış olabilir. Kulüp TFF maç
+  // kadrosundan kanıtlıysa eski kulüp "hâlen" görünmez, güncel kulüp eklenir.
+  const last = stints.at(-1);
+  if (last && !last.leftAt && player.leftClubAt) last.leftAt = player.leftClubAt;
+  if (last && !last.leftAt && player.officialMatchSeenAt && player.currentTeam && clubKey(last.club) !== clubKey(player.currentTeam)) {
+    last.leftUnknown = true;
+    stints.push({ club: player.currentTeam, joinedAt: null, leftAt: null, type: null, loan: false, fee: null, source: null });
   }
 
   const formerTeams = (Array.isArray(player && player.formerTeams) ? player.formerTeams : [])
@@ -654,17 +680,28 @@ function buildPlayer360(input) {
     archive: input.archive,
     limit: 10
   });
+  const tffSeason = (input && input.tffSeason) || null;
+  if (tffSeason) {
+    // Lig maçı TFF kâğıdından, öteki kulvarlar (kupa, Avrupa) eski günlükten.
+    const days = new Set(tffSeason.rows.map((row) => String(row.kickoff).slice(0, 10)));
+    matchLog.appearances = [...tffSeason.rows, ...matchLog.appearances.filter((row) => !days.has(String(row.kickoff).slice(0, 10)))]
+      .sort((a, b) => String(b.kickoff || "").localeCompare(String(a.kickoff || ""))).slice(0, 10);
+  }
 
   options.displayName = (input && input.displayName) || null;
   options.comparisonSlugFor = (input && input.comparisonSlugFor) || null;
   const identity = buildIdentity(player, view, options);
+  if (identity.shirtNumber === null && view.verified && Number.isFinite(player.officialMatchNumber)) {
+    identity.shirtNumber = player.officialMatchNumber;
+    identity.shirtNumberSource = { sourceName: TFF_SOURCE, sourceUrl: TFF_SOURCE_URL, verifiedAt: player.officialMatchSeenAt, kind: "federation" };
+  }
 
   return {
     id: player.id,
-    season: player.seasonStatistics?.season || SEASON_LABEL,
+    season: tffSeason ? SEASON_LABEL : player.seasonStatistics?.season || SEASON_LABEL,
     verified: view.verified,
     identity,
-    seasonStats: buildSeasonStats(player, view),
+    seasonStats: tffSeason ? tffSeasonStats(player, tffSeason) : buildSeasonStats(player, view),
     profileEvidence: profileEvidence(player),
     matchLog: {
       available: matchLog.appearances.length > 0,
@@ -672,7 +709,7 @@ function buildPlayer360(input) {
       // bilmez, yalnızca gelen href'i basar (ya da yoksa basmaz).
       rows: matchLog.appearances.map((row) => ({
         ...row,
-        reportHref: withBase(options.basePrefix, options.routes.matchReportHref(row.matchId))
+        reportHref: withBase(options.basePrefix, options.routes.matchReportHref(row.matchId) || options.routes.matchHref(row))
       })),
       totals: matchLog.totals,
       scanned: matchLog.evidence.matchesScanned

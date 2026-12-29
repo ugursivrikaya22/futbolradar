@@ -26,10 +26,11 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { normalizeKey } = require("../../services/competitionCatalog.js");
 const { sameClub } = require("../../services/superLigTeams.js");
+const MATCH_FACTS = require("./europeanMatchFacts.json");
 
 /** competitionId → kaynak kodları. Kodlar data/competitions.json ile aynı. */
 export const EUROPEAN_COMPETITIONS = Object.freeze({
-  "premier-league": { footballData: "PL", openfootball: "en.1", league: "Premier League", domestic: true },
+  "premier-league": { footballData: "PL", openfootball: "en.1", openfootballTimeZone: "Europe/London", league: "Premier League", domestic: true },
   "la-liga": { footballData: "PD", openfootball: "es.1", league: "La Liga", domestic: true },
   bundesliga: { footballData: "BL1", openfootball: "de.1", league: "Bundesliga", domestic: true },
   "serie-a": { footballData: "SA", openfootball: "it.1", league: "Serie A", domestic: true },
@@ -199,17 +200,49 @@ export function fromFootballData(match, competitionId, { resolveTeam, fetchedAt 
 }
 
 /**
- * openfootball satırı → takvim satırı. Saat ne olursa olsun TBD: yedek
- * kaynakta saat doğrulanmış değil. Yer tutucu saat 12:00 TSİ (gün doğru
- * kalsın diye); sayfa bunu basmaz.
+ * YAYIN SAATLERİ AÇIKLANMIŞ HAFTALAR. Kaynak, programı açıklanmamış haftada
+ * bütün maçlara aynı saati yazar (ör. on maçın onu 15:00); açıklanınca saatler
+ * ayrışır. Haftanın her maçında saat varsa ve en az iki farklı saat görülüyorsa
+ * o hafta kesin sayılır. 26-30 Aralık 2026'daki 20 Premier Lig maçının 20'si
+ * lisanslı veriyle birebir tuttu. Yalnızca saat dilimi tanımlı ligde uygulanır.
  */
-export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt }) {
+export function openfootballTimedRounds(matches, competitionId) {
+  const meta = EUROPEAN_COMPETITIONS[competitionId];
+  const rounds = new Map();
+  if (!meta || !meta.openfootballTimeZone) return new Set();
+  for (const match of matches || []) {
+    if (!match || !match.round) continue;
+    if (!rounds.has(match.round)) rounds.set(match.round, []);
+    rounds.get(match.round).push(/^\d{2}:\d{2}$/.test(String(match.time || "")) ? match.time : null);
+  }
+  return new Set([...rounds].filter(([, times]) => times.every(Boolean) && new Set(times).size >= 2).map(([round]) => round));
+}
+
+/** Yerel duvar saati → TSİ ISO (yaz saati geçişi dahil). */
+export function localTimeToIstanbulIso(date, time, timeZone) {
+  const asUtc = Date.parse(`${date}T${time}:00Z`);
+  if (!Number.isFinite(asUtc)) return null;
+  const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", {
+    timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"
+  }).formatToParts(new Date(asUtc)).map((part) => [part.type, part.value]));
+  const shown = Date.parse(`${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:00Z`);
+  return toIstanbulIso(new Date(asUtc - (shown - asUtc)).toISOString());
+}
+
+/**
+ * openfootball satırı → takvim satırı. Haftanın programı açıklanmadıysa
+ * (`timed` false) saat TBD'dir: yer tutucu 12:00 TSİ (gün doğru kalsın diye);
+ * sayfa bunu basmaz.
+ */
+export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt, timed = false }) {
   const meta = EUROPEAN_COMPETITIONS[competitionId];
   if (!meta || !meta.openfootball || !match || !/^\d{4}-\d{2}-\d{2}$/.test(String(match.date || ""))) return { skipped: "invalid" };
   const homeTeam = resolveTeam(match.team1, competitionId);
   const awayTeam = resolveTeam(match.team2, competitionId);
   if (!homeTeam || !awayTeam) return { skipped: "unknown-team", detail: `${match.team1} - ${match.team2}` };
-  const kickoff = `${match.date}T12:00:00+03:00`;
+  const confirmed = timed && meta.openfootballTimeZone ? localTimeToIstanbulIso(match.date, match.time, meta.openfootballTimeZone) : null;
+  const kickoff = confirmed || `${match.date}T12:00:00+03:00`;
+  const leaguePair = leaguePairKey(competitionId, seasonOf(match.date), homeTeam, awayTeam);
   const ft = match.score && Array.isArray(match.score.ft) ? match.score.ft : null;
   const finished = Boolean(ft && ft.length === 2 && ft.every((value) => Number.isFinite(Number(value))));
   const round = Number(String(match.round || "").replace(/\D+/g, "")) || null;
@@ -217,8 +250,10 @@ export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt 
     row: {
       ...baseRow({ competitionId, kickoff, homeTeam, awayTeam, fetchedAt }),
       round,
-      providerStatus: finished ? "FT" : "TBD",
-      kickoffConfirmed: false,
+      venue: MATCH_FACTS.venues[homeTeam] || null,
+      referee: MATCH_FACTS.referees[leaguePair] || null,
+      providerStatus: finished ? "FT" : confirmed ? "TIMED" : "TBD",
+      kickoffConfirmed: Boolean(confirmed),
       status: finished ? "FINISHED" : "SCHEDULED",
       score: finished
         ? { home: Number(ft[0]), away: Number(ft[1]), halftimeHome: null, halftimeAway: null }
@@ -226,7 +261,7 @@ export function fromOpenfootball(match, competitionId, { resolveTeam, fetchedAt 
       source: SOURCE_OPENFOOTBALL,
       providerName: SOURCE_OPENFOOTBALL,
       sourceCompetition: { provider: "openfootball", code: meta.openfootball },
-      providerIds: { leaguePair: leaguePairKey(competitionId, seasonOf(match.date), homeTeam, awayTeam) }
+      providerIds: { leaguePair }
     }
   };
 }
@@ -256,6 +291,11 @@ function pairOf(row) {
  *  • openfootball yalnızca BUGÜN ve sonrası için, aynı lig eşleşmesi başka
  *    hiçbir satırda (birincil kaynak ya da eski sağlayıcı satırı, ±7 gün)
  *    yokken girer — geçmiş maçta yedeğin bayat tarihi yinelenen adres açar.
+ *  • SAYFASI YAYIMLANMIŞ MAÇ SİLİNMEZ: saati kesinleşmiş (kickoffConfirmed)
+ *    yedek satır, günü geçince de takvimde kalır. Satır düşerse /mac/… ve
+ *    /en/match/… sayfası gece yarısından sonra 404 verir; X paylaşımları ve
+ *    köşe yazıları kırık adrese bağlanır (26 Aralık 2026). Kaynak sonradan
+ *    skoru yazarsa skor işlenir, saat ve adres değişmez.
  *  • Kaynak bu koşuda cevap vermediyse (`fdOk`/`ofOk` false) o kaynağın
  *    önceki satırları KORUNUR.
  */
@@ -266,14 +306,23 @@ export function mergeEuropeanCalendar(previousMatches, { fdRows = [], ofRows = [
     return Number.isFinite(ms) && ms >= start && ms < end;
   };
   const fdCovered = new Set(fdCompetitions);
+  const todayStart = Date.parse(`${today}T00:00:00+03:00`);
+  const publishedPast = (row) => row.source === SOURCE_OPENFOOTBALL && row.kickoffConfirmed === true && Date.parse(row.kickoff) < todayStart;
+  const finishedOf = new Map(ofRows.filter((row) => row.status === "FINISHED").map((row) => [pairOf(row), row]));
   const keepPrevious = (row) => {
     if (!OWN_SOURCES.has(row && row.source)) return true;
+    if (publishedPast(row)) return true;
     if (row.source === SOURCE_FOOTBALL_DATA) return !(fdOk && fdCovered.has(row.competitionId)) && inWindow(row);
     return !ofOk && inWindow(row);
   };
-  const others = (previousMatches || []).filter(keepPrevious);
   const freshFd = fdRows.filter(inWindow);
   const fdPairs = new Set(freshFd.map(pairOf).filter(Boolean));
+  const others = (previousMatches || []).filter(keepPrevious)
+    .filter((row) => !(publishedPast(row) && fdPairs.has(pairOf(row))))
+    .map((row) => {
+      const result = publishedPast(row) && row.status !== "FINISHED" ? finishedOf.get(pairOf(row)) : null;
+      return result ? { ...row, status: "FINISHED", providerStatus: "FT", score: result.score } : row;
+    });
   const fdIds = new Set(freshFd.map((row) => row.providerIds.footballData));
   // Birincil kaynak yanıt verdiyse, aynı maçın eski birincil satırı yerine yenisi.
   const base = others.filter((row) => !(row.source === SOURCE_FOOTBALL_DATA && row.providerIds && fdIds.has(row.providerIds.footballData)));
@@ -285,7 +334,6 @@ export function mergeEuropeanCalendar(previousMatches, { fdRows = [], ofRows = [
     list.push(Date.parse(row.kickoff));
     nearPair.set(pair, list);
   }
-  const todayStart = Date.parse(`${today}T00:00:00+03:00`);
   const fallback = [];
   const skipped = { past: 0, covered: 0 };
   for (const row of ofRows) {

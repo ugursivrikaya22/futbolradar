@@ -114,7 +114,11 @@ function todayCalendarFixtureCount(gun) {
     const queue = viewports.filter(v => !process.env.AUDIT_WIDTH || process.env.AUDIT_WIDTH.split(',').map(Number).includes(v.width));
     async function runViewport(viewport) {
       const touch = viewport.width <= 768;
-      const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', serviceWorkers: 'block' });
+      // BİLDİRİM İZNİ VERİLİ. İzinsiz (headless) tarayıcı isteği anında reddediyor
+      // ve 🔔 tasarlandığı gibi hemen geri kapanıyor (live-follow.js#startPush:
+      // "denied" → unfollow); denetim iki okuma arasında açık hâlini göremeyip
+      // düğmeyi "inert" sayıyordu. İzinle gerçek akış denetlenir: açılır ve açık kalır.
+      const context = await browser.newContext({ viewport, hasTouch: touch, isMobile: touch, reducedMotion: 'reduce', serviceWorkers: 'block', permissions: ['notifications'] });
       let page;
       let consoleErrors = [];
       // Destination/content assertions below own navigation waiting; third-party
@@ -716,7 +720,27 @@ function todayCalendarFixtureCount(gun) {
           const tickerAll = page.locator('.news-ticker-all').first();
           await navigate(await tickerAll.isVisible() ? tickerAll : page.locator('main a.section-link[href$="' + (en ? 'news.html' : 'haberler.html') + '"]').first());
           await open(en ? 'en/news.html' : 'haberler.html');
-          if (!en) await page.locator('[data-api-target="news-page"][data-state="ready"]').waitFor();
+          if (!en) {
+            // Haberler sayfası sunucuda üretilir (scripts/lib/newsHub.mjs):
+            // kayan manşet kendiliğinden ilerler ve durdurulur, süzgeç çalışır, kart açılır.
+            const current = page.locator('.nh-picker [aria-current="true"]');
+            await current.waitFor();
+            const first = await current.textContent();
+            await page.locator('[data-news-carousel]').scrollIntoViewIfNeeded();
+            // Hareketi azalt tercihinde manşet duraklatılmış açılır; oynat düğmesi başlatır.
+            const pause = page.locator('.nh-pause');
+            if (await pause.getAttribute('aria-label') === 'Manşetleri oynat') await click(pause);
+            await page.mouse.move(0, 0);
+            await until(async () => await current.textContent() !== first, 'News carousel does not advance by itself', 15000);
+            await click(pause);
+            assert.equal(await pause.getAttribute('aria-label'), 'Manşetleri oynat', 'Carousel cannot be paused');
+            await click(page.locator('.nh-filters [data-filter="kose"]'));
+            assert.equal(await page.locator('.nh-card:visible').count(), await page.locator('.nh-card[data-type="kose"]').count(), 'News filter');
+            await navigate(page.locator('.nh-card:visible a').first());
+            await open('haberler.html');
+            // Eski haber sayfaları aylara ayrılmış arşivde durur.
+            await click(page.locator('.nh-archive summary').first());
+          }
           // HABER ROTASI DİLE GÖRE AYRI.
           //
           // İngilizce kart eskiden Türkçe `haber/<slug>` sayfasına
@@ -732,7 +756,7 @@ function todayCalendarFixtureCount(gun) {
           // "No news article route" ile yanlış yere düşerdi.
           const news = page.locator(en
             ? 'main a[href*="news/"]'
-            : 'main a[href*="/haber/"], main a[href*="haber/"]').first();
+            : '.nh-archive details[open] a[href*="haber/"]').first();
           assert.ok(await news.count(), 'No news article route');
           await navigate(news);
           await open(en ? 'en/columns.html' : 'kose-yazilari.html');

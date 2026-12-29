@@ -122,6 +122,66 @@ function resolveMatch(ids, now = Date.now()) {
   return null;
 }
 
+const PROVIDER_ID = /^\d{5,10}$/;
+
+/** Günün canlı listesi (/api/matches ile aynı kaynak; sağlayıcı önbelleği 60 sn). */
+async function loadTodayRows() {
+  // eslint-disable-next-line global-require
+  const { resolveFromProviders } = require("./liveDataService");
+  const result = await resolveFromProviders({
+    resource: "matches",
+    query: {},
+    run: (provider, providerQuery) => provider.getMatches(providerQuery)
+  });
+  return result && Array.isArray(result.data) ? result.data : [];
+}
+
+function rowIds(row) {
+  return [row && row.id, row && row.providerId, row && row.providerIds && row.providerIds.apiFootball]
+    .filter((id) => id != null && id !== "")
+    .map(String);
+}
+
+/**
+ * Sicilde sayfası olmayan maç (ör. fikstür takvimine girmemiş bir Avrupa
+ * kupası maçı): istemcinin gönderdiği sayısal kimlik yine de GÜVENİLMEZ;
+ * günün canlı listesinde gerçekten var olan maç kabul edilir. Anahtar,
+ * bildirim gönderen tarafın (`keysForLiveMatch`) ürettiğiyle aynıdır.
+ */
+async function resolveMatchForSubscribe(ids, { now = Date.now(), loadRows = loadTodayRows } = {}) {
+  const known = resolveMatch(ids, now);
+  if (known) return known;
+  const wanted = (Array.isArray(ids) ? ids : [ids]).map(clean).filter((id) => id && PROVIDER_ID.test(id)).slice(0, 10);
+  if (!wanted.length) return null;
+  let rows = [];
+  try { rows = await loadRows(); } catch (error) { return null; }
+  for (const row of Array.isArray(rows) ? rows : []) {
+    const own = rowIds(row);
+    if (!wanted.some((id) => own.includes(id))) continue;
+    const keys = keysForLiveMatch(row);
+    const pageKey = keys.find((key) => key.startsWith("page:"));
+    const pidKey = keys.find((key) => key.startsWith("pid:"));
+    if (!pageKey && !pidKey) continue;
+    const kickoff = Date.parse(row.kickoff || "");
+    const expiresAt = Number.isFinite(kickoff) ? kickoff + MATCH_WINDOW_MS : now + DAY_ONLY_WINDOW_MS;
+    return { matchKey: pageKey || pidKey, expiresAt, url: pageKey ? `/mac/${pageKey.slice(5)}` : null };
+  }
+  return null;
+}
+
+/**
+ * Silme ve eşitleme yalnızca cihazın KENDİ kayıtlarına dokunur; orada
+ * sağlayıcıya sormadan sayısal kimlik `pid:` anahtarı olarak kabul edilir.
+ * Yoksa sayfasız maçın aboneliği eşitlemede yanlışlıkla silinirdi.
+ */
+function matchKeysForUpdate(ids) {
+  const known = resolveMatch(ids);
+  const list = (Array.isArray(ids) ? ids : [ids]).map(clean).filter((id) => id && PROVIDER_ID.test(id)).slice(0, 10);
+  const keys = list.map((id) => `pid:${id}`);
+  if (known) keys.unshift(known.matchKey);
+  return [...new Set(keys)];
+}
+
 /**
  * Canlı skor akışındaki bir maçın olası abonelik anahtarları. Sayfa slug'ı
  * önce takım adı + İstanbul günüyle (sağlayıcıdan bağımsız), bulunamazsa
@@ -150,4 +210,4 @@ function resetForTests() {
   identitiesCache = null;
 }
 
-module.exports = { MATCH_WINDOW_MS, keysForLiveMatch, resolveMatch, resetForTests, safePath };
+module.exports = { MATCH_WINDOW_MS, keysForLiveMatch, matchKeysForUpdate, resolveMatch, resolveMatchForSubscribe, resetForTests, safePath };

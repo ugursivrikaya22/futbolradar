@@ -65,6 +65,9 @@ const ALLOWED_SOURCE_HOSTS = Object.freeze({
     "bvb.de",
     // Official match reports used to verify historical fixture identities.
     "liverpoolfc.com",
+    // Celtic resmî sitesi: 17 Aralık 2017 Hearts–Celtic maç raporu (gol
+    // dakikaları). services/sourceTrust.js'de zaten güvenilir kulüp.
+    "celticfc.com",
     "atleticobaleares.com",
     "raal.be",
     // El Clásico (25 Ekim 2026) yazısı: kadro, sakatlık ve resmî transfer
@@ -399,6 +402,9 @@ function matchesHostEntry(value, entries) {
 
 /** Bu adres SİTENİN KENDİ hesabı mı? */
 function isOwnProfileHost(value) {
+  // Alt bilgideki X hesabı @Futbolradarcom. Yalnızca profil KÖKÜ kimliktir:
+  // aynı hesabın /status/ adresi banttaki kaynak künyesidir (nofollow).
+  if (/^https?:\/\/(?:www\.)?(?:x|twitter)\.com\/futbolradarcom\/?(?:[?#].*)?$/i.test(String(value || "").trim())) return true;
   return matchesHostEntry(value, OWN_PROFILE_HOSTS);
 }
 

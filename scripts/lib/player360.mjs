@@ -204,8 +204,12 @@ function renderSeason(model, locale) {
     ? `<h3 class="p360-subhead">${escapeHtml(text("player360.season.positional", locale))}</h3>
         <div class="p360-stat-grid">${stats.positional.map((row) => statCard(row.key, row.value, locale, row.suffix)).join("")}</div>`
     : "";
+  const scope = stats.leagueOnly
+    ? (locale === "en" ? "Süper Lig games only. The federation's match records do not list assists." : "Yalnızca Süper Lig maçları. TFF maç kayıtlarında asist yazmıyor.")
+    : "";
+  const checked = stats.leagueOnly ? formatDate(stats.verifiedAt, locale) : null;
   const source = stats.source
-    ? `<p class="p360-source">${escapeHtml(text("player360.season.sourceNote", locale, sourceNoteLabel(stats.source, locale)))}</p>`
+    ? `<p class="p360-source">${escapeHtml([text("player360.season.sourceNote", locale, sourceNoteLabel(stats.source, locale)), scope, checked].filter(Boolean).join(" · "))}</p>`
     : "";
 
   return `<section class="p360" aria-labelledby="p360-season-title" data-p360-section="season">
@@ -420,12 +424,12 @@ function renderForm(model, locale) {
     return `<section class="p360" aria-labelledby="p360-form-title" data-p360-section="form">
         <div class="p360-head"><h2 id="p360-form-title">${escapeHtml(heading)}</h2><p>${escapeHtml(text("player360.form.chartLabel", locale))}</p></div>
         ${formChartSvg(model.formSeries, locale)}
-        <div class="p360-stat-grid p360-stat-grid-compact">
+        ${model.seasonStats.leagueOnly ? "" : `<div class="p360-stat-grid p360-stat-grid-compact">
           ${statCard("appearances", totals.matches, locale)}
           ${statCard("goals", totals.goals, locale)}
           ${statCard("assists", totals.assists, locale)}
         </div>
-        <p class="p360-source">${escapeHtml(text("player360.form.totals", locale))}</p>
+        <p class="p360-source">${escapeHtml(text("player360.form.totals", locale))}</p>`}
       </section>`;
   }
 
@@ -536,7 +540,7 @@ function renderCareer(model, locale) {
   const rows = model.career.stints.map((stint) => `<tr>
             <th scope="row">${escapeHtml(stint.club)}</th>
             <td>${escapeHtml(formatDate(stint.joinedAt, locale) || "")}</td>
-            <td>${escapeHtml(stint.leftAt ? (formatDate(stint.leftAt, locale) || "") : text("player360.career.present", locale))}</td>
+            <td>${escapeHtml(stint.leftAt ? (formatDate(stint.leftAt, locale) || "") : stint.leftUnknown ? "—" : text("player360.career.present", locale))}</td>
             <td>${escapeHtml([stint.type, stint.fee].filter(Boolean).join(" · "))}</td>
           </tr>`).join("\n");
 
@@ -779,6 +783,10 @@ function formatDateLong(value, locale) {
   return new Intl.DateTimeFormat(tag, { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Istanbul" }).format(parsed);
 }
 
+function englishArticle(word) {
+  return /^[aeiou]/i.test(word) ? "an" : "a";
+}
+
 function midSentence(value) {
   const text = String(value || "").trim();
   if (!text) return text;
@@ -832,9 +840,9 @@ export function player360Bio(model, options = {}) {
     if (birth && age) who.push(`born ${birth} (age ${age})`);
     else if (birth) who.push(`born ${birth}`);
     else if (age) who.push(`${age} years old`);
-    if (nationality) who.push(`${nationality} nationality`);
-    if (position && who.length) sentences.push(`${name} is a ${position} (${who.join(", ")}).`);
-    else if (position) sentences.push(`${name} is a ${position}.`);
+    if (nationality) who.push(`from ${nationality}`);
+    if (position && who.length) sentences.push(`${name} is ${englishArticle(position)} ${midSentence(position)} (${who.join(", ")}).`);
+    else if (position) sentences.push(`${name} is ${englishArticle(position)} ${midSentence(position)}.`);
     else if (who.length) sentences.push(`${name} is a footballer (${who.join(", ")}).`);
 
     if (team) {
@@ -932,7 +940,7 @@ export function player360Faq(model, options = {}) {
     items.push({
       question: locale === "en" ? `What position does ${name} play?` : `${name} hangi mevkide oynuyor?`,
       answer: locale === "en"
-        ? `${name} plays as a ${position}.`
+        ? `${name} plays as ${englishArticle(position)} ${midSentence(position)}.`
         : `${name}, ${position} mevkiinde oynamaktadır.`
     });
   }
@@ -944,11 +952,12 @@ export function player360Faq(model, options = {}) {
         : `${name} şu anda ${shirt} numarayı giymektedir.`
     });
   }
+  items.push(...seasonQuestions(model, locale));
   if (nationality) {
     items.push({
       question: locale === "en" ? `Which country is ${name} from?` : `${name} hangi ülkeli?`,
       answer: locale === "en"
-        ? `${name} is ${nationality}.`
+        ? `${name} is from ${nationality}.`
         : `${name}, ${nationality} uyrukludur.`
     });
   }
@@ -997,6 +1006,47 @@ export function renderPlayer360Faq(model, options = {}) {
         <div class="p360-head"><h2 id="p360-faq-title">${escapeHtml(heading)}</h2></div>
         <dl class="p360-faq-list">${rows}</dl>
       </section>`;
+}
+
+/**
+ * "Kaç gol attı", "boyu kaç", "piyasa değeri ne kadar" soruları.
+ * Yalnızca sayfadaki kartlarda da duran, kaynaklı değerler cevap olur.
+ */
+function seasonQuestions(model, locale) {
+  const { name, height, marketValueEur, marketValueAsOf } = model.identity;
+  const en = locale === "en";
+  const items = [];
+  const stats = model.seasonStats;
+  if (stats && stats.available && stats.leagueOnly) {
+    const value = (key) => stats.core.find((row) => row.key === key)?.value ?? 0;
+    const [matches, starts, minutes, goals] = ["appearances", "starts", "minutes", "goals"].map(value);
+    const asOf = formatDateLong(stats.verifiedAt, locale);
+    const minuteText = formatNumber(minutes, locale);
+    if (stats.family !== "goalkeeper") items.push({
+      question: en ? `How many goals has ${name} scored this season?` : `${name} bu sezon kaç gol attı?`,
+      answer: en
+        ? `${name} has ${goals === 0 ? "no goals" : `${goals} goal${goals === 1 ? "" : "s"}`} in ${matches} Süper Lig game${matches === 1 ? "" : "s"} in ${stats.season}${stats.penalties ? `, including ${stats.penalties} from the penalty spot` : ""}${asOf ? ` (as of ${asOf})` : ""}.`
+        : `${name}, ${stats.season} Süper Lig sezonunda ${matches} maçta ${goals === 0 ? "gol atmadı" : `${goals} gol attı`}${stats.penalties ? `. Gollerin ${stats.penalties} tanesi penaltıdan` : ""}${asOf ? ` (${asOf} itibarıyla)` : ""}.`
+    });
+    items.push({
+      question: en ? `How many games has ${name} played this season?` : `${name} bu sezon kaç maç oynadı?`,
+      answer: en
+        ? `${name} has played ${matches} Süper Lig game${matches === 1 ? "" : "s"} (${starts} start${starts === 1 ? "" : "s"}) and ${minuteText} minutes in ${stats.season}.`
+        : `${name}, ${stats.season} Süper Lig sezonunda ${matches} maça çıktı, ${starts === 0 ? "ilk 11'de başlamadı" : `${starts} maça ilk 11'de başladı`} ve ${minuteText} dakika sahada kaldı.`
+    });
+  }
+  const worth = formatMarketValue(marketValueEur, locale);
+  if (worth) {
+    const asOf = formatDateLong(marketValueAsOf, locale);
+    items.push({
+      question: en ? `What is ${name}'s market value?` : `${name} piyasa değeri ne kadar?`,
+      answer: en ? `${name}'s market value is ${worth}${asOf ? ` (${asOf})` : ""}.` : `${name} için piyasa değeri ${worth}${asOf ? ` (${asOf})` : ""}.`
+    });
+  }
+  if (player360ValuePresent(height)) {
+    items.push({ question: en ? `How tall is ${name}?` : `${name} boyu kaç?`, answer: en ? `${name} is ${height} tall.` : `${name} ${height} boyunda.` });
+  }
+  return items;
 }
 
 /** Hero altındaki kimdir bloğu: biyografi + FAQ, aynı metin şemaya da gider. */
@@ -1081,7 +1131,7 @@ export function player360Description(model, options = {}) {
 
   const position = model.identity.position;
   if (model.identity.team) {
-    parts.push(`${name} plays for ${model.identity.team}${position ? ` as a ${position}` : ""}`);
+    parts.push(`${name} plays for ${model.identity.team}${position ? ` as ${englishArticle(position)} ${midSentence(position)}` : ""}`);
   } else {
     parts.push(`${name} player profile${position ? `, ${position}` : ""}`);
   }

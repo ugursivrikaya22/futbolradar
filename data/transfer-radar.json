@@ -1,6 +1,6 @@
 {
-  "_comment": "Kalıcı transfer radarı (scripts/generate-transfer-radar-page.mjs). Her öğenin sourceUrl'i services/sourceLinks.js beyaz listesinde olmalı. status claim = iddia, reported = kulüp/teknik direktör aktarımı. Uydurma transfer, bedel veya tarih yok. 24 Kasım 2026, Europe/Istanbul.",
-  "dateModified": "2026-11-24",
+  "_comment": "Kalıcı transfer radarı (scripts/generate-transfer-radar-page.mjs). Her öğenin sourceUrl'i services/sourceLinks.js beyaz listesinde olmalı. status claim = iddia, reported = kulüp/teknik direktör aktarımı, official = KAP ya da kulüp duyurusu. Uydurma transfer, bedel veya tarih yok. 25 Aralık 2026, Europe/Istanbul. moves[] (isteğe bağlı): {team, direction: in|out|stay, player} — 'Kim gelir, kim gider' takım panosu bu alandan kurulur; yalnızca öğenin kendi metnindeki adlar yazılır.",
+  "dateModified": "2026-12-28",
   "leagues": [
     {
       "id": "super-lig",
@@ -27,8 +27,8 @@
       "tr": "Bundesliga",
       "en": "Bundesliga",
       "empty": {
-        "tr": "24 Kasım 2026 itibarıyla bu lig için beyaz listedeki bir kaynakta doğrulanmış transfer kaydı yok.",
-        "en": "No verified transfer item for this league on 24 November 2026.",
+        "tr": "Bu lig için beyaz listedeki bir kaynakta doğrulanmış transfer kaydı yok.",
+        "en": "No verified transfer item for this league yet.",
         "noteTr": "Bundesliga.com aynı gün Harry Kane'in sol ayak bileği bağ yaralanmasıyla en az üç ay yok olacağını (Max Eberl) ve kadrodaki isimlerle kapatmayı yazdı. Bu bir transfer kaydı değil.",
         "noteEn": "Bundesliga.com wrote the same day that Harry Kane is out for at least three months with a torn ligament in his left ankle (Max Eberl) and listed players already at the club as cover. That note is not a transfer.",
         "sourceName": "Bundesliga.com",
@@ -41,7 +41,1181 @@
       "en": "Ligue 1"
     }
   ],
+  "retiredIds": [
+    "trabzonspor-richarlison-anlasma-iddia-2026-12-23",
+    "trabzonspor-richarlison-ucus-ertelendi-iddia-2026-12-22",
+    "trabzonspor-richarlison-tottenham-anlasma-iddia-2026-12-21",
+    "trabzonspor-richarlison-prensip-anlasmasi-iddia-2026-12-20",
+    "trabzonspor-richarlison-gorusme-iddia-2026-12-19",
+    "trabzonspor-richarlison-tottenham-iddia-2026-11-22"
+  ],
   "items": [
+    {
+      "id": "galatasaray-noa-lang-gundem-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Galatasaray, kontenjanda yer açarsa Noa Lang'ı yeniden gündemine alabilir",
+      "headlineEn": "Claim: Galatasaray could revisit Noa Lang if a foreign-player slot opens",
+      "textTr": "Fanatik, 28 Aralık 2026 saat 17:07'de Galatasaray'ın eski oyuncusu Noa Lang'ı yeniden gündemine aldığının öne sürüldüğünü yazdı. Habere göre sarı-kırmızılılar, yabancı kontenjanında yer açması halinde Hollandalı oyuncu için adım atmayı düşünüyor; Napoli'nin şartının izin olduğu aktarıldı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "Fanatik reported at 17:07 on 28 December 2026 that Galatasaray was said to have put former player Noa Lang back on its agenda. The report said the club was considering a move for the Dutch player if a foreign-player slot opened, and that Napoli's condition was permission. There is no official transfer announcement from the clubs.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-napoliden-noa-langa-sarti-izin-galatasaraya-italyadan-haber-var-transferde-hareketli-dakikalar-2649886",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Noa Lang"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-serhou-guirassy-temas-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Fenerbahçe, Serhou Guirassy için menajerliğini yapan abisiyle yeniden temasa geçti",
+      "headlineEn": "Claim: Fenerbahçe renews contact with Serhou Guirassy's brother, who manages him",
+      "textTr": "NTV Spor'un 28 Aralık 2026 tarihli Transfer Hattı, Akşam'a dayanarak Fenerbahçe'nin sezon başında kadrosuna katmayı istediği Dortmundlu forvet Serhou Guirassy için menajerliğini yapan abisiyle yeniden temasa geçtiğini yazdı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "NTV Spor's transfer round-up on 28 December 2026, citing Akşam, said Fenerbahçe had renewed contact with the brother who manages Borussia Dortmund forward Serhou Guirassy, a player the club wanted earlier in the season. There is no official transfer announcement from the clubs.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-fenerbahceden-forvete-gol-makinesi-istatistikleri-inanilmaz-transfer-hatti-435484",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Serhou Guirassy"
+        }
+      ]
+    },
+    {
+      "id": "amedspor-yasin-ozcan-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Amedspor, Beşiktaş'tan Yasin Özcan için harekete geçti",
+      "headlineEn": "Claim: Amedspor moves for Beşiktaş's Yasin Özcan",
+      "textTr": "Fanatik, 28 Aralık 2026'da Amedspor'un teknik direktör Besnik Hasi'nin raporu doğrultusunda Beşiktaş'ta sınırlı süre bulan 20 yaşındaki Yasin Özcan'ı kadrosuna katmak için harekete geçtiğini yazdı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "Fanatik reported on 28 December 2026 that Amedspor, acting on a report by coach Besnik Hasi, had moved to sign 20-year-old Yasin Özcan, who has had limited minutes at Beşiktaş. There is no official transfer announcement from the clubs.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/besiktas/besiktasli-yasin-ozcana-super-ligden-surpriz-talip-tum-sartlar-zorlanacak-2649831",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Yasin Özcan"
+        }
+      ]
+    },
+    {
+      "id": "trabzonspor-kovacic-gallagher-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Trabzonspor, Mateo Kovacic ve Conor Gallagher'ı orta saha listesine aldı",
+      "headlineEn": "Claim: Trabzonspor adds Mateo Kovačić and Conor Gallagher to its midfield list",
+      "textTr": "Hürriyet, 28 Aralık 2026 saat 07:00'de Trabzonspor'un orta saha için Premier Lig'den Mateo Kovacic ve Conor Gallagher'ı listesine aldığını, ilk sıradaki hedefin Kovacic olduğunu yazdı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "Hürriyet reported at 07:00 on 28 December 2026 that Trabzonspor had added Premier League midfielders Mateo Kovačić and Conor Gallagher to its list, with Kovačić the first choice. There is no official transfer announcement from the clubs.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/ya-kovacic-ya-callegher-43429115",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Mateo Kovacic"
+        },
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Conor Gallagher"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-amir-rrahmani-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Beşiktaş, Amir Rrahmani için Napoli ile yeniden görüşecek",
+      "headlineEn": "Claim: Beşiktaş to hold new talks with Napoli over Amir Rrahmani",
+      "textTr": "Habertürk, 28 Aralık 2026 saat 01:06'da Beşiktaş'ın Napoli forması giyen 32 yaşındaki stoper Amir Rrahmani için girişimlerinin sürdüğünü ve İtalyan kulübüyle tekrar görüşme gerçekleştireceğinin ileri sürüldüğünü yazdı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "Habertürk reported at 01:06 on 28 December 2026 that Beşiktaş was continuing its pursuit of 32-year-old Napoli centre-back Amir Rrahmani and was said to be set to speak with the Italian club again. There is no official transfer announcement from the clubs.",
+      "sourceName": "Habertürk",
+      "sourceUrl": "https://www.haberturk.com/spor/foto/besiktas-amir-rrahmani-yi-gozune-kestirdi-3938236",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Amir Rrahmani"
+        }
+      ]
+    },
+    {
+      "id": "konyaspor-milot-rashica-iddia-2026-12-28",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Konyaspor, Beşiktaş'ın Milot Rashica'sı ile ilgileniyor",
+      "headlineEn": "Claim: Konyaspor is interested in Beşiktaş's Milot Rashica",
+      "textTr": "NTV Spor, 28 Aralık 2026 saat 01:05'te beIN SPORTS'a dayanarak Konyaspor'un Beşiktaş'ın yollarını ayırmak istediği belirtilen Milot Rashica ile yakından ilgilendiğini, ancak henüz resmî teklif yapmadığını yazdı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "NTV Spor reported at 01:05 on 28 December 2026, citing beIN SPORTS, that Konyaspor was closely interested in Milot Rashica, whom Beşiktaş was said to want to part with, but had not yet made an official offer. There is no official transfer announcement from the clubs.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-rashicaya-super-ligden-talip-her-sey-o-gorusmeden-sonra-belli-olacak-435467",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Milot Rashica"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-mert-hakan-yandas-fesih-2026-12-27",
+      "league": "super-lig",
+      "status": "official",
+      "date": "2026-12-27",
+      "headlineTr": "Fenerbahçe, Mert Hakan Yandaş ile sözleşmesini karşılıklı anlaşarak feshetti",
+      "headlineEn": "Fenerbahçe mutually terminate Mert Hakan Yandaş's contract",
+      "textTr": "Anadolu Ajansı, 27 Aralık 2026'da Fenerbahçe'nin orta saha oyuncusu ve kaptanlarından Mert Hakan Yandaş ile sözleşmenin karşılıklı anlaşılarak feshedildiğini açıkladığını yazdı. Kulüp paylaşımına göre oyuncu 2020-21 sezonunda kadroya katılmıştı. AA, 32 yaşındaki futbolcunun Fenerbahçe formasıyla 152 maçta 11 gol attığını aktardı.",
+      "textEn": "Anadolu Agency reported on 27 December 2026 that Fenerbahçe announced the mutual termination of midfielder and former captain Mert Hakan Yandaş's contract. The club statement said he had joined in the 2020-21 season. AA reported that the 32-year-old scored 11 goals in 152 matches for Fenerbahçe.",
+      "sourceName": "Anadolu Ajansı",
+      "sourceUrl": "https://aa.com.tr/tr/spor/fenerbahce-mert-hakan-yandas-ile-yollarini-ayirdi/4172548",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Mert Hakan Yandaş"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-gabriel-sara-napoli-teklif-2026-12-27",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-27",
+      "headlineTr": "İddia: Napoli, Gabriel Sara için 25 milyon euroluk resmî teklif sunmaya hazırlanıyor",
+      "headlineEn": "Claim: Napoli is preparing a €25m official bid for Gabriel Sara",
+      "textTr": "Fanatik, 27 Aralık 2026 saat 10:55'te Il Mattino'ya dayanarak Napoli'nin Galatasaray'ın Brezilyalı orta sahası Gabriel Sara için 25 milyon euroluk resmî teklif sunmaya hazırlandığını yazdı. Bu bir tamamlanmış transfer değil; teklifin hazırlandığına dair basın iddiasıdır.",
+      "textEn": "Fanatik reported at 10:55 on 27 December 2026, citing Il Mattino, that Napoli was preparing to submit a €25 million official bid to Galatasaray for Brazilian midfielder Gabriel Sara. This is not a completed transfer; it is a press claim that a bid is being prepared.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-napoliden-gabriel-saraya-servet-italyan-basini-bonservisini-duyurdu-2649739",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Gabriel Sara"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-amin-chiakha-2026-12-27",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-27",
+      "headlineTr": "İddia: Fenerbahçe, Rosenborg'un golcüsü Amin Chiakha'yı gündemine aldı",
+      "headlineEn": "Claim: Fenerbahçe is considering Rosenborg striker Amin Chiakha",
+      "textTr": "Takvim, 27 Aralık 2026 saat 15:28'de Fenerbahçe'nin ara transfer döneminde Rosenborg'un 20 yaşındaki golcüsü Amin Chiakha'yı gündemine aldığını yazdı. Habere göre Feyenoord da oyuncu için teklif hazırlıyor ve Rosenborg bonuslar dahil 30 ila 35 milyon euro gelir hedefliyor. Kulüplerden resmî açıklama yok.",
+      "textEn": "Takvim reported at 15:28 on 27 December 2026 that Fenerbahçe had added Rosenborg's 20-year-old striker Amin Chiakha to its winter plans. The report said Feyenoord was also preparing a bid and that Rosenborg hoped to receive €30-35 million including bonuses. There is no official announcement from the clubs.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/fenerbahce/2026/12/27/fenerbahceden-surpriz-forvet-transferi-amin-chiakha",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Amin Chiakha"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-kislyak-kiralama-teklifi-2026-12-27",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-27",
+      "headlineTr": "İddia: Galatasaray, Matvey Kislyak için 25 milyon euro opsiyonlu kiralama teklifi sundu",
+      "headlineEn": "Claim: Galatasaray offers a loan with a €25m option for Matvey Kislyak",
+      "textTr": "Fanatik, 27 Aralık 2026 saat 06:59'da Galatasaray'ın CSKA Moskova forması giyen 21 yaşındaki Matvey Kislyak için 25 milyon euro satın alma opsiyonlu kiralama teklifi sunduğunu yazdı. Habere göre CSKA devre arası ayrılığına mesafeli ve beklentisini 35 milyon euro olarak belirledi. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "Fanatik reported at 06:59 on 27 December 2026 that Galatasaray offered CSKA Moscow a loan with a €25 million purchase option for 21-year-old Matvey Kislyak. The report said CSKA was reluctant to lose him in the winter window and set its expectation at €35 million. There is no official transfer announcement from the clubs.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galatasaraydan-kislyak-icin-resmi-teklif-pazarliklar-basladi-2649722",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Matvey Kislyak"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-serhou-guirassy-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Fenerbahçe, Serhou Guirassy için yeniden devrede",
+      "headlineEn": "Claim: Fenerbahçe back in for Serhou Guirassy",
+      "textTr": "A Spor, 26 Aralık 2026'da Fenerbahçe'nin Borussia Dortmund'un golcüsü Serhou Guirassy için 30 milyon euroluk bonservisi gözden çıkardığını öne sürdü. Alman basınına dayandırılan bilgiye göre Dortmund, ayrılığa ancak Patrik Schick'i alabilirse izin verecek. Kulüplerden resmî açıklama yok.",
+      "textEn": "On 26 December 2026 A Spor claimed Fenerbahçe are ready to spend €30 million on Borussia Dortmund striker Serhou Guirassy. German reports it cites say Dortmund would only let him go if they can sign Patrik Schick. Neither club has made an official statement.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/fenerbahce/2026/12/26/fenerbahcede-serhou-guirassy-transferi-icin-kesenin-agzi-acildi",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Serhou Guirassy"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-hadj-moussa-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Beşiktaş, Feyenoord'dan Anis Hadj Moussa'yı istiyor",
+      "headlineEn": "Claim: Beşiktaş want Feyenoord's Anis Hadj Moussa",
+      "textTr": "Sporx, 26 Aralık 2026'da Beşiktaş'ın sağ kanat için Feyenoord'dan Anis Hadj Moussa'yı istediğini yazdı. Hollanda kulübünün 30-35 milyon euro beklediği öne sürülüyor. Oyuncu De Telegraaf'a ara dönemde ayrılma ihtimalini dışlamadığını söyledi. Kulüplerden resmî açıklama yok.",
+      "textEn": "Sporx wrote on 26 December 2026 that Beşiktaş want Feyenoord's Anis Hadj Moussa for the right wing, with the Dutch club said to expect €30-35 million. The player told De Telegraaf he does not rule out a winter exit. Neither club has made an official statement.",
+      "sourceName": "Sporx",
+      "sourceUrl": "https://www.sporx.com/futbol/superlig/besiktas/hadj-moussa-dan-besiktas-taraftarini-heyecanlandiran-begeni-SXHBQ1188613SXQ",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Anis Hadj Moussa"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-arda-unyay-basaksehir-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Arda Ünyay, Başakşehir ile prensipte anlaştı",
+      "headlineEn": "Claim: Arda Ünyay agrees in principle with Başakşehir",
+      "textTr": "Fanatik, 26 Aralık 2026'da Galatasaray'ın genç stoperi Arda Ünyay'ın Başakşehir ile prensipte anlaştığını yazdı. Habere göre oyuncu kiralık değil, bonservisiyle gidecek. Bedel yazılmadı ve kulüplerden resmî açıklama gelmedi.",
+      "textEn": "Fanatik wrote on 26 December 2026 that Galatasaray's young centre-back Arda Ünyay has agreed in principle to join Başakşehir, on a permanent deal rather than a loan. No fee was given and neither club has made an official statement.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galatasarayli-arda-unyay-basaksehir-yolunda-transferde-anlasma-tamam-2649631",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Arda Ünyay"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-mert-muldur-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Galatasaray, sezon sonu için Mert Müldür'ü listesine aldı",
+      "headlineEn": "Claim: Galatasaray list Mert Müldür for the summer",
+      "textTr": "Takvim, 26 Aralık 2026'da Fenerbahçe ile sözleşmesi sezon sonunda bitecek Mert Müldür'ün Galatasaray'ın listesinde olduğunu öne sürdü. Haberde ocak transferi değil, sezon sonunda bonservissiz geçiş ihtimali anlatılıyor. Resmî açıklama yok.",
+      "textEn": "Takvim claimed on 26 December 2026 that Mert Müldür, whose Fenerbahçe contract expires at the end of the season, is on Galatasaray's list. The report is about a possible free move in the summer, not a January transfer. There is no official statement.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/galatasaray/2026/12/26/galatasarayin-transfer-listesinde-mert-muldur-var"
+    },
+    {
+      "id": "fenerbahce-garnacho-emery-2026-12-26",
+      "league": "premier-league",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Unai Emery, Garnacho'nun ocakta ayrılmak istediğini söyledi; oyuncu Fenerbahçe'ye önerilmişti",
+      "headlineEn": "Claim: Unai Emery says Garnacho wants to leave in January; he had been offered to Fenerbahçe",
+      "textTr": "Fanatik, 26 Aralık 2026 saat 21:10'da Aston Villa teknik direktörü Unai Emery'nin Alejandro Garnacho'nun ocak ayında takımdan ayrılmak istediğini doğruladığını yazdı. Emery, \"Alejandro Garnacho ayrılmaya karar verdi, gitmek istiyor. Çok net\" dedi. Fanatik, Chelsea'den kiralık gelen 22 yaşındaki oyuncunun geçtiğimiz günlerde Fenerbahçe'ye de önerildiğini aktardı. Bu bir kulüp transfer açıklaması değil; teknik direktör aktarımı ve önceki öneri iddiasıdır.",
+      "textEn": "Fanatik reported at 21:10 on 26 December 2026 that Aston Villa coach Unai Emery confirmed Alejandro Garnacho wants to leave in January. Emery said: \"Alejandro Garnacho has decided to leave, he wants to go. Very clear.\" Fanatik added that the 22-year-old, on loan from Chelsea, had also been offered to Fenerbahçe in recent days. This is not a club transfer announcement; it is a coach's comment plus a previous offer report.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/fenerbahce/fenerbahce-ile-anilmisti-alejandro-garnachodan-ayrilik-karari-2649707",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Alejandro Garnacho"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-kader-meite-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Galatasaray, Al Hilal'deki Kader Meite'yi takip ediyor",
+      "headlineEn": "Claim: Galatasaray are monitoring Al Hilal's Kader Meite",
+      "textTr": "Fanatik, 26 Aralık 2026 saat 20:18'de Suudi Arabistan basınında yer alan haberlere dayanarak Galatasaray'ın Al Hilal forması giyen 19 yaşındaki Fildişi Sahilli santrfor Kader Meite'yi yakın mercek altına aldığını yazdı. Oyuncunun kulübüyle 30 Haziran 2029'a kadar sözleşmesi bulunduğu aktarıldı.",
+      "textEn": "Fanatik reported at 20:18 on 26 December 2026, citing Saudi media, that Galatasaray were closely monitoring 19-year-old Ivory Coast striker Kader Meite of Al Hilal. The report said he is under contract until 30 June 2029.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-galatasaraydan-suudi-arabistan-cikarmasi-hedefte-kader-meite-var-2649705",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Kader Meite"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-onuachu-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Galatasaray, Paul Onuachu ile ilgileniyor",
+      "headlineEn": "Claim: Galatasaray are interested in Paul Onuachu",
+      "textTr": "NTV Spor, 26 Aralık 2026 saat 19:49'da Tivibu Spor'a dayanarak Galatasaray'ın Trabzonspor'un Nijeryalı golcüsü Paul Onuachu ile ilgilendiğini iddia etti. Sarı-kırmızılıların 32 yaşındaki santrforu hücum hattı için gündemine aldığı yazıldı.",
+      "textEn": "NTV Spor, citing Tivibu Spor at 19:49 on 26 December 2026, claimed that Galatasaray are interested in Trabzonspor's Nigerian striker Paul Onuachu. The report said the 32-year-old had been added to Galatasaray's attacking shortlist.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-super-ligde-taslari-yerinden-oynatacak-onuachu-bombasi-ezeli-rakip-devreye-girdi-435417",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Paul Onuachu"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-politano-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Beşiktaş, Matteo Politano'ya teklif yaptı; oyuncu yeşil ışık yaktı",
+      "headlineEn": "Claim: Beşiktaş bid for Matteo Politano; the player gave a green light",
+      "textTr": "Fanatik, 26 Aralık 2026 saat 19:46'da Nicolo Schira'ya dayanarak Beşiktaş'ın Napoli'nin 33 yaşındaki sağ kanadı Matteo Politano'ya 2029'a kadar yıllık 4 milyon euro maaş teklif ettiğini ve oyuncunun yeşil ışık yaktığını yazdı. Napoli'nin 5 milyon euro bonservis talep ettiği aktarıldı. NTV Spor aynı iddiayı 26 Aralık 2026 saat 18:21'de yayımladı.",
+      "textEn": "Fanatik reported at 19:46 on 26 December 2026, citing Nicolo Schira, that Beşiktaş offered Napoli's 33-year-old right winger Matteo Politano a deal until 2029 worth €4 million a year and that the player gave a green light. Napoli were reported to want a €5 million fee. NTV Spor published the same claim at 18:21 on 26 December 2026.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/besiktas/galeri-politanodan-besiktasa-yesil-isik-yapilan-teklif-ortaya-cikti-2649703",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Matteo Politano"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-gustavo-varela-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Fenerbahçe, Monza'nın golcüsü Gustavo Varela'yı radarına aldı",
+      "headlineEn": "Claim: Fenerbahçe are monitoring Monza striker Gustavo Varela",
+      "textTr": "Fanatik, 26 Aralık 2026 saat 18:55'te La Gazzetta dello Sport'a dayanarak Fenerbahçe'nin kış transfer döneminde Monza forması giyen 21 yaşındaki Portekizli forvet Gustavo Varela'yı radarına aldığını yazdı.",
+      "textEn": "Fanatik reported at 18:55 on 26 December 2026, citing La Gazzetta dello Sport, that Fenerbahçe had placed 21-year-old Portuguese striker Gustavo Varela of Monza on their radar for the winter window.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/fenerbahce/galeri-fenerbahceden-forvete-gustavo-varela-hamlesi-italyanlar-duyurdu-2649700",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Gustavo Varela"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-schjelderup-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Fenerbahçe'ye Andreas Schjelderup önerildi",
+      "headlineEn": "Claim: Andreas Schjelderup offered to Fenerbahçe",
+      "textTr": "Fanatik, 26 Aralık 2026 saat 11:52'de menajerlerin Benfica'nın 22 yaşındaki Norveçli oyuncusu Andreas Schjelderup'u Fenerbahçe'ye önerdiğini yazdı. Yönetimin maliyet araştırmasından sonra menajere dönüş yapacağı aktarıldı.",
+      "textEn": "Fanatik reported at 11:52 on 26 December 2026 that agents offered Benfica's 22-year-old Norwegian Andreas Schjelderup to Fenerbahçe. The club was reported to be checking the cost before responding to the agent.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/fenerbahce/galeri-fenerbahceye-38-milyon-euroluk-kanat-onerisi-schjelderup-bombasi-patliyor-2649660",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Andreas Schjelderup"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-endrick-kislyak-2026-12-26",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-26",
+      "headlineTr": "İddia: Galatasaray, Endrick ve Matvey Kislyak için girişimlerini hızlandırdı",
+      "headlineEn": "Claim: Galatasaray step up moves for Endrick and Matvey Kislyak",
+      "textTr": "Takvim, 26 Aralık 2026 saat 11:21'de Galatasaray'ın ara transfer döneminde Real Madrid'den Endrick ve CSKA Moskova'dan Matvey Kislyak için girişimlerini hızlandırdığını yazdı. Başkan Dursun Özbek'in Endrick için George Gardi'ye tam yetki verdiği ve gerekirse kiralama formülü istediği aktarıldı. Kislyak için CSKA'nın yaklaşık 30 milyon euro istediği, Galatasaray bütçesinin 15-20 milyon euro bandında olduğu yazıldı.",
+      "textEn": "Takvim reported at 11:21 on 26 December 2026 that Galatasaray had accelerated efforts to sign Endrick from Real Madrid and Matvey Kislyak from CSKA Moscow in the winter window. President Dursun Özbek was reported to have given George Gardi full authority on Endrick and to want a loan formula if needed. CSKA were reported to want about €30 million for Kislyak, with Galatasaray's budget put at €15-20 million.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/galatasaray/2026/12/26/galatasaraydan-endrick-ve-kislyak-girisimi",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Endrick"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Matvey Kislyak"
+        }
+      ]
+    },
+    {
+      "id": "trabzonspor-danilo-2026-12-25",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-25",
+      "headlineTr": "İddia: Trabzonspor, Danilo transferinde sona yaklaştı",
+      "headlineEn": "Claim: Trabzonspor close in on Danilo",
+      "textTr": "NTV Spor, 25 Aralık 2026 saat 23:39'da Ajansspor'a dayanarak Trabzonspor'un Danilo transferinde Botafogo ve oyuncuyla yaptığı görüşmelerde önemli aşama kaydettiğini ve transferi sonuçlandırmaya çok yaklaştığını yazdı. Adı Fenerbahçe ve Beşiktaş ile de anılan 25 yaşındaki orta sahanın kısa süre içinde imza atmasının beklendiği aktarıldı.",
+      "textEn": "NTV Spor, citing Ajansspor at 23:39 on 25 December 2026, reported that Trabzonspor had made significant progress in talks with Botafogo and Danilo and were very close to completing the transfer. The 25-year-old midfielder, also linked with Fenerbahçe and Beşiktaş, was expected to sign shortly.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-richarlison-sonrasi-ikinci-bomba-fenerbahce-ve-besiktas-istedi-trabzonspor-isi-bitiriyor-435386",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Danilo"
+        }
+      ]
+    },
+    {
+      "id": "alanyaspor-metehan-mimaroglu-2026-12-25",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-25",
+      "headlineTr": "İddia: Alanyaspor, Trabzonspor'dan Metehan Mimaroğlu için anlaşmaya vardı",
+      "headlineEn": "Claim: Alanyaspor reach agreement for Trabzonspor's Metehan Mimaroğlu",
+      "textTr": "NTV Spor'un 25 Aralık 2026 tarihli haberine göre Alanyaspor, Trabzonspor'dan Metehan Mimaroğlu için anlaşma sağladı. Kulüplerden resmî açıklama henüz gelmedi. 32 yaşındaki oyuncu ligin ilk yarısında Trabzonspor formasıyla 5 maça çıktı, 122 dakika oynadı ve 1 asist yaptı.",
+      "textEn": "NTV Spor reported on 25 December 2026 that Alanyaspor have reached an agreement for Trabzonspor's Metehan Mimaroğlu. Neither club has made an official announcement yet. The 32-year-old played 122 minutes over five league matches in the first half of the season, with one assist.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-ugur-ucar-ilk-transferini-trabzonspordan-yapti-sozlesmesini-tamamlamadan-takimdan-ayrildi-435366",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Metehan Mimaroğlu"
+        }
+      ]
+    },
+    {
+      "id": "aston-villa-buendia-sozlesme-2026-12-25",
+      "league": "premier-league",
+      "status": "official",
+      "date": "2026-12-25",
+      "headlineTr": "Emiliano Buendía, Aston Villa ile 2029'a kadar sözleşme yeniledi",
+      "headlineEn": "Emiliano Buendía renews with Aston Villa until 2029",
+      "textTr": "Sözcü, 25 Aralık 2026 saat 14:59'da Aston Villa'nın Emiliano Buendía ile 2029'a kadar sözleşme imzaladığını duyurduğunu yazdı. Oyuncunun adı daha önce Fenerbahçe ile anılmıştı. Aston Villa da aynı gün kulüp sitesinden Buendía'nın yeni sözleşme imzaladığını açıkladı.",
+      "textEn": "Sözcü reported at 14:59 on 25 December 2026 that Aston Villa announced Emiliano Buendía had signed a new contract until 2029. He had previously been linked with Fenerbahçe. Aston Villa also announced on the club website the same day that Buendía had signed a new contract.",
+      "sourceName": "Sözcü",
+      "sourceUrl": "https://www.sozcu.com.tr/fenerbahce-ye-gelecegi-iddia-edilmisti-yildiz-futbolcudan-sok-haber-p393669"
+    },
+    {
+      "id": "galatasaray-endrick-ret-2026-12-25",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-25",
+      "headlineTr": "İddia: Endrick, Galatasaray'ın kiralama teklifine olumsuz yanıt verdi",
+      "headlineEn": "Claim: Endrick rejects Galatasaray's loan approach",
+      "textTr": "NTV Spor, 25 Aralık 2026 saat 08:43'te Tuttosport'a dayanarak Endrick'in Galatasaray'ın kiralama teklifini değerlendirmeden reddettiğini iddia etti. Oyuncuyu kalıcı olarak kadrosuna katmak isteyen Milan'ın daha avantajlı olduğu ve Real Madrid ile görüşmeleri sürdürdüğü aktarıldı.",
+      "textEn": "NTV Spor, citing Tuttosport at 08:43 on 25 December 2026, claimed that Endrick rejected Galatasaray's loan approach without considering it. Milan, which wants to sign him permanently, was described as better placed and continuing talks with Real Madrid.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-ve-endrick-galatasaraydan-gelen-teklifi-gorunce-dusunmek-icin-sure-dahi-istemedi-435355",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Endrick"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-tammy-abraham-2026-12-25",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-25",
+      "headlineTr": "İddia: Menajerler, Tammy Abraham'ı Galatasaray'a önerdi",
+      "headlineEn": "Claim: Agents offer Tammy Abraham to Galatasaray",
+      "textTr": "Fanatik, 25 Aralık 2026'da menajerlerin Tammy Abraham'ı Galatasaray'a önerdiğini yazdı. Aston Villa'da istediği forma şansını bulamayan 29 yaşındaki İngiliz forvetin kiralık olarak gelmesi gündeme geldi. Fanatik, yönetimin bonservis bedeli olmayan formüle sıcak baktığını aktardı. Abraham, önceki sezon Beşiktaş formasıyla 26 maçta 13 gol ve 3 asist yapmıştı.",
+      "textEn": "Fanatik reported on 25 December 2026 that agents offered Tammy Abraham to Galatasaray. The 29-year-old England forward, who was not getting the playing time he wanted at Aston Villa, was discussed as a loan. Fanatik said the management viewed a formula without a transfer fee favourably. He scored 13 goals and 3 assists in 26 matches for Beşiktaş the previous season.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/menajerlerden-galatasaraya-beklenmedik-oneri-tammy-abraham-surprizi-2649522",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Tammy Abraham"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-milenkovic-rrahmani-2026-12-25",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-25",
+      "headlineTr": "İddia: Beşiktaş, Milenkovic için Vlahovic'i devreye soktu; alternatif Rrahmani",
+      "headlineEn": "Claim: Beşiktaş enlist Vlahovic for Milenkovic; Rrahmani is the alternative",
+      "textTr": "Takvim, 25 Aralık 2026 saat 07:45'te Beşiktaş'ın stoper listesinde Nikola Milenkovic'i ilk sıraya aldığını yazdı. Dušan Vlahović, millî takımdan takım arkadaşını telefonla aradı. Nottingham Forest'ın beklentisi yaklaşık 20 milyon euro; Beşiktaş bu rakamı düşürmeye çalışıyor. Alternatif Amir Rrahmani için Napoli'nin başlangıçtaki 10 milyon euroluk beklentisinin 8 milyon euroya indiği aktarıldı.",
+      "textEn": "Takvim reported at 07:45 on 25 December 2026 that Beşiktaş put Nikola Milenkovic first on its centre-back list. Dušan Vlahović phoned his national-team teammate. Nottingham Forest's asking price is about €20 million and Beşiktaş is trying to negotiate it down. For alternative Amir Rrahmani, Napoli's initial €10 million asking price was reportedly reduced to €8 million.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/besiktas/2026/12/25/besiktasin-milenkovic-transferinde-vlahovic-devrede",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Nikola Milenkovic"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Amir Rrahmani"
+        }
+      ]
+    },
+    {
+      "id": "trabzonspor-richarlison-resmi-2026-12-24",
+      "league": "super-lig",
+      "status": "official",
+      "date": "2026-12-24",
+      "headlineTr": "Trabzonspor, Richarlison transferini KAP'a bildirdi",
+      "headlineEn": "Trabzonspor notify KAP of the Richarlison transfer",
+      "textTr": "Trabzonspor, 24 Aralık 2026'da Kamuyu Aydınlatma Platformu'na (KAP) yaptığı açıklamada profesyonel futbolcu Richarlison de Andrade'nin kesin transferi konusunda Tottenham Hotspur ile anlaşma sağlandığını bildirdi. Açıklamaya göre Tottenham'a sözleşme fesih bedeli olarak 6 yıla yayılmış 12 taksit halinde 8 milyon euro ve şarta bağlı bonuslar ödenecek. NTV Spor, kulübün açıklamasını 24 Aralık 15:04'te aktardı.",
+      "textEn": "On 24 December 2026 Trabzonspor told the Public Disclosure Platform (KAP) that an agreement had been reached with Tottenham Hotspur for the definitive transfer of Richarlison de Andrade. According to the disclosure, Tottenham will be paid a contract termination fee of €8 million in 12 instalments over six years, plus conditional bonuses. NTV Spor reported the club disclosure at 15:04 on 24 December.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-son-dakika-ve-trabzonspor-richarlisonu-resmen-acikladi-maliyeti-belli-oldu-435323",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Richarlison"
+        }
+      ]
+    },
+    {
+      "id": "genclerbirligi-umut-nayir-bjorlo-2026-12-24",
+      "league": "super-lig",
+      "status": "reported",
+      "date": "2026-12-24",
+      "headlineTr": "Gençlerbirliği Başkanı, Umut Nayir ve Morten Bjorlo ile anlaşıldığını açıkladı",
+      "headlineEn": "Gençlerbirliği president says deals agreed for Umut Nayir and Morten Bjorlo",
+      "textTr": "Gençlerbirliği Başkanı Ali Osman Avşar, 24 Aralık 2026'da Anadolu Ajansı'na yaptığı açıklamada Umut Nayir için Trabzonspor ile el sıkıştıklarını ve Norveç'in Tromsø takımından orta saha oyuncusu Morten Bjorlo ile anlaştıklarını söyledi. Avşar, iki oyuncunun da 2 Ocak'ta başlayacak Antalya kampına katılacağını belirtti. Aynı gün Radyospor'a konuşan Avşar, iki oyuncunun 1,5 yıllığına kadroya katıldığını söyledi.",
+      "textEn": "Gençlerbirliği president Ali Osman Avşar told Anadolu Ajansı on 24 December 2026 that the club had shaken hands with Trabzonspor over Umut Nayir and had agreed terms with midfielder Morten Bjorlo of Norwegian club Tromsø. Avşar said both players would join the Antalya camp starting on 2 January. Speaking to Radyospor the same day, he said both players had joined for 1.5 years.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-trabzonsporda-ayrilik-resmen-aciklandi-cagdas-atanin-yeni-golcusu-oldu-435317",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Umut Nayir"
+        }
+      ]
+    },
+    {
+      "id": "genclerbirligi-hekimoglu-vazgecti-2026-12-24",
+      "league": "super-lig",
+      "status": "reported",
+      "date": "2026-12-24",
+      "headlineTr": "Gençlerbirliği, Beşiktaşlı Mustafa Hekimoğlu transferinden vazgeçti",
+      "headlineEn": "Gençlerbirliği drop pursuit of Beşiktaş's Mustafa Hekimoğlu",
+      "textTr": "Gençlerbirliği Başkanı Ali Osman Avşar, 24 Aralık 2026'da Radyospor'a yaptığı açıklamada Beşiktaş forması giyen Mustafa Hekimoğlu'nun transferinden vazgeçtiklerini söyledi.",
+      "textEn": "Gençlerbirliği president Ali Osman Avşar told Radyospor on 24 December 2026 that the club had given up on signing Beşiktaş player Mustafa Hekimoğlu.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-besiktasta-ayrilik-iptal-baskan-cikip-direkt-vazgectik-dedi-simdilik-takimda-kaldi-435319",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "stay",
+          "player": "Mustafa Hekimoğlu"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-gabriel-sara-napoli-2026-12-24",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-24",
+      "headlineTr": "İddia: Galatasaray, Gabriel Sara için Napoli'ye görüşme izni vermedi",
+      "headlineEn": "Claim: Galatasaray refuse Napoli permission to talk to Gabriel Sara",
+      "textTr": "Fanatik'in 24 Aralık 2026 tarihli haberine göre Napoli, Gabriel Sara için Galatasaray'a resmî ilgi mektubu gönderdi; yönetim oyuncunun İtalyan ekibiyle transfer görüşmesi yapmasına izin vermedi ve Sara'nın en azından yaz transfer dönemine kadar takımda tutulmasının planlandığı yazıldı.",
+      "textEn": "According to Fanatik on 24 December 2026, Napoli sent Galatasaray a formal letter of interest in Gabriel Sara; the club did not allow the player to hold transfer talks with the Italian side, and Sara is planned to stay at least until the summer window.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galatasarayda-gabriel-sara-karari-napoliye-izin-yok-2649371",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Gabriel Sara"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-torreira-turkiye-teklif-2026-12-24",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-24",
+      "headlineTr": "İddia: Torreira'nın menajeri, oyuncuya Türkiye'den teklif olduğunu açıkladı",
+      "headlineEn": "Claim: Torreira's agent says there is an offer from Türkiye",
+      "textTr": "Fanatik'in 24 Aralık 2026 tarihli haberine göre Galatasaraylı Lucas Torreira'nın menajeri Pablo Bentancur, El Espectador Deportes'e Torreira'ya Türkiye'den teklif olduğunu açıkladı. Haber, teklifi yapan kulübü belirtmiyor.",
+      "textEn": "According to Fanatik on 24 December 2026, Galatasaray midfielder Lucas Torreira's agent Pablo Bentancur told El Espectador Deportes that Torreira has an offer from Türkiye. The report does not name the club making the offer.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-lucas-torreiranin-menajerinden-transfer-aciklamasi-turkiyeden-teklif-var-2649394",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Lucas Torreira"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-zirkzee-abde-2026-12-24",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-24",
+      "headlineTr": "İddia: Fenerbahçe, Joshua Zirkzee ve Abde Ezzalzouli'yi gündemine aldı",
+      "headlineEn": "Claim: Fenerbahçe target Joshua Zirkzee and Abde Ezzalzouli",
+      "textTr": "Takvim'in 24 Aralık 2026 tarihli haberine göre Fenerbahçe, Manchester United'dan Joshua Zirkzee ve Real Betis'ten Abde Ezzalzouli'yi gündemine aldı. Haber, Zirkzee için satın alma opsiyonlu kiralama, Ezzalzouli için Marco Asensio'nun da dahil edileceği bir takas formülü üzerinde durulduğunu yazdı.",
+      "textEn": "According to Takvim on 24 December 2026, Fenerbahçe have added Joshua Zirkzee of Manchester United and Abde Ezzalzouli of Real Betis to their agenda. The report said a loan with an option to buy was being considered for Zirkzee, and a swap that could include Marco Asensio for Ezzalzouli.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/fenerbahce/2026/12/24/fenerbahceden-cifte-transfer-hamlesi-zirkzee-ve-abde",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Joshua Zirkzee"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Abde Ezzalzouli"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Marco Asensio"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-stoper-listesi-2026-12-24",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-24",
+      "headlineTr": "İddia: Beşiktaş'ın stoper gündeminde Nino, Gatti, Mavropanos, Milenkovic ve Rrahmani var",
+      "headlineEn": "Claim: Beşiktaş centre-back list includes Nino, Gatti, Mavropanos, Milenkovic and Rrahmani",
+      "textTr": "A Spor'un 24 Aralık 2026 tarihli, Takvim'e dayandırdığı haberine göre Beşiktaş savunma için Zenit'ten Nino, Juventus'tan Federico Gatti, West Ham'dan Konstantinos Mavropanos, Nottingham Forest'tan Nikola Milenkovic ve Napoli'den Amir Rrahmani ile temaslarını sürdürüyor.",
+      "textEn": "According to A Spor on 24 December 2026, citing Takvim, Beşiktaş are continuing contacts for defensive reinforcements with Nino of Zenit, Federico Gatti of Juventus, Konstantinos Mavropanos of West Ham, Nikola Milenkovic of Nottingham Forest and Amir Rrahmani of Napoli.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/besiktas/2026/12/24/besiktastan-stoper-harekati-iste-transfer-gundemindeki-5-isim",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Nino"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Federico Gatti"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Konstantinos Mavropanos"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Nikola Milenkovic"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Amir Rrahmani"
+        }
+      ]
+    },
+    {
+      "id": "trabzonspor-yuri-alberto-iddia-2026-12-23",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-23",
+      "headlineTr": "İddia: Trabzonspor, Corinthianslı Yuri Alberto'yu takip ediyor",
+      "headlineEn": "Claim: Trabzonspor tracking Corinthians striker Yuri Alberto",
+      "textTr": "Fanatik'in 23 Aralık 2026 tarihli haberine göre Trabzonspor, Corinthians forması giyen santrfor Yuri Alberto'yu yakından takip ediyor; oyuncunun Corinthians ile sözleşmesini 4 Ocak 2027'de sonlandırmak üzere anlaştığı ve 5 Ocak'tan itibaren imza atabileceği belirtiliyor. Haberde Beşiktaş ve Fenerbahçe de ilgilenen kulüpler arasında anıldı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "According to Fanatik on 23 December 2026, Trabzonspor are closely tracking Corinthians striker Yuri Alberto; the report says he has agreed to end his Corinthians contract on 4 January 2027 and could sign from 5 January. Beşiktaş and Fenerbahçe are also mentioned among interested clubs. No official club announcement has been made.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/trabzonspor/galeri-trabzonspordan-transferde-bir-bomba-daha-besiktas-ve-fenerbahce-de-takipte-2649237",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Yuri Alberto"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-winsley-boteli-kiralik-iddia-2026-12-23",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-23",
+      "headlineTr": "İddia: Galatasaray, Boteli için ocakta zorunlu satın alma opsiyonlu kiralama formülüyle Sion'a gidecek",
+      "headlineEn": "Claim: Galatasaray to approach Sion in January over a loan with obligation to buy for Boteli",
+      "textTr": "A Spor'un 23 Aralık 2026 tarihli haberine göre Galatasaray'ın, Sion'un golcüsü Winsley Boteli için ocak ayında zorunlu satın alma opsiyonuyla kiralama formülüyle İsviçre ekibinin kapısını çalması bekleniyor; Sion'un 25 milyon euro bonservis istediği belirtildi. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "According to A Spor on 23 December 2026, Galatasaray are expected to approach Sion in January about a loan with an obligation to buy for striker Winsley Boteli; Sion are reported to want €25m. Neither club has made an official transfer announcement.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/galatasaray/2026/12/23/galatasarayda-boteli-gelismesi-iste-yeni-transfer-formulu",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Winsley Boteli"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-lucas-beraldo-iddia-2026-12-23",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-23",
+      "headlineTr": "İddia: PSG, uygun teklifte Lucas Beraldo'nun ocakta ayrılmasına izin verebilir; Galatasaray yakından ilgileniyor",
+      "headlineEn": "Claim: PSG could allow Lucas Beraldo to leave in January for a suitable offer; Galatasaray closely interested",
+      "textTr": "Takvim'in 23 Aralık 2026 tarihli, L'Equipe'e dayandırılan haberlere göre Paris Saint-Germain, uygun bir teklif gelmesi durumunda Lucas Beraldo'nun ocak ayında ayrılmasına izin verebilir; Galatasaray'ın oyuncuyla en yakından ilgilenen kulüpler arasında olduğu aktarıldı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "According to Takvim on 23 December 2026, citing reports based on L'Equipe, Paris Saint-Germain could allow Lucas Beraldo to leave in January for a suitable offer, and Galatasaray are among the clubs most closely interested. Neither club has made an official transfer announcement.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/galatasaray/2026/12/23/galatasaraydan-psgnin-yildizina-kanca-fransizlar-duyurdu",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Lucas Beraldo"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-angelo-stiller-nene-takas-iddia-2026-12-23",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-23",
+      "headlineTr": "İddia: Fenerbahçe, Stuttgartlı Angelo Stiller için Dorgeles Nene'yi takasta kullanmayı planlıyor",
+      "headlineEn": "Claim: Fenerbahçe plan to use Dorgeles Nene in a swap for Stuttgart's Angelo Stiller",
+      "textTr": "Takvim'in 23 Aralık 2026 tarihli haberine göre Fenerbahçe, Aleix Garcia'nın yanı sıra Stuttgart forması giyen Angelo Stiller'i de değerlendiriyor ve transfer maliyetini düşürmek için Dorgeles Nene'yi takasta kullanmayı planlıyor. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "According to Takvim on 23 December 2026, alongside Aleix Garcia, Fenerbahçe are considering Stuttgart's Angelo Stiller and reportedly plan to use Dorgeles Nene in a swap. Neither club has made an official transfer announcement.",
+      "sourceName": "Takvim",
+      "sourceUrl": "https://www.takvim.com.tr/spor/fenerbahce/2026/12/23/fenerbahceden-orta-sahaya-iki-aday-aleix-garcia-ve-stiller",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Angelo Stiller"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Dorgeles Nene"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-nikola-milenkovic-iddia-2026-12-23",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-23",
+      "headlineTr": "İddia: Beşiktaş'ın savunmadaki bir numaralı hedefi Nikola Milenkovic; Vlahovic oyuncuyu aradı",
+      "headlineEn": "Claim: Nikola Milenkovic is Beşiktaş's top defensive target; Vlahovic called the player",
+      "textTr": "Hürriyet'in 23 Aralık 2026 tarihli haberine göre Beşiktaş'ın savunmadaki bir numaralı hedefi Nottingham Forest forması giyen Nikola Milenkovic; Dušan Vlahovic'in oyuncuyu arayarak Beşiktaş'ı tavsiye ettiği aktarıldı. Kulüplerden resmî transfer açıklaması yok.",
+      "textEn": "According to Hürriyet on 23 December 2026, Beşiktaş's top defensive target is Nottingham Forest's Nikola Milenkovic, and Dušan Vlahovic reportedly called him to recommend Beşiktaş. Neither club has made an official transfer announcement.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/besiktasin-1-numarali-transfer-hedefi-icin-vlahovic-devreye-girdi-alo-ben-dusan-besiktasa-gel-43423691",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Nikola Milenkovic"
+        }
+      ]
+    },
+    {
+      "id": "trabzonspor-aksel-baran-potur-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Trabzonspor, HamKam’lı Aksel Baran Potur için temaslara başladı",
+      "headlineEn": "Claim: Trabzonspor open talks for HamKam midfielder Aksel Baran Potur",
+      "textTr": "A Spor’un 22 Aralık 2026 tarihli haberine göre (Yunus Emre Sel), devre arasında orta saha takviyesi hedefleyen Trabzonspor, Norveç Eliteserien ekibi HamKam forması giyen 24 yaşındaki gurbetçi orta saha oyuncusu Aksel Baran Potur’un transferi için temaslara başladı. Haberde oyuncunun HamKam ile sözleşmesinin 31 Aralık 2027’de sona erdiği belirtildi.",
+      "textEn": "According to A Spor on 22 December 2026 (Yunus Emre Sel), Trabzonspor, seeking a midfield addition in the winter window, have opened talks over 24-year-old Turkish-Norwegian midfielder Aksel Baran Potur of Norwegian Eliteserien side HamKam. The report says his HamKam contract runs until 31 December 2027.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/trabzonspor/2026/12/22/firtinaya-gurbetci-orta-saha-transfer-temaslari-basladi",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "in",
+          "player": "Aksel Baran Potur"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-ugochukwu-bitshiabu-nhaga-ayrilik-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Galatasaray, Ugochukwu ve Bitshiabu ile devam etmeyecek, Nhaga için kiralık ayrılık seçeneği",
+      "headlineEn": "Claim: Galatasaray to part ways with Ugochukwu and Bitshiabu, loan exit considered for Nhaga",
+      "textTr": "A Spor’un 22 Aralık 2026 tarihli haberine göre (Milliyet’e dayanarak), Galatasaray devre arası öncesinde sezon başında kiralık gelen Lesley Ugochukwu ve Bitshiabu ile devam etmeme kararını oyuncuların temsilcilerine bildirdi. Nhaga’nın kiralık olarak gönderilmesi seçeneğine de yönetimin olumlu yaklaştığı, Leroy Sané’nin geleceğinin ise kendi kararına bağlı olduğu aktarıldı. Okan Buruk, Alanyaspor maçı sonrası yeni transfer için önce oyuncu gönderilmesi gerektiğini söyledi.",
+      "textEn": "According to A Spor on 22 December 2026 (citing Milliyet), ahead of the winter window Galatasaray informed the representatives of loanees Lesley Ugochukwu and Bitshiabu that the club would not continue with them. The report says the board is also open to sending Nhaga out on loan, while Leroy Sané’s future depends on his own decision. After the Alanyaspor match, Okan Buruk said players must leave first before new signings can be made.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/galatasaray/2026/12/22/galatasarayda-yaprak-dokumu-4-ismin-bileti-kesildi",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Lesley Ugochukwu"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "El Chadaille Bitshiabu"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-winsley-boteli-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Galatasaray, Sion’un golcüsü Winsley Boteli için yeniden harekete geçmeye hazırlanıyor",
+      "headlineEn": "Claim: Galatasaray prepare to move again for Sion striker Winsley Boteli",
+      "textTr": "A Spor’un 22 Aralık 2026 tarihli haberine göre Galatasaray, sezon başında da gündemine aldığı Sion’un 20 yaşındaki golcüsü Winsley Boteli için yeniden harekete geçmeye hazırlanıyor; genç forvet için ocak ayında İsviçre ekibine teklif yapılması planlanıyor.",
+      "textEn": "According to A Spor on 22 December 2026, Galatasaray are preparing to move again for Sion’s 20-year-old striker Winsley Boteli, who was also on their radar in the summer; a bid to the Swiss club is planned for January.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/galatasaray/2026/12/22/galatasaraydan-genc-golcu-icin-hamle-devre-arasinda",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Winsley Boteli"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-aleix-garcia-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Fenerbahçe’nin orta saha listesinde ilk sırada Leverkusen’lı Aleix Garcia var",
+      "headlineEn": "Claim: Leverkusen’s Aleix Garcia tops Fenerbahçe’s midfield list",
+      "textTr": "Fotomaç’ın 22 Aralık 2026 tarihli haberine göre (Milliyet’e dayanarak), teknik direktör Emre Belözoğlu’nun raporu doğrultusunda liste hazırlayan Fenerbahçe yönetiminin orta saha için ilk sırasına Bayer Leverkusen forması giyen Aleix Garcia’yı yazdığı bildirildi; yöneticilerin önümüzdeki günlerde Almanya’ya giderek oyuncu ve kulübüyle masaya oturacağı öğrenildi.",
+      "textEn": "According to Fotomaç on 22 December 2026 (citing Milliyet), Fenerbahçe’s board, working from head coach Emre Belözoğlu’s report, has put Bayer Leverkusen’s Aleix Garcia top of its midfield list; club officials are expected to travel to Germany in the coming days to sit down with the player and his club.",
+      "sourceName": "Fotomaç",
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/12/22/fenerbahceden-dev-transfer-hamlesi-emre-belozoglu-ilk-onu-istiyor",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Aleix Garcia"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-danilo-gorusme-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Palmeiras, Danilo görüşmelerini askıya aldı; Fenerbahçe’nin resmî görüşmelere başlaması bekleniyor",
+      "headlineEn": "Claim: Palmeiras suspend Danilo talks; Fenerbahçe expected to begin formal talks",
+      "textTr": "Fotomaç’ın 22 Aralık 2026 tarihli haberine göre Palmeiras, Botafogo ile Danilo transferi için yürüttüğü görüşmeleri askıya aldı; Fenerbahçe’nin oyuncu için kısa süre içinde resmî görüşmelere başlamasının beklendiği öğrenildi. Danilo’nun Botafogo ile 2029’a kadar sözleşmesi bulunuyor.",
+      "textEn": "According to Fotomaç on 22 December 2026, Palmeiras have suspended their talks with Botafogo over Danilo, and Fenerbahçe are expected to begin formal talks for the player soon. Danilo is under contract with Botafogo until 2029.",
+      "sourceName": "Fotomaç",
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/12/22/fenerbahceye-danilo-mujdesi-transfer-gorusmeleri-baslayacak",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Danilo"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-ghedjemis-rrahmani-solet-iddia-2026-12-22",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-22",
+      "headlineTr": "İddia: Beşiktaş’ın İtalya listesinde Ghedjemis, Rrahmani ve Solet var",
+      "headlineEn": "Claim: Ghedjemis, Rrahmani and Solet on Beşiktaş’s Italian shortlist",
+      "textTr": "Fanatik’in 22 Aralık 2026 tarihli haberine göre Beşiktaş’ın hücum hattı için listesinin ilk sırasında Frosinone’nin sağ kanadı Fares Ghedjemis yer alıyor ve yönetimin kısa süre içinde kulüple resmî temasa geçmesi bekleniyor. Savunma için Napoli’li Amir Rrahmani’nin kişisel şartlarda ön anlaşmaya vardığı (İtalyan basını) ve Udinese’li Oumar Solet için sportif direktör Gökhan İnler ile görüşmelerin sürdüğü aktarıldı.",
+      "textEn": "According to Fanatik on 22 December 2026, Frosinone right winger Fares Ghedjemis is top of Beşiktaş’s attacking shortlist, with formal contact with the club expected soon. For defence, the report says Napoli’s Amir Rrahmani has reached a preliminary agreement on personal terms (Italian press) and talks continue with Udinese sporting director Gökhan İnler over Oumar Solet.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/besiktas/galeri-besiktastan-italya-cikarmasi-hedefte-uc-yildiz-2649094",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Fares Ghedjemis"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Amir Rrahmani"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Oumar Solet"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-felipe-augusto-demirovic-iddia-2026-12-21",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-21",
+      "headlineTr": "İddia: Galatasaray golcü arayışında Felipe Augusto'yu değerlendiriyor, Demirovic yeniden gündemde",
+      "headlineEn": "Claim: Galatasaray assess Felipe Augusto in striker search, Demirovic back in contention",
+      "textTr": "Fanatik'in 21 Aralık 2026 haberine göre Galatasaray, ara transfer döneminde golcü rotasyonunu güçlendirmek için Zenit forması giyen 22 yaşındaki Felipe Augusto'yu değerlendiriyor. Haberde, yedek kalan Leroy Sané'nin ayrılığa sıcak bakması durumunda sezon başında transferi gerçekleşmeyen Ermedin Demirovic için yeniden girişimde bulunulabileceği belirtildi. Kulüplerden resmî açıklama yok.",
+      "textEn": "According to Fanatik on 21 December 2026, Galatasaray are assessing 22-year-old Zenit forward Felipe Augusto to strengthen their striker options in the winter window. The report says that if fringe player Leroy Sané is open to leaving, Galatasaray could renew their interest in Ermedin Demirovic, whose move fell through at the start of the season. Neither club has made an official announcement.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-galatasaray-leroy-sane-gitsin-diye-dua-ediyor-yerine-gelecek-yildiz-belli-oldu-2648949",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Felipe Augusto"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Ermedin Demirovic"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-ez-abde-teklif-iddia-2026-12-21",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-21",
+      "headlineTr": "İddia: Fenerbahçe, Real Betis'in oyuncusu Ez Abde için 30 milyon euro + Marco Asensio teklifi hazırladı",
+      "headlineEn": "Claim: Fenerbahçe prepare €30m plus Marco Asensio offer for Real Betis winger Ez Abde",
+      "textTr": "A Spor'un 20 Aralık 2026'da yayımlanan ve 21 Aralık 2026'da güncellenen haberine göre Fenerbahçe, Real Betis'in kanat oyuncusu Ez Abde için 30 milyon euro bonservis ve Marco Asensio takasını içeren bir teklif hazırladı. Haberde Ez Abde'nin şimdilik Süper Lig'de forma giymeye mesafeli yaklaştığı, Fenerbahçe'nin ise Betis ile anlaşma sağlanması durumunda oyuncuyu ikna etmek için ısrarını sürdüreceği aktarıldı. Kulüplerden resmî açıklama yok.",
+      "textEn": "According to A Spor, published on 20 December 2026 and updated on 21 December 2026, Fenerbahçe have prepared an offer of €30m plus a Marco Asensio swap for Real Betis winger Ez Abde. The report says Abde is currently reluctant to play in the Süper Lig, while Fenerbahçe would keep trying to convince him if a deal with Betis is reached. Neither club has made an official announcement.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/fenerbahce/2026/12/20/fenerbahceden-real-betise-30-milyon-euro-ustune-marco-asensio",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Abde Ezzalzouli"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-sorloth-iddia-2026-12-20",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-20",
+      "headlineTr": "İddia: Fenerbahçe, Alexander Sörloth için harekete geçti",
+      "headlineEn": "Claim: Fenerbahçe move for Alexander Sörloth",
+      "textTr": "Sözcü'nün 20 Aralık 2026 haberine göre (Fotomaç'ın haberine dayanarak) Romelu Lukaku ile ara transfer döneminde yollarını ayırmaya hazırlanan Fenerbahçe, Atletico Madrid'in satış listesine koyduğu Alexander Sörloth için düğmeye bastı; transfer komitesinin önümüzdeki günlerde İspanya'ya gitmesi bekleniyor. Haberde İspanyol Fichajes'in de Fenerbahçe'nin Atletico ile pazarlıklara başlayacağını yazdığı aktarıldı. Kulüplerden resmî açıklama yok.",
+      "textEn": "According to Sözcü on 20 December 2026 (citing Fotomaç), Fenerbahçe, who are preparing to part ways with Romelu Lukaku in the winter window, have moved for Alexander Sörloth, whom Atletico Madrid have put on their transfer list; the club's transfer committee is expected to travel to Spain in the coming days. The report adds that Spain's Fichajes also wrote that Fenerbahçe will start negotiations with Atletico. Neither club has made an official announcement.",
+      "sourceName": "Sözcü",
+      "sourceUrl": "https://www.sozcu.com.tr/fenerbahce-6-yildir-pesinde-oldugu-yildizi-devre-arasinda-bitirecek-p392089",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Alexander Sörloth"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-bruno-fernandes-gorusme-iddia-2026-12-20",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-20",
+      "headlineTr": "İddia: Galatasaray, Bruno Fernandes'in temsilcisiyle görüşmelere başladı",
+      "headlineEn": "Claim: Galatasaray begin talks with Bruno Fernandes' representative",
+      "textTr": "NTV'nin 20 Aralık 2026 haberine göre (TEAMTalk'un haberine dayanarak) Galatasaray yönetimi, Manchester United'ın orta saha oyuncusu Bruno Fernandes'i kadrosuna katmak için oyuncunun temsilcisiyle görüşmelere başladı. Haberde Bayern Münih ve Milan'ın da devrede olduğu, oyuncunun yaz transfer döneminde yeni adresine imza atmasının daha olası görüldüğü belirtildi. Kulüplerden resmî açıklama yok.",
+      "textEn": "According to NTV on 20 December 2026 (citing TEAMTalk), Galatasaray have begun talks with the representative of Manchester United midfielder Bruno Fernandes. The report says Bayern Munich and Milan are also interested and that a move is considered more likely in the summer window. Neither club has made an official announcement.",
+      "sourceName": "NTV",
+      "sourceUrl": "https://www.ntv.com.tr/sporskor/galeri-super-ligde-yilin-transferi-iddiasi-galatasaray-gorustu-imza-yakin-1756391",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Bruno Fernandes"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-mosquera-anlasma-iddia-2026-12-19",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-19",
+      "headlineTr": "İddia: Fenerbahçe, Arsenal'den Cristhian Mosquera'nın kiralık transferinde anlaştı",
+      "headlineEn": "Claim: Fenerbahçe agree loan deal for Arsenal's Cristhian Mosquera",
+      "textTr": "Fanatik'in 19 Aralık 2026 haberine göre Fenerbahçe, hem stoper hem sağ bekte oynayabilen Cristhian Mosquera için Arsenal ile daha önce prensip anlaşmasına varmıştı; İngiliz ekibine yakın kaynaklara göre İspanyol oyuncunun kiralık transferi için tüm taraflar el sıkıştı ve iş resmî imzaya kaldı. A Spor da aynı gün Mosquera'nın kiralık transferi için taraflarla anlaşma sağlandığını yazdı. Kulüplerden resmî açıklama yok.",
+      "textEn": "According to Fanatik on 19 December 2026, Fenerbahçe had previously reached an agreement in principle with Arsenal over Cristhian Mosquera, who can play as a centre-back or right-back; sources close to the English club say all parties have agreed on a loan and only the official signing remains. A Spor also reported the same day that an agreement has been reached with all parties on a loan. Neither club has made an official announcement.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/fenerbahce/galeri-fenerbahce-cristhian-mosquera-transferini-bitirdi-adadan-flas-iddia-2648709",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Cristhian Mosquera"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-rrahmani-iddia-2026-12-19",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-19",
+      "headlineTr": "İddia: Beşiktaş, Napoli'li Amir Rrahmani ile 2,5 yıllık anlaşmaya vardı",
+      "headlineEn": "Claim: Beşiktaş reach 2.5-year agreement with Napoli's Amir Rrahmani",
+      "textTr": "NTV Spor'un 19 Aralık 2026 haberine göre, Nicolo Schira'nın haberine dayanarak, Beşiktaş Napoli'nin stoperi Amir Rrahmani ile 2,5 yıllık anlaşmaya vardı; teknik direktör Vincenzo Italiano'nun oyuncuyu ikna ettiği belirtildi. Napoli'nin 7-8 milyon euro bandında bonservis istediği ve Beşiktaş'ın son teklifini beklediği aktarıldı.",
+      "textEn": "According to NTV Spor on 19 December 2026, citing Nicolo Schira, Beşiktaş have reached a 2.5-year agreement with Napoli centre-back Amir Rrahmani, with head coach Vincenzo Italiano reported to have convinced the player. Napoli are said to want a fee in the €7-8 million range and to be waiting for Beşiktaş's latest offer.",
+      "sourceName": "NTV Spor",
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-italiano-gorustu-ve-ikna-etti-kosa-kosa-geliyor-besiktas-transferde-ilk-bombayi-patlatti-435064",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Amir Rrahmani"
+        }
+      ]
+    },
+    {
+      "id": "genclerbirligi-nhaga-kazimcan-2026-12-18",
+      "league": "super-lig",
+      "status": "reported",
+      "date": "2026-12-18",
+      "headlineTr": "Gençlerbirliği, Galatasaray'dan Nhaga ve Kazımcan Karataş'ı istiyor",
+      "headlineEn": "Gençlerbirliği want Nhaga and Kazımcan Karataş from Galatasaray",
+      "textTr": "Anadolu Ajansı'nın 18 Aralık 2026 haberine göre Gençlerbirliği Kulübü Başkanı Ali Osman Avşar, Galatasaray'ın futbolcuları Renato Nhaga ve Kazımcan Karataş'ı kadrolarına katmak istediklerini ve Galatasaray Kulübü ile görüşmelerin sürdüğünü söyledi. Avşar, yurt dışında forma giyen yabancı bir 8 numara ile anlaştıklarını da belirtti.",
+      "textEn": "According to Anadolu Ajansı on 18 December 2026, Gençlerbirliği club president Ali Osman Avşar said the club want to sign Galatasaray players Renato Nhaga and Kazımcan Karataş and that talks with Galatasaray are ongoing. Avşar also said Gençlerbirliği have agreed terms with a foreign central midfielder playing abroad.",
+      "sourceName": "Anadolu Ajansı",
+      "sourceUrl": "https://www.aa.com.tr/tr/spor/galatasarayli-futbolculara-genclerbirligi-ilgisi/4163916",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Kazımcan Karataş"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-youri-baas-logan-costa-iddia-2026-12-18",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-18",
+      "headlineTr": "İddia: Galatasaray, stoper için Youri Baas ve Logan Costa'nın kulüpleriyle temasa geçti",
+      "headlineEn": "Claim: Galatasaray contact clubs of Youri Baas and Logan Costa over centre-back",
+      "textTr": "Fotomaç'ın 18 Aralık 2026 haberine göre Galatasaray, ara transfer döneminde stoper takviyesi için Ajax forması giyen 23 yaşındaki Youri Baas ile Villarreal'de oynayan 25 yaşındaki Logan Costa'yı gündemine aldı ve iki oyuncunun transfer şartlarını kulüplerine sordu.",
+      "textEn": "According to Fotomaç on 18 December 2026, Galatasaray have looked at 23-year-old Ajax defender Youri Baas and 25-year-old Villarreal defender Logan Costa as centre-back options for the winter window, and have asked both clubs about transfer terms.",
+      "sourceName": "Fotomaç",
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/12/18/galatasarayda-stopere-cifte-aday-temasa-gecildi",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Youri Baas"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Logan Costa"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-danilo-iddia-2026-12-18",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-18",
+      "headlineTr": "İddia: Beşiktaş, Botafogo'lu Danilo için ilk teması yaptı",
+      "headlineEn": "Claim: Beşiktaş make first contact over Botafogo's Danilo",
+      "textTr": "Fotomaç'ın 18 Aralık 2026 haberine göre Beşiktaş, Botafogo forması giyen 25 yaşındaki orta saha oyuncusu Danilo'yu transfer listesine aldı ve oyuncunun temsilcisiyle yapılan ilk temasta mali beklentiler hakkında bilgi aldı.",
+      "textEn": "According to Fotomaç on 18 December 2026, Beşiktaş have added 25-year-old Botafogo midfielder Danilo to their transfer list and, in a first contact with his representative, gathered information on financial expectations.",
+      "sourceName": "Fotomaç",
+      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/12/18/besiktasta-transferde-rota-brezilya-italiano-bizzat-istedi",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Danilo"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-gabriel-sara-premier-lig-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Gabriel Sara'ya Premier Lig ilgisi",
+      "headlineEn": "Claim: Premier League interest in Gabriel Sara",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Galatasaray'da Gabriel Sara'nın adı ayrılık iddialarına karıştı ve Premier Lig ekipleri oyuncuya talip oldu; özellikle Everton'ın istekli olduğu bildirildi. Habere göre yönetim 30 milyon euronun altındaki teklifleri değerlendirmeye almayacak.",
+      "textEn": "According to Fanatik on 17 December 2026, Gabriel Sara has been linked with a departure from Galatasaray and Premier League clubs are interested, with Everton reported to be particularly keen. The report says the board will not consider offers below €30 million.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/gabriel-sara-premier-lige-mi-gidiyor-transferde-surpriz-gelisme-2648533",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Gabriel Sara"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-antony-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Beşiktaş, Antony'yi listesine ekledi",
+      "headlineEn": "Claim: Beşiktaş add Antony to their list",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Beşiktaş, Real Betis forması giyen Antony'yi transfer listesine ekledi ve oyuncunun temsilcisiyle görüşerek transfer şartlarını masaya yatırdı.",
+      "textEn": "According to Fanatik on 17 December 2026, Beşiktaş have added Real Betis winger Antony to their transfer list and met the player's representative to discuss terms.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/besiktas/galeri-besiktas-antonynin-pesinde-transferde-bir-bomba-daha-sartlar-masaya-yatirildi-2648439",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Antony"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-yusuf-akcicek-iddia-2026-12-17",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-17",
+      "headlineTr": "İddia: Galatasaray, Yusuf Akçiçek'i yeniden gündemine alabilir",
+      "headlineEn": "Claim: Galatasaray may revisit Yusuf Akçiçek",
+      "textTr": "Fanatik'in 17 Aralık 2026 haberine göre Galatasaray, yaz döneminde sonuçlandıramadığı Yusuf Akçiçek transferini yeniden gündemine alabilir; genç stoper için ocak ayında yeniden temas kurulabileceği ifade edildi.",
+      "textEn": "According to Fanatik on 17 December 2026, Galatasaray may revisit a move for Yusuf Akçiçek, which did not happen in the summer; the report says contact could be renewed in January.",
+      "sourceName": "Fanatik",
+      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-galatasarayda-yusuf-akcicek-defteri-yeniden-aciliyor-transferin-onundeki-engel-belli-oldu-2648453",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Yusuf Akçiçek"
+        }
+      ]
+    },
+    {
+      "id": "goztepe-jonathan-costa-2026-12-16",
+      "league": "super-lig",
+      "status": "reported",
+      "date": "2026-12-16",
+      "headlineTr": "Göztepe, Jonathan Costa ile anlaştı",
+      "headlineEn": "Göztepe agree deal for Jonathan Costa",
+      "textTr": "Habertürk'ün 16 Aralık 2026 haberine göre Göztepe, Brezilyalı 31 yaşındaki stoper Jonathan Costa ile anlaşma sağladı; Costa'nın önümüzdeki hafta İzmir'e geleceği öğrenildi. Fanatik, Costa'nın 1,5 yıllık sözleşme imzalayacağını yazdı.",
+      "textEn": "Habertürk reported on 16 December 2026 that Göztepe have reached an agreement with 31-year-old Brazilian centre-back Jonathan Costa, who is expected to arrive in İzmir next week. Fanatik wrote that Costa will sign a 1.5-year contract.",
+      "sourceName": "Habertürk",
+      "sourceUrl": "https://www.haberturk.com/spor/goztepe-den-stoper-takviyesi-jonathan-costa-ile-anlasma-saglandi-3935328"
+    },
     {
       "id": "fenerbahce-greenwood-psg-iddia-2026-11-24",
       "league": "super-lig",
@@ -52,7 +1226,14 @@
       "textTr": "Sözcü'nün 433 Foot'a dayandırdığı iddiaya göre PSG, ocakta Fenerbahçe'den Mason Greenwood için teklif yapmayı planlıyor; Luis Enrique henüz ikna değil.",
       "textEn": "Sözcü, citing 433 Foot, reported a claim that PSG plan to bid in January for Mason Greenwood from Fenerbahçe, and that Luis Enrique is not convinced yet.",
       "sourceName": "Sözcü",
-      "sourceUrl": "https://www.sozcu.com.tr/dunya-devi-greenwoodun-pesinde-transfer-icin-tek-sart-var-p384011"
+      "sourceUrl": "https://www.sozcu.com.tr/dunya-devi-greenwoodun-pesinde-transfer-icin-tek-sart-var-p384011",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Mason Greenwood"
+        }
+      ]
     },
     {
       "id": "besiktas-hyeon-gyu-oh-30-milyon-iddia-2026-11-24",
@@ -64,7 +1245,14 @@
       "textTr": "Sözcü'nün iddiasına göre Beşiktaş, Spartak Moskova ile yakın temasta olduğu belirtilen Hyeon-gyu Oh için 30 milyon euro ve üzeri teklifleri değerlendirecek.",
       "textEn": "Sözcü reported a claim that Beşiktaş will look at offers of €30 million or more for Hyeon-gyu Oh, who is described as in close contact with Spartak Moscow.",
       "sourceName": "Sözcü",
-      "sourceUrl": "https://www.sozcu.com.tr/besiktasta-surpriz-ayrilik-ihtimali-belirdi-en-az-30-milyon-euro-p383919"
+      "sourceUrl": "https://www.sozcu.com.tr/besiktasta-surpriz-ayrilik-ihtimali-belirdi-en-az-30-milyon-euro-p383919",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Hyeon-gyu Oh"
+        }
+      ]
     },
     {
       "id": "fenerbahce-brown-nene-satis-kante-iddia-2026-11-24",
@@ -76,7 +1264,24 @@
       "textTr": "Fotomaç'ın Takvim'e dayandırdığı iddiaya göre Fenerbahçe devre arasında Archie Brown ve Nene'yi satacak, Kanté'nin sözleşmesinden çıkmaya çalışacak.",
       "textEn": "Fotomaç, citing Takvim, reported a claim that Fenerbahçe will sell Archie Brown and Nene in the winter break and try to leave N'Golo Kanté's contract.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/aziz-yildirim-biletlerini-kesti-fenerbahcede-o-yildizlar-devre-arasinda-yolcu"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/aziz-yildirim-biletlerini-kesti-fenerbahcede-o-yildizlar-devre-arasinda-yolcu",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Archie Brown"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Dorgeles Nene"
+        },
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Kanté"
+        }
+      ]
     },
     {
       "id": "galatasaray-bruno-fernandes-menajer-iddia-2026-11-24",
@@ -88,7 +1293,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, Manchester United'la sözleşmesi sezon sonunda bitecek Bruno Fernandes için menajeriyle görüşmelere başlayacak.",
       "textEn": "Fotomaç reported a claim that Galatasaray will open talks with the agent of Bruno Fernandes, whose Manchester United contract ends after this season.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/24/galatasarayda-bruno-fernandes-icin-geri-sayim-menajeri-ile-temaslar-basliyor"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/24/galatasarayda-bruno-fernandes-icin-geri-sayim-menajeri-ile-temaslar-basliyor",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Bruno Fernandes"
+        }
+      ]
     },
     {
       "id": "fenerbahce-mosquera-teamtalk-iddia-2026-11-24",
@@ -100,7 +1312,14 @@
       "textTr": "Fotomaç'ın TEAMtalk'a dayandırdığı iddiaya göre Fenerbahçe, Arsenal'in 22 yaşındaki İspanyol stoperi Cristhian Mosquera ile ilgileniyor; Inter de talip.",
       "textEn": "Fotomaç, citing TEAMtalk, reported a claim that Fenerbahçe are interested in Arsenal's 22-year-old Spanish centre-back Cristhian Mosquera, and that Inter are interested too.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/mosquera-iddiasi"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/24/mosquera-iddiasi",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Cristhian Mosquera"
+        }
+      ]
     },
     {
       "id": "osimhen-ocak-kalacak-united-yaz-iddia-2026-11-23",
@@ -112,7 +1331,14 @@
       "textTr": "Habertürk'ün TEAMtalk'a dayandırdığı iddiaya göre Galatasaray, Osimhen'i ocakta bırakmayacak; Manchester United yazın harekete geçecek.",
       "textEn": "Habertürk, citing TEAMtalk, reported a claim that Galatasaray will not let Victor Osimhen leave in January and that Manchester United will move in the summer.",
       "sourceName": "Habertürk",
-      "sourceUrl": "https://www.haberturk.com/spor/foto/galatasaray-dan-victor-osimhen-e-vize-cikmadi-manchester-united-a-transferi-yaza-kaldi-3929517"
+      "sourceUrl": "https://www.haberturk.com/spor/foto/galatasaray-dan-victor-osimhen-e-vize-cikmadi-manchester-united-a-transferi-yaza-kaldi-3929517",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Victor Osimhen"
+        }
+      ]
     },
     {
       "id": "genclerbirligi-nhaga-baltaci-iddia-2026-11-23",
@@ -124,7 +1350,19 @@
       "textTr": "NTV Spor'un aktardığı iddiaya göre Gençlerbirliği, Nhaga'yı kiralamak ve Baltacı'nın bonservisini almak istiyor; anlaşma yok.",
       "textEn": "NTV Spor reported a claim that Gençlerbirliği want to loan Renato Nhaga and buy Metehan Baltacı's registration. There is no agreement.",
       "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-genclerbirligi-galatasarayin-yildizlarini-istiyor-baskan-resmen-acikladi-433497"
+      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-genclerbirligi-galatasarayin-yildizlarini-istiyor-baskan-resmen-acikladi-433497",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Metehan Baltacı"
+        }
+      ]
     },
     {
       "id": "jankat-yilmaz-goztepe-eyupspor-celta-iddia-2026-11-23",
@@ -148,7 +1386,14 @@
       "textTr": "Fotomaç'ın Pianeta Milan'a dayandırdığı iddiaya göre Milan, Archie Brown'u yeniden gündemine aldı; Fenerbahçe en az 25 milyon euro istiyor.",
       "textEn": "Fotomaç, citing Pianeta Milan, reported a claim that Milan have put Archie Brown back on their list and that Fenerbahçe want at least €25 million.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/23/dunya-devleri-archie-brown-icin-siraya-girdi-iste-fenerbahcenin-istedigi-rakam"
+      "sourceUrl": "https://www.fotomac.com.tr/fenerbahce/2026/11/23/dunya-devleri-archie-brown-icin-siraya-girdi-iste-fenerbahcenin-istedigi-rakam",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "out",
+          "player": "Archie Brown"
+        }
+      ]
     },
     {
       "id": "trabzonspor-nwaiwu-fulham-35-milyon-iddia-2026-11-23",
@@ -160,7 +1405,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Trabzonspor, Fulham'ın ilgilendiği Nwaiwu için 25 ve 28 milyon euroluk teklifleri geri çevirdi; beklenti 35 milyon euro.",
       "textEn": "Fotomaç reported a claim that Trabzonspor turned down €25 million and €28 million offers for Nwaiwu, a player Fulham are interested in, and that the expectation is €35 million.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/23/trabzonsporda-o-isim-icin-karar-verildi-en-az-35-milyon-euro"
+      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/23/trabzonsporda-o-isim-icin-karar-verildi-en-az-35-milyon-euro",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Nwaiwu"
+        }
+      ]
     },
     {
       "id": "galatasaray-nhaga-kiralik-iddia-2026-11-23",
@@ -172,7 +1424,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, daha fazla süre bulması için 19 yaşındaki Renato Nhaga'yı ocakta kiralık göndermeyi planlıyor.",
       "textEn": "Fotomaç reported a claim that Galatasaray plan to loan 19-year-old Renato Nhaga in January so he can play more.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-ilk-ayrilik-yolda-transferi-cok-konusulmustu"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-ilk-ayrilik-yolda-transferi-cok-konusulmustu",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Renato Nhaga"
+        }
+      ]
     },
     {
       "id": "galatasaray-torreira-yunus-akgun-sozlesme-iddia-2026-11-23",
@@ -184,7 +1443,19 @@
       "textTr": "Sporx'in Akşam'a dayandırdığı iddiaya göre Galatasaray, Lucas Torreira ve Yunus Akgün'e yeni sözleşme önermek için düğmeye bastı.",
       "textEn": "Sporx, citing Akşam, reported a claim that Galatasaray have decided to offer new contracts to Lucas Torreira and Yunus Akgün.",
       "sourceName": "Sporx",
-      "sourceUrl": "https://www.sporx.com/futbol/superlig/galatasaray/galatasaray-da-iki-yeni-imza-karari-SXHBQ1183737SXQ"
+      "sourceUrl": "https://www.sporx.com/futbol/superlig/galatasaray/galatasaray-da-iki-yeni-imza-karari-SXHBQ1183737SXQ",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Lucas Torreira"
+        },
+        {
+          "team": "galatasaray",
+          "direction": "stay",
+          "player": "Yunus Akgün"
+        }
+      ]
     },
     {
       "id": "eyupspor-rashica-kartal-kayra-iddia-2026-11-23",
@@ -196,7 +1467,19 @@
       "textTr": "Fotomaç'ın iddiasına göre Eyüpspor, Italiano'nun planında yer almayan Milot Rashica ile Kartal Kayra Yılmaz'a talip oldu; ocakta Beşiktaş'la temas bekleniyor.",
       "textEn": "Fotomaç reported a claim that Eyüpspor want Milot Rashica and Kartal Kayra Yılmaz, who are not in Vincenzo Italiano's plans, and that contact with Beşiktaş is expected in January.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/23/rashica-ve-kartala-talip"
+      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/23/rashica-ve-kartala-talip",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Milot Rashica"
+        },
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Kartal Kayra Yılmaz"
+        }
+      ]
     },
     {
       "id": "galatasaray-sane-ocak-ayrilik-iddia-2026-11-23",
@@ -208,7 +1491,14 @@
       "textTr": "Fotomaç'ın iddiasına göre Galatasaray, bu sezon 16 maçta skor katkısı veremeyen Leroy Sané ile devre arasında yollarını ayırmaya hazırlanıyor.",
       "textEn": "Fotomaç reported a claim that Galatasaray are preparing to part with Leroy Sané in the winter break after no goal contribution in 16 matches this season.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-flas-leroy-sane-karari-devre-arasinda"
+      "sourceUrl": "https://www.fotomac.com.tr/galatasaray/2026/11/23/galatasarayda-flas-leroy-sane-karari-devre-arasinda",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Leroy Sané"
+        }
+      ]
     },
     {
       "id": "galatasaray-bitshiabu-ayrilik-iddia-2026-11-22",
@@ -220,7 +1510,14 @@
       "textTr": "Sporx'in iddiasına göre Galatasaray, El Chadaille Bitshiabu ile devam etmeye sıcak bakmıyor; Leipzig ve 21 yaşındaki oyuncuyla görüşme yapılacak.",
       "textEn": "Sporx reported a claim that Galatasaray are not keen to continue with El Chadaille Bitshiabu, and that there will be talks with Leipzig and the 21-year-old.",
       "sourceName": "Sporx",
-      "sourceUrl": "https://www.sporx.com/galatasaray-da-ayrilik-gorusmesi-bitshiabu-SXHBQ1183656SXQ"
+      "sourceUrl": "https://www.sporx.com/galatasaray-da-ayrilik-gorusmesi-bitshiabu-SXHBQ1183656SXQ",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "El Chadaille Bitshiabu"
+        }
+      ]
     },
     {
       "id": "besiktas-lukebakio-ethan-mbappe-iddia-2026-11-22",
@@ -232,7 +1529,19 @@
       "textTr": "Fotomaç'ın Takvim'e dayandırdığı iddiaya göre Beşiktaş, Dody Lukebakio ve Ethan Mbappé'yi gündemine aldı; Benfica, Lukebakio için 20 milyon euro talep ediyor.",
       "textEn": "Fotomaç, citing Takvim, reported a claim that Beşiktaş have looked at Dody Lukebakio and Ethan Mbappé, and that Benfica want €20 million for Lukebakio.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/22/besiktastan-sag-kanat-operasyonu-lukebakio-ve-mbappe"
+      "sourceUrl": "https://www.fotomac.com.tr/besiktas/2026/11/22/besiktastan-sag-kanat-operasyonu-lukebakio-ve-mbappe",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Dody Lukebakio"
+        },
+        {
+          "team": "besiktas",
+          "direction": "in",
+          "player": "Ethan Mbappé"
+        }
+      ]
     },
     {
       "id": "trabzonspor-muci-roma-iddia-2026-11-22",
@@ -244,19 +1553,14 @@
       "textTr": "Fotomaç'ın Sabah'a dayandırdığı iddiaya göre Roma, Trabzonspor'dan Ernest Muçi'yi istiyor; 22 milyon euro'luk bonservisi ödemeye hazır olduğu yazıldı.",
       "textEn": "Fotomaç, citing Sabah, reported a claim that Roma want Ernest Muçi from Trabzonspor and are written as ready to pay a €22 million fee.",
       "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/italyan-devi-ernest-mucinin-pesinde-transferde-salah-detayi"
-    },
-    {
-      "id": "trabzonspor-richarlison-tottenham-iddia-2026-11-22",
-      "league": "super-lig",
-      "status": "claim",
-      "date": "2026-11-22",
-      "headlineTr": "Richarlison iddiası",
-      "headlineEn": "Claim: Richarlison",
-      "textTr": "Fotomaç'ın iddiasına göre Trabzonspor, Richarlison için Tottenham ile pazarlık ediyor; Tottenham 15 milyon euro istiyor, bordo-mavili yönetim indirim talep etti.",
-      "textEn": "Fotomaç reported a claim that Trabzonspor are negotiating with Tottenham over Richarlison, that Tottenham want €15 million, and that the Trabzonspor board asked for a lower fee.",
-      "sourceName": "Fotomaç",
-      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/trabzonspor-richarlisondan-vazgecmiyor-transferde-kiran-kirana-pazarlik"
+      "sourceUrl": "https://www.fotomac.com.tr/trabzonspor/2026/11/22/italyan-devi-ernest-mucinin-pesinde-transferde-salah-detayi",
+      "moves": [
+        {
+          "team": "trabzonspor",
+          "direction": "out",
+          "player": "Ernest Muçi"
+        }
+      ]
     },
     {
       "id": "man-utd-berrada-stad-harcama-2026-11-24",
@@ -317,6 +1621,28 @@
       "textEn": "Goal, citing Marca, reported that Luis Enrique said before the Roma match that Paris Saint-Germain will not enter the winter market: \"We don't have to go into the transfer market, and we won't sign a player for six months. That isn't our way. We have a team.\" Désiré Doué and Khvicha Kvaratskhelia are out for months.",
       "sourceName": "Goal",
       "sourceUrl": "https://www.goal.com/en/news/luis-enrique-settles-psg-s-january-transfer-stance-after-doue-injury/blt87a7a8cc5a06fc83"
+    }
+  ],
+  "teams": [
+    {
+      "id": "galatasaray",
+      "tr": "Galatasaray",
+      "en": "Galatasaray"
+    },
+    {
+      "id": "fenerbahce",
+      "tr": "Fenerbahçe",
+      "en": "Fenerbahçe"
+    },
+    {
+      "id": "besiktas",
+      "tr": "Beşiktaş",
+      "en": "Beşiktaş"
+    },
+    {
+      "id": "trabzonspor",
+      "tr": "Trabzonspor",
+      "en": "Trabzonspor"
     }
   ]
 }

@@ -20,7 +20,7 @@ duplicate projects `futbolradar-5l9r` or `futbolradar-ana-sayfas-n-ba-tan`.
 - Install Command: `npm ci --include=dev && node scripts/install-browser.mjs`
 - Ignored Build Step: leave empty in the dashboard; `vercel.json` forces builds to continue
 - Production Branch: `main`
-- Git deployments: enabled
+- Git deployments: enabled for `main` only (`preview/*`, `cursor/*`, `grok/*` skipped)
 
 `vercel.json` keeps `.html` URLs stable and overrides stale dashboard settings
 that can block a deployment before it starts:
@@ -45,7 +45,32 @@ that can block a deployment before it starts:
 Vercel's Ignored Build Step treats exit code `0` as "skip this deployment" and
 exit code `1` as "continue building". The `scripts/vercel-continue-build.mjs`
 helper exits with `1` on purpose so Production commits are not marked Blocked
-because of an old dashboard ignore command.
+because of an old dashboard ignore command. `scripts/lib/buildDecision.mjs`
+skips every preview / non-`main` branch, and on `main` still skips docs-only
+changes.
+
+## Prebuilt production deploy (GitHub Actions)
+
+`.github/workflows/vercel-prebuilt-deploy.yml` builds on GitHub Actions and
+uploads the output with `vercel deploy --prebuilt --prod`. That keeps the
+35–42 minute `npm run build` off Vercel Build CPU Minutes.
+
+Required GitHub Actions secrets:
+
+- `VERCEL_TOKEN`
+- `VERCEL_ORG_ID`
+- `VERCEL_PROJECT_ID`
+
+If `VERCEL_TOKEN` is missing, the workflow skips without failing CI.
+
+Switchover, after this workflow is on `main`:
+
+1. Add the three secrets in GitHub → Settings → Secrets and variables → Actions.
+2. Run **Vercel prebuilt production deploy** once (`workflow_dispatch`) or wait
+   for the next `main` push, and confirm Production is READY.
+3. Only then turn off Vercel native Git production auto-build
+   (Project Settings → Git, or set `git.deploymentEnabled.main` to `false`).
+   Leaving both on builds every `main` commit twice.
 
 ## Commit author (deployments fail if this is wrong)
 

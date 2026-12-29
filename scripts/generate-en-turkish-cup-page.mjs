@@ -58,11 +58,11 @@ const roundName = page.roundNameEn(currentRound);
 const RoundName = roundName.replace(/^./, (c) => c.toUpperCase());
 const matches = ctx.currentRoundMatches().slice().sort((a, b) => String(a.kickoff).localeCompare(String(b.kickoff)) || a.home.name.localeCompare(b.home.name, "tr"));
 const calendar = page.roundCalendarEn(cup);
-const currentDates = (calendar.find((row) => row.round === roundName) || {}).dates || "";
+const currentDates = (calendar.find((row) => row.round.toLowerCase() === roundName.toLowerCase()) || {}).dates || "";
 const finalRow = calendar.find((row) => row.round === "Final");
 const nextInfo = cup.nextRound || null;
 const nextName = page.roundNameEn(currentRound + 1);
-const nextDates = (calendar.find((row) => row.round === nextName) || {}).dates || "";
+const nextDates = (calendar.find((row) => row.round.toLowerCase() === nextName.toLowerCase()) || {}).dates || "";
 
 function matchHref(match) {
   const entry = pageByTff.get(String(match.tffMatchId));
@@ -84,7 +84,7 @@ function table(headers, rows, caption) {
 }
 
 const calendarRows = calendar.map((row) => {
-  const isCurrent = row.round === roundName;
+  const isCurrent = row.round.toLowerCase() === roundName.toLowerCase();
   return `<tr><th scope="row">${esc(row.round)}${isCurrent ? " (current round)" : ""}</th><td>${esc(row.dates)}</td><td>${esc(/Semi-finals/.test(row.round) ? "Two legs" : "Single match")}</td></tr>`;
 });
 
@@ -162,8 +162,9 @@ const superLigText = [
 
 const faq = [
   finalRow ? { q: "When is the Turkish Cup final?", a: `The 2026-27 Ziraat Turkish Cup final is scheduled for ${finalRow.dates}, according to the calendar published by the Turkish Football Federation (TFF).` } : null,
-  nextInfo ? { q: `When is the Turkish Cup ${nextName} draw?`, a: `The ${nextName} draw is on ${page.kickoffDateEn(nextInfo.drawDate)} at ${page.kickoffTime(nextInfo.drawDate)} Türkiye time at the TFF Hasan Doğan National Teams Camp and Training Facilities. ${nextInfo.teams} teams go into the draw: the ${nextInfo.qualifiersFromCurrentRound} winners of the ${roundName} and ${nextInfo.entrants} clubs entering in that round.` } : null,
-  nextDates ? { q: `When are the Turkish Cup ${nextName} matches?`, a: `The ${nextName} is played ${nextDates}. The Round of 16 follows on ${(calendar.find((row) => row.round === "Round of 16") || {}).dates || "dates set by the TFF"}.` } : null,
+  nextInfo && nextInfo.drawn ? { q: `Who plays in the Turkish Cup ${nextName}?`, a: `The draw was made on ${page.kickoffDateEn(nextInfo.drawDate, { weekday: false })}: ${nextInfo.pairings.map(([home, away]) => `${home} vs ${away}`).join(", ")}. The ties are played ${nextDates}, one match each.` } : null,
+  nextInfo && !nextInfo.drawn ? { q: `When is the Turkish Cup ${nextName} draw?`, a: `The ${nextName} draw is on ${page.kickoffDateEn(nextInfo.drawDate)} at ${page.kickoffTime(nextInfo.drawDate)} Türkiye time at the TFF Hasan Doğan National Teams Camp and Training Facilities. ${nextInfo.teams} teams go into the draw: the ${nextInfo.qualifiersFromCurrentRound} winners of the ${roundName} and ${nextInfo.entrants} clubs entering in that round.` } : null,
+  nextDates ? { q: `When are the Turkish Cup ${nextName} matches?`, a: `The ${nextName} is played ${nextDates}. ${currentRound + 1 < 6 ? `The Round of 16 follows on ${(calendar.find((row) => row.round === "Round of 16") || {}).dates || "dates set by the TFF"}.` : `The quarter-finals follow on ${(calendar.find((row) => /^Quarter/.test(row.round)) || {}).dates || "dates set by the TFF"}.`}` } : null,
   televised.length ? { q: "Which channel shows the Turkish Cup?", a: `A Spor shows ${televised.length} of the ${matches.length} ${roundName} matches live and free-to-air in Türkiye. For the other ${matches.length - televised.length} matches no broadcaster has been announced, so no channel is listed for them on this page.` } : null,
   { q: "Are Turkish Cup ties played over one or two legs?", a: "Every round of the 2026-27 Turkish Cup is a single knockout match except the semi-finals, which are played over two legs." },
   { q: "What happens if a Turkish Cup match ends in a draw?", a: "If a single-match tie is level after 90 minutes, 30 minutes of extra time are played. If it is still level, the winner is decided by a penalty shoot-out." },
@@ -239,6 +240,7 @@ const sources = [
 const sourceNames = {
   "https://www.tff.org/default.aspx?pageID=598": "TFF — Turkish Cup fixtures and results",
   "https://www.tff.org/default.aspx?ftxtID=51082&pageID=267": "TFF — 2026-27 Turkish Cup dates (5 August 2026)",
+  "https://aa.com.tr/tr/spor/ziraat-turkiye-kupasinda-son-16-turu-kura-cekimi-yapildi/4170978": "Anadolu Agency — Turkish Cup round of 16 draw (25 December 2026)",
   "https://www.tff.org/default.aspx?pageID=267&ftxtID=52061": "TFF — 5th qualifying round draw announcement (27 November 2026)",
   "https://www.tff.org/default.aspx?pageID=267&ftxtID=51933": "TFF — 4th qualifying round schedule (13 November 2026)",
   "https://www.aspor.com.tr/turkiye-kupasi/2026/12/01/ziraat-turkiye-kupasinda-4-tur-heyecani-basliyor": "A Spor — 4th round broadcast schedule (1 December 2026)"
@@ -246,7 +248,7 @@ const sourceNames = {
 const sourcesHtml = sources.map((source) => `<li><a href="${esc(source.url)}" rel="nofollow noopener noreferrer" target="_blank">${esc(sourceNames[source.url] || source.url)}</a></li>`).join("");
 
 const content = `
-<section class="evergreen-section" aria-labelledby="cup-rounds"><h2 id="cup-rounds">2026-27 round structure and dates</h2>${table(["Round", "Dates", "Format"], calendarRows, "Turkish Cup 2026-27 round dates (TFF)")}<p class="evergreen-note">Dates as published by the TFF${nextInfo ? `; the ${nextName} dates were confirmed on 27 November 2026` : ""}.</p></section>
+<section class="evergreen-section" aria-labelledby="cup-rounds"><h2 id="cup-rounds">2026-27 round structure and dates</h2>${table(["Round", "Dates", "Format"], calendarRows, "Turkish Cup 2026-27 round dates (TFF)")}<p class="evergreen-note">Dates as published by the TFF${nextInfo ? (nextInfo.drawn ? `; the ${nextName} draw was made on ${page.kickoffDateEn(nextInfo.drawDate, { weekday: false })}` : `; the ${nextName} dates were confirmed on 27 November 2026`) : ""}.</p></section>
 <section class="evergreen-section" aria-labelledby="cup-current"><h2 id="cup-current">${esc(RoundName)}: all ${matches.length} matches, kick-off times and TV</h2><p>All times are Türkiye time (TRT, GMT+3). A dash in the TV column means no broadcaster has been confirmed for that match.</p>${daySections}</section>
 <section class="evergreen-section" aria-labelledby="cup-through"><h2 id="cup-through">Who went through and who went out</h2>${throughList.length ? `<h3>Through to the ${esc(nextName)} (${throughList.length})</h3><ul>${throughList.join("")}</ul><h3>Knocked out (${outList.length})</h3><ul>${outList.join("")}</ul>` : "<p>No match in this round has been played yet.</p>"}${pendingList.length ? `<h3>Still to play (${pendingList.length})</h3><ul>${pendingList.join("")}</ul>` : ""}</section>
 <section class="evergreen-section" aria-labelledby="cup-superlig"><h2 id="cup-superlig">When do Süper Lig clubs enter the Turkish Cup?</h2>${superLigText.map((line) => `<p>${esc(line)}</p>`).join("")}</section>

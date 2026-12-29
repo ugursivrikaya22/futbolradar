@@ -98,7 +98,7 @@ const ICONS = {
 };
 
 const SOCIAL = [
-  { href: "https://x.com/futbolradar", label: "X (Twitter)", icon: ICONS.x },
+  { href: "https://x.com/Futbolradarcom", label: "X (Twitter)", icon: ICONS.x },
   { href: "https://www.instagram.com/futbolradar", label: "Instagram", icon: ICONS.instagram },
   { href: "https://www.youtube.com/@futbolradar", label: "YouTube", icon: ICONS.youtube }
 ];

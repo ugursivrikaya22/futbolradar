@@ -27,7 +27,7 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
   for (const url of urls) assert.ok(isAllowedSourceHost(hostOf(url)), `beyaz liste dışı kaynak: ${url}`);
   for (const item of data.items) {
     assert.ok(item.sourceName && item.sourceUrl, `kaynaksız öğe: ${item.id}`);
-    assert.ok(item.status === "claim" || item.status === "reported", item.id);
+    assert.ok(["claim", "reported", "official"].includes(item.status), item.id);
   }
   const bundesliga = data.leagues.find((league) => league.id === "bundesliga");
   assert.equal(data.items.filter((item) => item.league === "bundesliga").length, 0);
@@ -95,4 +95,29 @@ const en = fs.readFileSync(path.join(root, EN), "utf8");
   assert.ok(enMap.includes(`<loc>${absoluteUrl(EN)}</loc>`));
 }
 
+{
+  // Tarih veriden gelir: sabit yazıldığında arama sonucunda bayat kalıyordu.
+  const day = new Intl.DateTimeFormat("tr-TR", { timeZone: "Europe/Istanbul", day: "numeric", month: "long", year: "numeric" }).format(new Date(`${data.dateModified}T12:00:00+03:00`));
+  assert.ok(html.match(/<meta name="description" content="([^"]*)"/)[1].includes(day), "açıklamanın tarihi veriyle aynı olmalı");
+  assert.ok(html.includes("data-transfer-countdown") && en.includes("data-transfer-countdown"), "geri sayım");
+  for (const item of data.items.filter((row) => row.status === "official")) {
+    const at = html.indexOf(`id="${item.id}"`);
+    assert.ok(html.slice(at, at + 400).includes("Resmî"), `${item.id} resmî rozeti`);
+  }
+}
+
 console.log("test-transfer-radar-page: ok");
+
+// Ocak ara transfer takım panosu: moves[] alanından, kaynaklı kayda bağlı.
+{
+  const { readFileSync } = await import("node:fs");
+  const tr = readFileSync("transfer-radari.html", "utf8");
+  const en = readFileSync("en/transfer-radari.html", "utf8");
+  if (!/id="takim-panosu"/.test(tr) || !/Ocak ara transfer: kim gelir, kim gider/.test(tr)) throw new Error("takım panosu yok");
+  if (!/January window: who could come, who could go/.test(en)) throw new Error("EN takım panosu yok");
+  for (const team of ["galatasaray", "fenerbahce", "besiktas", "trabzonspor"]) if (!tr.includes(`id="pano-${team}"`)) throw new Error(`pano-${team} yok`);
+  const board = tr.slice(tr.indexOf('id="takim-panosu"'), tr.indexOf('id="super-lig"'));
+  if ((board.match(/<strong>Renato Nhaga<\/strong>/g) || []).length !== 1) throw new Error("aynı oyuncu tek satır olmalı");
+  if (/API-Football/.test(board)) throw new Error("veri sağlayıcı adı görünmemeli");
+  console.log("test-transfer-radar-page: takım panosu ok");
+}

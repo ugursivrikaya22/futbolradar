@@ -29,7 +29,14 @@ const require = createRequire(import.meta.url);
 const credibility = require("../services/cardCredibility.js");
 const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
 const { getPlayers } = require("../services/playerService.js");
+const { buildTffSeasonIndex, withOfficialSquadEvidence } = require("../services/tffPlayerSeason.js");
 const players = require("../data/players.json");
+// Üretici kulübü TFF maç kadrosundan da kanıtlar; test aynı kanıtı kullanır.
+const tffSeasonIndex = buildTffSeasonIndex(require("../data/tff-match-details.json"), {
+  leaders: require("../data/league-leaders.json"),
+  aliases: require("../data/tff-player-aliases.json"),
+  departures: require("../data/player-departures.json")
+});
 /** Adres çözücü: dizini üreten scriptle AYNI kaynak (scripts/generate-search-index.mjs). */
 const playerUrls = require("../services/playerUrl.js").createPlayerUrlResolver((() => {
   try {
@@ -173,7 +180,7 @@ function testJsonLdCarriesNoUnverifiedClubClaim() {
     // kayıt kapıyı geçmediği için ikisi aynı şeye denk düşüyordu. Artık
     // 479 oyuncunun kulübü sağlayıcının kadro uç noktasından geliyor.
     const record = players.find((player) => player.id === path.basename(file, ".html"));
-    const verified = record ? credibility.publicPlayerView(record).verified : false;
+    const verified = record ? credibility.publicPlayerView(withOfficialSquadEvidence(record, tffSeasonIndex)).verified : false;
     if (!verified) {
       assert.ok(!("memberOf" in person), `${file}: doğrulanmamış kulüp schema.org ile beyan edilmemeli`);
     } else if ("memberOf" in person) {

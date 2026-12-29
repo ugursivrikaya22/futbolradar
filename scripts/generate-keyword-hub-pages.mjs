@@ -4,6 +4,9 @@
  * Ugur'un seçtiği hedef sorgular için kalıcı, mobil öncelikli sayfalar:
  *   galatasaray-son-dakika.html            ← "Galatasaray son dakika"
  *   fenerbahce-transfer.html               ← "Fenerbahçe transfer"
+ *   galatasaray-transfer.html              ← "Galatasaray transfer"
+ *   trabzonspor-transfer.html              ← "Trabzonspor transfer"
+ *   (Beşiktaş: besiktas-yeni-transferleri-2026-2027.html sayfasına ocak bölümü eklenir)
  *   besiktas-mac-ozetleri.html             ← "Beşiktaş maç özeti"
  *   turkiye-kupasi-fikstur.html            ← "Türkiye Kupası fikstür"
  *   super-lig-tarihcesi.html               ← "Süper Lig tarihçesi / şampiyonlar"
@@ -26,6 +29,7 @@ import { createRequire } from "node:module";
 import { siteFooter, siteHeader } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
+import { JANUARY_CSS, clubDateModified, clubMoves, injectJanuary, januaryAnswer, januarySection, readRadar } from "./lib/clubJanuary.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SITE = "https://www.futbolradar.com";
@@ -44,6 +48,8 @@ const fixtures = read("super-lig-fixtures.json");
 export const KEYWORD_PAGES = [
   { file: "galatasaray-son-dakika.html", keyword: "Galatasaray son dakika" },
   { file: "fenerbahce-transfer.html", keyword: "Fenerbahçe transfer" },
+  { file: "galatasaray-transfer.html", keyword: "Galatasaray transfer" },
+  { file: "trabzonspor-transfer.html", keyword: "Trabzonspor transfer" },
   { file: "besiktas-mac-ozetleri.html", keyword: "Beşiktaş maç özeti" },
   { file: "turkiye-kupasi-fikstur.html", keyword: "Türkiye Kupası fikstür" },
   { file: "super-lig-tarihcesi.html", keyword: "Süper Lig tarihçesi" },
@@ -76,11 +82,12 @@ const isoDay = (iso) => {
 const today = isoDay(new Date().toISOString());
 const maxDay = (...days) => days.filter(Boolean).sort().at(-1) || today;
 
+const CLUB_TRANSFER_FILES = new Set(["galatasaray-transfer.html", "fenerbahce-transfer.html", "trabzonspor-transfer.html"]);
 /** İç bağlantı yalnızca hedef dosya diskte varsa çizilir (kırık link olmaz). */
 function link(href, text) {
   const file = href.replace(/^\.\//, "").replace(/[?#].*$/, "");
   const candidates = [file, `${file}.html`];
-  if (!candidates.some((candidate) => exists(candidate) || MATCH_HUB_FILES.has(candidate) || TEAM_HUB_FILES.has(candidate))) return "";
+  if (!candidates.some((candidate) => exists(candidate) || MATCH_HUB_FILES.has(candidate) || TEAM_HUB_FILES.has(candidate) || CLUB_TRANSFER_FILES.has(candidate))) return "";
   return `<a href="${esc(href)}">${esc(text)}</a>`;
 }
 /** Bu çalıştırmada üretilecek maç merkezleri: ilk üretimde de bağlantı verilebilsin. */
@@ -181,7 +188,10 @@ const HUB_LINKS = [
   ["./super-lig-gol-kralligi-tum-zamanlar.html", "Tüm zamanların gol krallığı"],
   ["./turkiye-kupasi-fikstur.html", "Türkiye Kupası fikstürü"],
   ["./galatasaray-son-dakika.html", "Galatasaray son dakika"],
+  ["./galatasaray-transfer.html", "Galatasaray transfer"],
   ["./fenerbahce-transfer.html", "Fenerbahçe transfer"],
+  ["./besiktas-yeni-transferleri-2026-2027.html", "Beşiktaş transfer"],
+  ["./trabzonspor-transfer.html", "Trabzonspor transfer"],
   ["./besiktas-mac-ozetleri.html", "Beşiktaş maç özetleri"],
   ["./super-lig-bu-hafta.html", "Süper Lig bu hafta"]
 ];
@@ -249,39 +259,65 @@ ${sourcesSection([{ name: "FutbolRadar haber arşivi (her haberin kaynakları ke
   };
 }
 
-// ---------------------------------------------------------------- Fenerbahçe
-function fenerbahceTransferPage() {
-  const file = "fenerbahce-transfer.html";
-  const fb = transfers.filter((t) => t.toTeam === "Fenerbahçe" || t.fromTeam === "Fenerbahçe").sort((a, b) => String(b.date).localeCompare(String(a.date)));
-  const row = (t) => `<tr><td>${esc(trDate(`${t.date}T12:00:00+03:00`))}</td><th scope="row">${esc(t.playerName)}</th><td>${esc(t.toTeam === "Fenerbahçe" ? t.fromTeam : t.toTeam)}</td><td>${esc(t.type || "—")}</td><td><span class="kw-badge kw-official">Resmî</span></td><td><a href="${esc(t.sourceUrl)}" rel="nofollow noopener noreferrer" target="_blank">${esc(t.sourceName)}</a></td></tr>`;
-  const ins = fb.filter((t) => t.toTeam === "Fenerbahçe");
-  const outs = fb.filter((t) => t.fromTeam === "Fenerbahçe");
-  const TRANSFER_RE = /transfer|imza|teklif|kiral|bonservis|ilgileniyor|ilgilendi|görüşme|sözleşme/i;
-  const rumours = news.filter((n) => n.status === "verified" && /Fenerbah/.test(`${n.team} ${n.category} ${n.title}`) && TRANSFER_RE.test(`${n.title} ${n.summary}`) && exists(`haber/${n.slug}.html`))
-    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 12);
-  const rumourHtml = rumours.length
-    ? `<ul class="kw-list">${rumours.map((n) => `<li><span class="kw-badge kw-rumour">Gündem / iddia</span><time datetime="${esc(n.publishedAt)}">${esc(trDate(n.publishedAt, true))}</time><a href="./haber/${esc(n.slug)}.html"><strong>${esc(n.title)}</strong></a></li>`).join("")}</ul>`
-    : "<p>Haber arşivimizde şu an Fenerbahçe ile ilgili kaynaklı bir transfer iddiası yok. İddia çıktığında burada, resmî transferlerden ayrı ve “Gündem / iddia” etiketiyle listelenir.</p>";
-  const dateModified = maxDay(...fb.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)), ...rumours.map((n) => isoDay(n.publishedAt)));
-  const headers = ["Tarih", "Oyuncu", "Kulüp", "Tür", "Durum", "Kaynak"];
+// ------------------------------------------- Takım transfer sayfaları (ocak 2027)
+/** Yaz penceresi 2026-27 sezonunun başlangıcı; önceki sezonun kayıtları tabloya girmez. */
+const SEASON_START = "2026-06-01";
+const CLUB_TRANSFER_PAGES = [
+  { id: "galatasaray", name: "Galatasaray", file: "galatasaray-transfer.html" },
+  { id: "fenerbahce", name: "Fenerbahçe", file: "fenerbahce-transfer.html" },
+  { id: "trabzonspor", name: "Trabzonspor", file: "trabzonspor-transfer.html" }
+];
+const BESIKTAS = { id: "besiktas", name: "Beşiktaş", file: "besiktas-yeni-transferleri-2026-2027.html" };
+const radar = readRadar(root);
+const TRANSFER_RE = /transfer|imza|teklif|kiral|bonservis|ilgileniyor|ilgilendi|görüşme|sözleşme/i;
+
+function clubTransferPage({ id, name, file }) {
+  const team = { id, name };
+  const own = transfers.filter((t) => (t.toTeam === name || t.fromTeam === name) && String(t.date) >= SEASON_START).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const row = (t) => `<tr><td>${esc(trDate(`${t.date}T12:00:00+03:00`))}</td><th scope="row">${esc(t.playerName)}</th><td>${esc(t.toTeam === name ? t.fromTeam : t.toTeam)}</td><td>${esc(t.type || "—")}</td><td>${esc(t.fee || "—")}</td><td><a href="${esc(t.sourceUrl)}" rel="nofollow noopener noreferrer" target="_blank">${esc(t.sourceName)}</a></td></tr>`;
+  const ins = own.filter((t) => t.toTeam === name);
+  const outs = own.filter((t) => t.fromTeam === name);
+  const headlines = news.filter((n) => n.status === "verified" && (n.team === name || n.category === name || String(n.title).includes(name)) && TRANSFER_RE.test(`${n.title} ${n.summary}`) && exists(`haber/${n.slug}.html`))
+    .sort((a, b) => String(b.publishedAt).localeCompare(String(a.publishedAt))).slice(0, 8);
+  const dateModified = maxDay(clubDateModified(radar, id), ...own.map((t) => String(t.lastVerifiedAt || t.date).slice(0, 10)));
+  const headers = ["Tarih", "Oyuncu", "Kulüp", "Tür", "Bedel", "Kaynak"];
+  const moves = clubMoves(radar, id);
+  const faq = [
+    [`${name} ocakta kimleri transfer etti?`, januaryAnswer(radar, team)],
+    [`${name} yaz döneminde kimleri aldı?`, ins.length ? `Kaydımızdaki resmî yaz transferleri: ${ins.map((t) => t.playerName).join(", ")}.` : "Kaydımızda resmî yaz transferi yok."]
+  ];
   return {
     file, dateModified,
     html: page({
       file, dateModified,
-      title: "Fenerbahçe Transfer 2026-27: Resmî Gelenler, Gidenler ve İddialar | FutbolRadar",
-      description: "Fenerbahçe transfer listesi: kaynağıyla doğrulanmış resmî gelen ve giden oyuncular, iddialar ise ayrı ve açıkça etiketli. 2026-27 sezonu Fenerbahçe transferleri.",
-      h1: "Fenerbahçe Transfer", kicker: "2026-27 transfer dönemi",
-      intro: "Resmî transferler yalnızca kulüp, KAP ya da güvenilir haber ajansı kaynağıyla doğrulandıysa “Resmî” olarak gösterilir. Henüz resmîleşmemiş haberler ayrı bir bölümde “Gündem / iddia” etiketiyle durur.",
-      crumbs: [{ name: "Takımlar", href: "./takimlar", url: `${SITE}/takimlar` }, { name: "Fenerbahçe", href: "./takimlar/fenerbahce", url: `${SITE}/takimlar/fenerbahce` }],
-      content: `<section class="evergreen-section" aria-labelledby="fb-in"><h2 id="fb-in">Resmî gelen oyuncular (${ins.length})</h2>${ins.length ? table(headers, ins.map(row), "Fenerbahçe resmî gelen transferler") : "<p>Kayıt yok.</p>"}</section>
-<section class="evergreen-section" aria-labelledby="fb-out"><h2 id="fb-out">Resmî giden oyuncular (${outs.length})</h2>${outs.length ? table(headers, outs.map(row), "Fenerbahçe resmî giden transferler") : "<p>Kayıt yok.</p>"}</section>
-<section class="evergreen-section" aria-labelledby="fb-rumour"><h2 id="fb-rumour">Gündemdeki iddialar (resmî değil)</h2>${rumourHtml}</section>
-${linkGrid("Fenerbahçe ve transfer sayfaları", [["./takimlar/fenerbahce", "Fenerbahçe takım profili"], ["./fenerbahce-maclari.html", "Fenerbahçe maçları"], ["./fenerbahce-puan-durumu.html", "Fenerbahçe puan durumu"], ["./fenerbahce-oyuncu-radari.html", "Fenerbahçe oyuncu radarı"], ["./super-lig-transferleri-2026-2027.html", "Süper Lig transferleri 2026-27"], ["./transfer-donemi-2026-27.html", "Transfer dönemi 2026-27"]])}
-${linkGrid("Fenerbahçe maç dosyaları", matchDossierRoots("fenerbahce"))}
+      title: `${name} Transfer Haberleri: Ocak 2027 Gelenler, Gidenler | FutbolRadar`,
+      description: `${name} transfer haberleri, ${trDate(`${dateModified}T12:00:00+03:00`)}: ocakta kim gelir, kim gider? Resmî transferler ve kaynağı belli iddialar ayrı ayrı.`,
+      h1: `${name} Transfer Haberleri`, kicker: "Ocak 2027 ara transfer dönemi",
+      intro: `${name} ocak ara transfer döneminde kimi alıyor, kimler ayrılabilir? Resmî açıklamalar ve basındaki iddialar burada ayrı etiketlerle, kaynağıyla duruyor.`,
+      crumbs: [{ name: "Takımlar", href: "./takimlar", url: `${SITE}/takimlar` }, { name, href: `./takimlar/${id}`, url: `${SITE}/takimlar/${id}` }],
+      extraSchema: [{ "@type": "FAQPage", mainEntity: faq.map(([q, a]) => ({ "@type": "Question", name: q, acceptedAnswer: { "@type": "Answer", text: a } })) }],
+      content: `${JANUARY_CSS}${januarySection(radar, team)}
+<section class="evergreen-section" aria-labelledby="yaz-gelen"><h2 id="yaz-gelen">2026 yaz döneminde gelenler (${ins.length})</h2>${ins.length ? table(headers, ins.map(row), `${name} 2026 yaz dönemi resmî gelen transferler`) : "<p>Kayıt yok.</p>"}</section>
+<section class="evergreen-section" aria-labelledby="yaz-giden"><h2 id="yaz-giden">2026 yaz döneminde gidenler (${outs.length})</h2>${outs.length ? table(headers, outs.map(row), `${name} 2026 yaz dönemi resmî giden transferler`) : "<p>Kayıt yok.</p>"}</section>
+${headlines.length ? `<section class="evergreen-section" aria-labelledby="transfer-haber"><h2 id="transfer-haber">${name} transfer haber arşivi</h2><ul class="kw-list">${headlines.map((n) => `<li><time datetime="${esc(n.publishedAt)}">${esc(trDate(n.publishedAt, true))}</time><a href="./haber/${esc(n.slug)}.html"><strong>${esc(n.title)}</strong></a></li>`).join("")}</ul></section>` : ""}
+<section class="evergreen-section" aria-labelledby="transfer-sss"><h2 id="transfer-sss">Sık sorulanlar</h2>${faq.map(([q, a]) => `<h3>${esc(q)}</h3><p>${esc(a)}</p>`).join("")}</section>
+${linkGrid(`${name} ve transfer sayfaları`, [["./transfer-radari.html", "Transfer Radarı: günün tüm haberleri"], ...CLUB_TRANSFER_PAGES.concat(BESIKTAS).filter((c) => c.id !== id).map((c) => [`./${c.file}`, `${c.name} transfer haberleri`]), [`./takimlar/${id}`, `${name} takım profili`], [`./${id}-maclari.html`, `${name} maçları`], [`./${id}-puan-durumu.html`, `${name} puan durumu`], [`./${id}-oyuncu-radari.html`, `${name} oyuncu radarı`], ["./super-lig-transferleri-2026-2027.html", "Süper Lig transferleri 2026-27"], ["./transfer-donemi-2026-27.html", "Ara transfer dönemi tarihleri"]])}
+${linkGrid(`${name} maç dosyaları`, matchDossierRoots(id))}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([{ name: "FutbolRadar transfer kaydı (data/transfers.json; her satırın kaynağı tabloda)", url: `${SITE}/super-lig-transferleri-2026-2027.html` }, ...fb.map((t) => ({ name: `${t.sourceName} — ${t.playerName}`, url: t.sourceUrl }))])}`
+${sourcesSection([{ name: "FutbolRadar Transfer Radarı (her kaydın kaynağı satırında)", url: `${SITE}/transfer-radari.html` }, ...[...moves.in, ...moves.out, ...moves.stay].map((r) => ({ name: `${r.lead.sourceName} — ${r.player}`, url: r.lead.sourceUrl })), ...own.map((t) => ({ name: `${t.sourceName} — ${t.playerName}`, url: t.sourceUrl }))])}`
     })
   };
+}
+
+/** Beşiktaş'ın sıralanan sayfası zaten var: yenisi açılmaz, ocak bölümü ona eklenir. */
+function injectBesiktasJanuary() {
+  for (const outputRoot of [root, path.join(root, "public")]) {
+    const target = path.join(outputRoot, BESIKTAS.file);
+    if (!fs.existsSync(target)) continue;
+    const html = injectJanuary(fs.readFileSync(target, "utf8"), radar, BESIKTAS);
+    if (!html) throw new Error(`${BESIKTAS.file}: ocak bölümü için yer bulunamadı`);
+    fs.writeFileSync(target, html, "utf8");
+  }
 }
 
 // ---------------------------------------------------------------- Beşiktaş
@@ -329,7 +365,11 @@ function cupPage() {
   const file = "turkiye-kupasi-fikstur.html";
   const calendarRows = cup.roundCalendar.map((r) => `<tr><th scope="row">${esc(r.round)}</th><td>${esc(r.dates)}</td></tr>`);
   const roundKeys = Object.keys(cup.rounds).sort().reverse();
-  const roundsHtml = roundKeys.map((key) => `<section class="evergreen-section" aria-labelledby="tk-${esc(key[0])}"><h2 id="tk-${esc(key[0])}">${esc(key)} maçları (${cup.rounds[key].length})</h2>${table(["Tarih / saat", "Ev sahibi", "Skor", "Deplasman"], cup.rounds[key].map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(m.home)}</td><td>${esc(m.score || "Oynanmadı")}</td><td>${esc(m.away)}</td></tr>`), `Ziraat Türkiye Kupası ${key} (TFF)`)}</section>`).join("");
+  // Kurası çekilmiş, TFF fikstürüne maçları henüz girilmemiş tur: eşleşmeler kura kaydından.
+  const next = cup.nextRound && cup.nextRound.drawn && !cup.tffRounds.some((r) => r.round === cup.nextRound.round) ? cup.nextRound : null;
+  const nextHtml = next ? `<section class="evergreen-section" aria-labelledby="tk-next"><h2 id="tk-next">Son 16 turu eşleşmeleri</h2>${table(["Ev sahibi", "Deplasman"], next.pairings.map(([home, away]) => `<tr><th scope="row">${esc(home)}</th><td>${esc(away)}</td></tr>`), "Ziraat Türkiye Kupası son 16 turu, 12-14 Ocak 2027")}<p class="evergreen-note">Tek maç oynanıyor. Kazanan 8 takım çeyrek finale çıkıyor. Gün ve saatler TFF açıklayınca eklenecek.</p></section>` : "";
+  const roundTitle = (key) => ({ "6. eleme turu": "Son 16 turu", "7. eleme turu": "Çeyrek final" })[key] || key;
+  const roundsHtml = roundKeys.map((key) => `<section class="evergreen-section" aria-labelledby="tk-${esc(key[0])}"><h2 id="tk-${esc(key[0])}">${esc(roundTitle(key))} maçları (${cup.rounds[key].length})</h2>${table(["Tarih / saat", "Ev sahibi", "Skor", "Deplasman"], cup.rounds[key].map((m) => `<tr><td>${esc(m.date)}</td><td>${esc(m.home)}</td><td>${esc(m.score || "Oynanmadı")}</td><td>${esc(m.away)}</td></tr>`), `Ziraat Türkiye Kupası ${roundTitle(key)} (TFF)`)}</section>`).join("");
   return {
     file, dateModified: cup.retrievedAt,
     html: page({
@@ -340,10 +380,11 @@ function cupPage() {
       intro: `Tur tarihleri ve maç sonuçları TFF'nin resmî fikstür sayfasından alınmıştır. ${cup.note} ${cup.draw}`,
       crumbs: [{ name: "Ligler", href: "./lig/super-lig.html", url: `${SITE}/lig/super-lig.html` }],
       content: `<section class="evergreen-section" aria-labelledby="tk-cal"><h2 id="tk-cal">2026-27 tur takvimi</h2>${table(["Tur", "Tarih"], calendarRows, "Ziraat Türkiye Kupası 2026-27 tur tarihleri (TFF)")}</section>
+${nextHtml}
 ${roundsHtml}
 ${linkGrid("Kupa ve lig sayfaları", [["./lig/turkiye-kupasi.html", "Türkiye Kupası lig sayfası"], ["./super-lig-fikstur.html", "Süper Lig fikstürü"], ["./bugunun-maclari.html", "Bugünün maçları"], ["./mac-takvimi.html", "Maç takvimi"], ["./canli-skor.html", "Canlı skor"]])}
 ${linkGrid("Süper Lig rehberleri", hubLinksExcept(file))}
-${sourcesSection([{ ...cup.sources.fixture, note: `erişim ${trDate(cup.retrievedAt)}` }, cup.sources.calendar, cup.sources.calendarAa, cup.sources.draw])}`
+${sourcesSection([{ ...cup.sources.fixture, note: `erişim ${trDate(cup.retrievedAt)}` }, cup.sources.calendar, cup.sources.calendarAa, cup.sources.draw, cup.sources.quarterFinal].filter(Boolean))}`
     })
   };
 }
@@ -729,6 +770,7 @@ function writeAll(pages) {
   }
 }
 
-const pages = [galatasarayPage(), fenerbahceTransferPage(), besiktasPage(), cupPage(), historyPage(), squadsPage(), scorersPage(), derbyPage(), weeklyPage(), ...matchHubPages(), ...teamHubPages()];
+const pages = [galatasarayPage(), ...CLUB_TRANSFER_PAGES.map(clubTransferPage), besiktasPage(), cupPage(), historyPage(), squadsPage(), scorersPage(), derbyPage(), weeklyPage(), ...matchHubPages(), ...teamHubPages()];
 writeAll(pages);
+injectBesiktasJanuary();
 console.log(`Anahtar kelime sayfaları: ${pages.length} sayfa üretildi ve sitemap.xml'e eklendi.`);

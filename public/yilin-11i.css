@@ -1,0 +1,92 @@
+/* Yılın 11'i 2026 — okur kendi 11'ini kurar. page.css belirteçleri; önce mobil (390px). */
+.yxi-page [hidden] { display: none !important; }
+.yxi-hero h1 { font-size: clamp(1.75rem, 6vw, 3rem); }
+.yxi-builder { margin: 0 0 var(--sp-6); }
+.yxi-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-2) var(--sp-3); margin: 0 0 var(--sp-3); }
+.yxi-formations { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.yxi-label { margin-right: 2px; color: var(--muted); font-size: var(--fs-xs); font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.yxi-chip { min-height: 36px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 800; font-variant-numeric: tabular-nums; cursor: pointer; }
+.yxi-chip[aria-pressed="true"] { border-color: var(--green-fill); background: var(--green-fill); color: var(--bg); }
+.yxi-progress { color: var(--green-text); font-size: var(--fs-sm); font-weight: 800; font-variant-numeric: tabular-nums; }
+
+/* Saha: dikey, hücum yukarıda. Çim renkleri paylaşım görseliyle aynı. */
+.yxi-pitch {
+  --yxi-grass-a: #16875a;
+  --yxi-grass-b: #127a4c;
+  --yxi-chalk: rgba(255, 255, 255, .55);
+  position: relative;
+  display: flex; flex-direction: column; justify-content: space-around; gap: var(--sp-2);
+  min-height: 560px; padding: var(--sp-4) var(--sp-2);
+  border-radius: var(--radius-lg);
+  background:
+    linear-gradient(var(--yxi-chalk), var(--yxi-chalk)) center / 100% 2px no-repeat,
+    radial-gradient(circle at center, transparent 54px, var(--yxi-chalk) 55px, var(--yxi-chalk) 57px, transparent 58px),
+    repeating-linear-gradient(180deg, var(--yxi-grass-a) 0 56px, var(--yxi-grass-b) 56px 112px);
+  box-shadow: inset 0 0 0 2px var(--yxi-chalk), var(--shadow-sm);
+}
+.yxi-row { display: flex; justify-content: space-evenly; gap: 4px; }
+.yxi-slot { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 76px; min-width: 0; padding: 2px; border: 0; background: none; color: #fff; font: inherit; cursor: pointer; }
+.yxi-dot { display: grid; place-items: center; width: 44px; height: 44px; border: 3px solid rgba(6, 43, 29, .9); border-radius: 50%; background: rgba(255, 255, 255, .22); color: #fff; font-size: 1.25rem; font-weight: 900; line-height: 1; transition: transform var(--dur, 220ms) var(--ease, ease); }
+.yxi-slot.is-filled .yxi-dot { background: #fff; color: #062b1d; font-size: .85rem; }
+.yxi-slot.is-gk.is-filled .yxi-dot { background: #f2c94c; }
+.yxi-slot:hover .yxi-dot { transform: scale(1.06); }
+.yxi-slot:focus-visible { outline: none; }
+.yxi-slot:focus-visible .yxi-dot { box-shadow: 0 0 0 3px #fff; }
+.yxi-name { max-width: 100%; padding: 2px 6px; border-radius: 6px; background: rgba(6, 43, 29, .86); font-size: .72rem; font-weight: 800; line-height: 1.25; text-align: center; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.yxi-full { display: none; }
+.yxi-club { max-width: 100%; font-size: .66rem; font-weight: 700; line-height: 1.2; text-align: center; text-shadow: 0 1px 2px rgba(0, 0, 0, .6); overflow-wrap: anywhere; }
+.yxi-actions { display: grid; grid-template-columns: 1fr 2fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+
+.yxi-btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: var(--tap); padding: 0 14px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-sm); font-weight: 800; cursor: pointer; }
+.yxi-btn:disabled { opacity: .5; cursor: default; }
+.yxi-btn.ghost { background: transparent; }
+.yxi-btn.primary { border-color: var(--green-fill); background: var(--green-fill); color: var(--bg); }
+.yxi-btn.icon { min-width: var(--tap); padding: 0; font-size: 1.25rem; }
+.yxi-btn:focus-visible, .yxi-chip:focus-visible, .yxi-option:focus-visible, .yxi-search:focus-visible { outline: none; box-shadow: var(--ring); }
+
+.yxi-dialog { width: min(560px, calc(100vw - 24px)); max-height: min(86vh, 760px); padding: var(--sp-4); border: 1px solid var(--card-border); border-radius: var(--radius-lg); background: var(--card-bg); color: var(--text); box-shadow: var(--shadow-md); }
+.yxi-dialog::backdrop { background: rgba(6, 20, 15, .55); }
+.yxi-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-2); margin-bottom: var(--sp-3); }
+.yxi-dialog h2 { margin: 0; font-size: var(--fs-md); }
+.yxi-search { width: 100%; min-height: var(--tap); padding: 0 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--surface); color: var(--text); font: inherit; font-size: var(--fs-base); }
+.yxi-check { display: flex; align-items: center; gap: 8px; margin: var(--sp-2) 0; color: var(--text-soft); font-size: var(--fs-sm); }
+.yxi-options { max-height: 52vh; overflow: auto; }
+.yxi-options ul { display: grid; gap: 6px; margin: 0 0 var(--sp-3); padding: 0; list-style: none; }
+.yxi-group { margin: var(--sp-2) 0 6px; color: var(--muted); font-size: var(--fs-xs); letter-spacing: .04em; text-transform: uppercase; }
+.yxi-option { display: flex; width: 100%; align-items: baseline; justify-content: space-between; gap: var(--sp-2); min-height: var(--tap); padding: 8px 12px; border: 1px solid var(--list-line); border-radius: var(--radius); background: var(--surface-sunken); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.yxi-option strong { font-size: var(--fs-sm); }
+.yxi-option span { color: var(--muted); font-size: var(--fs-xs); font-weight: 700; text-align: right; }
+.yxi-option:hover { border-color: var(--line-strong); background: var(--list-hover); }
+.yxi-option.is-current { border-color: var(--green-fill); }
+.yxi-option:disabled { opacity: .4; cursor: default; }
+
+.yxi-preview img, .yxi-preview svg { display: block; width: 100%; height: auto; border-radius: var(--radius); }
+.yxi-share-actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--sp-2); margin-top: var(--sp-3); }
+.yxi-share-actions [data-yxi-native] { grid-column: 1 / -1; }
+.yxi-note { margin: var(--sp-2) 0 0; color: var(--muted); font-size: var(--fs-xs); line-height: 1.5; }
+
+.yxi-lead { margin: -8px 0 var(--sp-4); color: var(--text-soft); }
+.yxi-cand-grid { display: grid; gap: var(--sp-4); }
+.yxi-cand-line h3 { margin: 0 0 var(--sp-2); font-size: var(--fs-md); }
+.yxi-cand-line small { color: var(--muted); font-weight: 600; }
+.yxi-cand-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 6px; margin: 0; padding: 0; list-style: none; }
+.yxi-cand-list li { display: flex; flex-direction: column; gap: 1px; padding: 8px 10px; border: 1px solid var(--list-line); border-radius: var(--radius); background: var(--surface-sunken); }
+.yxi-cand-list strong { font-size: var(--fs-sm); }
+.yxi-cand-list span { color: var(--muted); font-size: var(--fs-xs); }
+.yxi-cand-list em { color: var(--green-text); font-size: .7rem; font-style: normal; font-weight: 800; }
+.yxi-faq details { padding: var(--sp-2) 0; border-top: 1px solid var(--list-line); }
+.yxi-faq summary { font-weight: 800; cursor: pointer; }
+.yxi-faq p { margin: var(--sp-2) 0 0; color: var(--text-soft); line-height: 1.6; }
+
+@media (min-width: 760px) {
+  .yxi-pitch { min-height: 640px; padding: var(--sp-6) var(--sp-4); }
+  .yxi-slot { width: 112px; }
+  .yxi-dot { width: 52px; height: 52px; }
+  .yxi-name { font-size: .82rem; white-space: normal; }
+  .yxi-full { display: inline; }
+  .yxi-short { display: none; }
+  .yxi-club { font-size: .74rem; }
+  .yxi-builder { max-width: 760px; margin-inline: auto; }
+  .yxi-share-actions { grid-template-columns: repeat(4, auto); justify-content: start; }
+  .yxi-share-actions [data-yxi-native] { grid-column: auto; }
+}

@@ -219,6 +219,21 @@
   function syncStars() {
     document.querySelectorAll('.match-star-button[data-star-match]').forEach(syncStar);
   }
+  function favouriteAllOnPage() {
+    var store = favoritesStore(), seen = {}, count = 0, full = false;
+    if (!store) return { count: 0, full: false };
+    document.querySelectorAll('.match-star-button[data-star-match]').forEach(function (button) {
+      var id = button.getAttribute('data-star-match');
+      if (!id || seen[id] || full) return;
+      seen[id] = true;
+      if (store.hasMatch(id)) return;
+      var result = store.toggleMatch({ id: id, home: button.getAttribute('data-home-team'), away: button.getAttribute('data-away-team'), href: button.getAttribute('data-match-href') });
+      if (result.full) { full = true; return; }
+      if (result.ok && result.active) count++;
+    });
+    syncStars();
+    return { count: count, full: full };
+  }
 
   // TELEFON BİLDİRİMİ (Web Push, pwa.js → window.FutbolRadarMatchPush).
   // Yalnızca favoride (★) VE bildirimi açık (🔔) maçlar. 🔔 açılınca maç
@@ -496,6 +511,19 @@
 
     var help = document.createElement('p'); help.className = 'follow-explanation'; help.textContent = EXPLANATION; followPanel.appendChild(help);
     var state = document.createElement('p'); state.className = 'follow-feed-status'; state.setAttribute('data-follow-status', ''); state.textContent = feedLabel(); followPanel.appendChild(state);
+    // TÜMÜNÜ FAVORİLE: sayfadaki her maçı yıldızlar (★). Bildirim AÇMAZ;
+    // telefon bildirimi yine yalnızca çanı (🔔) açılan maçlardan gelir.
+    if (favoritesStore() && document.querySelector('.match-star-button[data-star-match]')) {
+      var favAll = document.createElement('button'); favAll.type = 'button'; favAll.className = 'follow-clear follow-favourite-all'; favAll.setAttribute('data-favourite-all', '');
+      favAll.textContent = tr('★ Sayfadaki tüm maçları favorile', '★ Favourite all matches on this page');
+      favAll.addEventListener('click', function () {
+        var added = favouriteAllOnPage();
+        favAll.textContent = added.full
+          ? tr('Favori listesi doldu (en çok ' + favoritesStore().MAX_MATCHES + ' maç).', 'Favourites list is full (max ' + favoritesStore().MAX_MATCHES + ' matches).')
+          : tr(added.count + ' maç favorilere eklendi.', added.count + ' matches added to favourites.');
+      });
+      followPanel.appendChild(favAll);
+    }
     var clear = document.createElement('button'); clear.type = 'button'; clear.className = 'follow-clear'; clear.textContent = tr('Tümünü kapat', 'Turn all off');
     clear.addEventListener('click', function () { Array.from(followed.keys()).forEach(unfollow); }); followPanel.appendChild(clear);
   }

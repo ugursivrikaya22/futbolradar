@@ -23,12 +23,16 @@
       "schedule": "*/30 * * * *"
     },
     {
+      "path": "/api/cron/x-trends",
+      "schedule": "20,50 * * * *"
+    },
+    {
       "path": "/api/cron/telegram-notify",
       "schedule": "35 * * * *"
     },
     {
       "path": "/api/cron/deploy",
-      "schedule": "40 * * * *"
+      "schedule": "40 */3 * * *"
     },
     {
       "path": "/api/cron/health",
@@ -46,11 +50,7 @@
   "git": {
     "deploymentEnabled": {
       "**": false,
-      "main": true,
-      "preview/**": true,
-      "automation/*": false,
-      "cursor/**": true,
-      "grok/**": true
+      "main": true
     }
   },
   "cleanUrls": false,

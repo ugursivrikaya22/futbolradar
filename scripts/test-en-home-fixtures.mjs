@@ -42,9 +42,14 @@ try {
   assert.equal(await page.locator('.quick-stat:has-text("Total") b').innerText(), '4');
   assert.equal(await page.locator('.quick-stat:has-text("Live")').count(), 0);
   assert.equal(await page.locator('.quick-stat:has-text("Upcoming")').count(), 0);
+  // Unconfirmed kick-off: the placeholder hour has passed, the match has not.
+  rows = [{ ...base, id: 'tbd', providerStatus: 'TBD', kickoff: '2026-10-05T09:00:00+03:00' }];
+  await page.reload();
+  await page.locator('[data-fixture-id="tbd"]').waitFor();
+  assert.match(await page.locator('[data-fixture-id="tbd"]').innerText(), /Time TBC/);
   rows = Array.from({ length: 20 }, (_, i) => ({ ...base, id: 'future-' + i }));
   await page.reload();
-  await page.locator('[data-fixture-id]').first().waitFor();
+  await page.locator('[data-fixture-id="future-0"]').waitFor();
   assert.equal(await page.locator('[data-fixture-id]').count(), 12, 'Home stays compact; the schedule retains every match');
   assert.deepEqual(errors, []);
   console.log('PASS: English homepage removes dual-status terminal rows and retires live cards after the final whistle.');

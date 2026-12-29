@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createRequire } from 'node:module';
+import { calendarMateriallyDifferent } from './lib/stableSyncCompare.mjs';
 
 const require = createRequire(import.meta.url);
 const { normalizeKey } = require('../services/competitionCatalog.js');
@@ -59,11 +60,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.ar
   const canonical = 'data/fixture-calendar.json';
   const mirror = 'public/data/fixture-calendar.json';
   const before = fs.readFileSync(canonical, 'utf8');
-  const merged = mergeUclEditorial(JSON.parse(before), JSON.parse(fs.readFileSync(input, 'utf8')));
+  const previous = JSON.parse(before);
+  const merged = mergeUclEditorial(previous, JSON.parse(fs.readFileSync(input, 'utf8')));
   const serialized = JSON.stringify(merged, null, 2) + '\n';
   if (process.argv.includes('--apply')) {
-    if (before !== serialized) fs.writeFileSync(canonical, serialized);
-    if (!fs.existsSync(mirror) || fs.readFileSync(mirror, 'utf8') !== serialized) fs.writeFileSync(mirror, serialized);
+    if (calendarMateriallyDifferent(previous, merged)) fs.writeFileSync(canonical, serialized);
+    if (calendarMateriallyDifferent(previous, merged) && (!fs.existsSync(mirror) || fs.readFileSync(mirror, 'utf8') !== serialized)) {
+      fs.writeFileSync(mirror, serialized);
+    }
   }
   console.log(`[ucl-editorial] ${merged.uclEditorialSync.rows} satır, doğrulama ${merged.uclEditorialSync.at}.`);
 }

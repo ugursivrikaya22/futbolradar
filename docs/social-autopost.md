@@ -92,3 +92,22 @@ sayımına da girer (x-autopost koşuda önce çalışır). X API katmanı/kotas
 `live_pulse_samples.fixture_id` = API-Football maç kimliği varsayımı: **doğrulanacak**.
 
 Actions yedeği: `docs/github-workflows/social-x-live.yml` (her 15 dk, yalnızca `SOCIAL_AUTOPOST_RUNNER=actions`).
+
+## X gündem (trend) paylaşımı — `/api/cron/x-trends` (Aralık 2026)
+Kod: `services/socialAutopost/xTrends.js`, betik `scripts/social-x-trends.mjs`, test `npm run test:x-trends`.
+- **Gündem kaynağı:** X API v2 `GET /2/users/personalized_trends` (hesabın Türkiye gündemi; **X Premium hesap gerekir**).
+  Kimlik mevcut X anahtarlarıyla aynı (OAuth 1.0a ya da OAuth 2.0 — 2.0 belirtecinde `users.read` + `tweet.read` var).
+- **Eşleşme şartı:** futbolla ilgili gündem başlığı sitede yayımlanmış bir içerikte geçmeli: köşe yazısı (son 72 sa)
+  → doğrulanmış haber (son 48 sa) → kesin kayan yazı (süresi dolmamış). `transfer-rumour`/kesinleşmemiş kayıt kullanılmaz.
+  Eşleşme yoksa **gönderi yok** — gündem etiketine içerik uydurulmaz, ilgisiz popüler etiketlere gönderi basılmaz.
+  Maç etiketleri (`#KASvFB`) `TEAM_CODES` ile iki takıma çözülür; ikisini de taşıyan içerik aranır.
+- **Metin:** `📈 #<gündem> gündemde` + içeriğin kendi cümlesi + (köşe yazısında) yönlendirme + `#futbolradar`.
+- **Tavanlar:** koşu başına 1; son 1 sa `X_TRENDS_MAX_PER_HOUR` (2); son 24 sa `X_TRENDS_MAX_PER_DAY` (8);
+  arada en az `X_TRENDS_MIN_GAP_MINUTES` (25); sessiz saat `X_TRENDS_QUIET_HOURS` (01–08 İstanbul).
+  Aynı gündem başlığına günde bir (`trend:<gün>:<başlık>`), aynı içeriğe bir kez (`trend-item:<içerik>`);
+  son 24 saatte atılmış her türden gönderiyle benzer metin atılmaz.
+- **Maliyet:** gündem isteği $0.010 — yalnızca tavanlar izin verdiğinde yapılır (yarım saatte bir koşu → en fazla ~$0.40/gün,
+  sessiz saatlerde istek yok). Gönderi bağlantısız $0.015; `X_TRENDS_INCLUDE_LINKS=1` → bağlantılı $0.20.
+- **Açmak:** Vercel (Production) `X_TRENDS_ENABLED=1`. Kapalıyken / anahtar ya da Supabase yokken KURU KOŞU.
+- **Takvim:** Vercel cron `20,50 * * * *`.
+- Yerel önizleme: `node scripts/social-x-trends.mjs --local --dry-run --trends="#KASvFB,Dia Saba"`.

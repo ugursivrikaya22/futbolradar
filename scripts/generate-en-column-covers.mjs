@@ -18,6 +18,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
 import { EN_COVER_DIR, enColumnCoverSvg } from "./lib/enShareCard.mjs";
+import { teamOfWeekPitchSvg } from "./lib/teamOfWeekPitch.mjs";
 
 const require = createRequire(import.meta.url);
 const root = process.cwd();
@@ -31,7 +32,8 @@ export function englishColumnCovers(store) {
       const slug = path.basename(column.path, ".html");
       return {
         slug,
-        svg: enColumnCoverSvg({
+        // Haftanın 11'i yazısında paylaşım kartı yerine saha dizilişi.
+        svg: (column.teamOfWeek && teamOfWeekPitchSvg(column.teamOfWeek, "en")) || enColumnCoverSvg({
           title: column.title,
           section: column.articleSection,
           date: String(column.date || "").slice(0, 10)

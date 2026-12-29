@@ -292,8 +292,8 @@ function sampleGeneratedHtml(dir, limit) {
   );
   assert.equal(
     isOwnProfileHost(profileOnly),
-    false,
-    "@Futbolradarcom profili /futbolradar önekiyle karışmamalı"
+    true,
+    "@Futbolradarcom profil kökü alt bilgideki kendi hesabımızdır"
   );
 
   console.log("test-source-links: @Futbolradarcom yol kapsamlı kaynak istisnası doğrulandı.");

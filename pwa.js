@@ -578,12 +578,59 @@
     });
   }
 
+  /**
+   * BİLDİRİM TANITIM KUTUSU — yalnız ana sayfada (TR ve EN), yalnız sunucu
+   * bildirimleri gerçekten açıkken (VAPID anahtarı + depo hazır) ve tarayıcı
+   * destekliyorsa görünür. Kapatılınca bu tarayıcıda bir daha çıkmaz. Kutu
+   * bir şey açmaz: okuru maç kartındaki "☆ Takibe Al" düğmesine yönlendirir.
+   */
+  var LS_PUSH_PROMO_DISMISSED = "futbolradar:push-promo-dismissed:v1";
+  function isHomePage() {
+    var path = location.pathname.replace(/index\.html$/, "");
+    return path === "/" || path === "/en/" || path === "/en";
+  }
+  function showPushPromo() {
+    if (!isHomePage() || readLocal(LS_PUSH_PROMO_DISMISSED) === "1") return;
+    if (!pushSupported() && !isIos()) return;
+    var enList = document.querySelector("[data-match-list='today-matches']");
+    var anchor = document.getElementById("bugunun-maclari-preview") ||
+      document.querySelector("[data-api-section='today-matches']") ||
+      (enList && enList.closest("section"));
+    if (!anchor || document.querySelector("[data-push-promo]")) return;
+    pushServerStatus().then(function (status) {
+      if (!status || !status.configured || document.querySelector("[data-push-promo]")) return;
+      var box = document.createElement("aside");
+      box.className = "push-promo";
+      box.setAttribute("data-push-promo", "");
+      box.setAttribute("aria-label", t("Maç bildirimleri", "Match notifications"));
+      box.innerHTML =
+        '<span class="push-promo__icon" aria-hidden="true">🔔</span>' +
+        '<div class="push-promo__text"><strong>' + t("Maçını takibe al, golü kaçırma", "Follow your match, never miss a goal") + "</strong>" +
+        "<p>" + t("Maç kartındaki ☆ Takibe Al düğmesine bas; gol, kırmızı kart ve penaltı anında telefonuna gelsin.",
+          "Tap ☆ Follow on a match card and goals, red cards and penalties land on your phone instantly.") +
+        (isIos() && !isStandalone() ? " " + t("iPhone'da önce siteyi ana ekrana ekle.", "On iPhone, add the site to your Home Screen first.") : "") +
+        "</p></div>" +
+        '<button type="button" class="push-promo__close" aria-label="' + t("Kapat", "Close") + '">×</button>';
+      box.querySelector(".push-promo__close").addEventListener("click", function () {
+        writeLocal(LS_PUSH_PROMO_DISMISSED, "1");
+        (box.parentNode && box.parentNode.classList.contains("push-promo-wrap") ? box.parentNode : box).remove();
+      });
+      // Bölümün içi canlı yenilemede yeniden çiziliyor; kutu bu yüzden
+      // bölümün hemen önüne, kendi kapsayıcısında durur.
+      var wrap = document.createElement("div");
+      wrap.className = "container push-promo-wrap";
+      wrap.appendChild(box);
+      anchor.parentNode.insertBefore(wrap, anchor);
+    });
+  }
+
   function boot() {
     watchFavorites();
     registerServiceWorker();
     reconcileMatchPush();
     armInstallBanner();
     setupFavoriteTeamWidget();
+    showPushPromo();
   }
 
   if (document.readyState === "loading") {
