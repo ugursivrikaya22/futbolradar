@@ -26,7 +26,7 @@ import {
   seasonOf,
   toIstanbulIso
 } from "./lib/europeanFixtures.mjs";
-import { fetchFootballData, fetchOpenfootball } from "./sync-european-fixtures.mjs";
+import { fetchFootballData, fetchOpenfootball, shouldWriteCalendar } from "./sync-european-fixtures.mjs";
 import { previewPageHtml, previewPhase, previewTitles } from "./lib/matchPreviewPage.mjs";
 
 const require = createRequire(import.meta.url);
@@ -233,6 +233,18 @@ await check("analiz sayfası: saati kesin olmayan maçta saat basılmaz, aşama 
     assert.match(html, locale === "tr" ? /13 Aralık 2026/ : /13 December 2026/);
     assert.match(html, /"startDate":"2026-12-13"/);
   }
+});
+
+await check("damga no-op ve doğrulama aralığı", () => {
+  const old = { matches: [{ id: "a", kickoff: "2026-12-12", fetchedAt: "2026-12-06T10:00:00.000Z" }], europeanSync: { at: "2026-12-06T10:00:00.000Z" } };
+  const fresh = { ...old, matches: [{ ...old.matches[0], fetchedAt: "2026-12-06T12:00:00.000Z" }], europeanSync: { at: "2026-12-06T12:00:00.000Z" } };
+  assert.equal(shouldWriteCalendar(old, fresh, "2026-12-06T12:00:00.000Z", true), false);
+  assert.equal(shouldWriteCalendar(old, fresh, "2026-12-06T16:00:00.000Z", true), true);
+  assert.equal(shouldWriteCalendar(old, fresh, "2026-12-06T16:00:00.000Z", false), false);
+  assert.equal(shouldWriteCalendar(old, { ...fresh, matches: [{ ...fresh.matches[0], kickoff: "2026-12-13" }] }, "2026-12-06T12:00:00.000Z", true), true);
+  assert.equal(shouldWriteCalendar({ ...old, europeanSync: { at: "invalid" } }, fresh, "2026-12-06T12:00:00.000Z", true), true);
+  assert.equal(shouldWriteCalendar({ ...old, europeanSync: undefined }, fresh, "2026-12-06T12:00:00.000Z", false), true);
+  assert.equal(old.matches[0].fetchedAt, "2026-12-06T10:00:00.000Z");
 });
 
 console.log(`[european-fixtures] ${passed} kontrol geçti.`);
