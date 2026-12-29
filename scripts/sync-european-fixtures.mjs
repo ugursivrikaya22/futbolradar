@@ -180,10 +180,8 @@ async function main() {
   console.log(`[european-fixtures] birincil: ${merged.primary} maç (${fd.covered.join(", ") || "yok"}); yedek (saatsiz): ${merged.fallback} maç; eşlenemeyen: ${unknown.length}.`);
   for (const [competitionId, row] of Object.entries(coverage)) console.log(`  ${competitionId}: ${row.rows} maç, ${row.timed} saati kesin, ${row.fallback} yedekten`);
   if (!APPLY) { console.log("Kuru koşu — dosya yazılmadı."); return; }
-  const before = JSON.stringify({ ...calendar, europeanSync: undefined });
-  const after = JSON.stringify({ ...output, europeanSync: undefined });
-  // Yalnızca damga değiştiyse dosya yazılmaz: boş commit ve boşuna derleme olmaz.
-  if (before === after && calendar.europeanSync) { console.log("[european-fixtures] değişiklik yok."); return; }
+  // Yalnızca damga değişirse başarılı kaynakla en fazla 6 saatte bir yazılır.
+  if (!shouldWriteCalendar(calendar, output, fetchedAt, fd.covered.length > 0 || of.ok)) { console.log("[european-fixtures] değişiklik yok."); return; }
   fs.writeFileSync(CALENDAR, `${JSON.stringify(output, null, 2)}\n`);
   const mirror = path.join(root, "public", "data", "fixture-calendar.json");
   if (fs.existsSync(mirror)) fs.writeFileSync(mirror, `${JSON.stringify(output, null, 2)}\n`);
@@ -194,4 +192,13 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.error(`[european-fixtures] ${error.stack || error.message}`);
     process.exitCode = 1;
   });
+}
+
+
+export function shouldWriteCalendar(calendar, output, now, hasSuccess) {
+  const comparable = (value) => JSON.stringify({ ...value, europeanSync: undefined, matches: Array.isArray(value.matches) ? value.matches.map((row) => { if (!row || typeof row !== "object") return row; const copy = { ...row }; delete copy.fetchedAt; return copy; }) : value.matches });
+  if (!calendar.europeanSync || comparable(calendar) !== comparable(output)) return true;
+  if (!hasSuccess) return false;
+  const age = Date.parse(now) - Date.parse(calendar.europeanSync.at);
+  return !Number.isFinite(age) || age < 0 || age >= 6 * 60 * 60 * 1000;
 }
