@@ -24,6 +24,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { cupMateriallyDifferent } from "./lib/stableSyncCompare.mjs";
 
 const require = createRequire(import.meta.url);
 const { fetchTffPage, parseStandings, superLigPageUrl, TFF_ORIGIN } = require("../services/tffSource.js");
@@ -164,6 +165,10 @@ async function main() {
   const playedCurrent = tffRounds.find((round) => round.round === currentRound).matches.filter((match) => match.score).length;
   console.log(`[cup-tff] ${rounds.map((round) => `${round.round}. tur ${round.matches.length}`).join(", ")}; güncel tur ${currentRound} (${playedCurrent} oynandı); ${fetched} detay alındı; ${Object.keys(leagueTables).length} cetvel.`);
   if (!APPLY) return;
+  if (!cupMateriallyDifferent(current, next)) {
+    console.log("[cup-tff] içerik aynı; zaman damgası için dosya yazılmadı.");
+    return;
+  }
   fs.writeFileSync(FILE, `${JSON.stringify(next, null, 1)}\n`, "utf8");
   console.log(`[cup-tff] yazıldı: ${path.relative(root, FILE)}`);
 }

@@ -37,6 +37,7 @@ import {
   mergeEuropeanCalendar,
   seasonOf
 } from "./lib/europeanFixtures.mjs";
+import { calendarMateriallyDifferent, preserveUnchangedMatchFetchedAt } from "./lib/stableSyncCompare.mjs";
 
 const require = createRequire(import.meta.url);
 const { externalSourceEnabled } = require("../services/externalSources.js");
@@ -167,7 +168,7 @@ async function main() {
   const coverage = coverageSummary(merged.matches, today);
   const output = {
     ...calendar,
-    matches: merged.matches,
+    matches: preserveUnchangedMatchFetchedAt(previous, merged.matches),
     europeanSync: {
       at: fetchedAt,
       primaryCompetitions: fd.covered,
@@ -180,10 +181,9 @@ async function main() {
   console.log(`[european-fixtures] birincil: ${merged.primary} maç (${fd.covered.join(", ") || "yok"}); yedek (saatsiz): ${merged.fallback} maç; eşlenemeyen: ${unknown.length}.`);
   for (const [competitionId, row] of Object.entries(coverage)) console.log(`  ${competitionId}: ${row.rows} maç, ${row.timed} saati kesin, ${row.fallback} yedekten`);
   if (!APPLY) { console.log("Kuru koşu — dosya yazılmadı."); return; }
-  const before = JSON.stringify({ ...calendar, europeanSync: undefined });
-  const after = JSON.stringify({ ...output, europeanSync: undefined });
-  // Yalnızca damga değiştiyse dosya yazılmaz: boş commit ve boşuna derleme olmaz.
-  if (before === after && calendar.europeanSync) { console.log("[european-fixtures] değişiklik yok."); return; }
+  // Yalnızca fetchedAt / europeanSync.at değiştiyse dosya yazılmaz: boş commit
+  // 35–42 dakikalık üretim derlemesini tetiklemesin.
+  if (!calendarMateriallyDifferent(calendar, output) && calendar.europeanSync) { console.log("[european-fixtures] değişiklik yok."); return; }
   fs.writeFileSync(CALENDAR, `${JSON.stringify(output, null, 2)}\n`);
   const mirror = path.join(root, "public", "data", "fixture-calendar.json");
   if (fs.existsSync(mirror)) fs.writeFileSync(mirror, `${JSON.stringify(output, null, 2)}\n`);

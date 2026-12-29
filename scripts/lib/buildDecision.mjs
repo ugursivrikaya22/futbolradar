@@ -15,10 +15,11 @@ export function isOperationalOnly(file) {
 export function buildDecision(env = process.env, cwd = process.cwd()) {
   if (RETIRED_PROJECTS.has(env.VERCEL_PROJECT_ID)) return { build: false, reason: "retired project" };
   const branch = env.VERCEL_GIT_COMMIT_REF || "";
-  // preview/* elle açılan önizleme. cursor/* ve grok/* bulut ajanının
-  // doğrulama dallarıdır; önizleme kapalı kalırsa yayın öncesi sayfa kontrolü yapılamaz.
-  if (env.VERCEL_ENV === "preview" && branch && !/^(?:preview|cursor|grok)\/.+/.test(branch)) {
-    return { build: false, reason: "preview builds are opt-in on preview/*, cursor/* and grok/* branches; production remains enabled" };
+  // Preview / feature / agent branches must not spend Build CPU Minutes.
+  // Production remains enabled only for main. Docs-only skip still applies
+  // after this gate, and only on main.
+  if (env.VERCEL_ENV === "preview" || (branch && branch !== "main")) {
+    return { build: false, reason: "only main builds; preview and non-production branches are skipped" };
   }
   const previous = env.VERCEL_GIT_PREVIOUS_SHA;
   const current = env.VERCEL_GIT_COMMIT_SHA;

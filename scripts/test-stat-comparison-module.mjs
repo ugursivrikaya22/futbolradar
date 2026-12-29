@@ -67,7 +67,9 @@ for (const file of modulePairs) {
 
 const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
 assert.ok(vercel.rewrites.some((rule) => rule.source === "/oyuncu-karsilastirma"));
-assert.equal(vercel.git.deploymentEnabled["cursor/**"], true);
+assert.equal(vercel.git.deploymentEnabled.main, true);
+assert.equal(vercel.git.deploymentEnabled["cursor/**"], undefined);
+assert.equal(vercel.git.deploymentEnabled["**"], false);
 assert.ok(vercel.redirects.length <= 1024, `yönlendirme sınırı: ${vercel.redirects.length}`);
 const sample = modulePairs[0].replace(/\.html$/, "");
 const [a, b] = sample.split("-vs-");

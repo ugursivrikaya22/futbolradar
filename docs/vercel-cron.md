@@ -109,9 +109,9 @@ eksik kalır. Bu yüzden Pro + `maxDuration` 800 + `CRON_TIME_BUDGET_MS=740000`
   koşuları kilitten etkilenmez.
 
 ### 4. Deploy adımı
-`/api/cron/deploy` (her saat :50): tamamlanmış, `changed=true`, henüz deploy
-istenmemiş bir koşu varsa `VERCEL_DEPLOY_HOOK_URL`'e POST atar. Son 55 dk
-içinde deploy istendiyse atlar (saatte en fazla bir). Değişiklik yoksa
+`/api/cron/deploy` (3 saatte bir, `:40`): tamamlanmış, `changed=true`, henüz deploy
+istenmemiş bir koşu varsa `VERCEL_DEPLOY_HOOK_URL`'e POST atar. Son 175 dk
+içinde deploy istendiyse atlar (3 saatte en fazla bir). Değişiklik yoksa
 atlar. URL kodda yok, yalnızca ortam değişkeninde.
 
 `scripts/lib/buildDecision.mjs` artık aynı commit'in yeniden derlenmesini

@@ -8,7 +8,7 @@
  *                                              search-demand (hafta içi) → deploy
  *   /api/cron/scheduled-update[?phase=resume]  saatlik veri çekme (parçalı)
  *   /api/cron/full-update[?phase=resume]       günlük tam güncelleme (parçalı)
- *   /api/cron/deploy                           Deploy Hook (saatte en fazla 1)
+ *   /api/cron/deploy                           Deploy Hook (3 saatte en fazla 1)
  *   /api/cron/health                           günlük sağlık raporu
  *   /api/cron/search-demand                    arama talebi verisi
  *   /api/cron/newsletter                       haftalık e-posta bülteni (Pzt 09:00 TSİ;

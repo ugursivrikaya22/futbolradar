@@ -27,6 +27,7 @@ import {
   toIstanbulIso
 } from "./lib/europeanFixtures.mjs";
 import { fetchFootballData, fetchOpenfootball } from "./sync-european-fixtures.mjs";
+import { calendarMateriallyDifferent, preserveUnchangedMatchFetchedAt } from "./lib/stableSyncCompare.mjs";
 import { previewPageHtml, previewPhase, previewTitles } from "./lib/matchPreviewPage.mjs";
 
 const require = createRequire(import.meta.url);
@@ -233,6 +234,25 @@ await check("analiz sayfası: saati kesin olmayan maçta saat basılmaz, aşama 
     assert.match(html, locale === "tr" ? /13 Aralık 2026/ : /13 December 2026/);
     assert.match(html, /"startDate":"2026-12-13"/);
   }
+});
+
+await check("yalnızca fetchedAt değişince takvim yazılmaz", () => {
+  const previous = {
+    matches: [{ id: "pl-1", homeTeam: "Arsenal", awayTeam: "Chelsea", fetchedAt: "2026-12-29T04:00:00.000Z", status: "SCHEDULED" }],
+    europeanSync: { at: "2026-12-29T04:00:00.000Z", fallbackRows: 1 }
+  };
+  const stamped = {
+    matches: [{ id: "pl-1", homeTeam: "Arsenal", awayTeam: "Chelsea", fetchedAt: "2026-12-29T06:00:00.000Z", status: "SCHEDULED" }],
+    europeanSync: { at: "2026-12-29T06:00:00.000Z", fallbackRows: 1 }
+  };
+  assert.equal(calendarMateriallyDifferent(previous, stamped), false);
+  const preserved = preserveUnchangedMatchFetchedAt(previous.matches, stamped.matches);
+  assert.equal(preserved[0].fetchedAt, previous.matches[0].fetchedAt);
+  const scored = {
+    ...stamped,
+    matches: [{ ...stamped.matches[0], status: "FINISHED", score: { home: 1, away: 0 } }]
+  };
+  assert.equal(calendarMateriallyDifferent(previous, scored), true);
 });
 
 console.log(`[european-fixtures] ${passed} kontrol geçti.`);
