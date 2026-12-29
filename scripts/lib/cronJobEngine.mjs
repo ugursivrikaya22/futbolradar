@@ -381,7 +381,9 @@ export function chunkTerminalStatus(records, changedFiles) {
 /* Deploy adımı                                                        */
 /* ------------------------------------------------------------------ */
 
-export const DEPLOY_DEBOUNCE_MS = 55 * 60 * 1000;
+// Deploy cron runs every 3 hours. Keep a matching debounce so a manual
+// invoke cannot rebuild production more often than the batched schedule.
+export const DEPLOY_DEBOUNCE_MS = 175 * 60 * 1000;
 
 export async function runDeploy({ env = process.env, now = () => Date.now(), request, fetcher = fetch } = {}) {
   const hook = String(env.VERCEL_DEPLOY_HOOK_URL || "").trim();

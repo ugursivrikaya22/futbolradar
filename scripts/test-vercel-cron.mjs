@@ -77,13 +77,13 @@ await test("vercel.json: Pro cron takvimi, ayrı küçük cron işlevi, data/ pa
   }
   assert.equal(bySchedule["/api/cron/health"], "47 * * * *");
   assert.equal(bySchedule["/api/cron/search-demand"], "15 6 * * 1-5");
-  assert.ok(bySchedule["/api/cron/deploy"], "deploy cron'u var");
+  assert.equal(bySchedule["/api/cron/deploy"], "40 */3 * * *", "deploy cron'u 3 saatte bir toplanır");
   assert.equal(bySchedule["/api/cron-on-this-day"], "0 0 * * *");
   assert.equal(new Set(config.crons.map((c) => c.path)).size, config.crons.length, "yinelenen path yok");
   // Mevcut build/deploy ayarları değişmedi.
   assert.equal(config.buildCommand, "npm run build");
   assert.equal(config.ignoreCommand, "node scripts/vercel-continue-build.mjs");
-  assert.deepEqual(config.git.deploymentEnabled, { "**": false, main: true, "preview/**": true, "automation/*": false, "cursor/**": true });
+  assert.deepEqual(config.git.deploymentEnabled, { "**": false, main: true });
   // Catch-all'a dokunulmaz; yalnızca ayrı cron işlevi yapılandırılır, data/ hiçbir includeFiles'ta yok.
   assert.deepEqual(Object.keys(config.functions || {}), ["api/cron/[job].js"]);
   const fn = config.functions["api/cron/[job].js"];
@@ -327,7 +327,7 @@ await test("Supabase yapılandırılmamışsa saatlik iş hiçbir şey yapmaz", 
 });
 
 /* ---------------- deploy ---------------- */
-await test("deploy: hook yoksa atla, değişiklik yoksa atla, saatte en fazla bir", async () => {
+await test("deploy: hook yoksa atla, değişiklik yoksa atla, 3 saatte en fazla bir", async () => {
   const fake = fakeSupabase();
   let posts = 0;
   const fetcher = async (url, opts) => { assert.equal(opts.method, "POST"); posts += 1; return { ok: true, status: 201 }; };
@@ -344,10 +344,12 @@ await test("deploy: hook yoksa atla, değişiklik yoksa atla, saatte en fazla bi
   clock += 20 * 60 * 1000;
   assert.equal((await engine.runDeploy({ env, request: fake.request, fetcher, now })).reason, "debounced");
   clock += 60 * 60 * 1000;
+  assert.equal((await engine.runDeploy({ env, request: fake.request, fetcher, now })).reason, "debounced");
+  clock += 2 * 60 * 60 * 1000;
   assert.equal((await engine.runDeploy({ env, request: fake.request, fetcher, now })).status, "triggered");
   assert.equal(posts, 2);
   fake.runs.set("hourly:2026-10-26T16", { run_key: "hourly:2026-10-26T16", runner: "vercel", status: "complete", changed: false, deploy_requested_at: null });
-  clock += 2 * 60 * 60 * 1000;
+  clock += 3 * 60 * 60 * 1000;
   assert.equal((await engine.runDeploy({ env, request: fake.request, fetcher, now })).reason, "nothing-changed");
 });
 
@@ -360,7 +362,7 @@ await test("buildDecision: aynı commit (Deploy Hook) derlenir", async () => {
 
 await test("prebuild hydrate betiği Supabase yokken sessizce çıkar", async () => {
   const pkg = JSON.parse(fs.readFileSync(path.join(root, "package.json"), "utf8"));
-  assert.equal(pkg.scripts.prebuild, "node scripts/hydrate-data-from-supabase.mjs");
+  assert.equal(pkg.scripts.prebuild, "node scripts/hydrate-data-from-supabase.mjs && node scripts/merge-ucl-editorial.mjs --apply");
   const { execFileSync } = await import("node:child_process");
   const env = { PATH: process.env.PATH };
   const out = execFileSync(process.execPath, ["scripts/hydrate-data-from-supabase.mjs"], { env, encoding: "utf8" });

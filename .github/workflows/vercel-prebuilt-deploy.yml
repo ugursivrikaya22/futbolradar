@@ -1,0 +1,93 @@
+name: Vercel prebuilt production deploy
+
+# Production builds currently run on Vercel for every push to main
+# (`npm run build` ~35–42 min). This workflow builds on GitHub Actions and
+# uploads the prebuilt output, so Vercel does not spend Build CPU Minutes.
+#
+# Switchover: keep Vercel Git production auto-deploy ON until the three
+# secrets below exist AND this workflow has completed one successful
+# production deploy. Then set Project Settings → Git → Production Branch
+# auto-deploy off (or `git.deploymentEnabled.main = false`) so the same
+# commit is not built twice.
+#
+# Required GitHub Actions secrets:
+#   VERCEL_TOKEN
+#   VERCEL_ORG_ID
+#   VERCEL_PROJECT_ID
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: vercel-prebuilt-production
+  cancel-in-progress: true
+
+env:
+  VERCEL_CLI_VERSION: "69.10.0"
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Skip when VERCEL_TOKEN is not configured
+        id: guard
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: |
+          if [ -z "${VERCEL_TOKEN}" ]; then
+            echo "skip=true" >> "${GITHUB_OUTPUT}"
+            echo "VERCEL_TOKEN is not configured; skipping prebuilt production deploy."
+            exit 0
+          fi
+          if [ -z "${VERCEL_ORG_ID}" ] || [ -z "${VERCEL_PROJECT_ID}" ]; then
+            echo "VERCEL_TOKEN is set but VERCEL_ORG_ID or VERCEL_PROJECT_ID is missing."
+            exit 1
+          fi
+          echo "skip=false" >> "${GITHUB_OUTPUT}"
+
+      - name: Checkout
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        if: steps.guard.outputs.skip != 'true'
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install pinned Vercel CLI
+        if: steps.guard.outputs.skip != 'true'
+        run: npm install --global "vercel@${VERCEL_CLI_VERSION}"
+
+      - name: Pull Vercel production environment
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel pull --yes --environment=production
+
+      - name: Build on GitHub Actions
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel build --prod
+
+      - name: Deploy prebuilt production output
+        if: steps.guard.outputs.skip != 'true'
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+        run: vercel deploy --prebuilt --prod

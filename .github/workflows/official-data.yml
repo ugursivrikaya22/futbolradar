@@ -12,7 +12,9 @@ name: Official data refresh (TFF)
 #
 # Site statik; kalıcı veri bu depoda. Veri değişince commit atılır ve Vercel
 # yeni veriden sayfaları üretir. İçerik değişmediyse commit atılmaz; yalnızca
-# son doğrulama 6 saatten eskiyse "son güncelleme" damgası yenilenir.
+# son doğrulama 24 saatten eskiyse "son güncelleme" damgası yenilenir.
+# Saatlik koşu skor/kanal değişince hâlâ yazar; damga yenilemesi günde bir
+# kezle sınırlıdır, aksi hâlde her saat 35–42 dakikalık üretim derlemesi doğar.
 on:
   schedule:
     # 09:23–01:23 TSİ arası saatte bir (UTC 06–22). Maçlar bu aralıkta biter.
@@ -92,7 +94,7 @@ jobs:
         # Bir adımın kaynağa ulaşamaması diğer verilerin güncellenmesini durdurmaz;
         # betikler eksik/çelişkili veriyle dosya yazmaz.
         continue-on-error: true
-        run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=6
+        run: node scripts/sync-super-lig-fixtures-tff.mjs --apply --strict --min-refresh-hours=24
 
       - name: Süper Lig maç detayları — gol, kart, değişiklik, ilk 11 (TFF)
         # Fikstür adımından SONRA: yeni biten maçlar burada detaylanır. Sayfa
@@ -115,7 +117,7 @@ jobs:
         # betikler eksik/çelişkili veriyle dosya yazmaz.
         continue-on-error: true
         # Fikstür adımından SONRA: golcü toplamları taze maç sonuçlarıyla denetlenir.
-        run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=6
+        run: node scripts/sync-super-lig-leaders-tff.mjs --apply --strict --min-refresh-hours=24
 
       - name: Yayın kanalları (beIN SPORTS / TRT / S Sport resmî yayın akışları)
         # Fikstür adımından SONRA: maç saati değiştiyse kanal yeni saatle eşleşir.
