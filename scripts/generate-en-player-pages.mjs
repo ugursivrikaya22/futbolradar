@@ -98,17 +98,6 @@ function readJson(relativePath, fallback) {
 
 const { publishableNews } = require("../services/newsFeed.js");
 
-/** Yalnızca üretilmiş haber sayfalarına bağlanılır — bkz. TR üretici. */
-function generatedSlugs(directory) {
-  try {
-    return new Set(fs.readdirSync(path.join(root, directory))
-      .filter((name) => name.endsWith(".html"))
-      .map((name) => name.slice(0, -5)));
-  } catch {
-    return new Set();
-  }
-}
-
 /**
  * İNGİLİZCE TARAF DA TAM İSİMLİ ADRESE GEÇİYOR.
  *
@@ -127,8 +116,10 @@ function enPlayerSlug(player) {
 
 // İngilizce haber sayfaları `en/news/` altında üretiliyor; oyuncu sayfasının
 // bağlanabileceği küme de o.
-const newsSlugs = generatedSlugs("en/news");
 const newsItems = publishableNews(readJson("data/news.json", []), { locale: "en" });
+// İngilizce haber sayfası oyuncu sayfasından sonra yazılıyor; bağ, diskteki
+// eski dosyaya değil yayımlanabilir İngilizce slug'a bakmalı.
+const newsSlugs = new Set(newsItems.map((article) => article.slug || article.id).filter(Boolean));
 const matchRecords = readJson("data/matches.json", []);
 const archiveRecords = readJson("data/historical-match-archive.json", { records: [] }).records || [];
 const squadStatuses = readJson("data/squad-statuses.json", { teams: [] });

@@ -62,6 +62,42 @@ function exists(root, rel) {
   return fs.existsSync(path.join(root, rel));
 }
 
+function robotsNoindex(root, rel) {
+  try {
+    const head = fs.readFileSync(path.join(root, rel), "utf8").slice(0, 4096);
+    const match = /<meta\s+name=["']robots["']\s+content=["']([^"']*)["']/i.exec(head);
+    return Boolean(match && /\bnoindex\b/i.test(match[1]));
+  } catch {
+    return true;
+  }
+}
+
+function latestTeamNews(root, slug, name, limit) {
+  let payload = [];
+  try {
+    const raw = JSON.parse(fs.readFileSync(path.join(root, "data", "news.json"), "utf8"));
+    payload = Array.isArray(raw) ? raw : raw.items || raw.news || [];
+  } catch {
+    payload = [];
+  }
+  const teamName = String(name || "").trim();
+  return payload
+    .filter((article) => {
+      if (!article || String(article.status || "").toLowerCase() !== "verified") return false;
+      const articleSlug = String(article.slug || article.id || "").trim();
+      if (!articleSlug || !Array.isArray(article.body) || !article.body.some((paragraph) => String(paragraph || "").trim())) return false;
+      const tags = Array.isArray(article.tags) ? article.tags : [];
+      const teamHit = teamName && (article.team === teamName || tags.includes(teamName));
+      const slugHit = articleSlug.includes(slug);
+      if (!teamHit && !slugHit) return false;
+      const rel = `haber/${articleSlug}.html`;
+      return exists(root, rel) && !robotsNoindex(root, rel);
+    })
+    .sort((left, right) => String(right.publishedAt || "").localeCompare(String(left.publishedAt || "")))
+    .slice(0, limit)
+    .map((article) => ({ slug: String(article.slug || article.id), title: article.title || "" }));
+}
+
 function hrefFor(rel) {
   // Uzantısız kanonik tercihi (vercel.json birçok .html'i 301'liyor).
   return `/${rel.replace(/\.html$/, "")}`;
@@ -108,11 +144,12 @@ export function teamRelatedLinks(root, slug, name) {
   add(`${slug}-maclari.html`, `${name} maçları`);
   add(`${slug}-oyuncu-radari.html`, `${name} oyuncu radarı`);
   add(`arsiv/kadro-2026-2027-${slug}.html`, `${name} arşiv kadro`);
-  // Haber / köşe: slug geçen en fazla 2'şer dosya (sıralı, uydurma yok).
-  const newsDir = path.join(root, "haber");
-  if (fs.existsSync(newsDir)) {
-    const news = fs.readdirSync(newsDir).filter((n) => n.endsWith(".html") && n.includes(slug)).sort().slice(0, 2);
-    for (const n of news) links.push({ href: hrefFor(`haber/${n}`), label: `Haber: ${pageTitleLabel(root, `haber/${n}`, n.replace(/\.html$/, "").replace(/-/g, " "))}` });
+  // Haber: takım kaydı veya slug eşleşen, sayfası duran, noindex olmayan
+  // en yeni iki haber. Alfabetik ilk iki dosya yeni haberi takım sayfasından
+  // koparıyordu.
+  for (const article of latestTeamNews(root, slug, name, 2)) {
+    const rel = `haber/${article.slug}.html`;
+    links.push({ href: hrefFor(rel), label: `Haber: ${pageTitleLabel(root, rel, article.title || article.slug)}` });
   }
   const colDir = path.join(root, "kose-yazilari");
   if (fs.existsSync(colDir)) {

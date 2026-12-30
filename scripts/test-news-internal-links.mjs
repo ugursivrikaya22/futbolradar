@@ -12,6 +12,7 @@ import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const {
   MAX_COLUMNS,
+  MAX_MATCHES,
   MAX_PLAYERS,
   MAX_TEAM_LEAGUE,
   buildNewsInternalLinks,
@@ -37,6 +38,7 @@ console.log("news-internal-links");
 assert.equal(MAX_PLAYERS, 3);
 assert.equal(MAX_COLUMNS, 2);
 assert.equal(MAX_TEAM_LEAGUE, 3);
+assert.equal(MAX_MATCHES, 2);
 
 // ── Tam ad + kelime sınırı ──────────────────────────────────────────────
 {
@@ -90,6 +92,16 @@ write(path.join(fixture, "en", "columns", "galatasaray-osimhen-column.html"), pa
 write(path.join(fixture, "en", "columns", "galatasaray-derby-column.html"), page());
 write(path.join(fixture, "haber", "ornek.html"), page());
 write(path.join(fixture, "en", "news", "ornek.html"), page());
+write(path.join(fixture, "mac", "galatasaray-kasimpasa-9-ekim-2026.html"), page());
+write(path.join(fixture, "mac", "galatasaray-fenerbahce-26-ekim-2026.html"), page("noindex,follow"));
+write(path.join(fixture, "en", "match", "galatasaray-kasimpasa-october-9-2026.html"), page());
+write(path.join(fixture, "data", "match-seo-pages.json"), JSON.stringify({
+  pages: [
+    { slug: "galatasaray-kasimpasa-9-ekim-2026", enSlug: "galatasaray-kasimpasa-october-9-2026", homeTeam: "Galatasaray", awayTeam: "Kasımpaşa", kickoff: "2026-10-09T19:00:00+03:00" },
+    { slug: "galatasaray-fenerbahce-26-ekim-2026", enSlug: "galatasaray-fenerbahce-october-26-2026", homeTeam: "Galatasaray", awayTeam: "Fenerbahçe", kickoff: "2026-10-26T19:00:00+03:00" },
+    { slug: "galatasaray-missing-1-kasim-2026", enSlug: "galatasaray-missing-november-1-2026", homeTeam: "Galatasaray", awayTeam: "Missing FK", kickoff: "2026-11-01T19:00:00+03:00" }
+  ]
+}));
 
 write(path.join(fixture, "data", "columns.json"), JSON.stringify({
   columns: [
@@ -237,6 +249,36 @@ const articleTr = {
     assert.ok(!file.startsWith("en/"), `TR sayfa İngilizce hedefe bağlandı: ${file}`);
   }
   console.log("  ok  TR: 3 futbolcu / 2 köşe / 3 takım-lig, disk+noindex+dil");
+}
+
+{
+  const matchArticle = {
+    slug: "galatasaray-kasimpasa-mac-dosyasi",
+    title: "Galatasaray ile Kasımpaşa 9 Ekim 2026 maçı",
+    team: "Galatasaray",
+    tags: ["Galatasaray", "Kasımpaşa", "9 Ekim 2026"],
+    body: ["Galatasaray, Kasımpaşa karşısında 9 Ekim 2026 günü oynadı."]
+  };
+  const links = buildNewsInternalLinks(matchArticle, { locale: "tr", root: fixture, pageFile: "haber/ornek.html" });
+  const matches = links.filter((link) => link.kind === "match");
+  assert.equal(matches.length, 1, "tarih ve iki takım eşleşen tek maç");
+  assert.ok(matches[0].href.includes("galatasaray-kasimpasa-9-ekim-2026"));
+  const teamOnly = buildNewsInternalLinks({
+    slug: "galatasaray-transfer",
+    title: "Galatasaray transfer gündemi",
+    team: "Galatasaray",
+    tags: ["Galatasaray"],
+    body: ["Galatasaray kadro planını konuşuyor."]
+  }, { locale: "tr", root: fixture, pageFile: "haber/ornek.html" });
+  assert.equal(teamOnly.filter((link) => link.kind === "match").length, 0, "yalnızca takım adı maç linki üretmemeli");
+  const english = buildNewsInternalLinks({
+    ...matchArticle,
+    title: "Galatasaray and Kasımpaşa on October 9 2026",
+    body: ["Galatasaray played Kasımpaşa on October 9 2026."]
+  }, { locale: "en", root: fixture, pageFile: "en/news/ornek.html" });
+  assert.ok(english.some((link) => link.kind === "match" && String(link.file).startsWith("en/match/")), "İngilizce haber İngilizce maç sayfasına bağlanmalı");
+  assert.ok(!english.some((link) => /(?:^|\/)mac\//.test(link.file || "")));
+  console.log("  ok  maç bağlantısı: tarih+iki takım, eksik/noindex sayfa yok");
 }
 
 {

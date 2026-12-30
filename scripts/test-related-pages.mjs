@@ -30,11 +30,22 @@ console.log("related-pages");
   fs.writeFileSync(path.join(sandbox, "takimlar", "galatasaray", "kadro.html"), "<html></html>");
   fs.writeFileSync(path.join(sandbox, "galatasaray-puan-durumu.html"), "<html></html>");
   fs.mkdirSync(path.join(sandbox, "haber"), { recursive: true });
-  fs.writeFileSync(path.join(sandbox, "haber", "galatasaray-ornek.html"), "<html></html>");
+  fs.mkdirSync(path.join(sandbox, "data"), { recursive: true });
+  const indexed = '<html><head><meta name="robots" content="index,follow" /><title>Haber</title></head></html>';
+  fs.writeFileSync(path.join(sandbox, "haber", "galatasaray-eski.html"), indexed);
+  fs.writeFileSync(path.join(sandbox, "haber", "galatasaray-yeni.html"), indexed);
+  fs.writeFileSync(path.join(sandbox, "haber", "galatasaray-gizli.html"), '<html><head><meta name="robots" content="noindex,follow" /></head></html>');
+  fs.writeFileSync(path.join(sandbox, "data", "news.json"), JSON.stringify([
+    { slug: "galatasaray-eski", title: "Eski", team: "Galatasaray", status: "verified", publishedAt: "2026-10-01T10:00:00+03:00", body: ["Eski haber."] },
+    { slug: "galatasaray-yeni", title: "Yeni", team: "Galatasaray", status: "verified", publishedAt: "2026-12-30T10:00:00+03:00", body: ["Yeni haber."] },
+    { slug: "galatasaray-gizli", title: "Gizli", team: "Galatasaray", status: "verified", publishedAt: "2026-12-30T12:00:00+03:00", body: ["Noindex haber."] },
+    { slug: "galatasaray-yok", title: "Yok", team: "Galatasaray", status: "verified", publishedAt: "2026-12-30T13:00:00+03:00", body: ["Sayfası yok."] }
+  ]));
   const links = teamRelatedLinks(sandbox, "galatasaray", "Galatasaray");
   assert.ok(links.some((l) => l.href === "/takimlar/galatasaray/kadro"));
   assert.ok(links.some((l) => l.href === "/galatasaray-puan-durumu"));
-  assert.ok(links.some((l) => l.href.startsWith("/haber/")));
+  assert.ok(links.some((l) => l.href === "/haber/galatasaray-yeni"), "en yeni indekslenebilir haber bağlanmalı");
+  assert.ok(!links.some((l) => /galatasaray-gizli|galatasaray-yok/.test(l.href)), "noindex veya sayfasız haber bağlanmamalı");
   assert.ok(!links.some((l) => l.href.includes("yok")));
   const block = relatedPagesBlock(links, { currentPath: "takimlar/galatasaray" });
   assert.ok(block.includes(START) && block.includes("İlgili sayfalar"));
