@@ -34,10 +34,11 @@ const expired = [
   "amedspor-goztepe-2026-12-18-aksam",
 ];
 const villa = ["aston-villa-liverpool-2026-12-30-yarin", "aston-villa-liverpool-2026-12-30-bu-aksam"];
+const fulham = "fulham-arsenal-2026-12-30-bu-aksam";
 const superKupa = ["galatasaray-konyaspor-2027-01-04-yarin", "galatasaray-konyaspor-2027-01-04-aksam", "trabzonspor-fenerbahce-2027-01-05-yarin", "trabzonspor-fenerbahce-2027-01-05-aksam"];
 
 assert.equal(MATCH_WINDOW_MINUTES, 150);
-assert.deepEqual(ids(data.items), [...villa, ...superKupa]);
+assert.deepEqual(ids(data.items), [...villa, fulham, ...superKupa]);
 for (const id of expired) {
   assert.equal(data.items.some((item) => item.id === id), false, `${id} süresi dolmuş kayıt dosyada kalmamalı`);
 }
@@ -180,10 +181,12 @@ assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-28T12:00:00+03
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-29T07:59:00+03:00"))), []);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-29T08:00:00+03:00"))), [villa[0]]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-29T21:00:00+03:00"))), [villa[0]]);
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T00:00:00+03:00"))), [villa[1]]);
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T12:00:00+03:00"))), [villa[1]]);
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T23:30:00+03:00"))), [villa[1]]);
-assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T00:30:00+03:00"))), [villa[1]], "23.15 maçı gece yarısından sonra da bantta kalır");
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T00:00:00+03:00"))), [villa[1], fulham]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T12:00:00+03:00"))), [villa[1], fulham]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-30T23:30:00+03:00"))), [villa[1], fulham]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T00:30:00+03:00"))), [villa[1], fulham], "22.30 ve 23.15 maçları gece yarısından sonra da bantta kalır");
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T00:59:00+03:00"))), [villa[1], fulham]);
+assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T01:00:00+03:00"))), [villa[1]], "Fulham–Arsenal bandı başlama + 150 dk sonra düşer");
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T01:44:00+03:00"))), [villa[1]]);
 assert.deepEqual(ids(selectHomeMatchBannerItems(data, at("2026-12-31T01:45:00+03:00"))), []);
 assert.deepEqual(ids(selectHomeMatchBannerSchedule(data, at("2026-12-31T01:45:00+03:00"))), superKupa);
@@ -202,13 +205,25 @@ assert.doesNotMatch(villaYarinHtml, /data-lsw-fixture="/);
 
 const villaAksamHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-30T12:00:00+03:00")), { base: "./", now: at("2026-12-30T12:00:00+03:00") });
 assert.match(villaAksamHtml, /Bu akşam Aston Villa – Liverpool/);
+assert.match(villaAksamHtml, /Bu akşam Fulham – Arsenal/);
 assert.doesNotMatch(villaAksamHtml, /Yarın Aston Villa – Liverpool/);
+assert.match(villaAksamHtml, /30 Aralık 2026 · 22\.30 TSİ · Craven Cottage · Hakem: Craig Pawson/);
+assert.match(villaAksamHtml, /href="\.\/mac-onu-analiz\/fulham-arsenal-30-aralik-2026">Maç önü analizi</);
+assert.match(villaAksamHtml, /href="\.\/mac\/fulham-arsenal-30-aralik-2026"/);
+assert.match(villaAksamHtml, /href="https:\/\/www\.premierleague\.com\/en\/match\/2645369\/fulham-vs-arsenal"[^>]*rel="nofollow noopener noreferrer"/);
+assert.match(villaAksamHtml, /Premier League/);
 assert.match(villaAksamHtml, /"expiresAt":"2026-12-30T22:45:00\.000Z"/);
 assert.match(villaAksamHtml, /data-expires="2026-12-30T22:45:00\.000Z"/);
-assert.doesNotMatch(villaAksamHtml, /class="home-match-banner home-match-banner--multi"/);
+assert.match(villaAksamHtml, /class="home-match-banner home-match-banner--multi"/);
+
+const fulhamItem = data.items.find((item) => item.id === fulham);
+assert.equal(fulhamItem.kickoff, "2026-12-30T22:30:00+03:00");
+assert.equal(fulhamItem.showFrom, "2026-12-30T00:00:00+03:00");
+assert.equal(effectiveExpiresMs(fulhamItem), Date.parse("2026-12-30T22:30:00+03:00") + MATCH_WINDOW_MINUTES * 60000);
 
 const villaAfterMidnightHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, at("2026-12-31T00:30:00+03:00")), { base: "./", now: at("2026-12-31T00:30:00+03:00") });
 assert.match(villaAfterMidnightHtml, /Bu akşam Aston Villa – Liverpool/);
+assert.match(villaAfterMidnightHtml, /Bu akşam Fulham – Arsenal/);
 assert.doesNotMatch(villaAfterMidnightHtml, /hidden[\s\S]*Bu akşam Aston Villa – Liverpool/);
 
 // Süper Kupa: 4 Ocak'ta GS–Konyaspor "Bu akşam" + TS–FB "Yarın"; 5 Ocak'ta yalnızca TS–FB; sonra bant boş.
