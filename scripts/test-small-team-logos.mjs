@@ -29,6 +29,16 @@ try {
 }
 
 const ignore = fs.readFileSync(".vercelignore", "utf8");
-assert.match(ignore, /^public\/$/m);
+assert.doesNotMatch(
+  ignore,
+  /^public\/?$/m,
+  "Vercel strips .vercelignore paths before npm run build; public/index.html is a build input"
+);
+assert.ok(fs.existsSync("public/index.html"), "public/index.html must be present for the production build");
+assert.match(
+  fs.readFileSync("scripts/build-referee-agenda.mjs", "utf8"),
+  /public\/index\.html/,
+  "referee agenda build still writes the public homepage mirror"
+);
 assert.match(fs.readFileSync("vercel.json", "utf8"), /"source": "\/public\/:path\*"/);
 console.log("small team logo tests passed");
