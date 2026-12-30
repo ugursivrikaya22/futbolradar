@@ -44,6 +44,18 @@ try {
   git("mv", "index.html", "docs/index.html");
   git("commit", "-m", "move public file into operations");
   assert.equal(buildDecision({ VERCEL_GIT_PREVIOUS_SHA: beforeRename, VERCEL_GIT_COMMIT_SHA: git("rev-parse", "HEAD") }, directory).build, true, "removing the original public path needs a deployment");
+  const beforeStamp = git("rev-parse", "HEAD");
+  fs.mkdirSync(path.join(directory, "data"), { recursive: true });
+  fs.writeFileSync(path.join(directory, "data", "super-lig-fixtures.json"), JSON.stringify({ lastVerifiedAt: "2026-12-29T00:00:00.000Z", matches: [{ id: "a", score: "1-0" }] }));
+  git("add", "."); git("commit", "-m", "fixtures");
+  const fixturesBase = git("rev-parse", "HEAD");
+  fs.writeFileSync(path.join(directory, "data", "super-lig-fixtures.json"), JSON.stringify({ lastVerifiedAt: "2026-12-30T00:00:00.000Z", matches: [{ id: "a", score: "1-0" }] }));
+  git("add", "."); git("commit", "-m", "stamp only");
+  assert.equal(buildDecision({ VERCEL_GIT_PREVIOUS_SHA: fixturesBase, VERCEL_GIT_COMMIT_SHA: git("rev-parse", "HEAD") }, directory).build, false, "timestamp-only data must not rebuild");
+  fs.writeFileSync(path.join(directory, "data", "super-lig-fixtures.json"), JSON.stringify({ lastVerifiedAt: "2026-12-30T01:00:00.000Z", matches: [{ id: "a", score: "2-0" }] }));
+  git("add", "."); git("commit", "-m", "score change");
+  assert.equal(buildDecision({ VERCEL_GIT_PREVIOUS_SHA: fixturesBase, VERCEL_GIT_COMMIT_SHA: git("rev-parse", "HEAD") }, directory).build, true, "score changes still rebuild");
+  assert.ok(beforeStamp);
 } finally {
   fs.rmSync(directory, { recursive: true, force: true });
 }

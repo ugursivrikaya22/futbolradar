@@ -2,24 +2,15 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2026-12-29T19:40:58.848Z",
+  "checkedAt": "2026-12-30T16:41:16.930Z",
   "matches": [
-    {
-      "key": "everton-manchester-city-29-aralik-2026",
-      "slug": "everton-manchester-city-29-aralik-2026",
-      "kickoff": "2026-12-29T23:15:00+03:00",
-      "competitionId": "premier-league",
-      "expectedPhase": "final",
-      "status": "ok",
-      "inRegistry": false
-    },
     {
       "key": "coventry-brentford-30-aralik-2026",
       "slug": "coventry-brentford-30-aralik-2026",
       "kickoff": "2026-12-30T22:30:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -27,8 +18,8 @@
       "slug": "crystal-palace-bournemouth-30-aralik-2026",
       "kickoff": "2026-12-30T22:30:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -36,8 +27,8 @@
       "slug": "fulham-arsenal-30-aralik-2026",
       "kickoff": "2026-12-30T22:30:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -45,8 +36,8 @@
       "slug": "manchester-united-sunderland-30-aralik-2026",
       "kickoff": "2026-12-30T22:30:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -54,8 +45,8 @@
       "slug": "newcastle-nottingham-forest-30-aralik-2026",
       "kickoff": "2026-12-30T22:30:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -77,7 +68,53 @@
       "inRegistry": false
     }
   ],
-  "pending": [],
+  "pending": [
+    {
+      "key": "coventry-brentford-30-aralik-2026",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2026-12-30T16"
+    },
+    {
+      "key": "crystal-palace-bournemouth-30-aralik-2026",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2026-12-30T16"
+    },
+    {
+      "key": "fulham-arsenal-30-aralik-2026",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2026-12-30T16"
+    },
+    {
+      "key": "manchester-united-sunderland-30-aralik-2026",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2026-12-30T16"
+    },
+    {
+      "key": "newcastle-nottingham-forest-30-aralik-2026",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2026-12-30T16"
+    }
+  ],
   "failures": [],
   "log": [],
   "coverage": [
