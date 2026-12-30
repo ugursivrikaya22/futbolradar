@@ -1,5 +1,8 @@
 .git/
 .vercel/
+# Kök ağacın aynası. /public/:path* kalıcı olarak kanonik adrese yönlenir,
+# robots.txt bu yolu kapatır, hiçbir işlev public/ okumaz. Dağıtıma girmez.
+public/
 .agents/
 .codex/
 node_modules/

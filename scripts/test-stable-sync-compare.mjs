@@ -23,6 +23,14 @@ assert.equal(
   true
 );
 assert.equal(preserveUnchangedMatchFetchedAt(calendar.matches, stamped.matches)[0].fetchedAt, calendar.matches[0].fetchedAt);
+assert.equal(
+  calendarMateriallyDifferent(calendar, {
+    ...stamped,
+    europeanSync: { at: "2026-12-29T22:50:36.406Z", fallbackRows: 248, coverage: { "premier-league": { rows: 60 } } }
+  }),
+  false,
+  "coverage-only europeanSync drift is not a publication"
+);
 
 const cup = {
   retrievedAt: "2026-12-28",

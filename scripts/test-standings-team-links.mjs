@@ -56,8 +56,10 @@ for (const [file, first] of [
 
 const arsenal = read("takimlar/arsenal.html");
 const arsenalEn = read("en/club/arsenal.html");
-assert.ok(arsenal.includes(">24<"), "Arsenal sayfası kayıtlı puanı göstermeli");
-assert.ok(arsenal.includes(">9<"), "Arsenal sayfası kayıtlı maç sayısını göstermeli");
+const arsenalRow = premier.find((row) => row.name === "Arsenal");
+assert.ok(arsenalRow, "Arsenal puan satırı");
+assert.ok(arsenal.includes(`>${arsenalRow.points}<`), "Arsenal sayfası kayıtlı puanı göstermeli");
+assert.ok(arsenal.includes(`>${arsenalRow.played}<`), "Arsenal sayfası kayıtlı maç sayısını göstermeli");
 assert.ok(arsenal.includes('data-empty-state="unavailable"') || arsenal.includes("tp-squad"), "kadro ya boş durum ya da kayıt");
 assert.equal(arsenal.includes("TheSportsDB"), false);
 assert.equal(/Veri\s+yok/i.test(arsenal), false);

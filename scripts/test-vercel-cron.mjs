@@ -353,6 +353,38 @@ await test("deploy: hook yoksa atla, değişiklik yoksa atla, 3 saatte en fazla 
   assert.equal((await engine.runDeploy({ env, request: fake.request, fetcher, now })).reason, "nothing-changed");
 });
 
+await test("deploy: üretim main ile aynı commit'teyse hook tetiklenmez", async () => {
+  const fake = fakeSupabase();
+  fake.runs.set("hourly:2026-10-26T13", { run_key: "hourly:2026-10-26T13", runner: "vercel", status: "complete", changed: true, deploy_requested_at: null });
+  const sha = "a".repeat(40);
+  let posts = 0;
+  const fetcher = async (url, opts = {}) => {
+    if (String(url).includes("api.github.com")) {
+      assert.equal(opts.method || "GET", "GET");
+      return { ok: true, status: 200, json: async () => ({ sha }) };
+    }
+    posts += 1;
+    return { ok: true, status: 201 };
+  };
+  const env = {
+    VERCEL_DEPLOY_HOOK_URL: "https://api.vercel.com/v1/integrations/deploy/prj_x/abc",
+    VERCEL_GIT_COMMIT_SHA: sha,
+    VERCEL_GIT_REPO_OWNER: "ugursivrikaya22",
+    VERCEL_GIT_REPO_SLUG: "futbolradar"
+  };
+  const skipped = await engine.runDeploy({ env, request: fake.request, fetcher, now: () => Date.parse("2026-10-26T10:50:00Z") });
+  assert.equal(skipped.reason, "production-already-current");
+  assert.equal(posts, 0);
+  const behind = await engine.runDeploy({
+    env: { ...env, VERCEL_GIT_COMMIT_SHA: "b".repeat(40) },
+    request: fake.request,
+    fetcher,
+    now: () => Date.parse("2026-10-26T10:50:00Z")
+  });
+  assert.equal(behind.status, "triggered");
+  assert.equal(posts, 1);
+});
+
 /* ---------------- build kararı ---------------- */
 await test("buildDecision: aynı commit (Deploy Hook) derlenir", async () => {
   const { buildDecision } = await import("./lib/buildDecision.mjs");

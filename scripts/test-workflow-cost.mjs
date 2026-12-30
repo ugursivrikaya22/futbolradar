@@ -71,6 +71,8 @@ expect(runsPerDay(".github/workflows/daily-health-check.yml") <= 24, "sağlık k
 expect(!/cron: "\d+ \* \* \* \*"/.test(read(".github/workflows/match-analysis.yml")), "match-analysis'te saatte-bir joker yok");
 expect(/min-refresh-hours=24/.test(read(".github/workflows/official-data.yml")), "official-data damga yenilemesi 24 saatte bir");
 expect(!/min-refresh-hours=6/.test(read(".github/workflows/official-data.yml")), "official-data 6 saatlik damga yenilemesi kapalı");
+expect(/discard-timestamp-only-data\.mjs/.test(read(".github/workflows/official-data.yml")), "official-data damga commit'ini geri alır");
+expect(/discard-timestamp-only-data\.mjs/.test(read(".github/workflows/european-fixtures.yml")), "european-fixtures damga commit'ini geri alır");
 
 const prebuilt = read(".github/workflows/vercel-prebuilt-deploy.yml");
 expect(/vercel pull --yes --environment=production/.test(prebuilt), "prebuilt deploy vercel pull kullanır");

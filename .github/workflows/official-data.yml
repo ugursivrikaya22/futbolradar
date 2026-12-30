@@ -150,4 +150,7 @@ jobs:
 
       - name: Değişiklikleri işle
         run: |
+          # Damga, gol krallığı denetimi için bu koşuda diskte kalır; git'e
+          # yalnızca skor, saat, tablo veya kanal değişince girer.
+          node scripts/discard-timestamp-only-data.mjs
           node scripts/ci-commit-push.mjs "ci(official-data): Süper Lig fikstür, sonuç, puan durumu, gol krallığı (TFF) ve yayın kanalları"
