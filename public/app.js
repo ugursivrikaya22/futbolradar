@@ -1007,7 +1007,11 @@
     var selectedLeague = params.get("league") || "all";
 
     return data.filter(function (match) {
-      return matchDateValue(match) === selectedDate && matchCompetitionMatches(match, selectedLeague);
+      // GECE YARISINI AŞAN CANLI MAÇ. Dün 23:00'te başlayan maç 00:00'dan
+      // sonra hâlâ oynanıyorsa listeden düşmez; başka gün istenmişse uygulanmaz.
+      var inDay = matchDateValue(match) === selectedDate ||
+        (selectedDate === todayInIstanbul() && LiveGuard.isLive(match));
+      return inDay && matchCompetitionMatches(match, selectedLeague);
     });
   }
 
@@ -1813,6 +1817,54 @@
 
   function displayValue(value) {
     return value === undefined || value === null || value === "" ? "-" : value;
+  }
+
+  /**
+   * Aynı adı taşıyan farklı ülke ligleri ("Premier League" hem İngiltere hem
+   * Galler) kartta karışmasın: lig adı genel bir adsa ve maçın ülkesi o adın
+   * bilinen sahibinden farklıysa ülke parantez içinde eklenir.
+   * Örn. Galler → "Premier League (Galler)". İngiltere maçları olduğu gibi kalır.
+   */
+  var GENERIC_LEAGUE_HOME = {
+    "premier league": "england",
+    "bundesliga": "germany",
+    "serie a": "italy",
+    "ligue 1": "france",
+    "la liga": "spain",
+    "primera división": "spain",
+    "eredivisie": "netherlands",
+    "super league": "",
+    "premier division": "",
+    "first division": "",
+    "1. division": "",
+    "division 1": "",
+    "championship": "england",
+    "league one": "england",
+    "league two": "england",
+    "cup": ""
+  };
+  var COUNTRY_TR = {
+    wales: "Galler", scotland: "İskoçya", "northern-ireland": "Kuzey İrlanda", "northern ireland": "Kuzey İrlanda",
+    ireland: "İrlanda", england: "İngiltere", austria: "Avusturya", switzerland: "İsviçre", germany: "Almanya",
+    italy: "İtalya", france: "Fransa", spain: "İspanya", netherlands: "Hollanda", belgium: "Belçika",
+    greece: "Yunanistan", russia: "Rusya", ukraine: "Ukrayna", egypt: "Mısır", "south-africa": "Güney Afrika",
+    "south africa": "Güney Afrika", kenya: "Kenya", ghana: "Gana", nigeria: "Nijerya", malta: "Malta",
+    "hong-kong": "Hong Kong", "hong kong": "Hong Kong", china: "Çin", india: "Hindistan", denmark: "Danimarka",
+    sweden: "İsveç", norway: "Norveç", finland: "Finlandiya", brazil: "Brezilya", argentina: "Arjantin",
+    usa: "ABD", australia: "Avustralya", "saudi-arabia": "Suudi Arabistan", "saudi arabia": "Suudi Arabistan",
+    "united-arab-emirates": "BAE", "united arab emirates": "BAE", qatar: "Katar", turkey: "Türkiye"
+  };
+
+  function leagueLabel(match) {
+    var name = String((match && match.league) || "").trim();
+    if (!name) return displayValue(name);
+    var key = name.toLocaleLowerCase("en");
+    if (!Object.prototype.hasOwnProperty.call(GENERIC_LEAGUE_HOME, key)) return name;
+    var country = String((match && (match.leagueCountry || match.country)) || "").trim();
+    if (!country) return name;
+    var countryKey = country.toLocaleLowerCase("en");
+    if (countryKey === GENERIC_LEAGUE_HOME[key]) return name;
+    return name + " (" + (COUNTRY_TR[countryKey] || country) + ")";
   }
 
   /**
@@ -2782,6 +2834,8 @@
     }
   }
 
+  var NOTIFY_ALL_LIVE_MATCHES = false;
+
   function matchNotifySupported() {
     return typeof window !== "undefined" && "Notification" in window;
   }
@@ -2940,6 +2994,16 @@
 
   /** Canlı maç listesindeki yeni gol/kart olaylarını bildirir. */
   function notifyLiveMatchEvents(matches) {
+    // KAPATILDI (18 Aralık 2026). Bu eski yol, sayfa açıkken listedeki
+    // BÜTÜN canlı maçların gol/kartı için tarayıcı bildirimi gösteriyordu;
+    // okur bildirim iznini favori maçı için verse de tüm maçlar düşüyordu.
+    // Telefon bildirimi yalnızca favoride (★) ve çanı açık (🔔) maçlardan
+    // gelir: sunucu push'u (services/pushNotifier.js, /api/match-push) ve
+    // site açıkken live-follow.js'in takip ettiği maçlar için gösterdiği
+    // ekran içi bildirimler. Kendi kendine izin isteme de bu yüzden kalktı.
+    if (NOTIFY_ALL_LIVE_MATCHES !== true) {
+      return;
+    }
     if (!matchNotifySupported() || !Array.isArray(matches) || !matches.length) {
       return;
     }
@@ -3595,7 +3659,7 @@
 
     return (
       '<img src="' + escapeHtml(smallTeamLogoSrc(logo, 26)) + '" alt="" width="26" height="26" loading="lazy" decoding="async" ' +
-      'onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'fixture-row-fallback\',textContent:this.dataset.initials||\'\'}))" ' +
+      'onerror="' + smallTeamLogoOnError(logo, "this.replaceWith(Object.assign(document.createElement('span'),{className:'fixture-row-fallback',textContent:this.dataset.initials||''}))") + '" ' +
       'data-initials="' + initials + '" />'
     );
   }
@@ -3780,7 +3844,7 @@
       '<article class="fixture-card' + (meta.live ? " is-live" : "") + (meta.finished ? " is-final" : "") +
       '" data-card="fixture" data-match="' + escapeHtml(stableMatchId(match)) + '">' +
       '<div class="fixture-card-top">' +
-      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="fixture-card-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       '<span class="fixture-card-state ' + meta.className + '">' +
       (meta.live ? '<i class="live-pulse" aria-hidden="true"></i>' : "") +
       escapeHtml(meta.label) +
@@ -3791,8 +3855,26 @@
       (channel ? '<p class="fixture-card-meta" data-fixture-broadcast>Yayın: ' + escapeHtml(channel) + '</p>' : '') +
       (metrics ? '<div class="fixture-card-meta">' + metrics + "</div>" : "") +
       '<a class="fixture-card-action" href="' + escapeHtml(matchDetailHref(match)) + '">Analizi İncele</a>' +
+      (meta.live ? fixtureShareHtml(match, meta) : "") +
       "</article>"
     );
+  }
+
+  /** Canlı kartta tek dokunuşla X'te paylaş; metin karttaki skordan kurulur. */
+  function fixtureShareHtml(match, meta) {
+    var home = getTeamName(matchTeam(match, "home")) || match.homeTeam || "";
+    var away = getTeamName(matchTeam(match, "away")) || match.awayTeam || "";
+    if (!home || !away || typeof location === "undefined") return "";
+    var s = match.score || {};
+    var score = (s.home !== null && s.home !== undefined ? s.home : "–") + "-" + (s.away !== null && s.away !== undefined ? s.away : "–");
+    var line = "CANLI | " + home + " " + score + " " + away + (meta.label && /\d/.test(meta.label) ? " (" + meta.label + ")" : "");
+    var url;
+    try { url = new URL(matchDetailHref(match), location.href).href; } catch (e) { url = location.origin + "/"; }
+    var href = "https://x.com/intent/post?text=" + encodeURIComponent(line + "\n\nfutbolradar'da takip et:") + "&url=" + encodeURIComponent(url);
+    return '<a class="fixture-card-share" href="' + escapeHtml(href) + '" target="_blank" rel="noopener" aria-label="' +
+      escapeHtml(home + " - " + away + " maçını X'te paylaş") + '">' +
+      '<svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true"><path fill="currentColor" d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z"/></svg>' +
+      "X'te paylaş</a>";
   }
 
   /**
@@ -3878,7 +3960,10 @@
    */
   function renderHomeFixtureCard(match) {
     var quickLinks = '<div class="fixture-card-quicklinks">' + quickLinkButtonsHtml(match) + "</div>";
-    return renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    var html = renderFixtureCard(match).replace("</article>", quickLinks + "</article>");
+    // Maçın önemine göre kart boyu (services/homeMatchPriority.js#homeCardTier).
+    var tier = homeCardTierOf(match);
+    return tier ? html.replace('<article class="fixture-card', '<article class="fixture-card fixture-card--' + tier) : html;
   }
 
   // featured-match-selection:start
@@ -4458,7 +4543,7 @@
       '<div class="featured-fixture' + (meta.live ? " is-live" : "") + '"' + reasonAttrs +
       ' data-kickoff="' + escapeHtml(match.kickoff || "") + '">' +
       '<div class="featured-fixture-head">' +
-      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(displayValue(match.league)) + "</span>" +
+      '<span class="featured-fixture-league">' + leagueMarkHtml(match.league) + escapeHtml(leagueLabel(match)) + "</span>" +
       "<span>" + escapeHtml(match.venue || formatMatchDate(todayInIstanbul())) + "</span>" +
       "</div>" +
       '<div class="featured-fixture-board">' +
@@ -5712,7 +5797,8 @@
     var today = todayInIstanbul();
 
     var scoped = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return isTodaySuperLigMatch(match, teamList, today) && isHomeFixtureMatch(match);
+      return isHomeFixtureMatch(match) && (isTodaySuperLigMatch(match, teamList, today) ||
+        (matchLiveVerdict(match).live && isTodaySuperLigMatch(match, teamList, matchDateValue(match))));
     });
 
     // Aynı karşılaşma canlı yoklama + statik veri birleşiminde birden
@@ -5763,7 +5849,13 @@
     if (terminal.includes(status) || terminal.includes(String(match.providerStatus || "").toUpperCase())) return false;
     if (featuredIsLiveMatch(match, now)) return true;
     var kickoff = Date.parse(match.kickoff);
-    return ["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) && isFinite(kickoff) && kickoff >= now;
+    if (!["SCHEDULED", "TIMED", "NOT_STARTED", "NS", "TBD"].includes(status) || !isFinite(kickoff)) return false;
+    // TBD: kayıttaki saat yer tutucu; maç gün bitene kadar görünür kalır.
+    if (status === "TBD" || String(match.providerStatus || "").toUpperCase() === "TBD") {
+      var dayOf = function (ms) { return new Date(ms).toLocaleDateString("en-CA", { timeZone: "Europe/Istanbul" }); };
+      return dayOf(kickoff) >= dayOf(now);
+    }
+    return kickoff >= now;
   }
 
   // Değerler services/homeMatchPriority.js ile aynı (PIN_COUNT, PIN_MIN_SCORE);
@@ -5777,11 +5869,26 @@
     return isFinite(value) ? value : 0;
   }
 
+  // Kart boyu sunucuda damgalanır (`homeTier`); damga yoksa aynı eşikler.
+  var HOME_CARD_MEGA_SCORE = 140;
+  function homeCardTierOf(match) {
+    var tier = match && match.homeTier;
+    if (tier === "mega" || tier === "big") return tier;
+    if (tier === "") return "";
+    var score = homePriorityOf(match);
+    if (score >= HOME_CARD_MEGA_SCORE) return "mega";
+    if (score >= HOME_PIN_MIN_SCORE) return "big";
+    return "";
+  }
+
   function selectTodayMatchCards(matches, options) {
     var settings = options || {};
     var today = settings.today || todayInIstanbul();
     var list = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return match && istanbulDayOf(match.kickoff || match.date || match.utcDate) === today && isHomeFixtureMatch(match, settings.nowMs);
+      if (!match || !isHomeFixtureMatch(match, settings.nowMs)) return false;
+      // Dün başlayıp gece yarısından sonra süren canlı maç kartı kalır.
+      return istanbulDayOf(match.kickoff || match.date || match.utcDate) === today ||
+        featuredIsLiveMatch(match, typeof settings.nowMs === "number" ? settings.nowMs : Date.now());
     });
 
     function rank(match) {
@@ -5848,7 +5955,7 @@
     var teamList = superLigTeamLogoList(teams || latestSuperLigTeams || []);
     var today = todayInIstanbul();
     var remaining = matches.filter(function (match) {
-      return !isTodaySuperLigMatch(match, teamList, today);
+      return !isTodaySuperLigMatch(match, teamList, matchLiveVerdict(match).live ? matchDateValue(match) : today);
     });
     var ordered = selectTodayMatchCards(remaining);
     if (!ordered.length) return "";
@@ -6253,7 +6360,7 @@
   function todayRadarMatchesHtml(matches, analysesIndex) {
     var today = todayInIstanbul();
     var todaysMatches = (Array.isArray(matches) ? matches : []).filter(function (match) {
-      return matchDateValue(match) === today && isHomeFixtureMatch(match);
+      return isHomeFixtureMatch(match) && (matchDateValue(match) === today || matchLiveVerdict(match).live);
     });
 
     if (!todaysMatches.length) {
@@ -6342,6 +6449,21 @@
     var liveMatches = list.filter(function (match) {
       return matchLiveVerdict(match).live;
     });
+
+    // ÖNEMLİ MAÇ ÜSTTE. Pano lig bloklarını ilk görülen maç sırasıyla
+    // basıyor ve ilk 36 kart dışını "daha fazla"nın arkasına saklıyor.
+    // Sıralama yoksa Şampiyonlar Ligi gecesinde bile alt lig ve altyapı
+    // maçları önde kalıyor, Türk takımının maçı gizlenen bölüme düşüyordu.
+    // Ana sayfanın kuralı: Türk takımı maçı önce, sonra sunucunun
+    // damgaladığı öncelik puanı (homePriority), sonra başlama saati.
+    liveMatches = liveMatches.map(function (match, index) { return { match: match, index: index }; })
+      .sort(function (left, right) {
+        var turkishGap = Number(isTurkishMatch(right.match)) - Number(isTurkishMatch(left.match));
+        if (turkishGap) return turkishGap;
+        var priorityGap = homePriorityOf(right.match) - homePriorityOf(left.match);
+        return priorityGap || left.index - right.index;
+      })
+      .map(function (entry) { return entry.match; });
 
     if (liveMatches.length) {
       return (
@@ -6451,7 +6573,8 @@
   // yeterli değildir: örneğin Kazakistan'ın Altay takımı Türk kulübüyle,
   // aynı adlı Serie A ligleri de birbirleriyle karışmamalı.
   function isLiveMatchInFutbolRadarScope(match, base) {
-    if (matchDateValue(match) !== todayInIstanbul()) {
+    // Dün başlayıp gece yarısından sonra süren canlı maç da kapsam içidir.
+    if (matchDateValue(match) !== todayInIstanbul() && !LiveGuard.isLive(match)) {
       return false;
     }
     if (match && match.providerLeagueId != null) {
@@ -7149,7 +7272,7 @@
     }
     return (
       '<img class="fixture-team-logo" src="' + escapeHtml(smallTeamLogoSrc(logo, 26)) + '" alt="' + escapeHtml(name ? name + " logosu" : "Takım logosu") + '" width="26" height="26" loading="lazy" decoding="async" ' +
-      "onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex';\" />" +
+      'onerror="' + smallTeamLogoOnError(logo, "this.style.display='none';this.nextElementSibling.style.display='flex';") + '" />' +
       '<span class="fixture-team-logo-fallback" aria-hidden="true" style="display:none">' + initials + "</span>"
     );
   }
@@ -7479,7 +7602,22 @@
    *             galatasaray-puan-durumu.html): eski dar tablo, o takımın
    *             satırı vurgulu (`highlightId`).
    */
+  // 48 SAAT KURALI (services/standingsStamp.js ile aynı eşik): /api/standings
+  // satırları tablonun son doğrulama anını `fetchedAt` olarak taşır. Bu süreden
+  // eski tablo gösterilmez; yerine "Puan durumu güncelleniyor." yazar.
+  var STANDINGS_STALE_MS = 48 * 60 * 60 * 1000;
+  function standingsRowsStale(teams) {
+    var newest = (Array.isArray(teams) ? teams : []).reduce(function (latest, row) {
+      var time = Date.parse((row && row.fetchedAt) || "");
+      return Number.isFinite(time) && time > latest ? time : latest;
+    }, -Infinity);
+    return Number.isFinite(newest) && Date.now() - newest > STANDINGS_STALE_MS;
+  }
+
   function renderStandingsTable(teams, mode, highlightId) {
+    if (standingsRowsStale(teams)) {
+      return '<p class="muted-copy" data-standings-stale>Puan durumu güncelleniyor.</p>';
+    }
     var rows = standingsWithResults(teams);
     var compact = mode === true;
     if ((isSuperLigStandingsView() && todayInIstanbul() < SUPER_LIG_SEASON_START) || !rows.length) {

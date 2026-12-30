@@ -470,6 +470,8 @@ function sourceSteps(type, providerReady, match = "", backfill = "") {
     // bitip TFF tabloyu güncelleyince bir sonraki koşuda siteye yansır.
     // Ücretli istek yok; değişiklik yoksa dosya yazılmaz.
     nodeStep("standings-tff", "sync-superlig-standings-tff.mjs", ["--apply"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
+    // 1. LİG VE 2. LİG PUAN DURUMU — TFF (ücretsiz, resmî puan cetveli).
+    nodeStep("standings-tff-lower", "sync-tff-lower-league-standings.mjs", ["--apply"], { kind: "source", source: "tff", attempts: 2, timeoutMs: 2 * 60 * 1000 }),
     // Gol/asist krallığı: `/players/topscorers` + `/players/topassists`
     // ligin kendisiyle sorgulandığı için players.json'un turnuva-toplamı
     // gol/asist alanlarından BAĞIMSIZ, yalnızca Süper Lig'e ait bir kaynak.

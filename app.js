@@ -7602,7 +7602,22 @@
    *             galatasaray-puan-durumu.html): eski dar tablo, o takımın
    *             satırı vurgulu (`highlightId`).
    */
+  // 48 SAAT KURALI (services/standingsStamp.js ile aynı eşik): /api/standings
+  // satırları tablonun son doğrulama anını `fetchedAt` olarak taşır. Bu süreden
+  // eski tablo gösterilmez; yerine "Puan durumu güncelleniyor." yazar.
+  var STANDINGS_STALE_MS = 48 * 60 * 60 * 1000;
+  function standingsRowsStale(teams) {
+    var newest = (Array.isArray(teams) ? teams : []).reduce(function (latest, row) {
+      var time = Date.parse((row && row.fetchedAt) || "");
+      return Number.isFinite(time) && time > latest ? time : latest;
+    }, -Infinity);
+    return Number.isFinite(newest) && Date.now() - newest > STANDINGS_STALE_MS;
+  }
+
   function renderStandingsTable(teams, mode, highlightId) {
+    if (standingsRowsStale(teams)) {
+      return '<p class="muted-copy" data-standings-stale>Puan durumu güncelleniyor.</p>';
+    }
     var rows = standingsWithResults(teams);
     var compact = mode === true;
     if ((isSuperLigStandingsView() && todayInIstanbul() < SUPER_LIG_SEASON_START) || !rows.length) {

@@ -296,6 +296,23 @@
     var state = stateFor(id);
     if (!state.official.length) return;
     var view = viewRows(id);
+    // 48 SAAT KURALI: tablo bu süreden uzun zamandır yenilenmediyse eski
+    // satırlar gösterilmez; yalnızca "Puan durumu güncelleniyor. Son
+    // güncelleme: …" satırı kalır (services/standingsStamp.js ile aynı).
+    var updatedTime = new Date(state.updatedAt || "").getTime();
+    var stale = Number.isFinite(updatedTime) && Date.now() - updatedTime > STANDINGS_STALE_MS;
+    if (stale) {
+      if (table && id === league) {
+        table.innerHTML = "";
+        stamp(table.closest("section"), state.updatedAt, false, "standings");
+      }
+      panels.forEach(function (panel) {
+        if (panel.id.replace("standings-panel-", "") !== id) return;
+        Array.prototype.forEach.call(panel.querySelectorAll(".home-standing-row.is-head, .home-standings-body"), function (node) { node.remove(); });
+        stamp(panel, state.updatedAt, false, "standings");
+      });
+      return;
+    }
 
     if (table && id === league) {
       renderFullTable(view);

@@ -1387,6 +1387,14 @@ function superLigStandingsStamp(lang) {
 }
 
 function staticStandingRows() {
+  // 48 SAAT KURALI: Süper Lig tablosu bu süreden uzun zamandır
+  // doğrulanmadıysa eski satırlar basılmaz; altındaki damga "Puan durumu
+  // güncelleniyor. Son güncelleme: …" der (services/standingsStamp.js).
+  try {
+    const doc = JSON.parse(fs.readFileSync(path.join(root, "data", "league-standings.json"), "utf8"));
+    const updatedAt = doc["super-lig"] && doc["super-lig"].updatedAt;
+    if (updatedAt && require("../services/standingsStamp.js").isStaleStandings(updatedAt)) return "";
+  } catch { /* kayıt okunamazsa eski davranış */ }
   const rows = standingsSeasonRows();
   if (!rows.length) {
     return standingsPreseason(false);
