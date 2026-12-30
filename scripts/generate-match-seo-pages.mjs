@@ -2243,8 +2243,12 @@ function previewModelFor(entry, state) {
   const focusH2h = focus && Array.isArray(focus.h2h) && focus.h2h.length
     ? focus.h2h.map((row) => ({ date: row.date, homeTeam: row.homeTeam, awayTeam: row.awayTeam, homeGoals: row.homeGoals, awayGoals: row.awayGoals, competition: row.competition }))
     : null;
+  const sameFixtureSide = (row) => row && (
+    (sameSide(row.homeTeam, entry.homeTeam) && sameSide(row.awayTeam, entry.awayTeam)) ||
+    (sameSide(row.homeTeam, entry.awayTeam) && sameSide(row.awayTeam, entry.homeTeam))
+  );
   const h2h = (focusH2h || buildH2hEntries({ archiveRecords, calendarRec: detail.calendar, homeName: entry.homeTeam, awayName: entry.awayTeam, sameClub, limit: 8 }))
-    .filter((row) => row && row.date && istanbulDay(row.date) && istanbulDay(row.date) < kickoffDay && Number.isFinite(Number(row.homeGoals)) && Number.isFinite(Number(row.awayGoals)))
+    .filter((row) => sameFixtureSide(row) && row.date && istanbulDay(row.date) && istanbulDay(row.date) < kickoffDay && Number.isFinite(Number(row.homeGoals)) && Number.isFinite(Number(row.awayGoals)))
     .slice(0, 5)
     .map((row) => ({ ...row, homeGoals: Number(row.homeGoals), awayGoals: Number(row.awayGoals), homeSide: sameClub(row.homeTeam, entry.homeTeam) ? "home" : "away" }));
 

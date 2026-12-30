@@ -446182,14 +446182,16 @@
       "awayTeamId": "57",
       "homeTeamLogo": "https://media.api-sports.io/football/teams/1346.png",
       "awayTeamLogo": "https://media.api-sports.io/football/teams/57.png",
-      "status": "SCHEDULED",
-      "providerStatus": "NS",
+      "status": "FINISHED",
+      "providerStatus": "FT",
       "minute": null,
       "elapsed": null,
       "live": false,
       "score": {
-        "home": null,
-        "away": null
+        "home": 2,
+        "away": 0,
+        "halftimeHome": 1,
+        "halftimeAway": 0
       },
       "homeForm": null,
       "awayForm": null,
@@ -446213,7 +446215,9 @@
       "providerIds": {
         "apiFootball": "1557491"
       },
-      "fixturePriority": 9
+      "fixturePriority": 9,
+      "resultSource": "editorial-check",
+      "kickoffConfirmed": true
     },
     {
       "id": "reading-doncaster-2026-12-01",
@@ -447804,12 +447808,12 @@
       "time": "23:00",
       "homeTeam": "Arsenal",
       "awayTeam": "Real Madrid",
-      "status": "SCHEDULED",
-      "providerStatus": "TIMED",
+      "status": "FINISHED",
+      "providerStatus": "FT",
       "live": false,
       "score": {
-        "home": null,
-        "away": null
+        "home": 2,
+        "away": 4
       },
       "kickoffConfirmed": true,
       "needsReview": false,
@@ -447820,7 +447824,8 @@
       "venue": "Emirates Stadium",
       "providerIds": {
         "apiFootball": "1635610"
-      }
+      },
+      "resultSource": "editorial-check"
     },
     {
       "id": "borussia-dortmund-inter-2026-12-09",
@@ -447877,19 +447882,20 @@
       "time": "23:00",
       "homeTeam": "Liverpool",
       "awayTeam": "Porto",
-      "status": "SCHEDULED",
-      "providerStatus": "TIMED",
+      "status": "FINISHED",
+      "providerStatus": "FT",
       "live": false,
       "score": {
-        "home": null,
-        "away": null
+        "home": 1,
+        "away": 2
       },
       "kickoffConfirmed": true,
       "needsReview": false,
       "resource": "matches",
       "fetchedAt": "2026-12-09T12:35:00Z",
       "dataStatus": "manual_verified",
-      "source": "manual_verified"
+      "source": "manual_verified",
+      "resultSource": "editorial-check"
     },
     {
       "id": "lens-bodo-glimt-2026-12-09",
@@ -449182,6 +449188,102 @@
       },
       "providerIds": {
         "leaguePair": "premier-league:2026-27:fulham|arsenal"
+      },
+      "prediction": {
+        "h2h": [
+          {
+            "fixture": {
+              "date": "2026-05-02T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Arsenal"
+              },
+              "away": {
+                "name": "Fulham"
+              }
+            },
+            "goals": {
+              "home": 3,
+              "away": 0
+            }
+          },
+          {
+            "fixture": {
+              "date": "2025-10-18T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Fulham"
+              },
+              "away": {
+                "name": "Arsenal"
+              }
+            },
+            "goals": {
+              "home": 0,
+              "away": 1
+            }
+          },
+          {
+            "fixture": {
+              "date": "2025-04-01T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Arsenal"
+              },
+              "away": {
+                "name": "Fulham"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            }
+          },
+          {
+            "fixture": {
+              "date": "2023-12-31T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Fulham"
+              },
+              "away": {
+                "name": "Arsenal"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 1
+            }
+          }
+        ]
       }
     },
     {
@@ -449287,6 +449389,56 @@
       },
       "providerIds": {
         "leaguePair": "premier-league:2026-27:manchester-united|sunderland"
+      },
+      "prediction": {
+        "h2h": [
+          {
+            "fixture": {
+              "date": "2026-05-09T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Sunderland"
+              },
+              "away": {
+                "name": "Manchester United"
+              }
+            },
+            "goals": {
+              "home": 0,
+              "away": 0
+            }
+          },
+          {
+            "fixture": {
+              "date": "2025-10-04T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Manchester United"
+              },
+              "away": {
+                "name": "Sunderland"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 0
+            }
+          }
+        ]
       }
     },
     {
@@ -449357,6 +449509,79 @@
       },
       "providerIds": {
         "leaguePair": "premier-league:2026-27:aston-villa|liverpool"
+      },
+      "prediction": {
+        "h2h": [
+          {
+            "fixture": {
+              "date": "2026-05-15T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Aston Villa"
+              },
+              "away": {
+                "name": "Liverpool"
+              }
+            },
+            "goals": {
+              "home": 4,
+              "away": 2
+            }
+          },
+          {
+            "fixture": {
+              "date": "2025-11-01T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Liverpool"
+              },
+              "away": {
+                "name": "Aston Villa"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 0
+            }
+          },
+          {
+            "fixture": {
+              "date": "2025-02-19T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Aston Villa"
+              },
+              "away": {
+                "name": "Liverpool"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 2
+            }
+          }
+        ]
       }
     },
     {
@@ -449392,6 +449617,33 @@
       },
       "providerIds": {
         "leaguePair": "premier-league:2026-27:ipswich|chelsea"
+      },
+      "prediction": {
+        "h2h": [
+          {
+            "fixture": {
+              "date": "2024-12-30T15:00:00+00:00",
+              "status": {
+                "short": "FT"
+              }
+            },
+            "league": {
+              "name": "Premier League"
+            },
+            "teams": {
+              "home": {
+                "name": "Ipswich"
+              },
+              "away": {
+                "name": "Chelsea"
+              }
+            },
+            "goals": {
+              "home": 2,
+              "away": 0
+            }
+          }
+        ]
       }
     },
     {
@@ -457827,6 +458079,1086 @@
       },
       "providerIds": {
         "leaguePair": "serie-a:2026-27:napoli|inter"
+      }
+    },
+    {
+      "id": "brentford-arsenal-2026-12-02",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-02T23:15:00+03:00",
+      "time": "23:15",
+      "homeTeam": "Brentford",
+      "awayTeam": "Arsenal",
+      "venue": "Gtech Community Stadium",
+      "referee": "Samuel Barrott",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 1,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:brentford|arsenal"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "aston-villa-everton-2026-12-02",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-02T23:15:00+03:00",
+      "time": "23:15",
+      "homeTeam": "Aston Villa",
+      "awayTeam": "Everton",
+      "venue": "Villa Park",
+      "referee": "Thomas Bramall",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:aston-villa|everton"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "chelsea-crystal-palace-2026-12-02",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-02T22:30:00+03:00",
+      "time": "22:30",
+      "homeTeam": "Chelsea",
+      "awayTeam": "Crystal Palace",
+      "venue": "Stamford Bridge",
+      "referee": "Thomas Kirk",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:chelsea|crystal-palace"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "liverpool-sunderland-2026-12-02",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-02T22:30:00+03:00",
+      "time": "22:30",
+      "homeTeam": "Liverpool",
+      "awayTeam": "Sunderland",
+      "venue": "Anfield",
+      "referee": "Lewis Smith",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:liverpool|sunderland"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "newcastle-manchester-united-2026-12-02",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-02T23:15:00+03:00",
+      "time": "23:15",
+      "homeTeam": "Newcastle",
+      "awayTeam": "Manchester United",
+      "venue": "St James' Park",
+      "referee": "Darren England",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:newcastle|manchester-united"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "tottenham-fulham-2026-12-03",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-03T23:00:00+03:00",
+      "time": "23:00",
+      "homeTeam": "Tottenham",
+      "awayTeam": "Fulham",
+      "venue": "Tottenham Hotspur Stadium",
+      "referee": "Paul Tierney",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 13,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 1,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:tottenham|fulham"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "leeds-ipswich-2026-12-05",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Leeds",
+      "awayTeam": "Ipswich",
+      "venue": "Elland Road",
+      "referee": "Josh Smith",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:leeds|ipswich"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "aston-villa-crystal-palace-2026-12-05",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-05T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Aston Villa",
+      "awayTeam": "Crystal Palace",
+      "venue": "Villa Park",
+      "referee": "Stuart Attwell",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 3,
+        "halftimeHome": 0,
+        "halftimeAway": 3
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:aston-villa|crystal-palace"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "chelsea-liverpool-2026-12-05",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-05T15:30:00+03:00",
+      "time": "15:30",
+      "homeTeam": "Chelsea",
+      "awayTeam": "Liverpool",
+      "venue": "Stamford Bridge",
+      "referee": "Simon Hooper",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 0,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:chelsea|liverpool"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "manchester-united-coventry-2026-12-05",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-05T19:35:00+03:00",
+      "time": "19:35",
+      "homeTeam": "Manchester United",
+      "awayTeam": "Coventry",
+      "venue": "Old Trafford",
+      "referee": "Andy Madley",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 1,
+        "halftimeHome": 3,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:manchester-united|coventry"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "everton-fulham-2026-12-06",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-06T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Everton",
+      "awayTeam": "Fulham",
+      "venue": "Hill Dickinson Stadium",
+      "referee": "Samuel Barrott",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 2,
+        "halftimeHome": 1,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:everton|fulham"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "tottenham-arsenal-2026-12-06",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-06T19:30:00+03:00",
+      "time": "19:30",
+      "homeTeam": "Tottenham",
+      "awayTeam": "Arsenal",
+      "venue": "Tottenham Hotspur Stadium",
+      "referee": "Michael Oliver",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 1,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:tottenham|arsenal"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "newcastle-sunderland-2026-12-06",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-06T12:00:00+03:00",
+      "time": "12:00",
+      "homeTeam": "Newcastle",
+      "awayTeam": "Sunderland",
+      "venue": "St James' Park",
+      "referee": "Paul Tierney",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 14,
+      "providerStatus": "FT",
+      "kickoffConfirmed": false,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:newcastle|sunderland"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "fulham-brentford-2026-12-12",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Fulham",
+      "awayTeam": "Brentford",
+      "venue": "Craven Cottage",
+      "referee": "Chris Kavanagh",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 2,
+        "halftimeHome": 0,
+        "halftimeAway": 2
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:fulham|brentford"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "liverpool-leeds-2026-12-12",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Liverpool",
+      "awayTeam": "Leeds",
+      "venue": "Anfield",
+      "referee": "Stuart Attwell",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 0,
+        "halftimeHome": 0,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:liverpool|leeds"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "manchester-city-chelsea-2026-12-12",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-12T20:30:00+03:00",
+      "time": "20:30",
+      "homeTeam": "Manchester City",
+      "awayTeam": "Chelsea",
+      "venue": "Etihad Stadium",
+      "referee": "Samuel Barrott",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 3,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:manchester-city|chelsea"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "ipswich-newcastle-2026-12-12",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-12T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Ipswich",
+      "awayTeam": "Newcastle",
+      "venue": "Portman Road",
+      "referee": "Peter Bankes",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 3,
+        "halftimeHome": 0,
+        "halftimeAway": 3
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:ipswich|newcastle"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "arsenal-bournemouth-2026-12-13",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Arsenal",
+      "awayTeam": "Bournemouth",
+      "venue": "Emirates Stadium",
+      "referee": "Andy Madley",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 4,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:arsenal|bournemouth"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "coventry-aston-villa-2026-12-13",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-13T19:30:00+03:00",
+      "time": "19:30",
+      "homeTeam": "Coventry",
+      "awayTeam": "Aston Villa",
+      "venue": "Coventry Building Society Arena",
+      "referee": "Jarred Gillett",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 6,
+        "halftimeHome": 0,
+        "halftimeAway": 2
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:coventry|aston-villa"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "crystal-palace-manchester-united-2026-12-13",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-13T22:00:00+03:00",
+      "time": "22:00",
+      "homeTeam": "Crystal Palace",
+      "awayTeam": "Manchester United",
+      "venue": "Selhurst Park",
+      "referee": "Simon Hooper",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:crystal-palace|manchester-united"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "sunderland-nottingham-forest-2026-12-13",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-13T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Sunderland",
+      "awayTeam": "Nottingham Forest",
+      "venue": "Stadium of Light",
+      "referee": "Robert Jones",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 15,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 2,
+        "halftimeHome": 1,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:sunderland|nottingham-forest"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "leeds-fulham-2026-12-19",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-19T18:00:00+03:00",
+      "time": "18:00",
+      "homeTeam": "Leeds",
+      "awayTeam": "Fulham",
+      "venue": "Elland Road",
+      "referee": "Peter Bankes",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 0,
+        "halftimeHome": 0,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:leeds|fulham"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "liverpool-tottenham-2026-12-19",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-19T20:30:00+03:00",
+      "time": "20:30",
+      "homeTeam": "Liverpool",
+      "awayTeam": "Tottenham",
+      "venue": "Anfield",
+      "referee": "Chris Kavanagh",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 1,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:liverpool|tottenham"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "chelsea-aston-villa-2026-12-21",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-21T23:00:00+03:00",
+      "time": "23:00",
+      "homeTeam": "Chelsea",
+      "awayTeam": "Aston Villa",
+      "venue": "Stamford Bridge",
+      "referee": "John Brooks",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 0,
+        "away": 2,
+        "halftimeHome": 0,
+        "halftimeAway": 2
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:chelsea|aston-villa"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "brighton-ipswich-2026-12-20",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-20T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Brighton",
+      "awayTeam": "Ipswich",
+      "venue": "Amex Stadium",
+      "referee": "Adam Herczeg",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 4,
+        "away": 0,
+        "halftimeHome": 1,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:brighton|ipswich"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "arsenal-manchester-united-2026-12-20",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-20T19:30:00+03:00",
+      "time": "19:30",
+      "homeTeam": "Arsenal",
+      "awayTeam": "Manchester United",
+      "venue": "Emirates Stadium",
+      "referee": "Jarred Gillett",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 3,
+        "away": 2,
+        "halftimeHome": 2,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:arsenal|manchester-united"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "sunderland-crystal-palace-2026-12-20",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-20T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Sunderland",
+      "awayTeam": "Crystal Palace",
+      "venue": "Stadium of Light",
+      "referee": "Andy Madley",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 16,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 2,
+        "halftimeHome": 0,
+        "halftimeAway": 2
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:sunderland|crystal-palace"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "crystal-palace-arsenal-2026-12-27",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-27T22:00:00+03:00",
+      "time": "22:00",
+      "homeTeam": "Crystal Palace",
+      "awayTeam": "Arsenal",
+      "venue": "Selhurst Park",
+      "referee": "Paul Tierney",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 17,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 1,
+        "away": 1,
+        "halftimeHome": 0,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:crystal-palace|arsenal"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "coventry-chelsea-2026-12-27",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-27T17:00:00+03:00",
+      "time": "17:00",
+      "homeTeam": "Coventry",
+      "awayTeam": "Chelsea",
+      "venue": "Coventry Building Society Arena",
+      "referee": "Farai Hallam",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 17,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 1,
+        "away": 3,
+        "halftimeHome": 0,
+        "halftimeAway": 1
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:coventry|chelsea"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
+      }
+    },
+    {
+      "id": "manchester-united-nottingham-forest-2026-12-27",
+      "league": "Premier League",
+      "competitionId": "premier-league",
+      "kickoff": "2026-12-27T19:30:00+03:00",
+      "time": "19:30",
+      "homeTeam": "Manchester United",
+      "awayTeam": "Nottingham Forest",
+      "venue": "Old Trafford",
+      "referee": "Andy Madley",
+      "live": false,
+      "fetchedAt": "2026-12-30T12:00:00.000Z",
+      "dataStatus": "editorial",
+      "needsReview": false,
+      "resource": "matches",
+      "round": 17,
+      "providerStatus": "FT",
+      "kickoffConfirmed": true,
+      "status": "FINISHED",
+      "score": {
+        "home": 2,
+        "away": 0,
+        "halftimeHome": 0,
+        "halftimeAway": 0
+      },
+      "source": "premierleague.com",
+      "providerIds": {
+        "leaguePair": "premier-league:2026-27:manchester-united|nottingham-forest"
+      },
+      "resultSource": "editorial-check",
+      "providerLeagueId": "39",
+      "sourceCompetition": {
+        "provider": "openfootball",
+        "code": "en.1"
       }
     }
   ],
