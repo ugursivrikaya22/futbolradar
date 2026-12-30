@@ -112,7 +112,10 @@ eksik kalır. Bu yüzden Pro + `maxDuration` 800 + `CRON_TIME_BUDGET_MS=740000`
 `/api/cron/deploy` (3 saatte bir, `:40`): tamamlanmış, `changed=true`, henüz deploy
 istenmemiş bir koşu varsa `VERCEL_DEPLOY_HOOK_URL`'e POST atar. Son 175 dk
 içinde deploy istendiyse atlar (3 saatte en fazla bir). Değişiklik yoksa
-atlar. URL kodda yok, yalnızca ortam değişkeninde.
+atlar. Üretim dağıtımının commit'i `main` ile aynıysa hook tetiklenmez;
+aynı commit'i yeniden derlemek 35–42 dk Build CPU harcar. GitHub veya
+üretim SHA okunamazsa yayın için hook yine tetiklenir. URL kodda yok,
+yalnızca ortam değişkeninde.
 
 `scripts/lib/buildDecision.mjs` artık aynı commit'in yeniden derlenmesini
 (Deploy Hook) atlamıyor; önceden fark boş olduğu için atlanırdı.

@@ -27,17 +27,14 @@ export function stableCalendarSnapshot(doc) {
   const matches = Array.isArray(calendar.matches)
     ? calendar.matches.map((row) => omitKeys(row, MATCH_VOLATILE_KEYS))
     : calendar.matches;
-  const europeanSync = calendar.europeanSync && typeof calendar.europeanSync === "object"
-    ? { ...calendar.europeanSync, at: null }
-    : calendar.europeanSync;
-  const uclEditorialSync = calendar.uclEditorialSync && typeof calendar.uclEditorialSync === "object"
-    ? { ...calendar.uclEditorialSync, at: null }
-    : calendar.uclEditorialSync;
+  // europeanSync / uclEditorialSync türetilmiş özetlerdir (kapsam sayıları,
+  // yedek satır sayısı, saat damgası). Maç satırı değişmeden bu özetin
+  // oynaması ziyaretçiye yeni skor veya saat getirmez; yine de 35–42 dk
+  // üretim derlemesi başlatıyordu (29 Aralık 2026, b66905ca).
+  const { europeanSync: _europeanSync, uclEditorialSync: _uclEditorialSync, fetchedAt: _fetchedAt, ...rest } = calendar;
   return JSON.stringify({
-    ...calendar,
-    matches,
-    europeanSync,
-    uclEditorialSync
+    ...rest,
+    matches
   });
 }
 
@@ -70,4 +67,31 @@ export function stableCupSnapshot(doc) {
 
 export function cupMateriallyDifferent(previous, next) {
   return stableCupSnapshot(previous) !== stableCupSnapshot(next);
+}
+
+const DATA_VOLATILE_KEYS = new Set([
+  "fetchedAt",
+  "verifiedAt",
+  "validUntil",
+  "lastVerifiedAt",
+  "generatedAt",
+  "updatedAt",
+  "checkedAt",
+  "retrievedAt",
+  "retrievedAtIso",
+  "lastStandingsSyncedAt",
+  "staleAfter",
+  "at"
+]);
+
+export function stableDataSnapshot(doc) {
+  return JSON.stringify(omitKeys(doc && typeof doc === "object" ? doc : {}, DATA_VOLATILE_KEYS));
+}
+
+export function dataMateriallyDifferent(previous, next) {
+  return stableDataSnapshot(previous) !== stableDataSnapshot(next);
+}
+
+export function isSyncDataPath(file) {
+  return /^(?:public\/)?data\/[^/]+\.json$/.test(file);
 }

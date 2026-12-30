@@ -70,4 +70,5 @@ jobs:
 
       - name: Değişiklikleri işle
         run: |
+          node scripts/discard-timestamp-only-data.mjs
           node scripts/ci-commit-push.mjs "ci(european-fixtures): Avrupa ligleri ve doğrulanmış Şampiyonlar Ligi fikstürü"
