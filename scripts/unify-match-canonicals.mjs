@@ -39,15 +39,24 @@
  * Hiçbir dosya silinmez: kopyalar diskte kalır, yalnızca arama motoruna
  * "asıl adres şu" der ve site haritasından çıkar.
  *
+ * ROBOTS. Rapor üreticisi bu adımdan ÖNCE koşar ve `/mac/` sayfası henüz
+ * yokken ince rapora `noindex,follow` basar. Canonical'ı hedefe çevirip
+ * noindex'i bırakmak çelişkili sinyaldir: Google noindex'i kanonik
+ * hedefe taşıyabiliyor. Kaldırma, `test-thin-coverage` ile aynı kapıdan
+ * geçer: depo kaydı `slugForMatch` ile bir `/mac/` slug'ı veriyorsa
+ * kopya `index,follow` olur. Kaydı olmayan rapor ince sayılır ve
+ * noindex'te kalır.
+ *
  * `--check` yazarsa hiçbir şey yazmaz; birleştirilmemiş kopya kalmışsa
  * sıfırdan farklı kodla çıkar (CI kapısı).
  */
 import fs from "node:fs";
 import path from "node:path";
 import { createRequire } from "node:module";
+import { ROBOTS_INDEX } from "./lib/robots.mjs";
 
 const require = createRequire(import.meta.url);
-const { trSlugFor } = require("../services/matchSeoPages.js");
+const { trSlugFor, slugForMatch } = require("../services/matchSeoPages.js");
 
 const root = process.cwd();
 const DOMAIN = "https://www.futbolradar.com";
@@ -116,6 +125,26 @@ function slugOf(html) {
 }
 
 const relative = (file) => path.relative(root, file).split(path.sep).join("/");
+
+/**
+ * Rapor kaydı → dosya adı. `slugForMatch` bu kaydı okur; kaydı olmayan
+ * sayfanın kapsamı bilinmez ve ince kural noindex'te tutar.
+ */
+const reportsByFile = (() => {
+  const map = new Map();
+  const file = path.join(root, "data", "post-match-reports.json");
+  if (!fs.existsSync(file)) return map;
+  try {
+    const parsed = JSON.parse(fs.readFileSync(file, "utf8"));
+    for (const record of parsed.records || []) {
+      const page = record && record.seo && record.seo.path;
+      if (page) map.set(path.basename(page), record);
+    }
+  } catch (error) {
+    console.warn(`[mac-canonical] post-match-reports.json okunamadı: ${error.message}`);
+  }
+  return map;
+})();
 
 // ── 1. HEDEF DİZİNİ ───────────────────────────────────────────────────────
 //
@@ -379,6 +408,21 @@ function rewrite(html, selfPath) {
   if (ROUND_SLUG_RE.test(selfRelative) && duplicates.has(selfRelative)) {
     next = handoffBanner(next, selfRelative, targetUrlFor(selfRelative));
     next = stripSportsEvent(next);
+  }
+
+  // Hedefi olan rapor kopyası noindex taşıyamaz. Üretici bu adımdan önce
+  // koştuğu için ince raporu noindex basmış olabilir. Kapı ince kapsam
+  // testiyle aynı: sicildeki kayıt bir `/mac/` slug'ı veriyorsa yönerge
+  // index olur. Kaydı olmayan sayfa noindex'te kalır. Zaten index olan
+  // sayfada metin aynı kalır, dosya yeniden yazılmaz.
+  if (selfRelative.startsWith("mac-raporu/") && duplicates.has(selfRelative)) {
+    const record = reportsByFile.get(path.basename(selfRelative));
+    if (record && slugForMatch(record)) {
+      next = next.replace(
+        /(<meta\s+name="robots"\s+content=")noindex,follow("\s*\/?>)/i,
+        `$1${ROBOTS_INDEX}$2`
+      );
+    }
   }
 
   return next;

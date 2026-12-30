@@ -92,10 +92,13 @@ function hasPermanentMatchPage(record) {
  *
  *   • Buradaki kapsam kuralı ince raporu `noindex,follow` yapıyor.
  *   • `unify-match-canonicals` (postprocess) hedefi olan raporun
- *     canonical'ını `/mac/...` adresine çeviriyor ve robots'a BAKMIYOR.
- *     Zincirde bu adım bu üreticiden SONRA koşuyor.
+ *     canonical'ını `/mac/...` adresine çeviriyor. Bu üretici ondan ÖNCE
+ *     koşar: maçın `/mac/` sayfası henüz yokken ince rapor `noindex` doğar.
+ *     Birleştirme adımı o kopyanın robots'unu `index,follow`a çeker;
+ *     aksi halde canonical "asıl adres şu" derken noindex "beni
+ *     indeksleme" der.
  *
- * İkisi birden geçerse sayfa hem "beni indeksleme" hem "asıl adres şu"
+ * İkisi birden kalırsa sayfa hem "beni indeksleme" hem "asıl adres şu"
  * diyor. Çelişkili sinyal: canonical indekslenecek sayfayı gösterirken
  * noindex onu iptal ediyor ve Google `noindex`i canonical hedefine
  * taşıyabiliyor — yani kopyayı düşürürken KANONİK sayfayı da düşürebilir.

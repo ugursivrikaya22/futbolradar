@@ -197,11 +197,34 @@ function transferRadarLinkHtml(competition) {
   return `<p><a class="section-link" href="../transfer-radari.html#${tab}">${escapeHtml(competition.name)} transferleri: Transfer Radarı</a></p>`;
 }
 
+/**
+ * Görünüme özgü meta açıklama.
+ *
+ * Hub, fikstür, canlı skor ve puan durumu aynı cümleyi paylaşınca
+ * `test-seo-integrity` dört sayfayı tek yinelenen açıklama sayıyor.
+ * Cümle sayfanın ne gösterdiğini anlatır; skor, sıra veya puan uydurmaz.
+ * İngilizce hub cümlesi `generate-en-league-pages.mjs` içindedir; bu
+ * yüzeylerin İngilizce alt sayfası yok.
+ */
+export function leagueMetaDescription(competition, view = "overview", standingsEntry) {
+  const name = competition.name;
+  if (view === "canli-skor") {
+    return `${name} canlı skor: süren maçların dakikası ve skoru. FutbolRadar.`;
+  }
+  if (view === "fikstur") {
+    return `${name} fikstürü: yaklaşan maçlar ve doğrulanmış sonuçlar. FutbolRadar.`;
+  }
+  if (view === "puan-durumu") {
+    return `${name} puan durumu: sıra, oynanan maç, galibiyet, beraberlik, mağlubiyet, averaj ve puan. FutbolRadar.`;
+  }
+  return `${name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+}
+
 export function leaguePageHtml(competition, { upcoming, results, standingsEntry, view = "overview" }) {
   const url = view === "overview" ? `${DOMAIN}/lig/${competition.id}.html` : `${DOMAIN}/lig/${competition.id}/${view}.html`;
   const label = {fikstur:"Fikstür", "canli-skor":"Canlı Skor", "puan-durumu":"Puan Durumu"}[view] || "Fikstür, Sonuçlar ve Puan Durumu";
   const title = `${competition.name} — ${label} | FutbolRadar`;
-  const description = `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+  const description = leagueMetaDescription(competition, view, standingsEntry);
 
   const jsonLd = {
     "@context": "https://schema.org",
