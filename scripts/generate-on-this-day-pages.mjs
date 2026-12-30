@@ -278,7 +278,7 @@ function calendarNav({ filled, base, locale }) {
     rows.push(`<h3>${esc(en ? MONTHS_EN[m - 1] : MONTHS_TR[m - 1])}</h3><p>${links}</p>`);
   }
   if (!rows.length) return "";
-  return `<nav class="otd-cal" aria-label="${en ? "All days" : "Tüm günler"}"><h2>${en ? "Browse soccer history by day" : "Futbol tarihini güne göre gezin"}</h2>${rows.join("")}</nav>`;
+  return `<nav class="otd-cal" aria-label="${en ? "All days" : "Tüm günler"}"><h2>${en ? "Browse football history by day" : "Futbol tarihini güne göre gezin"}</h2>${rows.join("")}</nav>`;
 }
 
 /** /tarihte-bugun/<gün>-<ay> ve /tarihte-bugun (TR) için ortak gövde. */
@@ -359,7 +359,7 @@ export function renderDayPage({ month, day, events, matches, canonicalPath, base
 // sayfasının İngilizce eşi. Olay metni ÇEVRİLEREK üretilmez: kayıt
 // `title_en` taşıyorsa basılır, taşımıyorsa o olay İngilizce sayfada yer
 // almaz (yarım çeviri yok). Arşiv maçları dilden bağımsız olduğu için aynen
-// listelenir. ABD okuru için "soccer" kullanılır.
+// listelenir. İngilizce yüzeyde "football" kullanılır.
 export const MONTHS_EN = Object.freeze(["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"]);
 export const MONTH_SLUGS_EN = Object.freeze(MONTHS_EN.map((name) => name.toLowerCase()));
 export const CATEGORY_LABELS_EN = Object.freeze({ mac: "Match", gol: "Goal", transfer: "Transfer", rekor: "Record / First", dogum: "Birth", olum: "Death" });
@@ -388,13 +388,13 @@ export function renderDayPageEn({ month, day, events, matches, canonicalPath, ba
   const shown = englishEvents(events);
   const label = dayLabelEn(month, day);
   const canonical = `${siteUrl}/${canonicalPath}`;
-  const h1 = isToday ? `Today in Soccer History: ${label}` : `${label}: On This Day in Soccer History`;
-  const title = isToday ? `Today in Soccer History: ${label} | ${SIGNATURE}` : `On This Day in Soccer History: ${label} | ${SIGNATURE}`;
+  const h1 = isToday ? `Today in Football History: ${label}` : `${label}: On This Day in Football History`;
+  const title = isToday ? `Today in Football History: ${label} | ${SIGNATURE}` : `On This Day in Football History: ${label} | ${SIGNATURE}`;
   const count = shown.length + matches.length;
   const lead = [...leadOrder(shown).map((e) => e.title_en), ...matches.map((m) => `${m.homeTeam} ${m.score.home}-${m.score.away} ${m.awayTeam}`)].slice(0, 3).join("; ");
   const desc = count
-    ? truncate(`${isToday ? `Today in soccer history (${label})` : `What happened in soccer on ${label}?`} ${count} ${count === 1 ? "moment" : "moments"}: ${lead}.`, 158)
-    : `No verified soccer history entry for ${label} yet. ${SIGNATURE} never publishes unconfirmed dates or scores.`;
+    ? truncate(`${isToday ? `Today in football history (${label})` : `What happened in football on ${label}?`} ${count} ${count === 1 ? "moment" : "moments"}: ${lead}.`, 158)
+    : `No verified football history entry for ${label} yet. ${SIGNATURE} never publishes unconfirmed dates or scores.`;
   const robots = count ? ROBOTS_INDEX : ROBOTS_NOINDEX_FOLLOW;
   const days = allDays();
   const idx = days.findIndex((d) => d.month === month && d.day === day);
@@ -407,7 +407,7 @@ export function renderDayPageEn({ month, day, events, matches, canonicalPath, ba
     ? `<ul class="otd-list">${shown.map((e) => eventItemEn(e, base, resolve)).join("")}${matches.map((m) => matchItemEn(m, base, hasEnReport)).join("")}</ul>`
     : `<p class="otd-empty">There is no verified entry for this date yet. ${SIGNATURE} never publishes invented records; this page fills as events confirmed by more than one record are added.</p>`;
   const trAlt = isToday ? "tarihte-bugun" : dayPath(month, day);
-  const permalink = isToday ? `<p class="otd-permalink">Permanent link: <a href="${base}en/on-this-day/${daySlugEn(month, day)}">${esc(label)} in soccer history</a></p>` : "";
+  const permalink = isToday ? `<p class="otd-permalink">Permanent link: <a href="${base}en/on-this-day/${daySlugEn(month, day)}">${esc(label)} in football history</a></p>` : "";
   return `<!doctype html>
 <html lang="en">
   <head>
@@ -430,14 +430,14 @@ export function renderDayPageEn({ month, day, events, matches, canonicalPath, ba
     ${dayStyle()}
     ${ld(breadcrumbJsonLd(trail))}
     ${count ? ld(articleJsonLd({ headline: h1, description: desc, url: canonical, lang: "en", dates, section: "On This Day" })) : ""}
-    ${count ? ld(itemListJsonLd({ name: `${label} in soccer history`, url: canonical, events: shown, matches, locale: "en" })) : ""}
+    ${count ? ld(itemListJsonLd({ name: `${label} in football history`, url: canonical, events: shown, matches, locale: "en" })) : ""}
   </head>
   <body>
     <div class="site-shell">
       ${siteHeader({ base, locale: "en", altHref: trAlt })}
       <main class="container" id="on-this-day" data-on-this-day="${mdKey(month, day)}">
         <nav class="breadcrumb" aria-label="Breadcrumb"><a href="${base}en/index.html">Home</a> › <a href="${base}en/on-this-day">On This Day</a>${isToday ? "" : ` › <span>${esc(label)}</span>`}</nav>
-        <header class="trend-hero"><div><span class="eyebrow">Soccer history · ${SIGNATURE}</span><h1>${esc(h1)}</h1><p>${esc(desc)}</p><p class="otd-byline">By <strong>${SIGNATURE}</strong>${count ? ` · Updated <time datetime="${dates.modified}">${esc(fmtDate(dates.modified, true))}</time>` : ""}</p></div></header>
+        <header class="trend-hero"><div><span class="eyebrow">Football history · ${SIGNATURE}</span><h1>${esc(h1)}</h1><p>${esc(desc)}</p><p class="otd-byline">By <strong>${SIGNATURE}</strong>${count ? ` · Updated <time datetime="${dates.modified}">${esc(fmtDate(dates.modified, true))}</time>` : ""}</p></div></header>
         <section class="trend-section"><div data-otd-body>${list}
           ${permalink}
           <nav class="otd-days" aria-label="Other days"><a href="${base}en/on-this-day/${daySlugEn(prev.month, prev.day)}">‹ ${esc(dayLabelEn(prev.month, prev.day))}</a><a href="${base}en/on-this-day/${daySlugEn(next.month, next.day)}">${esc(dayLabelEn(next.month, next.day))} ›</a></nav></div>
