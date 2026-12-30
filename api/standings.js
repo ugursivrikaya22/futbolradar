@@ -64,7 +64,8 @@ module.exports = async function handler(req, res) {
     return sendError(res, 200, "Istenen sezonun puan durumu kaydi yok.", "SEASON_MISMATCH");
   }
 
-  const data = table.map((row) => ({ ...row, team: row.team || row.name, season: entry.season || null }));
+  // fetchedAt = kaydın son doğrulama anı; tarayıcı 48 saat kuralını bundan uygular.
+  const data = table.map((row) => ({ ...row, team: row.team || row.name, fetchedAt: entry.updatedAt || row.fetchedAt || null, season: entry.season || null }));
   if (!validateOrSend(res, data, validateStandings)) {
     return;
   }
