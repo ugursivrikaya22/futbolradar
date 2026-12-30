@@ -1,6 +1,7 @@
-const { providerMeta, resolveFromProviders } = require("../services/liveDataService");
 const { checkStandings } = require("../services/standingsIntegrity");
-const { tffSuperLigStandings } = require("../services/tffStandings");
+const { resolveCompetitionId } = require("../services/competitionCatalog");
+const { normalizeSeason } = require("../services/standingsResolver");
+const { isStaleStandings } = require("../services/standingsStamp");
 const {
   enforceRateLimit,
   getQuery,
@@ -40,59 +41,49 @@ module.exports = async function handler(req, res) {
     );
   }
 
-  // Süper Lig: ücretsiz resmî kaynak (TFF) tablosu depoda duruyor; sağlayıcıya
-  // (ücretli API-Football) hiç gidilmez. TFF tablosu yoksa eski zincir çalışır.
-  const tff = tffSuperLigStandings(league);
-  if (tff) {
-    const violations = checkStandings(tff.data);
-    return sendSuccess(res, tff.data, "tff", tff.updatedAt, {
-      provider: "tff", degraded: false, attempts: [], sourceUrl: tff.sourceUrl, integrity: { violations }
-    });
+  // TEK KAYIT, ÜCRETLİ İSTEK YOK. Maç sayfası, ana sayfa ve puan durumu
+  // sayfaları derlemede data/league-standings.json'u okur; bu uç da AYNI
+  // dosyayı servis eder. Hiçbir lig için veri sağlayıcısına (ücretli API)
+  // istek atılmaz. Süper Lig, 1. Lig ve 2. Lig tablolarını TFF'nin herkese
+  // açık puan cetvelinden zamanlanmış iş yazar (.github/workflows/official-data.yml).
+  // Kayıt 48 saatten eskiyse veri yine döner, `meta.stale` true olur;
+  // tarayıcı (data-refresh.js) eski satırları göstermez, "güncelleniyor" yazar.
+  const competitionId = resolveCompetitionId({ competitionId: league, league }) || league;
+  let store = {};
+  try { store = require("../data/league-standings.json"); } catch { store = {}; }
+  const entry = store[competitionId];
+  const table = entry && Array.isArray(entry.table) ? entry.table : [];
+  if (!table.length) {
+    return sendError(res, 200, "Bu yarisma icin puan durumu kaydi yok.", "NO_STANDINGS");
   }
 
-  // Sezon da sorguya girer: sağlayıcı önbelleği anahtarını sorgudan kurduğu
-  // için (services/providerCache.js#cacheKey) anahtar zorunlu olarak
-  // lig + sezon taşır — bir ligin tablosu başka bir ligin ya da başka bir
-  // sezonun isteğine servis edilemez.
-  const season = String(query.season || "").trim();
-  const providerScope = { ...query, league, ...(season ? { season } : {}) };
-  const result = await resolveFromProviders({
-    resource: "standings",
-    query: providerScope,
-    run: (provider, providerQuery) => provider.getStandings(
-      provider.name === "mock" ? providerScope : providerQuery
-    )
-  });
-
-  if (!result.provider) {
-    const firstError = result.attempts.find((attempt) => attempt.status === "error");
-    return sendError(
-      res,
-      200,
-      (firstError && firstError.message) || "Puan durumu hicbir saglayicidan alinamadi.",
-      (firstError && firstError.code) || "PROVIDER_ERROR"
-    );
+  // Sezon sorguda varsa kayıtla aynı olmak zorunda.
+  const season = normalizeSeason(query.season);
+  const tableSeason = normalizeSeason(entry.season);
+  if (season && tableSeason && season !== tableSeason) {
+    return sendError(res, 200, "Istenen sezonun puan durumu kaydi yok.", "SEASON_MISMATCH");
   }
 
-  const data = Array.isArray(result.data) ? result.data : [];
+  const data = table.map((row) => ({ ...row, team: row.team || row.name, season: entry.season || null }));
   if (!validateOrSend(res, data, validateStandings)) {
     return;
   }
 
-  // validateStandings yalnızca ŞEKLİ doğrular (team + points var mı). O ≠
-  // G+B+M ya da P ≠ 3·G+B gibi ARİTMETİK tutarsızlıkları services/
-  // standingsIntegrity.js:checkStandings yakalar — qa.mjs ve
-  // sync-standings.mjs bu kapıdan geçiyor ama bu uç nokta (canlı sağlayıcı
-  // yolu) hiç geçmiyordu. Sayfa yine de servis edilir (tabloyu boşaltmak
-  // hatalı bir satırdan daha kötü olurdu); ihlal varsa yalnızca sunucu
-  // logunda ve `meta.integrity`de görünür — arayüz bunu okumaya bilerek
-  // zorlanmıyor, bu değişiklik yalnızca sorunu görünür kılıyor.
   const violations = checkStandings(data);
   if (violations.length) {
-    console.warn(`[futbolradar:standings-integrity] league=${league} season=${season || "-"} provider=${result.provider.name} violations=${JSON.stringify(violations)}`);
+    console.warn(`[futbolradar:standings-integrity] league=${competitionId} violations=${JSON.stringify(violations)}`);
   }
 
-  return sendSuccess(res, data, result.provider.source, undefined, providerMeta(result, { integrity: { violations } }));
+  const source = entry.source === "tff" ? "tff" : "futbolradar";
+  return sendSuccess(res, data, source, entry.updatedAt || null, {
+    provider: source,
+    degraded: false,
+    attempts: [],
+    competitionId,
+    sourceUrl: entry.sourceUrl || null,
+    stale: isStaleStandings(entry.updatedAt),
+    integrity: { violations }
+  });
 };
 
 // Yayında veri kaynağının adı görünmesin (bkz. server/publicResponse.js).

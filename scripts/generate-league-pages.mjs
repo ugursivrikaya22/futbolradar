@@ -33,7 +33,7 @@ const require = createRequire(import.meta.url);
 const retryBuffer = new Int32Array(new SharedArrayBuffer(4));
 
 const { competitions } = require("../services/competitionCatalog.js");
-const { standingsStampHtml } = require("../services/standingsStamp.js");
+const { standingsTableBlock } = require("../services/standingsStamp.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { matchDetailPath } = require("../services/matchProgram.js");
 const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
@@ -161,13 +161,13 @@ function standingsSectionHtml(standingsEntry, competition) {
 
   return `<section class="league-page-section">
       <h2>Puan durumu</h2>
-      <div class="table-scroll">
+      ${standingsTableBlock(`<div class="table-scroll">
         <table class="standings-table">
           <thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Av</th><th>P</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
-      ${standingsStampHtml(standingsEntry.updatedAt, "tr", standingsEntry.source)}
+      `, standingsEntry.updatedAt, "tr", standingsEntry.source)}
       ${dedicatedLink}
       ${importanceNavHtml(competition.id, { locale: "tr", from: "lig" })}
     </section>`;

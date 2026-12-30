@@ -29,6 +29,7 @@ const probabilityService = require("../../services/fixtureProbabilityService.js"
 // Oyuncu bağlantısı tek çözücüden: taşınmış oyuncunun eski `oyuncular/<id>.html`
 // adresi 301 verir, kanonik `futbolcu/<slug>` doğrudan açılır.
 const { playerLink } = require("../../services/playerLinks.js");
+const { isStaleStandings, standingsStampHtml } = require("../../services/standingsStamp.js");
 
 const STATUS_LABELS = {
   injured: "Sakat",
@@ -653,7 +654,13 @@ export function h2hStandingsSection(h2hEntries, standings, homeName, awayName, s
   let standingsHtml = "";
   const wanted = [homeName, awayName].map(normalizeName);
   const teamRows = table.filter((row) => wanted.includes(normalizeName(row.team || row.name)));
-  if (teamRows.length) {
+  if (teamRows.length && updatedAt && isStaleStandings(updatedAt)) {
+    // 48 saatten eski tablo gösterilmez (services/standingsStamp.js).
+    standingsHtml = `<article class="card" data-standings-league="${escapeHtml(resolved.competitionId || "")}" data-standings-season="${escapeHtml(resolved.season || "")}" data-standings-state="stale"><span class="card-kicker">Puan durumu${leagueName ? ` · ${escapeHtml(leagueName)}` : ""}</span>
+        ${standingsStampHtml(updatedAt, "tr", resolved.competitionId === "super-lig" ? "tff" : "")}
+        <a class="detail-link" href="${escapeHtml(fullHref)}">Tam puan durumunu aç</a>
+      </article>`;
+  } else if (teamRows.length) {
     const leader = table.find((row) => Number(row.rank) === 1);
     const shown = [...new Set([leader, ...teamRows].filter(Boolean))].sort((left, right) => Number(left.rank) - Number(right.rank));
     const rows = shown.map((row) => {

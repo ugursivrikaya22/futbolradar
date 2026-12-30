@@ -39,6 +39,23 @@ function headJson(rel) {
   }
 }
 
+/**
+ * PUAN DURUMU "SON GÜNCELLEME" İSTİSNASI. Tablo değişmese de (ara dönem)
+ * sayfalardaki zaman son doğrulama anını göstermeli; 48 saati geçen tablo
+ * "güncelleniyor" diye gizlenir (services/standingsStamp.js). Senkron bu
+ * zamanı en çok ~20 saatte bir yeniler; o yenileme geri alınmaz. Günde en
+ * çok bir derleme doğar.
+ */
+const STAMP_REFRESH_HOURS = 20;
+function standingsStampDue(rel, previous, next) {
+  if (!/^(?:public\/)?data\/league-standings\.json$/.test(rel)) return false;
+  return Object.keys(next || {}).some((key) => {
+    const before = Date.parse((previous && previous[key] && previous[key].updatedAt) || "");
+    const after = Date.parse((next[key] && next[key].updatedAt) || "");
+    return Number.isFinite(after) && (!Number.isFinite(before) || after - before >= STAMP_REFRESH_HOURS * 3600000);
+  });
+}
+
 const porcelain = git(["status", "--porcelain", "-z"]).split("\0").filter(Boolean);
 const changed = [];
 for (const entry of porcelain) {
@@ -58,6 +75,10 @@ for (const rel of changed) {
     ? calendarMateriallyDifferent(previous, next)
     : dataMateriallyDifferent(previous, next);
   if (different) continue;
+  if (standingsStampDue(rel, previous, next)) {
+    console.log(`[discard-timestamp] ${rel}: puan durumu doğrulama zamanı ${STAMP_REFRESH_HOURS}+ saat ilerledi, korunuyor.`);
+    continue;
+  }
   git(["checkout", "--", rel]);
   restored += 1;
   console.log(`[discard-timestamp] ${rel}: yalnızca damga/özet değişmiş, geri alındı.`);

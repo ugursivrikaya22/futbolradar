@@ -20,6 +20,7 @@ const require = createRequire(import.meta.url);
 const { normalizeText } = require("../../api/_utils.js");
 const { canonicalStatus, finishType, istanbulDay } = require("../../services/matchStatus.js");
 const { sameClub } = require("../../services/superLigTeams.js");
+const { isStaleStandings, standingsStampHtml } = require("../../services/standingsStamp.js");
 const { publicPlayerView } = require("../../services/cardCredibility.js");
 const { slug: playerSlug } = require("../../services/playerService.js");
 /**
@@ -1211,11 +1212,18 @@ export function standingsSectionHtml(resolved, ctx, options = {}) {
   keep.add(0);
   const rows = [...keep].sort((left, right) => left - right).map((index) => table[index]);
   const head = locale === "en" ? ["#", "Team", "P", "W", "D", "L", "GD", "Pts"] : ["#", "Takım", "O", "G", "B", "M", "Av", "P"];
+  // "Son güncelleme: tarih saat" (TSİ) — puan durumu sayfası ve ana sayfayla
+  // aynı satır. Tablo 48 saatten eskiyse eski satırlar basılmaz; yalnızca
+  // "Puan durumu güncelleniyor." ve son güncelleme zamanı kalır.
+  const stampHtml = standingsStampHtml(standings.updatedAt, locale === "en" ? "en" : "tr", standings.source || (standings.competitionId === "super-lig" ? "tff" : "")).replace('class="data-stamp"', 'class="muted-copy data-stamp"');
+  if (stampHtml && isStaleStandings(standings.updatedAt)) {
+    return `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="stale"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2>${stampHtml}${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}</section>`;
+  }
   return `<section class="msp-section" id="puan-durumu" aria-labelledby="msp-standings-title" ${attrs} data-standings-state="ok"><h2 id="msp-standings-title" class="msp-section-title">${heading}</h2><div class="table-scroll"><table class="standings-table msp-standings"><thead><tr>${head.map((cell) => `<th scope="col">${escapeHtml(cell)}</th>`).join("")}</tr></thead><tbody>${rows.map((row, position) => {
     const prev = rows[position - 1];
     const gap = prev && Number(row.rank) - Number(prev.rank) > 1 ? `<tr class="msp-standings-gap" aria-hidden="true"><td colspan="8">…</td></tr>` : "";
     return `${gap}<tr${isSide(row) ? ' class="is-highlight"' : ""}><td>${escapeHtml(row.rank ?? "")}</td><td>${escapeHtml(row.team || row.name)}</td><td>${escapeHtml(row.played ?? "")}</td><td>${escapeHtml(row.won ?? "")}</td><td>${escapeHtml(row.drawn ?? "")}</td><td>${escapeHtml(row.lost ?? "")}</td><td>${escapeHtml(row.goalDifference ?? "")}</td><td><strong>${escapeHtml(row.points ?? "")}</strong></td></tr>`;
-  }).join("")}</tbody></table></div>${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}${standings.updatedAt ? `<p class="muted-copy">${escapeHtml(text.lastUpdated)}: ${escapeHtml(shortDate(standings.updatedAt, locale))}</p>` : ""}</section>`;
+  }).join("")}</tbody></table></div>${options.fullHref ? `<p class="msp-more"><a href="${escapeHtml(options.fullHref)}">${escapeHtml(text.standingsFull)}</a></p>` : ""}${stampHtml}</section>`;
 }
 
 /**

@@ -70,7 +70,11 @@ function fromTeams() {
     team.points !== null && team.points !== undefined &&
     team.rank !== null && team.rank !== undefined);
   const sorted = teams.slice().sort((a, b) => Number(a.rank || 0) - Number(b.rank || 0));
-  const updatedAt = sorted.map((team) => team.lastStandingsSyncedAt).filter(Boolean).sort().at(-1) || null;
+  // Süper Lig'in "son güncelleme"si TFF senkronunun son doğrulama anıdır
+  // (league-standings.json["super-lig"].updatedAt); takım satırı değişmese de
+  // her başarılı doğrulamada yenilenir.
+  const superLig = loadLeagueStandings()["super-lig"];
+  const updatedAt = [...sorted.map((team) => team.lastStandingsSyncedAt), superLig && superLig.updatedAt].filter(Boolean).sort().at(-1) || null;
   const rows = sorted.map(normalizeRow);
   return { hasData: rows.length > 0, notStarted: notStarted(rows), updatedAt, rows };
 }

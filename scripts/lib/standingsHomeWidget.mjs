@@ -16,6 +16,9 @@ import { standingsTeamHref } from "./standingsTeamLinks.mjs";
  */
 import { orderedLeagues } from "./standingsCatalog.mjs";
 import { getTopStandings } from "./standingsData.mjs";
+import { createRequire } from "node:module";
+
+const { isStaleStandings, standingsStampHtml } = createRequire(import.meta.url)("../../services/standingsStamp.js");
 
 function escapeHtml(value) {
   return String(value ?? "")
@@ -106,12 +109,18 @@ const COPY = {
 };
 
 function panelBody(entry, locale, copy, base) {
-  const { rows, hasData, notStarted } = getTopStandings(entry, 5);
+  const { rows, hasData, notStarted, updatedAt } = getTopStandings(entry, 5);
   if (!hasData) {
     return `<div class="standings-empty compact" data-card="standings-preseason"><strong>${escapeHtml(copy.emptyTitle)}</strong><p>${escapeHtml(copy.emptyBody)}</p></div>`;
   }
   if (notStarted) {
     return `<div class="standings-empty compact" data-card="standings-not-started"><strong>${escapeHtml(copy.notStartedTitle)}</strong><p>${escapeHtml(copy.notStartedBody)}</p></div>`;
+  }
+  // "Son güncelleme: tarih saat"; tablo 48 saatten eskiyse satırlar basılmaz.
+  const stamp = standingsStampHtml(updatedAt, locale === "en" ? "en" : "tr", entry.id === "super-lig" ? "tff" : "");
+  const slugForCta = locale === "en" ? entry.slugEn : entry.slugTr;
+  if (stamp && isStaleStandings(updatedAt)) {
+    return `${stamp}<a class="button primary standings-tabs__cta" href="${escapeHtml(base)}${escapeHtml(slugForCta)}">${escapeHtml(copy.cta)}</a>`;
   }
   const head = `<div class="home-standing-row is-head"><span class="home-standing-rank">${escapeHtml(copy.headRank)}</span><span class="home-standing-team">${escapeHtml(copy.headTeam)}</span><span>${escapeHtml(copy.headPlayed)}</span><span>${escapeHtml(copy.headWon)}</span><span>${escapeHtml(copy.headDrawn)}</span><span>${escapeHtml(copy.headLost)}</span><span>${escapeHtml(copy.headGd)}</span><span class="home-standing-points">${escapeHtml(copy.headPoints)}</span></div>`;
   const body = rows.map((row) => rowHtml(row, entry, locale)).join("");
@@ -121,7 +130,7 @@ function panelBody(entry, locale, copy, base) {
   // burada AYRICA "en/" ile ÖNEKLENMEZ; önek çağıranın `base` seçimiyle
   // zaten doğru dizine göre kurulmuş olur.
   const slug = locale === "en" ? entry.slugEn : entry.slugTr;
-  return `${head}<div class="standings-tabs__body home-standings-body" aria-label="${escapeHtml(locale === "en" ? entry.nameEn : entry.nameTr)}">${body}</div>` +
+  return `${head}<div class="standings-tabs__body home-standings-body" aria-label="${escapeHtml(locale === "en" ? entry.nameEn : entry.nameTr)}">${body}</div>${stamp}` +
     `<a class="button primary standings-tabs__cta" href="${escapeHtml(base)}${escapeHtml(slug)}">${escapeHtml(copy.cta)}</a>`;
 }
 

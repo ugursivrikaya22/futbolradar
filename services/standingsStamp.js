@@ -42,4 +42,17 @@ function standingsStampHtml(updatedAt, lang, source, now = Date.now()) {
   return `<p class="data-stamp" data-resource-updated${stale ? ' data-stale="true"' : ""}>${stale ? `${copy.updating} ` : ""}${copy.label}<time datetime="${stamp.iso}">${stamp.text}</time> ${source === "tff" ? `· ${copy.source}` : ""}</p>`.replace(" </p>", "</p>");
 }
 
-module.exports = { STALE_AFTER_MS, formatStamp, isStaleStandings, standingsStampHtml };
+/**
+ * TABLO + DAMGA, TEK KARAR. Tablo 48 saatten eskiyse eski satırlar HİÇ
+ * basılmaz; yerine yalnızca "Puan durumu güncelleniyor. Son güncelleme: …"
+ * satırı kalır. Taze ise tablo ve altında damga. Tarih bilinmiyorsa tablo
+ * damgasız basılır (eski davranış). Tarayıcı tarafında data-refresh.js aynı
+ * kuralı uygular (bayat damganın üstündeki tabloyu gizler).
+ */
+function standingsTableBlock(tableHtml, updatedAt, lang, source, now = Date.now()) {
+  const stamp = standingsStampHtml(updatedAt, lang, source, now);
+  if (stamp && isStaleStandings(updatedAt, now)) return stamp;
+  return `${tableHtml || ""}${stamp}`;
+}
+
+module.exports = { STALE_AFTER_MS, formatStamp, isStaleStandings, standingsStampHtml, standingsTableBlock };
