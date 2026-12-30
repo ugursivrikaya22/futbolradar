@@ -43,7 +43,7 @@ expect(/\n  gate:\n/.test(ci) && /id: decide/.test(ci) && /node scripts\/ci-gate
 expect(/pull-requests: read/.test(ci), "gate işi PR dosyalarını okuyabilir");
 expect(/\n  production:\n    needs: gate\n/.test(ci), "production işi kapıya bağlı");
 expect(/if: \$\{\{ !cancelled\(\) && \(needs\.gate\.result != 'success' \|\| needs\.gate\.outputs\.run == 'true'\) \}\}/.test(ci), "kapı işi başarısız olursa production çalışır (kapalı-hata)");
-expect(/sparse-checkout:/.test(ci) && /scripts\/lib\/ciGate\.mjs/.test(ci) && /scripts\/lib\/buildDecision\.mjs/.test(ci), "kapı yalnızca gereken dosyaları çeker");
+expect(/sparse-checkout:/.test(ci) && /scripts\/lib\/ciGate\.mjs/.test(ci) && /scripts\/lib\/buildDecision\.mjs/.test(ci) && /scripts\/lib\/stableSyncCompare\.mjs/.test(ci), "kapı yalnızca gereken dosyaları çeker");
 expect(/push:\n    branches: \[main\]/.test(ci) && /workflow_dispatch:/.test(ci), "main push'u ve elle tetikleme korunuyor");
 expect(/group: \$\{\{ github\.event_name == 'pull_request' && format\('interaction-pr-\{0\}', github\.event\.pull_request\.number\) \|\| 'site-yuku' \}\}\n  cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/.test(ci), "aynı PR'daki eski koşu iptal edilmeye devam ediyor");
 expect(/timeout-minutes: 90/.test(ci), "production işinin süre sınırı korunuyor");
