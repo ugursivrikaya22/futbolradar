@@ -127,10 +127,13 @@ const comparablePlayers = comparisonBase.filter((player) => !player.isDuplicate)
 const slugForPair = createComparisonSlugResolver(comparisonBase, comparablePlayers);
 
 const matchReportSlugs = generatedSlugs("mac-raporu");
-const newsSlugs = generatedSlugs("haber");
+// Oyuncu sayfası haber sayfasından ÖNCE üretiliyor. Diskteki eski HTML'e
+// bakmak yeni haberi bir derleme geciktirirdi. Sayfa kuralı publishableNews
+// ile aynı: yayımlanabilir slug'ın sayfası bu derlemede yazılır.
+const newsItems = publishableNews(readJson("data/news.json", []));
+const newsSlugs = new Set(newsItems.map((article) => article.slug || article.id).filter(Boolean));
 const matchPageSlugs = generatedSlugs("mac");
 
-const newsItems = publishableNews(readJson("data/news.json", []));
 const matchRecords = readJson("data/matches.json", []);
 const archiveRecords = readJson("data/historical-match-archive.json", { records: [] }).records || [];
 const squadStatuses = readJson("data/squad-statuses.json", { teams: [] });

@@ -8,6 +8,9 @@
  *   2. Metinde TAM ADI geçen, diskte duran, indekslenebilir futbolcu profilleri
  *      (en fazla 3)
  *   3. Takım / oyuncu / konu eşleşen yayımlanmış köşe yazıları (en fazla 2)
+ *   4. Kayıttaki takım, etiket, başlık ve slug'ın işaret ettiği, diskte duran
+ *      indekslenebilir maç sayfası (en fazla 2). İki takım adı ve maç tarihi
+ *      birlikte yoksa bağlanmaz; yalnızca takım adı yetmez.
  *
  * Aynı dil kuralı: Türkçe haber yalnızca Türkçe hedeflere, İngilizce haber
  * yalnızca `en/` altındaki hedeflere bağlanır. Her hedef diskte dosya olarak
@@ -23,6 +26,7 @@ const { internalHref } = require("./siteLinks.js");
 const MAX_PLAYERS = 3;
 const MAX_COLUMNS = 2;
 const MAX_TEAM_LEAGUE = 3;
+const MAX_MATCHES = 2;
 
 const GENERIC_TAGS = new Set([
   "futbol",
@@ -367,6 +371,58 @@ function derivedEnglishHubs(article, pageFile) {
   ];
 }
 
+const TR_MONTHS = ["ocak", "subat", "mart", "nisan", "mayis", "haziran", "temmuz", "agustos", "eylul", "ekim", "kasim", "aralik"];
+const EN_MONTHS = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+
+function loadMatchRegistry(root) {
+  try {
+    const payload = JSON.parse(fs.readFileSync(path.join(root, "data", "match-seo-pages.json"), "utf8"));
+    return Array.isArray(payload.pages) ? payload.pages : [];
+  } catch {
+    return [];
+  }
+}
+
+function matchDateNeedles(kickoff) {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(kickoff || ""));
+  if (!match) return [];
+  const year = match[1];
+  const month = Number(match[2]);
+  const day = String(Number(match[3]));
+  const needles = [`${day} ${TR_MONTHS[month - 1]} ${year}`, `${TR_MONTHS[month - 1]} ${day} ${year}`, `${EN_MONTHS[month - 1]} ${day} ${year}`, `${day} ${EN_MONTHS[month - 1]} ${year}`];
+  return needles.map(foldName).filter(Boolean);
+}
+
+function matchMatches(article, { root, locale, pageFile, cache, matches }) {
+  const haystack = `${articleSearchText(article)}\n${text(article && article.slug)}`;
+  const foldedHay = foldName(haystack);
+  const slugHay = foldName(text(article && (article.slug || article.id))).replace(/\s+/g, "-");
+  const ranked = [];
+  for (const match of matches) {
+    const home = text(match && match.homeTeam);
+    const away = text(match && match.awayTeam);
+    const slug = locale === "en" ? text(match && match.enSlug) : text(match && match.slug);
+    if (!home || !away || !slug) continue;
+    const slugHit = slugHay.includes(foldName(slug).replace(/\s+/g, "-")) || (Array.isArray(article.tags) && article.tags.some((tag) => foldName(tag).replace(/\s+/g, "-") === foldName(slug).replace(/\s+/g, "-")));
+    const teamsHit = hasBoundedPhrase(haystack, home) && hasBoundedPhrase(haystack, away);
+    const dateHit = matchDateNeedles(match.kickoff).some((needle) => foldedHay.includes(needle));
+    if (!slugHit && !(teamsHit && dateHit)) continue;
+    const target = locale === "en" ? `en/match/${slug}.html` : `mac/${slug}.html`;
+    const verified = verifyLink(
+      {
+        label: locale === "en" ? `${home} - ${away}` : `${home} - ${away} maçı`,
+        href: safeHref(target, pageFile),
+        kind: "match"
+      },
+      { root, pageFile, locale, cache }
+    );
+    if (!verified) continue;
+    ranked.push({ ...verified, kickoff: text(match.kickoff) });
+  }
+  ranked.sort((a, b) => String(b.kickoff).localeCompare(String(a.kickoff)));
+  return ranked.slice(0, MAX_MATCHES);
+}
+
 function loadPublishedColumns(root, locale) {
   const file = path.join(root, "data", "columns.json");
   try {
@@ -388,6 +444,7 @@ function buildNewsInternalLinks(article, options = {}) {
   const cache = options.cache || new Map();
   const players = options.players || loadPlayerIndex(root, locale);
   const columns = options.columns || loadPublishedColumns(root, locale);
+  const matches = options.matches || loadMatchRegistry(root);
 
   const existing = [];
   for (const link of normalizeExistingLinks(article, locale, pageFile)) {
@@ -422,10 +479,11 @@ function buildNewsInternalLinks(article, options = {}) {
     players: playerLinks,
     columns
   });
+  const matchLinks = matchMatches(article, { root, locale, pageFile, cache, matches });
 
   const seen = new Set();
   const out = [];
-  for (const link of [...hubs, ...playerLinks, ...columnLinks, ...others]) {
+  for (const link of [...hubs, ...playerLinks, ...matchLinks, ...columnLinks, ...others]) {
     const key = link.file || link.href;
     if (seen.has(key)) continue;
     seen.add(key);
@@ -442,6 +500,7 @@ function renderNewsInternalLinksHtml(links, { heading, escapeHtml }) {
 
 module.exports = {
   MAX_COLUMNS,
+  MAX_MATCHES,
   MAX_PLAYERS,
   MAX_TEAM_LEAGUE,
   articleSearchText,

@@ -8,7 +8,23 @@
  * Tek dosya tek middleware demek; iki üretici birbirinin çıktısını ezmesin
  * diye ikisi de bu fonksiyonu kullanır.
  */
+import fs from "node:fs";
+import path from "node:path";
 import { NEWS_SITEMAP_FILE, NEWS_SITEMAP_SOURCE_FILE, filterFreshNewsSitemap } from "./newsSitemap.mjs";
+
+function indexableEnglishTeamSlugs() {
+  const dir = path.join(process.cwd(), "en", "team");
+  if (!fs.existsSync(dir)) return [];
+  return fs.readdirSync(dir)
+    .filter((name) => name.endsWith(".html"))
+    .filter((name) => {
+      const html = fs.readFileSync(path.join(dir, name), "utf8").slice(0, 2500);
+      const robots = /<meta\s+name=["']robots["']\s+content=["']([^"']*)["']/i.exec(html);
+      return !(robots && /\bnoindex\b/i.test(robots[1]));
+    })
+    .map((name) => name.replace(/\.html$/, ""))
+    .sort();
+}
 
 export function buildMiddlewareSource({ comparison = {}, news = {} } = {}) {
   return `/**
@@ -70,6 +86,26 @@ function redirectTo(url, pathname) {
   return Response.redirect(url, 301);
 }
 
+// Hedef ya okunur haber slug'ı ya da "/" ile başlayan kanonik yoldur.
+// İngilizce istek, Türkçe takım/haber hedefini kendi dilindeki adrese çevirir.
+const EN_TEAM_PAGES = ${JSON.stringify(indexableEnglishTeamSlugs())};
+
+function newsRedirectPath(target, locale) {
+  const value = String(target || "");
+  if (!value) return "";
+  if (value.charAt(0) === "/") {
+    if (locale !== "en") return value;
+    if (value === "/haberler.html") return "/en/news.html";
+    if (value === "/milli-takim.html") return "/en/turkey-national-team.html";
+    const team = value.match(/^\\/takimlar\\/([a-z0-9-]+)$/);
+    if (team) return EN_TEAM_PAGES.indexOf(team[1]) >= 0 ? "/en/team/" + team[1] : "/en/news.html";
+    const news = value.match(/^\\/haber\\/([a-z0-9-]+)$/);
+    if (news) return "/en/news/" + news[1];
+    return "/en/news.html";
+  }
+  return locale === "en" ? "/en/news/" + value : "/haber/" + value;
+}
+
 export default function middleware(request) {
   const url = new URL(request.url);
   const path = url.pathname;
@@ -85,13 +121,15 @@ export default function middleware(request) {
   if (path.startsWith("/haber/")) {
     const slug = path.replace(/^\\/haber\\//, "").replace(/\\.html$/, "");
     const target = Object.prototype.hasOwnProperty.call(NEWS, slug) ? NEWS[slug] : null;
-    return target ? redirectTo(url, \`/haber/\${target}\`) : undefined;
+    const destination = newsRedirectPath(target, "tr");
+    return destination ? redirectTo(url, destination) : undefined;
   }
 
   if (path.startsWith("/en/news/")) {
     const slug = path.replace(/^\\/en\\/news\\//, "").replace(/\\.html$/, "");
     const target = Object.prototype.hasOwnProperty.call(NEWS, slug) ? NEWS[slug] : null;
-    return target ? redirectTo(url, \`/en/news/\${target}\`) : undefined;
+    const destination = newsRedirectPath(target, "en");
+    return destination ? redirectTo(url, destination) : undefined;
   }
 }
 `;

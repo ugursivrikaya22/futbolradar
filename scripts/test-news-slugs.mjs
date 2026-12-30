@@ -58,9 +58,17 @@ const live = new Set(news.map((a) => a.slug || a.id));
 expect(live.size === news.length, "haber slug'ları tekil olmalı");
 expect(!news.some((a) => isHashedSlug(a.slug || a.id)), "data/news.json'da özet kodlu slug kalmamalı");
 expect(Object.keys(redirects).length >= 697, "yönlendirme tablosu taşınan tüm slug'ları içermeli");
+function redirectTargetIsLive(to) {
+  if (typeof to !== "string" || !to) return false;
+  if (!to.startsWith("/")) return live.has(to);
+  const rel = to.replace(/^\//, "");
+  const candidates = rel.endsWith(".html") ? [rel] : [`${rel}.html`, rel, `${rel}/index.html`];
+  return candidates.some((file) => fs.existsSync(path.join(root, file)));
+}
 for (const [from, to] of Object.entries(redirects)) {
-  if (!live.has(to)) { expect(false, `yönlendirme hedefi yayında değil: ${from} → ${to}`); break; }
-  if (Object.prototype.hasOwnProperty.call(redirects, to)) { expect(false, `zincirleme yönlendirme: ${from} → ${to}`); break; }
+  if (!redirectTargetIsLive(to)) { expect(false, `yönlendirme hedefi yayında değil: ${from} → ${to}`); break; }
+  const chainKey = String(to).startsWith("/haber/") ? String(to).slice("/haber/".length).replace(/\.html$/, "") : to;
+  if (Object.prototype.hasOwnProperty.call(redirects, chainKey)) { expect(false, `zincirleme yönlendirme: ${from} → ${to}`); break; }
   if (live.has(from)) { expect(false, `eski slug hâlâ yayında: ${from}`); break; }
 }
 for (const article of news) {
@@ -89,14 +97,24 @@ for (const article of news) {
     const response = mod.default(new Request(`https://www.futbolradar.com${p}`));
     return response ? { status: response.status, location: response.headers.get("location") } : null;
   };
-  const [from, to] = Object.entries(redirects)[0];
+  const [from, to] = Object.entries(redirects).find(([, target]) => !String(target).startsWith("/")) || [];
+  const trDest = String(to).startsWith("/") ? to : `/haber/${to}`;
+  const enDest = String(to).startsWith("/") ? null : `/en/news/${to}`;
   for (const p of [`/haber/${from}`, `/haber/${from}.html`]) {
     const r = call(p);
-    expect(r && r.status === 301 && r.location === `https://www.futbolradar.com/haber/${to}`, `${p} → 301 ${to}`);
+    expect(r && r.status === 301 && r.location === `https://www.futbolradar.com${trDest}`, `${p} → 301 ${to}`);
   }
   const en = call(`/en/news/${from}`);
-  expect(en && en.status === 301 && en.location === `https://www.futbolradar.com/en/news/${to}`, "İngilizce haber adresi de 301 olmalı");
-  expect(call(`/haber/${to}`) === null, "yeni adres yönlendirilmemeli");
+  expect(en && en.status === 301 && en.location === `https://www.futbolradar.com${enDest}`, "İngilizce haber adresi de 301 olmalı");
+  if (!String(to).startsWith("/")) expect(call(`/haber/${to}`) === null, "yeni adres yönlendirilmemeli");
+  const pathEntry = Object.entries(redirects).find(([, target]) => String(target).startsWith("/"));
+  if (pathEntry) {
+    const [pathFrom, pathTo] = pathEntry;
+    const moved = call(`/haber/${pathFrom}`);
+    expect(moved && moved.status === 301 && moved.location === `https://www.futbolradar.com${pathTo}`, `${pathFrom} → 301 ${pathTo}`);
+    const movedEn = call(`/en/news/${pathFrom}`);
+    expect(movedEn && movedEn.status === 301 && String(movedEn.location || "").startsWith("https://www.futbolradar.com/en/"), "İngilizce eski adres İngilizce hedefe gitmeli");
+  }
   expect(call("/haber/constructor") === null && call("/haber/__proto__") === null, "prototip anahtarları yönlendirme sayılmamalı");
   expect(call("/haber/olmayan-bir-haber") === null, "bilinmeyen adres statik sayfaya düşmeli");
   const comparison = readComparisonMap(source);
