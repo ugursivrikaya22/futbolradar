@@ -119,8 +119,11 @@
 
   function teamLogo(url, name) {
     if (!url) return "";
-    return '<img class="mh-logo" src="' + attr(url) + '" alt="" loading="lazy" decoding="async" width="28" height="28" ' +
-      'onerror="this.remove()" data-team="' + attr(name || "") + '" />';
+    var logoSrc = url;
+    var logoMatch = String(url).match(/(?:\/medya\/takim\/|\/media\/football\/teams\/|media\.api-sports\.io\/football\/teams\/)(\d+)\.png(?:[?#].*)?$/i);
+    if (logoMatch) logoSrc = "/assets/team-logos/" + logoMatch[1] + ".webp";
+    return '<img class="mh-logo" src="' + attr(logoSrc) + '" alt="" loading="lazy" decoding="async" width="28" height="28" ' +
+      'onerror="if(this.dataset.fb!==\'1\'){this.dataset.fb=\'1\';this.src=\'' + attr(url) + '\';}else{this.remove();}" data-team="' + attr(name || "") + '" />';
   }
 
   function formatKickoff(value) {

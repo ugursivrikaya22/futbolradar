@@ -1,4 +1,9 @@
 import { execFileSync } from "node:child_process";
+import {
+  calendarMateriallyDifferent,
+  dataMateriallyDifferent,
+  isSyncDataPath
+} from "./stableSyncCompare.mjs";
 
 const RETIRED_PROJECTS = new Set([
   "prj_YsUzZ709WK4AuHOxTSNjyKIk37nR",
@@ -36,10 +41,35 @@ export function buildDecision(env = process.env, cwd = process.cwd()) {
     const files = execFileSync("git", ["diff", "--no-renames", "--name-only", "-z", previous, current, "--"], {
       cwd, encoding: "utf8", timeout: 15000, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"]
     }).split("\0").filter(Boolean);
-    return files.every(isOperationalOnly)
-      ? { build: false, reason: "no public or runtime changes since previous deployment" }
-      : { build: true, reason: "public content, configuration or runtime changed" };
+    if (files.every(isOperationalOnly)) {
+      return { build: false, reason: "no public or runtime changes since previous deployment" };
+    }
+    if (files.every((file) => isOperationalOnly(file) || isTimestampOnlyDataFile(file, previous, current, cwd))) {
+      return { build: false, reason: "only verification timestamps or derived sync metadata changed" };
+    }
+    return { build: true, reason: "public content, configuration or runtime changed" };
   } catch {
     return { build: true, reason: "comparison failed; preserve publication" };
   }
+}
+
+function readGitJson(cwd, sha, file) {
+  try {
+    const raw = execFileSync("git", ["show", `${sha}:${file}`], {
+      cwd, encoding: "utf8", timeout: 15000, maxBuffer: 16 * 1024 * 1024, stdio: ["ignore", "pipe", "pipe"]
+    });
+    return JSON.parse(raw);
+  } catch {
+    return null;
+  }
+}
+
+function isTimestampOnlyDataFile(file, previous, current, cwd) {
+  if (!isSyncDataPath(file)) return false;
+  const before = readGitJson(cwd, previous, file);
+  const after = readGitJson(cwd, current, file);
+  if (!before || !after) return false;
+  return file.endsWith("fixture-calendar.json")
+    ? !calendarMateriallyDifferent(before, after)
+    : !dataMateriallyDifferent(before, after);
 }

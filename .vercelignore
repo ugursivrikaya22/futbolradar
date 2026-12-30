@@ -1,5 +1,8 @@
 .git/
 .vercel/
+# public/ kök ağacın aynasıdır. Vercel ve GHA prebuilt derlemesi bu klasörü
+# okur ve yazar (ör. scripts/build-referee-agenda.mjs public/index.html açar).
+# /public/:path* yine kanonik adrese yönlenir; public/ dağıtımdan çıkarılamaz.
 .agents/
 .codex/
 node_modules/
