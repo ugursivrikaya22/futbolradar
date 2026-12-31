@@ -215,6 +215,12 @@ const writeJson = (file, value) => {
   fs.renameSync(tmp, file);
 };
 
+const REFRESH_UNCHANGED_HOURS = (() => {
+  const arg = process.argv.find((a) => a.startsWith("--refresh-unchanged-hours="));
+  const value = arg ? Number(arg.split("=")[1]) : 20;
+  return Number.isFinite(value) && value >= 0 ? value : 20;
+})();
+
 async function main() {
   const apply = process.argv.includes("--apply");
   const file = (process.argv.find((a) => a.startsWith("--file=")) || "").slice(7) || null;
@@ -273,7 +279,32 @@ async function main() {
   const { teams: merged, changed } = applyTffToTeams(teams, rows, nowIso, formsByTffName);
   for (const r of rows) console.log(`  ${String(r.rank).padStart(2)} ${r.tffName.padEnd(32)} O${r.played} P${r.points} AV${r.goalDifference}`);
   console.log(`[tff-standings] ${changed} takım satırı değişti (${tffPlayed / 2} maç oynandı).`);
-  if (!changed) return;
+  if (!changed) {
+    // TABLO AYNI, AMA DOĞRULANDI. "Son güncelleme" son doğrulama anıdır:
+    // satırlar değişmese de (ör. ara dönem) TFF'den okunup çapraz doğrulanan
+    // tablonun zamanı yenilenir; aksi hâlde 48 saat kuralı doğru tabloyu
+    // "güncelleniyor" diye gizlerdi. Gereksiz derleme olmasın diye en çok
+    // --refresh-unchanged-hours (varsayılan 20) saatte bir yazılır.
+    // --file ile (çapraz doğrulama yok) zaman yenilenmez.
+    if (!apply || file) return;
+    const doc = JSON.parse(fs.readFileSync(OUT, "utf8"));
+    const entry = doc["super-lig"];
+    if (!entry || entry.source !== "tff" || !Array.isArray(entry.table) || !entry.table.length) return;
+    const ageHours = (Date.parse(nowIso) - Date.parse(entry.updatedAt || "")) / 3600000;
+    if (Number.isFinite(ageHours) && ageHours < REFRESH_UNCHANGED_HOURS) {
+      console.log(`[tff-standings] tablo aynı; son güncelleme ${ageHours.toFixed(1)} saat önce, zaman yenilenmedi.`);
+      return;
+    }
+    entry.updatedAt = nowIso;
+    for (const row of entry.table) {
+      row.fetchedAt = nowIso;
+      row.staleAfter = new Date(Date.parse(nowIso) + 60 * 60 * 1000).toISOString();
+    }
+    writeJson(OUT, doc);
+    if (fs.existsSync(PUBLIC_OUT)) writeJson(PUBLIC_OUT, doc);
+    console.log(`[tff-standings] tablo aynı ve doğrulandı; son güncelleme ${nowIso} olarak yenilendi.`);
+    return;
+  }
   if (!apply) { console.log("[tff-standings] --apply verilmedi, dosya değiştirilmedi."); return; }
 
   writeJson(TEAMS, merged);

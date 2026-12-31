@@ -1,6 +1,17 @@
 (function () {
   "use strict";
 
+  function smallTeamLogoSrc(url, size) {
+    if (!url || !(size > 0) || size > 48) return url;
+    var match = String(url).match(/(?:\/medya\/takim\/|\/media\/football\/teams\/|media\.api-sports\.io\/football\/teams\/)(\d+)\.png(?:[?#].*)?$/i);
+    return match ? "/assets/team-logos/" + match[1] + ".webp" : url;
+  }
+
+  function smallTeamLogoOnError(original, fallback) {
+    var safe = String(original || "").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+    return "if(this.dataset.fb!=='1'){this.dataset.fb='1';this.src='" + safe + "';}else{" + fallback + "}";
+  }
+
   var API_ROOT = "/api/";
   var DATA_ROOT = "/data/";
   var FETCH_TIMEOUT_MS = 6500;
@@ -1798,7 +1809,7 @@
 
     return (
       '<span class="live-score-team-logo-wrap">' +
-      '<img class="live-score-team-logo" src="' + escapeHtml(logo) + '" alt="' + altText + '" width="40" height="40" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />' +
+      '<img class="live-score-team-logo" src="' + escapeHtml(smallTeamLogoSrc(logo, 40)) + '" alt="' + altText + '" width="40" height="40" loading="lazy" decoding="async" onerror="' + smallTeamLogoOnError(logo, "this.style.display='none';this.nextElementSibling.style.display='flex';") + '" />' +
       '<span class="live-score-team-logo-fallback" aria-hidden="true" style="display:none">' + initials + '</span>' +
       '</span>'
     );
@@ -3647,8 +3658,8 @@
     }
 
     return (
-      '<img src="' + escapeHtml(logo) + '" alt="" width="26" height="26" loading="lazy" decoding="async" ' +
-      'onerror="this.replaceWith(Object.assign(document.createElement(\'span\'),{className:\'fixture-row-fallback\',textContent:this.dataset.initials||\'\'}))" ' +
+      '<img src="' + escapeHtml(smallTeamLogoSrc(logo, 26)) + '" alt="" width="26" height="26" loading="lazy" decoding="async" ' +
+      'onerror="' + smallTeamLogoOnError(logo, "this.replaceWith(Object.assign(document.createElement('span'),{className:'fixture-row-fallback',textContent:this.dataset.initials||''}))") + '" ' +
       'data-initials="' + initials + '" />'
     );
   }
@@ -5767,7 +5778,7 @@
 
   function superLigTeamLogoHtml(entry, name) {
     if (entry && entry.logo) {
-      return '<img class="superlig-strip-logo" src="' + escapeHtml(entry.logo) + '" alt="" width="28" height="28" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'inline-flex\';" />' +
+      return '<img class="superlig-strip-logo" src="' + escapeHtml(smallTeamLogoSrc(entry.logo, 28)) + '" alt="" width="28" height="28" loading="lazy" decoding="async" onerror="' + smallTeamLogoOnError(entry.logo, "this.style.display='none';this.nextElementSibling.style.display='inline-flex';") + '" />' +
         '<span class="superlig-strip-logo-fallback" aria-hidden="true" style="display:none">' + escapeHtml(teamInitials(name)) + '</span>';
     }
     return '<span class="superlig-strip-logo-fallback" aria-hidden="true">' + escapeHtml(teamInitials(name)) + '</span>';
@@ -7260,8 +7271,8 @@
       return '<span class="fixture-team-logo-fallback" aria-hidden="true">' + initials + "</span>";
     }
     return (
-      '<img class="fixture-team-logo" src="' + escapeHtml(logo) + '" alt="' + escapeHtml(name ? name + " logosu" : "Takım logosu") + '" width="26" height="26" loading="lazy" decoding="async" ' +
-      "onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex';\" />" +
+      '<img class="fixture-team-logo" src="' + escapeHtml(smallTeamLogoSrc(logo, 26)) + '" alt="' + escapeHtml(name ? name + " logosu" : "Takım logosu") + '" width="26" height="26" loading="lazy" decoding="async" ' +
+      'onerror="' + smallTeamLogoOnError(logo, "this.style.display='none';this.nextElementSibling.style.display='flex';") + '" />' +
       '<span class="fixture-team-logo-fallback" aria-hidden="true" style="display:none">' + initials + "</span>"
     );
   }
@@ -7591,7 +7602,22 @@
    *             galatasaray-puan-durumu.html): eski dar tablo, o takımın
    *             satırı vurgulu (`highlightId`).
    */
+  // 48 SAAT KURALI (services/standingsStamp.js ile aynı eşik): /api/standings
+  // satırları tablonun son doğrulama anını `fetchedAt` olarak taşır. Bu süreden
+  // eski tablo gösterilmez; yerine "Puan durumu güncelleniyor." yazar.
+  var STANDINGS_STALE_MS = 48 * 60 * 60 * 1000;
+  function standingsRowsStale(teams) {
+    var newest = (Array.isArray(teams) ? teams : []).reduce(function (latest, row) {
+      var time = Date.parse((row && row.fetchedAt) || "");
+      return Number.isFinite(time) && time > latest ? time : latest;
+    }, -Infinity);
+    return Number.isFinite(newest) && Date.now() - newest > STANDINGS_STALE_MS;
+  }
+
   function renderStandingsTable(teams, mode, highlightId) {
+    if (standingsRowsStale(teams)) {
+      return '<p class="muted-copy" data-standings-stale>Puan durumu güncelleniyor.</p>';
+    }
     var rows = standingsWithResults(teams);
     var compact = mode === true;
     if ((isSuperLigStandingsView() && todayInIstanbul() < SUPER_LIG_SEASON_START) || !rows.length) {
@@ -7653,7 +7679,7 @@
 
     return (
       '<span class="home-standing-logo-wrap">' +
-      '<img class="home-standing-logo" src="' + escapeHtml(logo) + '" alt="" width="22" height="22" loading="lazy" decoding="async" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\';" />' +
+      '<img class="home-standing-logo" src="' + escapeHtml(smallTeamLogoSrc(logo, 22)) + '" alt="" width="22" height="22" loading="lazy" decoding="async" onerror="' + smallTeamLogoOnError(logo, "this.style.display='none';this.nextElementSibling.style.display='flex';") + '" />' +
       '<span class="home-standing-logo-fallback" aria-hidden="true" style="display:none">' + initials + "</span>" +
       "</span>"
     );

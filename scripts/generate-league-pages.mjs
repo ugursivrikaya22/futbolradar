@@ -33,7 +33,7 @@ const require = createRequire(import.meta.url);
 const retryBuffer = new Int32Array(new SharedArrayBuffer(4));
 
 const { competitions } = require("../services/competitionCatalog.js");
-const { standingsStampHtml } = require("../services/standingsStamp.js");
+const { standingsTableBlock } = require("../services/standingsStamp.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 const { matchDetailPath } = require("../services/matchProgram.js");
 const { cardBroadcastLabel } = require("../services/broadcastSchedule.js");
@@ -161,13 +161,13 @@ function standingsSectionHtml(standingsEntry, competition) {
 
   return `<section class="league-page-section">
       <h2>Puan durumu</h2>
-      <div class="table-scroll">
+      ${standingsTableBlock(`<div class="table-scroll">
         <table class="standings-table">
           <thead><tr><th>#</th><th>Takım</th><th>O</th><th>G</th><th>B</th><th>M</th><th>Av</th><th>P</th></tr></thead>
           <tbody>${rows}</tbody>
         </table>
       </div>
-      ${standingsStampHtml(standingsEntry.updatedAt, "tr", standingsEntry.source)}
+      `, standingsEntry.updatedAt, "tr", standingsEntry.source)}
       ${dedicatedLink}
       ${importanceNavHtml(competition.id, { locale: "tr", from: "lig" })}
     </section>`;
@@ -201,15 +201,12 @@ export function leaguePageHtml(competition, { upcoming, results, standingsEntry,
   const url = view === "overview" ? `${DOMAIN}/lig/${competition.id}.html` : `${DOMAIN}/lig/${competition.id}/${view}.html`;
   const label = {fikstur:"Fikstür", "canli-skor":"Canlı Skor", "puan-durumu":"Puan Durumu"}[view] || "Fikstür, Sonuçlar ve Puan Durumu";
   const title = `${competition.name} — ${label} | FutbolRadar`;
-  // HER GÖRÜNÜM KENDİ AÇIKLAMASINI TAŞIR. Fikstür, canlı skor ve puan durumu
-  // sayfaları genel lig sayfasının açıklamasını birebir kopyalıyordu; aynı
-  // ligin dört sayfası arama sonucunda aynı cümleyle görünüyordu
-  // (scripts/test-seo-integrity.mjs: yinelenen açıklama).
-  const description = {
-    fikstur: `${competition.name} fikstürü: yaklaşan maçların tarihi ve saati, son oynanan maçların sonuçları. Doğrulanmış veriler FutbolRadar'da.`,
-    "canli-skor": `${competition.name} canlı skor: oynanan maçların anlık skoru ve dakikası, günün biten maçları. Doğrulanmış veriler FutbolRadar'da.`,
-    "puan-durumu": `${competition.name} puan durumu: güncel sıralama, oynanan maç, galibiyet, averaj ve puanlar. Doğrulanmış veriler FutbolRadar'da.`
-  }[view] || `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+  const viewDescriptions = {
+    fikstur: `${competition.name} fikstürü: yaklaşan maçlar, maç saatleri ve son maç sonuçları. Doğrulanmış veriler FutbolRadar'da.`,
+    "canli-skor": `${competition.name} canlı skorları: devam eden ve bugün oynanacak maçları FutbolRadar'da takip edin.`,
+    "puan-durumu": `${competition.name} güncel puan durumu: takımların sıralaması ve ligdeki performansı. Doğrulanmış veriler FutbolRadar'da.`
+  };
+  const description = viewDescriptions[view] || `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
 
   const jsonLd = {
     "@context": "https://schema.org",

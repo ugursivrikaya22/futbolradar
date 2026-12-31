@@ -385,6 +385,26 @@ export function chunkTerminalStatus(records, changedFiles) {
 // invoke cannot rebuild production more often than the batched schedule.
 export const DEPLOY_DEBOUNCE_MS = 175 * 60 * 1000;
 
+export async function productionAlreadyMatchesMain({ env = process.env, fetcher = fetch } = {}) {
+  const productionSha = String(env.VERCEL_GIT_COMMIT_SHA || "").trim().toLowerCase();
+  if (!/^[a-f0-9]{40}$/.test(productionSha)) return { known: false, reason: "production-sha-unavailable" };
+  const owner = String(env.VERCEL_GIT_REPO_OWNER || "ugursivrikaya22").trim();
+  const repo = String(env.VERCEL_GIT_REPO_SLUG || "futbolradar").trim();
+  try {
+    const response = await fetcher(`https://api.github.com/repos/${owner}/${repo}/commits/main`, {
+      headers: { accept: "application/vnd.github+json", "user-agent": "futbolradar-deploy-cron" },
+      signal: AbortSignal.timeout(10_000)
+    });
+    if (!response.ok) return { known: false, reason: `github-http-${response.status}` };
+    const body = await response.json();
+    const mainSha = String(body && body.sha || "").trim().toLowerCase();
+    if (!/^[a-f0-9]{40}$/.test(mainSha)) return { known: false, reason: "main-sha-unavailable" };
+    return { known: true, match: mainSha === productionSha, productionSha, mainSha };
+  } catch (error) {
+    return { known: false, reason: `github-error:${String(error.message || error).slice(0, 80)}` };
+  }
+}
+
 export async function runDeploy({ env = process.env, now = () => Date.now(), request, fetcher = fetch } = {}) {
   const hook = String(env.VERCEL_DEPLOY_HOOK_URL || "").trim();
   if (!hook) return { status: "skipped", reason: "VERCEL_DEPLOY_HOOK_URL-not-configured" };
@@ -395,6 +415,13 @@ export async function runDeploy({ env = process.env, now = () => Date.now(), req
   if (!pending.length) return { status: "skipped", reason: "nothing-changed" };
   const last = await store.lastDeployRequestedAt({ request: req });
   if (last && now() - Date.parse(last) < DEPLOY_DEBOUNCE_MS) return { status: "skipped", reason: "debounced", lastDeployRequestedAt: last };
+
+  // Aynı commit zaten yayındaysa Deploy Hook yeni bir 35–42 dk derleme açar.
+  // GitHub veya üretim SHA okunamazsa yayın korunur (fail-open).
+  const current = await productionAlreadyMatchesMain({ env, fetcher });
+  if (current.known && current.match) {
+    return { status: "skipped", reason: "production-already-current", productionSha: current.productionSha };
+  }
 
   let result;
   try {

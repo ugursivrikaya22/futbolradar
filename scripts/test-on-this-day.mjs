@@ -70,7 +70,7 @@ check("publicEvent kaynak alanlarını atar", dec8.every((e) => { const p = publ
 // 3b) İngilizce eş.
 check("EN slug december-8", daySlugEn(12, 8) === "december-8" && daySlugEn(2, 29) === "february-29");
 const en = renderDayPageEn({ month: 12, day: 8, events: dec8, matches: [], canonicalPath: `en/on-this-day/${daySlugEn(12, 8)}`, base: "../../", resolve });
-check("EN başlık 'soccer' + imza", en.includes("<title>On This Day in Soccer History: December 8 | futbolradar</title>"));
+check("EN başlık 'football' + imza", en.includes("<title>On This Day in Football History: December 8 | futbolradar</title>"));
 check("EN kanonik", en.includes('<link rel="canonical" href="https://www.futbolradar.com/en/on-this-day/december-8" />'));
 check("EN tek H1 + Article", (en.match(/<h1\b/g) || []).length === 1 && en.includes('"@type":"Article"') && en.includes('"inLanguage":"en"'));
 check("EN kaynak bağlantısı yok", allSources.every((u) => !en.includes(u.replaceAll("&", "&amp;"))) && !/Source:/.test(en));

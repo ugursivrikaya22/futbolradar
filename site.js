@@ -2643,12 +2643,19 @@
     return span;
   }
 
+  function smallTeamLogoSrc(url, size) {
+    if (!url || !(size > 0) || size > 48) return url;
+    var match = String(url).match(/(?:\/medya\/takim\/|\/media\/football\/teams\/|media\.api-sports\.io\/football\/teams\/)(\d+)\.png(?:[?#].*)?$/i);
+    return match ? "/assets/team-logos/" + match[1] + ".webp" : url;
+  }
+
   /** Görsel: yüklenemezse aynı boyutlu baş-harf kutusuna düşer. */
   function mediaImage(className, url, alt, size, initials) {
     if (!url) return initialsSpan(className, initials);
     var img = document.createElement("img");
     img.className = className;
-    img.src = url;
+    var displayUrl = smallTeamLogoSrc(url, size);
+    img.src = displayUrl;
     img.alt = alt || "";
     img.width = size;
     img.height = size;
@@ -2656,6 +2663,11 @@
     img.decoding = "async";
     img.referrerPolicy = "no-referrer";
     img.addEventListener("error", function () {
+      if (displayUrl !== url && img.dataset.logoFallback !== "1") {
+        img.dataset.logoFallback = "1";
+        img.src = url;
+        return;
+      }
       if (img.parentNode) img.parentNode.replaceChild(initialsSpan(className, initials), img);
     });
     return img;
@@ -5309,7 +5321,7 @@
   // seçiyor (bkz. oradaki TEXT ve EN_LEAGUE_BY_SLUG).
   var lang = document.documentElement.lang;
   if ((lang !== "tr" && lang !== "en") || !document.querySelector(".standings-tabs__panel, .evergreen-table, [data-api-target=standings]")) return;
-  ["/live-standings-core.js?v=20260913", "/data-refresh.js?v=20261108"].forEach(function (src) {
+  ["/live-standings-core.js?v=20260913", "/data-refresh.js?v=20261231"].forEach(function (src) {
     var script = document.createElement("script");
     script.src = src;
     script.async = false;

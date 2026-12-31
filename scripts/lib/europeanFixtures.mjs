@@ -186,7 +186,8 @@ export function fromFootballData(match, competitionId, { resolveTeam, fetchedAt 
       home: num(full.home), away: num(full.away),
       halftimeHome: num(half.home), halftimeAway: num(half.away)
     },
-    venue: match.venue || null,
+    venue: match.venue || MATCH_FACTS.venues[homeTeam] || null,
+    referee: (domestic && MATCH_FACTS.referees[leaguePairKey(competitionId, season, homeTeam, awayTeam)]) || null,
     source: SOURCE_FOOTBALL_DATA,
     providerName: SOURCE_FOOTBALL_DATA,
     sourceCompetition: { provider: "footballData", code: meta.footballData },
