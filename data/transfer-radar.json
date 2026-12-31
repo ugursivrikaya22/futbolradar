@@ -1,6 +1,6 @@
 {
   "_comment": "Kalıcı transfer radarı (scripts/generate-transfer-radar-page.mjs). Her öğenin sourceUrl'i services/sourceLinks.js beyaz listesinde olmalı. status claim = iddia, reported = kulüp/teknik direktör aktarımı, official = KAP ya da kulüp duyurusu. Uydurma transfer, bedel veya tarih yok. 25 Aralık 2026, Europe/Istanbul. moves[] (isteğe bağlı): {team, direction: in|out|stay, player} — 'Kim gelir, kim gider' takım panosu bu alandan kurulur; yalnızca öğenin kendi metnindeki adlar yazılır.",
-  "dateModified": "2026-12-30",
+  "dateModified": "2026-12-31",
   "leagues": [
     {
       "id": "super-lig",
@@ -47,44 +47,235 @@
     "trabzonspor-richarlison-tottenham-anlasma-iddia-2026-12-21",
     "trabzonspor-richarlison-prensip-anlasmasi-iddia-2026-12-20",
     "trabzonspor-richarlison-gorusme-iddia-2026-12-19",
-    "trabzonspor-richarlison-tottenham-iddia-2026-11-22"
+    "trabzonspor-richarlison-tottenham-iddia-2026-11-22",
+    "trabzonspor-joe-willock-iddia-2026-12-30"
   ],
   "items": [
+    {
+      "id": "fenerbahce-folarin-balogun-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Fenerbahçe, Monaco forması giyen Folarin Balogun için görüşmelere başladı",
+      "headlineEn": "Claim: Fenerbahçe open talks for Monaco striker Folarin Balogun",
+      "textTr": "Hürriyet, 31 Aralık 2026 saat 11:08'de Fenerbahçe'nin Monaco forması giyen Folarin Balogun için Fransız ekibiyle görüşmelere başladığını yazdı. Yönetimin oyuncuyu 5 Ocak Süper Kupa maçına yetiştirmek istediği aktarıldı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Hürriyet reported at 11:08 on 31 December 2026 that Fenerbahçe had opened talks with Monaco for Folarin Balogun. The report said the board wanted to have the player ready for the Super Cup match on 5 January. This is a press claim. There is no official transfer.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/fenerbahce-balogun-icin-gorusmelere-basladi-5-ocak-surprizi-43432864",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Folarin Balogun"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-mexx-meerdink-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Fenerbahçe, AZ Alkmaar forması giyen Mexx Meerdink için görüşmelere başladı",
+      "headlineEn": "Claim: Fenerbahçe open talks for AZ Alkmaar striker Mexx Meerdink",
+      "textTr": "A Spor, 31 Aralık 2026 saat 10:59'da De Telegraaf'a dayanarak Fenerbahçe'nin AZ Alkmaar forması giyen Mexx Meerdink için kulübüyle görüşmelere başladığını yazdı. Haber başlığı transferin duyurulduğunu söylese de bu bir kulüp duyurusu değildir. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Spor reported at 10:59 on 31 December 2026, citing De Telegraaf, that Fenerbahçe had opened talks with AZ Alkmaar for Mexx Meerdink. The headline presents the move as announced, but this is not a club announcement. This is a press claim. There is no official transfer.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/fenerbahce/2026/12/31/fenerbahcenin-yeni-golcusu-hollandadan-transferi-boyle-duyurdular",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Mexx Meerdink"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-nikola-krstovic-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Fenerbahçe, Atalanta forması giyen Nikola Krstovic'i gündemine aldı",
+      "headlineEn": "Claim: Fenerbahçe add Atalanta striker Nikola Krstovic to their agenda",
+      "textTr": "A Haber, 31 Aralık 2026 saat 10:48'de Sabah Spor'a dayanarak Fenerbahçe'nin Atalanta forması giyen Nikola Krstovic'i gündemine aldığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Haber reported at 10:48 on 31 December 2026, citing Sabah Spor, that Fenerbahçe had added Atalanta striker Nikola Krstovic to their agenda. This is a press claim. There is no official transfer.",
+      "sourceName": "A Haber",
+      "sourceUrl": "https://www.ahaber.com.tr/spor/fenerbahce/2026/12/31/emre-belozoglu-transferleri-belirledi-fenerbahce-italyadan-iki-golcu-pesinde",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Nikola Krstovic"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-tijjani-noslin-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Fenerbahçe, Lazio forması giyen Tijjani Noslin'i gündemine aldı",
+      "headlineEn": "Claim: Fenerbahçe add Lazio forward Tijjani Noslin to their agenda",
+      "textTr": "A Haber, 31 Aralık 2026 saat 10:48'de Sabah Spor'a dayanarak Fenerbahçe'nin Lazio forması giyen Tijjani Noslin'i gündemine aldığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Haber reported at 10:48 on 31 December 2026, citing Sabah Spor, that Fenerbahçe had added Lazio forward Tijjani Noslin to their agenda. This is a press claim. There is no official transfer.",
+      "sourceName": "A Haber",
+      "sourceUrl": "https://www.ahaber.com.tr/spor/fenerbahce/2026/12/31/emre-belozoglu-transferleri-belirledi-fenerbahce-italyadan-iki-golcu-pesinde",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Tijjani Noslin"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-aleksandr-golovin-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Fenerbahçe, Monaco forması giyen Aleksandr Golovin için harekete geçti",
+      "headlineEn": "Claim: Fenerbahçe move for Monaco midfielder Aleksandr Golovin",
+      "textTr": "Ajansspor, 31 Aralık 2026 saat 09:31'de Fenerbahçe'nin Rus 10 numara Aleksandr Golovin için harekete geçtiğinin ileri sürüldüğünü yazdı. A Spor da 30 Aralık 2026 saat 22:39'da Rus basınına dayanarak görüşmelerin başladığını aktardı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Ajansspor reported at 09:31 on 31 December 2026 that Fenerbahçe were said to have moved for Russian No. 10 Aleksandr Golovin. A Spor also reported at 22:39 on 30 December 2026, citing the Russian press, that talks had started. This is a press claim. There is no official transfer.",
+      "sourceName": "Ajansspor",
+      "sourceUrl": "https://ajansspor.com/haber/fenerbahceden-surpriz-10-numara-hamlesi-gorusmeler-basladi-742597",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Aleksandr Golovin"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-malcom-bokele-iddia-2026-12-31",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Galatasaray, Göztepe stoperi Malcom Bokele için temaslara başladı",
+      "headlineEn": "Claim: Galatasaray open contacts for Göztepe centre-back Malcom Bokele",
+      "textTr": "A Spor, 31 Aralık 2026 saat 06:40'ta Fotomaç'ın Africafoot derlemesine dayanarak Galatasaray'ın Göztepe stoperi Malcom Bokele için temaslara başladığını ve 5 milyon euro gözden çıkarıldığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Spor reported at 06:40 on 31 December 2026, citing Fotomaç's compilation of Africafoot, that Galatasaray had opened contacts for Göztepe centre-back Malcom Bokele and were willing to spend €5 million. This is a press claim. There is no official transfer.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/galatasaray/2026/12/31/galatasaraydan-savunmaya-super-ligden-takviye-transfer-icin-gun-sayiyor",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Malcom Bokele"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-sefa-gulay-iddia-2026-12-30",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-30",
+      "headlineTr": "İddia: Galatasaray, Sefa Gülay için Adana Demirspor ile ön görüşme yaptı",
+      "headlineEn": "Claim: Galatasaray hold preliminary talks with Adana Demirspor for Sefa Gülay",
+      "textTr": "Ajansspor, 30 Aralık 2026 saat 23:20'de yayımlayıp 31 Aralık 2026 saat 00:13'te güncellediği haberde Galatasaray'ın 20 yaşındaki kanat oyuncusu Sefa Gülay için Adana Demirspor ile ön görüşme yaptığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Ajansspor reported at 23:20 on 30 December 2026, and updated the story at 00:13 on 31 December 2026, that Galatasaray had held preliminary talks with Adana Demirspor for 20-year-old winger Sefa Gülay. This is a press claim. There is no official transfer.",
+      "sourceName": "Ajansspor",
+      "sourceUrl": "https://ajansspor.com/haber/galatasaray-sefa-gulay-icin-adana-demirsporun-kapisini-caldi-742582",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Sefa Gülay"
+        }
+      ]
+    },
+    {
+      "id": "fenerbahce-chris-fuhrich-iddia-2026-12-30",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-30",
+      "headlineTr": "İddia: Fenerbahçe, Stuttgart forması giyen Chris Führich'in şartlarını sordu",
+      "headlineEn": "Claim: Fenerbahçe ask Stuttgart about Chris Führich's conditions",
+      "textTr": "Ajansspor, 30 Aralık 2026 saat 22:01'de Fenerbahçe'nin Stuttgart forması giyen Chris Führich için Stuttgart'ın kapısını çaldığını ve şartlarını sorduğunu yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Ajansspor reported at 22:01 on 30 December 2026 that Fenerbahçe had approached Stuttgart about Chris Führich and asked about his conditions. This is a press claim. There is no official transfer.",
+      "sourceName": "Ajansspor",
+      "sourceUrl": "https://ajansspor.com/haber/fenerbahce-chris-fuhrich-icin-harekete-gecti-742567",
+      "moves": [
+        {
+          "team": "fenerbahce",
+          "direction": "in",
+          "player": "Chris Führich"
+        }
+      ]
+    },
+    {
+      "id": "besiktas-vaclav-cerny-ayrilik-iddia-2026-12-30",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-30",
+      "headlineTr": "İddia: Beşiktaş'ta Vaclav Cerny vedası gündemde",
+      "headlineEn": "Claim: Vaclav Cerny's departure is on Beşiktaş's agenda",
+      "textTr": "A Haber, 30 Aralık 2026 saat 15:36'da Beşiktaş'ta Vaclav Cerny vedasının gündemde olduğunu yazdı. Aynı haberde Rashica ayrılığı da geçti; o gelişme ayrı kayıttadır. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Haber reported at 15:36 on 30 December 2026 that Vaclav Cerny's departure was on Beşiktaş's agenda. The same report also mentioned Rashica; that development is recorded separately. This is a press claim. There is no official transfer.",
+      "sourceName": "A Haber",
+      "sourceUrl": "https://www.ahaber.com.tr/spor/besiktas/2026/12/30/besiktasta-iki-ayrilik-birden-super-ligde-yildiz-isme-kanca",
+      "moves": [
+        {
+          "team": "besiktas",
+          "direction": "out",
+          "player": "Vaclav Cerny"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-alexander-sorloth-iddia-2026-12-30",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-30",
+      "headlineTr": "İddia: Galatasaray'ın santrfor alternatif listesinde Alexander Sörloth da yer alıyor",
+      "headlineEn": "Claim: Alexander Sörloth is on Galatasaray's alternative striker list",
+      "textTr": "A Haber, 30 Aralık 2026 saat 09:29'da Galatasaray'ın santrfor alternatif listesinde Sionlu Boteli, Stuttgartlı Demirovic ve Atletico Madridli Sörloth'un da yer aldığını yazdı. Bu bir liste iddiasıdır, anlaşma değildir. Fenerbahçe'nin Sörloth kaydı ayrıdır. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Haber reported at 09:29 on 30 December 2026 that Galatasaray's alternative striker list also included Sion's Boteli, Stuttgart's Demirovic and Atletico Madrid's Sörloth. This is a list claim, not an agreement. Fenerbahçe's Sörloth item is separate. This is a press claim. There is no official transfer.",
+      "sourceName": "A Haber",
+      "sourceUrl": "https://www.ahaber.com.tr/spor/galatasaray/2026/12/30/galatasarayda-transfer-harekati-okan-buruk-eski-super-lig-yildizini-dursun-ozbekten-istedi",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "in",
+          "player": "Alexander Sörloth"
+        }
+      ]
+    },
+    {
+      "id": "galatasaray-berat-lus-kiralama-teklifi-2026-12-29",
+      "league": "super-lig",
+      "status": "claim",
+      "date": "2026-12-29",
+      "headlineTr": "İddia: Pendikspor, Berat Luş'u sezon sonuna kadar kiralamak için teklif yaptı",
+      "headlineEn": "Claim: Pendikspor bid to loan Berat Luş until the end of the season",
+      "textTr": "Ajansspor, 29 Aralık 2026 saat 13:27'de Pendikspor'un Galatasaray'ın 19 yaşındaki oyuncusu Berat Luş'u sezon sonuna kadar kiralamak için teklif yaptığını yazdı. Galatasaray'ın kiralamaya sıcak baktığı aktarıldı. Bu bir anlaşma değil, teklif iddiasıdır. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Ajansspor reported at 13:27 on 29 December 2026 that Pendikspor had bid to loan Galatasaray's 19-year-old Berat Luş until the end of the season. The report said Galatasaray were open to a loan. This is a bid claim, not an agreement. This is a press claim. There is no official transfer.",
+      "sourceName": "Ajansspor",
+      "sourceUrl": "https://ajansspor.com/haber/pendikspordan-galatasaraya-transfer-teklifi-742404",
+      "moves": [
+        {
+          "team": "galatasaray",
+          "direction": "out",
+          "player": "Berat Luş"
+        }
+      ]
+    },
     {
       "id": "fenerbahce-julio-enciso-iddia-2026-12-30",
       "league": "super-lig",
       "status": "claim",
       "date": "2026-12-30",
-      "headlineTr": "İddia: Fenerbahçe, Ipswich Town forması giyen Julio Enciso'yu gündemine aldı",
-      "headlineEn": "Claim: Fenerbahçe add Ipswich Town's Julio Enciso to their list",
-      "textTr": "Ajansspor, 30 Aralık 2026 saat 16:54'te Spor Depor'a dayanarak Fenerbahçe'nin, Marco Asensio'nun sözleşmesini dondurma ihtimaline karşı 10 numara arayışında Ipswich Town forması giyen Julio Enciso'yu gündemine aldığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
-      "textEn": "Ajansspor reported at 16:54 on 30 December 2026, citing Spor Depor, that Fenerbahçe had added Ipswich Town's Julio Enciso to their list as they look for a No. 10 amid the possibility of freezing Marco Asensio's contract. This is a press claim. There is no official transfer.",
-      "sourceName": "Ajansspor",
-      "sourceUrl": "https://ajansspor.com/haber/fenerbahce-aradigi-10-numarayi-buldu-julio-enciso-742537",
+      "headlineTr": "İddia: Fenerbahçe, Julio Enciso için resmî teklif yaptı",
+      "headlineEn": "Claim: Fenerbahçe make an official bid for Julio Enciso",
+      "textTr": "Hürriyet, 30 Aralık 2026 saat 18:40'ta yayımlanan haberde Fenerbahçe'nin Ipswich Town forması giyen Julio Enciso için resmî teklif yaptığını yazdı. Başlık resmî teklif dese de bu bir kulüp veya KAP duyurusu değildir. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Hürriyet reported on 30 December 2026 at 18:40 that Fenerbahçe had made an official bid for Ipswich Town's Julio Enciso. The headline refers to an official bid, but this is not a club or KAP announcement. This is a press claim. There is no official transfer.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/fenerbahceden-10-numara-hamle-julio-enciso-icin-resmi-teklif-yapildi-43432467",
       "moves": [
         {
           "team": "fenerbahce",
           "direction": "in",
           "player": "Julio Enciso"
-        }
-      ]
-    },
-    {
-      "id": "trabzonspor-joe-willock-iddia-2026-12-30",
-      "league": "super-lig",
-      "status": "claim",
-      "date": "2026-12-30",
-      "headlineTr": "İddia: Trabzonspor, Beşiktaş'ın ilgilendiği Joe Willock için devreye girdi",
-      "headlineEn": "Claim: Trabzonspor move for Joe Willock, a target also linked with Beşiktaş",
-      "textTr": "NTV Spor, 30 Aralık 2026 saat 17:42'de A Spor'a dayanarak Trabzonspor'un, Beşiktaş'ın yaz döneminden beri kadrosuna katmak istediği Newcastle United orta sahası Joe Willock için devreye girdiğini yazdı. Kovacic, Yasin Ayari ve Conor Gallagher girişimlerinden sonuç alınamayınca rotanın Willock'a çevrildiği aktarıldı. Bu bir basın iddiasıdır. Resmî teklif veya anlaşma yok.",
-      "textEn": "NTV Spor reported at 17:42 on 30 December 2026, citing A Spor, that Trabzonspor had moved for Newcastle United midfielder Joe Willock, whom Beşiktaş have wanted since the summer window. The report said Trabzonspor turned to Willock after failing to land Mateo Kovacic, Yasin Ayari or Conor Gallagher. This is a press claim. There is no official bid or agreement.",
-      "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-trabzonspordan-surpriz-atak-besiktasin-gundemindeki-willock-icin-devreye-girdi-435629",
-      "moves": [
-        {
-          "team": "trabzonspor",
-          "direction": "in",
-          "player": "Joe Willock"
         }
       ]
     },
@@ -218,13 +409,13 @@
       "id": "fenerbahce-romelu-lukaku-ayrilik-iddia-2026-12-29",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-29",
-      "headlineTr": "İddia: Fenerbahçe, ara transferde Romelu Lukaku ile yollarını ayırmayı planlıyor",
-      "headlineEn": "Claim: Fenerbahçe plans to part ways with Romelu Lukaku in the winter window",
-      "textTr": "Takvim, 29 Aralık 2026 saat 09:50'de beklentilerin altında kalan Romelu Lukaku ile ara transfer döneminde yollarını ayırmayı planlayan Fenerbahçe'nin santrfor takviyesi için çalışmalarını hızlandırdığını yazdı. Kulüplerden resmî transfer açıklaması yok.",
-      "textEn": "Takvim reported at 09:50 on 29 December 2026 that Fenerbahçe, planning to part ways with Romelu Lukaku in the winter window after he fell short of expectations, had stepped up its striker search. There is no official transfer announcement from the clubs.",
-      "sourceName": "Takvim",
-      "sourceUrl": "https://www.takvim.com.tr/spor/fenerbahce/2026/12/29/fenerbahcede-golcu-plani-ponomarenko-guirassy-ve-sorloth",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Lukaku'nun Celta Vigo ile anlaştığı ve ayrılıkta Fenerbahçe'nin ödeme yapabileceği öne sürüldü",
+      "headlineEn": "Claim: Lukaku reported to have agreed with Celta Vigo, with Fenerbahçe possibly covering a gap",
+      "textTr": "Ajansspor, 31 Aralık 2026 saat 10:56'da Lukaku'nun Celta Vigo ile anlaştığını ve ayrılıkta Fenerbahçe'nin kasasından para çıkabileceğini ileri sürdü. Kulüp veya KAP duyurusu yoktur. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Ajansspor reported at 10:56 on 31 December 2026 that Lukaku had agreed with Celta Vigo and that money could leave Fenerbahçe's accounts in the departure. There is no club or KAP announcement. This is a press claim. There is no official transfer.",
+      "sourceName": "Ajansspor",
+      "sourceUrl": "https://ajansspor.com/haber/celta-vigo-ile-anlasan-lukaku-icin-olay-iddia-aradaki-farki-fenerbahce-odeyecek-742602",
       "moves": [
         {
           "team": "fenerbahce",
@@ -408,13 +599,13 @@
       "id": "galatasaray-baris-alper-yilmaz-kalis-iddia-2026-12-29",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-29",
-      "headlineTr": "İddia: Galatasaray yönetimi Barış Alper Yılmaz'ı satmayı düşünmüyor",
-      "headlineEn": "Claim: Galatasaray board is not considering selling Barış Alper Yılmaz",
-      "textTr": "NTV Spor, 29 Aralık 2026 saat 07:18'de DHA'dan Serhan Türk'e dayanarak Galatasaray'a Barış Alper Yılmaz için ulaşan resmî bir teklif bulunmadığını yazdı. Yönetimin oyuncuyu kesinlikle satmayı düşünmediği kaydedildi. Bu bir basın aktarımıdır. Kulüplerden resmî transfer açıklaması yok.",
-      "textEn": "NTV Spor reported at 07:18 on 29 December 2026, citing Serhan Türk of DHA, that Galatasaray had received no official offer for Barış Alper Yılmaz. The report said the board was definitely not considering a sale. This is a press report. There is no official transfer announcement from the clubs.",
-      "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-ve-gece-yarisi-baris-alper-bombasi-patladi-galatasaray-saniyesinde-kararini-verdi-435540",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Barış Alper Yılmaz, 5. şampiyonluğu yaşamadan ayrılmayı düşünmüyor",
+      "headlineEn": "Claim: Barış Alper Yılmaz does not plan to leave before a fifth title",
+      "textTr": "A Haber, 31 Aralık 2026 saat 09:58'de Barış Alper Yılmaz'ın, üst üste 5. şampiyonluğu yaşamadan ayrılmayı düşünmediğini yakın çevresine ilettiğini aktardı. Crystal Palace, Newcastle United ve Napoli ilgisinin de yazıldığı belirtildi. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Haber reported at 09:58 on 31 December 2026 that Barış Alper Yılmaz had told those close to him that he did not plan to leave before winning a fifth consecutive title. The report also mentioned interest from Crystal Palace, Newcastle United and Napoli. This is a press claim. There is no official transfer.",
+      "sourceName": "A Haber",
+      "sourceUrl": "https://www.ahaber.com.tr/spor/galatasaray/2026/12/31/baris-alper-yilmazdan-galatasaray-karari",
       "moves": [
         {
           "team": "galatasaray",
@@ -617,19 +808,14 @@
       "id": "trabzonspor-kovacic-gallagher-iddia-2026-12-28",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-30",
-      "headlineTr": "İddia: Trabzonspor, Mateo Kovacic için Manchester City'ye yaklaşık 5 milyon euro teklife hazırlanıyor",
-      "headlineEn": "Claim: Trabzonspor prepare a bid of about €5m to Manchester City for Mateo Kovačić",
-      "textTr": "NTV Spor, 30 Aralık 2026 saat 09:28'de Sözcü'ye dayanarak Trabzonspor'un Manchester City forması giyen Mateo Kovacic'in menajeriyle temasa geçtiğini yazdı. Bordo-mavili yönetimin City'ye yaklaşık 5 milyon euroluk bonservis teklifi yapmaya hazırlandığı ve oyuncuya 3 yıllık sözleşme önermeyi planladığı aktarıldı. Aynı listedeki Conor Gallagher kaydı korunuyor. Bu bir basın iddiasıdır. Resmî transfer veya kulüp duyurusu yok.",
-      "textEn": "NTV Spor reported at 09:28 on 30 December 2026, citing Sözcü, that Trabzonspor had contacted the agent of Manchester City midfielder Mateo Kovačić. The report said the club was preparing a transfer bid of about €5 million to City and planned to offer the player a three-year contract. Conor Gallagher remains on the same listed pair. This is a press claim. There is no official transfer or club announcement.",
-      "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-mateo-kovacic-transferinde-is-ciddiye-bindi-trabzonspor-rakami-belirledi-435601",
+      "date": "2026-12-28",
+      "headlineTr": "İddia: Trabzonspor, Tottenham forması giyen Conor Gallagher'ı gündemine aldı",
+      "headlineEn": "Claim: Trabzonspor add Tottenham midfielder Conor Gallagher to their agenda",
+      "textTr": "A Spor, 28 Aralık 2026 saat 06:40'ta Fotomaç'a dayanarak Trabzonspor'un orta saha için Conor Gallagher'ı gündeme aldığını yazdı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "A Spor reported at 06:40 on 28 December 2026, citing Fotomaç, that Trabzonspor had added Conor Gallagher to their midfield agenda. This is a press claim. There is no official transfer.",
+      "sourceName": "A Spor",
+      "sourceUrl": "https://www.aspor.com.tr/trabzonspor/2026/12/28/trabzonspordan-ingiltere-cikarmasi-orta-saha-transferi-icin-3-yildiz-gundemde",
       "moves": [
-        {
-          "team": "trabzonspor",
-          "direction": "in",
-          "player": "Mateo Kovacic"
-        },
         {
           "team": "trabzonspor",
           "direction": "in",
@@ -698,13 +884,13 @@
       "id": "galatasaray-gabriel-sara-napoli-teklif-2026-12-27",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-27",
-      "headlineTr": "İddia: Napoli, Gabriel Sara için 25 milyon euroluk resmî teklif sunmaya hazırlanıyor",
-      "headlineEn": "Claim: Napoli is preparing a €25m official bid for Gabriel Sara",
-      "textTr": "Fanatik, 27 Aralık 2026 saat 10:55'te Il Mattino'ya dayanarak Napoli'nin Galatasaray'ın Brezilyalı orta sahası Gabriel Sara için 25 milyon euroluk resmî teklif sunmaya hazırlandığını yazdı. Bu bir tamamlanmış transfer değil; teklifin hazırlandığına dair basın iddiasıdır.",
-      "textEn": "Fanatik reported at 10:55 on 27 December 2026, citing Il Mattino, that Napoli was preparing to submit a €25 million official bid to Galatasaray for Brazilian midfielder Gabriel Sara. This is not a completed transfer; it is a press claim that a bid is being prepared.",
-      "sourceName": "Fanatik",
-      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-napoliden-gabriel-saraya-servet-italyan-basini-bonservisini-duyurdu-2649739",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Napoli, Gabriel Sara için Galatasaray ile pazarlığa hazırlanıyor",
+      "headlineEn": "Claim: Napoli prepare talks with Galatasaray for Gabriel Sara",
+      "textTr": "Hürriyet, 31 Aralık 2026 saat 09:35'te La Gazzetta dello Sport'a dayanarak Napoli'nin hem Gabriel Sara'yı hem Singo'yu istediğini yazdı. Pakete Barış Alper Yılmaz'ın da dahil edildiği, ancak onun İngiliz kulüplerine daha yakın olduğu aktarıldı. Tarafların Sara konusunda masaya oturduğu ve Galatasaray'ın Noa Lang için Sara'yı koz kullanabileceği belirtildi. Bu tamamlanmış bir transfer değildir. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Hürriyet reported at 09:35 on 31 December 2026, citing La Gazzetta dello Sport, that Napoli wanted both Gabriel Sara and Singo. The report said Barış Alper Yılmaz had also been included in the package, but that he looked closer to English clubs. It said the parties had sat down over Sara and that Galatasaray could use Sara as leverage for Noa Lang. This is not a completed transfer. This is a press claim. There is no official transfer.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/galatasaray-ve-napolide-pazarliklar-basliyor-2-ayrilik-1-transfer-43432672",
       "moves": [
         {
           "team": "galatasaray",
@@ -736,13 +922,13 @@
       "id": "galatasaray-kislyak-kiralama-teklifi-2026-12-27",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-30",
-      "headlineTr": "İddia: Galatasaray, Matvey Kislyak için zorunlu satın alma opsiyonlu kiralama formülünü zorluyor",
-      "headlineEn": "Claim: Galatasaray push a loan with a mandatory purchase option for Matvey Kislyak",
-      "textTr": "Fanatik, 30 Aralık 2026 saat 08:55'te Galatasaray'ın CSKA Moskova forması giyen Matvey Kislyak için zorunlu satın alma opsiyonlu kiralama formülü üzerinde durduğunu yazdı. Habere göre oyuncu 5 maçta forma giyerse satış opsiyonu zorunlu olarak devreye girecek. CSKA'nın kapıyı 35 milyon eurodan açtığı, Galatasaray'ın ise yaklaşık 20 milyon euro limit belirlediği aktarıldı. Rus basınının gerçekleşme ihtimalini düşük gösterdiği kaydedildi. Bu bir basın iddiasıdır. Resmî anlaşma veya kulüp duyurusu yok.",
-      "textEn": "Fanatik reported at 08:55 on 30 December 2026 that Galatasaray were pursuing a loan with a mandatory purchase option for CSKA Moscow's Matvey Kislyak. The report said the purchase option would become obligatory if he played five matches. CSKA were reported to have opened talks at €35 million, while Galatasaray set a limit of about €20 million. Russian media were said to rate the chance of a deal as low. This is a press claim. There is no official agreement or club announcement.",
-      "sourceName": "Fanatik",
-      "sourceUrl": "https://www.fanatik.com.tr/galatasaray/galeri-galatasaraydan-matvey-kislyaka-ozel-formul-tum-sartlar-zorlaniyor-2650123",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Galatasaray, Matvey Kislyak için 20 milyon euro önerdi; CSKA 35 milyon istedi",
+      "headlineEn": "Claim: Galatasaray bid €20m for Matvey Kislyak; CSKA ask €35m",
+      "textTr": "Hürriyet, 31 Aralık 2026 saat 07:00'de Galatasaray'ın CSKA Moskova forması giyen Matvey Kislyak için 20 milyon euro önerdiğini, CSKA'nın ise 35 milyon euro istediğini yazdı. Bonservisin 3 taksitte ödenmesi veya zorunlu satın alma opsiyonlu kiralama seçeneklerinin masada olduğu, rakamı 30 milyon euronun altına indirme pazarlığının sürdüğü aktarıldı. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Hürriyet reported at 07:00 on 31 December 2026 that Galatasaray had offered €20 million for CSKA Moscow's Matvey Kislyak, while CSKA asked €35 million. The report said paying the fee in three instalments or a loan with a mandatory purchase option were on the table, and that talks continued to bring the fee below €30 million. This is a press claim. There is no official transfer.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/galatasarayda-kislyak-icin-pres-suruyor-43432586",
       "moves": [
         {
           "team": "galatasaray",
@@ -774,13 +960,13 @@
       "id": "besiktas-hadj-moussa-2026-12-26",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-29",
-      "headlineTr": "İddia: Beşiktaş, Anis Hadj Moussa ile prensipte anlaştığı öne sürüldü",
-      "headlineEn": "Claim: Beşiktaş reported to have agreed in principle with Anis Hadj Moussa",
-      "textTr": "Fanatik, 29 Aralık 2026 saat 06:59'da Beşiktaş'ın Feyenoordlu Anis Hadj Moussa ile prensipte anlaştığını ve oyuncuyla her konuda el sıkıştığını yazdı. Habere göre bonuslarla 25 milyon euroyu bulan ilk teklif Feyenoord tarafından geri çevrildi. Kulüplerden resmî transfer açıklaması yok.",
-      "textEn": "Fanatik reported at 06:59 on 29 December 2026 that Beşiktaş had agreed in principle with Feyenoord's Anis Hadj Moussa and shaken hands with the player on every point. The report said Feyenoord rejected a first bid that could reach €25 million with bonuses. There is no official transfer announcement from the clubs.",
-      "sourceName": "Fanatik",
-      "sourceUrl": "https://www.fanatik.com.tr/besiktas/galeri-hadj-moussa-koptu-geliyor-besiktas-cezayirli-yildizla-anlasti-insallah-son-mac-paylasimi-2649945",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Beşiktaş, Anis Hadj Moussa transferinde Feyenoord ile sona yaklaştı",
+      "headlineEn": "Claim: Beşiktaş near the end of talks with Feyenoord for Anis Hadj Moussa",
+      "textTr": "Habertürk, 31 Aralık 2026 saat 09:47'de Beşiktaş'ın oyuncuyla anlaştığını, Feyenoord ile pazarlıkta sona yaklaştığını, bonservisin 30 milyon euronun altına indiğini ve ödeme planının görüşüldüğünü yazdı. Resmî duyuru yoktur. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Habertürk reported at 09:47 on 31 December 2026 that Beşiktaş had agreed terms with the player, were close to the end of talks with Feyenoord, that the fee had fallen below €30 million and that a payment plan was being discussed. There is no official announcement. This is a press claim. There is no official transfer.",
+      "sourceName": "Habertürk",
+      "sourceUrl": "https://www.haberturk.com/spor/son-dakika-besiktas-anis-hadj-moussa-transferinde-sona-yaklasti-feyenoord-30-milyon-euronun-altina-indi-3939117",
       "moves": [
         {
           "team": "besiktas",
@@ -1991,13 +2177,13 @@
       "id": "galatasaray-sane-ocak-ayrilik-iddia-2026-11-23",
       "league": "super-lig",
       "status": "claim",
-      "date": "2026-12-28",
-      "headlineTr": "İddia: Galatasaray, Leroy Sané için gelecek teklifleri değerlendirmeye hazır",
-      "headlineEn": "Claim: Galatasaray ready to consider offers for Leroy Sané",
-      "textTr": "NTV Spor, 28 Aralık 2026 saat 11:54'te Milliyet'e dayanarak Galatasaray yönetiminin Leroy Sané için gelecek teklifleri değerlendirmeye hazır olduğunu yazdı. 8-10 milyon euro seviyesindeki tekliflerin yeterli olabileceğinin öne sürüldüğü aktarıldı. Kulüplerden resmî transfer açıklaması yok.",
-      "textEn": "NTV Spor reported at 11:54 on 28 December 2026, citing Milliyet, that Galatasaray's board was ready to consider offers for Leroy Sané. The report said bids in the €8-10 million range could be enough. There is no official transfer announcement from the clubs.",
-      "sourceName": "NTV Spor",
-      "sourceUrl": "https://www.ntvspor.net/futbol/galeri-galatasaray-singoda-zararina-satisa-razi-oldu-5-vedadan-toplam-60-milyon-euro-435490",
+      "date": "2026-12-31",
+      "headlineTr": "İddia: Leroy Sané gelen tekliflerden memnun değil, şimdilik Galatasaray'da kalmayı düşünüyor",
+      "headlineEn": "Claim: Leroy Sané is unhappy with current offers and is thinking of staying at Galatasaray for now",
+      "textTr": "Hürriyet, 31 Aralık 2026 saat 09:36'da Leroy Sané'nin gelen tekliflerden memnun olmadığını ve en azından şimdilik Galatasaray'da kalmayı düşündüğünü yazdı. Yönetimin ayrılığa sıcak baktığı da aktarıldı. İddia yalanlanmış değildir. Bu bir basın iddiasıdır. Resmî transfer yok.",
+      "textEn": "Hürriyet reported at 09:36 on 31 December 2026 that Leroy Sané was unhappy with the offers he had received and was thinking of staying at Galatasaray, at least for now. The report also said the board was open to a departure. The claim has not been denied. This is a press claim. There is no official transfer.",
+      "sourceName": "Hürriyet",
+      "sourceUrl": "https://www.hurriyet.com.tr/sporarena/galatasarayda-leroy-sane-krizi-43432688",
       "moves": [
         {
           "team": "galatasaray",
