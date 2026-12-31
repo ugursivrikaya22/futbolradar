@@ -201,7 +201,12 @@ export function leaguePageHtml(competition, { upcoming, results, standingsEntry,
   const url = view === "overview" ? `${DOMAIN}/lig/${competition.id}.html` : `${DOMAIN}/lig/${competition.id}/${view}.html`;
   const label = {fikstur:"Fikstür", "canli-skor":"Canlı Skor", "puan-durumu":"Puan Durumu"}[view] || "Fikstür, Sonuçlar ve Puan Durumu";
   const title = `${competition.name} — ${label} | FutbolRadar`;
-  const description = `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
+  const viewDescriptions = {
+    fikstur: `${competition.name} fikstürü: yaklaşan maçlar, maç saatleri ve son maç sonuçları. Doğrulanmış veriler FutbolRadar'da.`,
+    "canli-skor": `${competition.name} canlı skorları: devam eden ve bugün oynanacak maçları FutbolRadar'da takip edin.`,
+    "puan-durumu": `${competition.name} güncel puan durumu: takımların sıralaması ve ligdeki performansı. Doğrulanmış veriler FutbolRadar'da.`
+  };
+  const description = viewDescriptions[view] || `${competition.name} güncel fikstür, maç sonuçları${standingsEntry ? " ve puan durumu" : ""}. Doğrulanmış veriler FutbolRadar'da.`;
 
   const jsonLd = {
     "@context": "https://schema.org",
