@@ -76,7 +76,8 @@ await test("maç sayfası: tarih + saat; 48 saatten eski tabloda satır yok", ()
   const fresh = standingsSectionHtml(resolved(recent), ctx);
   assert.match(fresh, /data-standings-state="ok"/);
   assert.match(fresh, /<td>Bursaspor<\/td>/);
-  assert.match(fresh, /Son güncelleme: <time datetime="[^"]+">\d{2}\.\d{2}\.\d{4} \d{2}:\d{2} TSİ<\/time>/);
+  // tr-TR kısa tarih günü sıfırsız yazar (1.01.2027); ayın 1-9'unda da geçsin.
+  assert.match(fresh, /Son güncelleme: <time datetime="[^"]+">\d{1,2}\.\d{2}\.\d{4} \d{2}:\d{2} TSİ<\/time>/);
   const old = standingsSectionHtml(resolved(new Date(Date.now() - 72 * 3600000).toISOString()), ctx);
   assert.match(old, /data-standings-state="stale"/);
   assert.doesNotMatch(old, /<td>Bursaspor<\/td>/);
