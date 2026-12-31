@@ -589,6 +589,11 @@ export function previewPageHtml(model, locale, { layout, disambiguate = false } 
     model.links.home ? { label: names.home, title: names.home, href: model.links.home } : null,
     model.links.away ? { label: names.away, title: names.away, href: model.links.away } : null,
     model.links.standings ? { label: t.fullTable, title: model.competitionName[locale] || t.fullTable, href: model.links.standings } : null,
+    ...((model.links.columns || []).map((column) => ({
+      label: locale === "en" ? "Column" : "Köşe yazısı",
+      title: column.title,
+      href: `${base}${String(column.path).replace(/\.html$/, "")}`
+    }))),
     { label: t.calendar, title: t.calendar, href: `${base}${locale === "en" ? "en/matches" : "mac-takvimi"}` }
   ].filter(Boolean);
   const schema = previewSchema(model, locale, titles, canonical);

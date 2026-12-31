@@ -391,4 +391,23 @@ check("app.js: analiz kaydı yoksa 'bulunamadı' yerine kalıcı analiz bağlant
   assert.match(app, /\/data\/match-preview-index\.json/);
 });
 
+check("Espanyol–Barcelona resmî saat: 2 Ocak 2027 23:00 TSİ, eski adres 301", () => {
+  const { applyOfficialMatchFacts } = require("../services/officialMatchFacts.js");
+  const calendar = JSON.parse(fs.readFileSync(path.join(root, "data", "fixture-calendar.json"), "utf8"));
+  const row = calendar.matches.find((match) => match.homeTeam === "Espanyol" && match.awayTeam === "Barcelona" && String(match.kickoff || "").startsWith("2027-01-0"));
+  assert.ok(row, "Espanyol–Barcelona takvim kaydı olmalı");
+  applyOfficialMatchFacts([row]);
+  assert.equal(row.kickoff, "2027-01-02T23:00:00+03:00");
+  assert.equal(row.kickoffConfirmed, true);
+  assert.equal(row.venue, "RCDE Stadium");
+  assert.equal(row.referee, null);
+  const vercel = JSON.parse(fs.readFileSync(path.join(root, "vercel.json"), "utf8"));
+  const hit = (source, destination) => vercel.redirects.some((rule) => rule.source === source && rule.destination === destination && rule.permanent === true);
+  assert.ok(hit("/mac/espanyol-barcelona-3-ocak-2027", "/mac/espanyol-barcelona-2-ocak-2027"));
+  assert.ok(hit("/mac-onu-analiz/espanyol-barcelona-3-ocak-2027", "/mac-onu-analiz/espanyol-barcelona-2-ocak-2027"));
+  const banner = JSON.parse(fs.readFileSync(path.join(root, "data", "home-match-banner.json"), "utf8"));
+  assert.ok(banner.items.some((item) => item.url === "/mac/espanyol-barcelona-2-ocak-2027"));
+  assert.ok(!banner.items.some((item) => String(item.url || "").includes("espanyol-barcelona-3-ocak-2027")));
+});
+
 console.log(`[match-previews] ${passed} kontrol geçti.`);

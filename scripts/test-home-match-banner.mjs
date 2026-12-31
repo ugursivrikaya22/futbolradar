@@ -196,7 +196,8 @@ const espanyolHtml = renderHomeMatchBanner(selectHomeMatchBannerSchedule(data, a
 assert.match(espanyolHtml, /Bu akşam Espanyol – Barcelona/);
 assert.match(espanyolHtml, /Yarın Manchester City – Tottenham/);
 assert.match(espanyolHtml, /2 Ocak 2027 · 23\.00 TSİ · RCDE Stadium/);
-assert.match(espanyolHtml, /href="\.\/mac-onu-analiz\/espanyol-barcelona-3-ocak-2027">Maç önü analizi</);
+assert.match(espanyolHtml, /href="\.\/mac-onu-analiz\/espanyol-barcelona-2-ocak-2027">Maç önü analizi</);
+assert.match(espanyolHtml, /href="\.\/mac\/espanyol-barcelona-2-ocak-2027"/);
 assert.match(espanyolHtml, /href="https:\/\/www\.laliga\.com\/clubes\/rcd-espanyol\/proximos-partidos"/);
 assert.doesNotMatch(espanyolHtml, /Hakem:/);
 

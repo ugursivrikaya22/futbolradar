@@ -48,7 +48,13 @@ function targetsFor(relativePath) {
 
 function injectInto(file, block, problems) {
   const original = fs.readFileSync(file, "utf8");
-  const stripped = original.replace(BLOCK_RE, "");
+  // Köşe yazıları üreticisi eskiden işaretsiz tr/en/x-default basıyordu;
+  // enjektör de tr-TR bloğu ekleyince aynı sayfada iki hreflang kümesi
+  // kalıyordu. İşaretsiz alternate etiketleri de temizlenir; RSS alternate
+  // hreflang taşımadığı için durur.
+  const stripped = original
+    .replace(BLOCK_RE, "")
+    .replace(/[\t ]*<link rel="alternate" hreflang="[^"]+" href="[^"]+"\s*\/>\n?/g, "");
   if (!/<\/head>/i.test(stripped)) {
     problems.push(`${path.relative(root, file)}: <head> kapanışı yok, hreflang yazılamadı`);
     return { checked: true, updated: false };
