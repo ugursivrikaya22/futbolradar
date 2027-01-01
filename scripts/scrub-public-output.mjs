@@ -46,7 +46,7 @@ export const INTERNAL_TOP_DIRS = Object.freeze([
 /** Hiç taranmayan klasörler: araç dizinleri, ham veri, tarayıcıların yönlendirildiği kopya. */
 const SKIP_TOP_DIRS = new Set([
   ...INTERNAL_TOP_DIRS,
-  "data", "public", "veri", "node_modules", "work", "outputs",
+  "data", "public", "veri", "node_modules", "work", "outputs", "mobile",
   ".git", ".github", ".claude", ".cron", ".vercel", ".agents", ".codex", ".pnpm-store"
 ]);
 /** Kökte olup yayında sunulmayan dosyalar (vercel.json 404'e yönlendirir). */

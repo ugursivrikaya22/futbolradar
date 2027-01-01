@@ -1,0 +1,33 @@
+{
+  "appId": "com.futbolradar.app",
+  "appName": "FutbolRadar",
+  "webDir": "www",
+  "server": {
+    "url": "https://futbolradar.com/",
+    "allowNavigation": ["futbolradar.com", "www.futbolradar.com"],
+    "errorPath": "offline.html",
+    "cleartext": false
+  },
+  "appendUserAgent": "FutbolRadarApp",
+  "backgroundColor": "#071017",
+  "android": {
+    "allowMixedContent": false
+  },
+  "ios": {
+    "contentInset": "automatic",
+    "limitsNavigationsToAppBoundDomains": false
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1200,
+      "launchAutoHide": true,
+      "backgroundColor": "#071017",
+      "showSpinner": false
+    },
+    "StatusBar": {
+      "style": "DARK",
+      "backgroundColor": "#071017",
+      "overlaysWebView": false
+    }
+  }
+}

@@ -231,7 +231,7 @@ function sampleGeneratedHtml(dir, limit) {
 {
   const FORBIDDEN = ["chatgpt.site", "chatgpt.com", "openai.com", "oaiusercontent", "claude.site"];
   // Nested developer worktrees are separate checkouts, not published site content.
-  const skipDirs = new Set(["node_modules", ".git", ".worktrees", "public"]);
+  const skipDirs = new Set(["node_modules", ".git", ".worktrees", "public", "mobile"]);
   const hits = [];
 
   function walk(dir) {
