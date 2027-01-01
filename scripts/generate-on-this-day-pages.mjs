@@ -506,7 +506,10 @@ if (isMain) {
   const todayEvents = eventsFor(events, tm, td);
   const json = { _comment: "Türetilmiş dosya — scripts/generate-on-this-day-pages.mjs üretir; elle düzenlenmez.", today: result.today, monthDay: result.monthDay, path: `/${dayPath(tm, td)}`, count: todayEvents.length + result.entries.length, events: todayEvents.map(publicEvent), entries: result.entries };
   fs.writeFileSync(path.join(root, "data", "on-this-day-today.json"), JSON.stringify(json, null, 2) + "\n", "utf8");
-  writeBoth("tarihte-bugun.html", renderDayPage({ month: tm, day: td, events: todayEvents, matches: result.entries, canonicalPath: "tarihte-bugun", base: "./", isToday: true, resolve, filled }));
+  // Yıl değişince (1 Ocak) geçen yılın maçları da listeye girer; rapor sayfası
+  // depoda olmayan maça bağlantı yazılmaz (EN tarafındaki hasEnReport ile aynı kural).
+  const withTrReport = (list) => list.map((m) => (m.reportPage && !fs.existsSync(path.join(root, m.reportPage)) ? { ...m, reportPage: null } : m));
+  writeBoth("tarihte-bugun.html", renderDayPage({ month: tm, day: td, events: todayEvents, matches: withTrReport(result.entries), canonicalPath: "tarihte-bugun", base: "./", isToday: true, resolve, filled }));
   const hasEnReport = (reportPage) => fs.existsSync(path.join(root, "en", "match-report", path.basename(reportPage)));
   writeBoth("en/on-this-day.html", renderDayPageEn({ month: tm, day: td, events: todayEvents, matches: result.entries, canonicalPath: "en/on-this-day", base: "../", isToday: true, hasEnReport, resolve, filled: filledEn }));
   const sitemapUrls = [];
@@ -518,7 +521,7 @@ if (isMain) {
   for (const { month, day } of allDays()) {
     const dayEvents = eventsFor(events, month, day);
     const matches = byDay.get(mdKey(month, day)) || [];
-    writeBoth(`${dayPath(month, day)}.html`, renderDayPage({ month, day, events: dayEvents, matches, canonicalPath: dayPath(month, day), base: "../", resolve }));
+    writeBoth(`${dayPath(month, day)}.html`, renderDayPage({ month, day, events: dayEvents, matches: withTrReport(matches), canonicalPath: dayPath(month, day), base: "../", resolve }));
     removeLegacy(`${legacyDayPath(month, day)}.html`);
     if (dayEvents.length + matches.length) {
       indexed += 1;
