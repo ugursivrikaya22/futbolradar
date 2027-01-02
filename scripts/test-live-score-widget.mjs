@@ -103,7 +103,7 @@ assert.match(fHtml, /21 Kasım 2026 Cumartesi, 16\.00 TSİ/);
 assert.match(fHtml, /Veri: API-Football/);
 assert.match(fHtml, /Hakem: Ali Şansalan \(Kaynak: <a href="https:\/\/www\.aa\.com\.tr\/[^"]+" target="_blank" rel="nofollow noopener noreferrer">Anadolu Ajansı<\/a>\)/);
 assert.match(fHtml, /Stat: Başakşehir Fatih Terim Stadı \(Kaynak: <a href="https:\/\/www\.aa\.com\.tr\//);
-assert.match(fHtml, /data-lsw-endpoint="\/api\/matches\?league=203"/, "mevcut uç nokta, yeni API yok");
+assert.match(fHtml, /data-lsw-endpoint="\/api\/matches"/, "mevcut uç nokta (tüm ligler), yeni API yok");
 assert.match(fHtml, /<script src="\/live-score-widget\.js" defer><\/script>/);
 const scripts = fHtml.match(/<script\b[^>]*>/g) || [];
 assert.ok(scripts.every((s) => /defer/.test(s) || /application\/ld\+json/.test(s)), "bloklayan betik yok");
