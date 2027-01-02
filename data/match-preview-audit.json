@@ -2,17 +2,8 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2027-01-02T16:40:30.478Z",
+  "checkedAt": "2027-01-02T17:40:46.123Z",
   "matches": [
-    {
-      "key": "bournemouth-aston-villa-2-ocak-2027",
-      "slug": "bournemouth-aston-villa-2-ocak-2027",
-      "kickoff": "2027-01-02T20:30:00+03:00",
-      "competitionId": "premier-league",
-      "expectedPhase": "final",
-      "status": "stale-phase",
-      "inRegistry": false
-    },
     {
       "key": "as-roma-frosinone-3-ocak-2027",
       "slug": "as-roma-frosinone-3-ocak-2027",
@@ -221,33 +212,8 @@
       "inRegistry": false
     }
   ],
-  "pending": [
-    {
-      "key": "bournemouth-aston-villa-2-ocak-2027",
-      "reason": "stale-phase",
-      "problems": [
-        "stale-phase:tr:early->final",
-        "stale-phase:en:early->final"
-      ],
-      "hour": "2027-01-02T16"
-    }
-  ],
-  "failures": [
-    {
-      "key": "bournemouth-aston-villa-2-ocak-2027",
-      "slug": "bournemouth-aston-villa-2-ocak-2027",
-      "kickoff": "2027-01-02T20:30:00+03:00",
-      "competitionId": "premier-league",
-      "reason": "stale-phase",
-      "problems": [
-        "stale-phase:tr:early->final",
-        "stale-phase:en:early->final"
-      ],
-      "firstSeenAt": "2027-01-02T15:41:00.513Z",
-      "lastSeenAt": "2027-01-02T16:40:30.478Z",
-      "attempts": 2
-    }
-  ],
+  "pending": [],
+  "failures": [],
   "log": [
     {
       "at": "2027-01-02T07:40:43.338Z",
@@ -467,6 +433,11 @@
     {
       "at": "2027-01-02T15:41:00.513Z",
       "key": "sunderland-hull-city-2-ocak-2027",
+      "event": "resolved"
+    },
+    {
+      "at": "2027-01-02T17:40:46.123Z",
+      "key": "bournemouth-aston-villa-2-ocak-2027",
       "event": "resolved"
     }
   ],
