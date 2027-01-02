@@ -24,7 +24,7 @@ import { createRequire } from "node:module";
 import { pathToFileURL } from "node:url";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { ROBOTS_INDEX } from "./lib/robots.mjs";
-import { columnTeams, matchPageFor, teamStandingsLink } from "./lib/clusterLinks.mjs";
+import { columnTeams, columnTeamPages, matchPageFor, teamStandingsLink } from "./lib/clusterLinks.mjs";
 import { enCoverPngPath, enCoverSvgPath } from "./lib/enShareCard.mjs";
 
 const root = process.cwd();
@@ -387,21 +387,49 @@ function schemaAuthorType(name) {
  * veriyle eşleşen sayfalar (bkz. scripts/lib/clusterLinks.mjs).
  */
 function clusterLinksHtml(column, locale, base) {
-  if (locale === "en") return "";
-  const teams = columnTeams(column);
-  if (!teams.length) return "";
+  const superLigTeams = columnTeams(column);
+  const teamPages = columnTeamPages(column);
+  const pair = superLigTeams.length >= 2
+    ? [superLigTeams[0].name, superLigTeams[1].name]
+    : (teamPages.length >= 2 ? [teamPages[0].team, teamPages[1].team] : []);
+  const around = (column.sportsEvent && column.sportsEvent.startDate) || column.date;
   const links = [];
-  if (teams.length >= 2) {
-    const match = matchPageFor(teams[0].name, teams[1].name, column.date);
-    if (match) links.push({ href: `${base}${match.path}`, text: `${match.title}: skor, istatistikler ve kadrolar` });
+  if (pair.length >= 2) {
+    const match = matchPageFor(pair[0], pair[1], around);
+    if (match) {
+      const matchHref = locale === "en" ? match.enPath : match.path;
+      const previewHref = locale === "en" ? match.enPreviewPath : match.previewPath;
+      if (matchHref && fs.existsSync(path.join(process.cwd(), `${matchHref}.html`))) {
+        links.push({ href: `${base}${matchHref}`, text: locale === "en" ? `${match.title}: score, stats and line-ups` : `${match.title}: skor, istatistikler ve kadrolar` });
+      }
+      if (previewHref && fs.existsSync(path.join(process.cwd(), `${previewHref}.html`))) {
+        links.push({ href: `${base}${previewHref}`, text: locale === "en" ? "Match preview" : "Maç önü analizi" });
+      }
+    }
   }
-  for (const team of teams.slice(0, 3)) {
-    const standing = teamStandingsLink(team.name);
-    if (standing) links.push({ href: `${base}${standing.path}`, text: `${standing.title} ve kalan maçlar` });
+  for (const team of teamPages.slice(0, 3)) {
+    const teamFile = locale === "en" ? `en/team/${team.path.split("/").pop()}.html` : `${team.path}.html`;
+    if (fs.existsSync(path.join(process.cwd(), teamFile))) {
+      links.push({
+        href: `${base}${locale === "en" ? teamFile.replace(/\.html$/, "") : team.path}`,
+        text: locale === "en" ? `${team.team} team page` : team.title
+      });
+    }
   }
-  if (fs.existsSync(path.join(process.cwd(), "super-lig-puan-durumu.html"))) links.push({ href: `${base}super-lig-puan-durumu`, text: "Süper Lig puan durumu (tam tablo)" });
+  if (locale !== "en") {
+    for (const team of superLigTeams.slice(0, 3)) {
+      const standing = teamStandingsLink(team.name);
+      if (standing) links.push({ href: `${base}${standing.path}`, text: `${standing.title} ve kalan maçlar` });
+    }
+    if (superLigTeams.length && fs.existsSync(path.join(process.cwd(), "super-lig-puan-durumu.html"))) {
+      links.push({ href: `${base}super-lig-puan-durumu`, text: "Süper Lig puan durumu (tam tablo)" });
+    }
+  }
   if (!links.length) return "";
-  return `<nav class="article-sources column-cluster-links" aria-labelledby="column-cluster-title"><h2 id="column-cluster-title">Bu yazıyla ilgili maç ve puan durumu</h2><ul>${links.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a></li>`).join("")}</ul></nav>`;
+  const seen = new Set();
+  const unique = links.filter((link) => (seen.has(link.href) ? false : (seen.add(link.href), true)));
+  const title = locale === "en" ? "Match, preview and team pages" : "Bu yazıyla ilgili maç ve puan durumu";
+  return `<nav class="article-sources column-cluster-links" aria-labelledby="column-cluster-title"><h2 id="column-cluster-title">${title}</h2><ul>${unique.map((link) => `<li><a href="${escapeHtml(link.href)}">${escapeHtml(link.text)}</a></li>`).join("")}</ul></nav>`;
 }
 
 /**
@@ -627,9 +655,11 @@ export function columnPageHtml(column, locale = "tr") {
     <title>${escapeHtml(pageTitle)}</title>
     <meta name="description" content="${escapeHtml(pageDescription)}" />${column.keywords && column.keywords.length ? `\n    <meta name="keywords" content="${escapeHtml(column.keywords.join(", "))}" />` : ""}
     <link rel="canonical" href="${escapeHtml(url)}" />
-    ${column.counterpartPath ? `<link rel="alternate" hreflang="tr" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />
+    ${column.counterpartPath ? `<!-- hreflang:start -->
+    <link rel="alternate" hreflang="tr-TR" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />
     <link rel="alternate" hreflang="en" href="${escapeHtml(publicUrl(locale === "en" ? column.path : column.counterpartPath))}" />
-    <link rel="alternate" hreflang="x-default" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />` : ""}
+    <link rel="alternate" hreflang="x-default" href="${escapeHtml(publicUrl(locale === "tr" ? column.path : column.counterpartPath))}" />
+    <!-- hreflang:end -->` : ""}
     <meta name="robots" content="${ROBOTS_INDEX}" />
     <meta name="theme-color" content="#0b8f5a" />
     <meta property="og:type" content="article" />
@@ -815,7 +845,13 @@ function writeRouteMap(englishColumns) {
   const kept = (Array.isArray(existing) ? existing : []).filter((row) => row && row.kind !== "column");
   const pairs = englishColumns
     .filter((column) => column.counterpartPath)
-    .map((column) => ({ kind: "column", tr: column.counterpartPath, en: column.path }));
+    .map((column) => ({
+      kind: "column",
+      tr: column.counterpartPath,
+      en: column.path,
+      trUrl: publicUrl(column.counterpartPath),
+      enUrl: publicUrl(column.path)
+    }));
   const serialized = `${JSON.stringify([...kept, ...pairs], null, 2)}\n`;
   if (!fs.existsSync(mapPath) || fs.readFileSync(mapPath, "utf8") !== serialized) {
     fs.writeFileSync(mapPath, serialized, "utf8");

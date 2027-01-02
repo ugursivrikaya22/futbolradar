@@ -144,6 +144,7 @@ const { cupDescriptionEn, cupMatchSectionsHtml, cupTitlesEn, roundNameEn, roundN
 const { broadcastLabel: broadcastLabelFor } = require("../services/displayLabels.js");
 const { CONFIRMED_FIXTURE_STATUSES } = require("../services/superLigFixtureService.js");
 const freeResults = require("../services/freeMatchResults.js");
+const { applyOfficialMatchFacts, loadFacts, findFactForMatch } = require("../services/officialMatchFacts.js");
 
 const CHECK_ONLY = process.argv.includes("--check");
 // Targeted regeneration never prunes pages or rewrites the global registry/sitemap.
@@ -187,6 +188,7 @@ function readJson(relative, fallback) {
 
 const calendar = readJson("data/fixture-calendar.json", { matches: [] });
 const calendarMatches = Array.isArray(calendar.matches) ? calendar.matches : [];
+applyOfficialMatchFacts(calendarMatches);
 const fixtures = readJson("data/super-lig-fixtures.json", { rounds: [] });
 // Ev sahası kayıtları (stat + şehir) — SportsEvent konum adresi için.
 const venueSources = loadTeamSources(root);
@@ -503,6 +505,7 @@ function toCandidate(record, source) {
     rawHomeTeam: record.homeTeam,
     rawAwayTeam: record.awayTeam,
     kickoff: record.kickoff,
+    kickoffConfirmed: record.kickoffConfirmed,
     competitionId: eligibility.competitionId,
     league: record.league || record.competition || competitionNameFor(eligibility.competitionId, ""),
     round: record.round ?? null,
@@ -635,6 +638,14 @@ function mergeCandidate(entry, candidate) {
     entry.kickoff = candidate.kickoff || entry.kickoff;
     entry.primarySource = candidate.source;
   }
+  // Resmî saat doğrulandıysa TBD yer tutucusu sayfada kalmaz.
+  if (candidate.kickoffConfirmed === true && (priority >= entryPriority || entry.kickoffConfirmed !== true)) {
+    entry.kickoff = candidate.kickoff || entry.kickoff;
+    entry.kickoffConfirmed = true;
+    if (candidate.providerStatus && candidate.providerStatus !== "TBD") entry.providerStatus = candidate.providerStatus;
+  } else if (candidate.kickoffConfirmed === false && entry.kickoffConfirmed !== true) {
+    entry.kickoffConfirmed = false;
+  }
   if (!entry.venue && candidate.venue) entry.venue = candidate.venue;
   else if (candidate.venue && priority >= entryPriority && candidate.source !== "fixture") entry.venue = candidate.venue;
   if (candidate.referee && (priority >= entryPriority || !entry.referee)) entry.referee = candidate.referee;
@@ -718,6 +729,7 @@ function newEntry(candidate) {
     homeTeam: candidate.homeTeam,
     awayTeam: candidate.awayTeam,
     kickoff: candidate.kickoff,
+    kickoffConfirmed: candidate.kickoffConfirmed,
     competitionId: candidate.competitionId,
     league: candidate.league,
     round: candidate.round,
@@ -827,6 +839,42 @@ function mergeRegistry(registry, candidates) {
     }
   }
   return { added, updated };
+}
+
+/**
+ * YER TUTUCU GÜNLE AÇILMIŞ ADRES, RESMÎ GÜNE TAŞINIR.
+ *
+ * Slug ilk üretimde kilitlenir; ertelemede adres değişmez. Ama TBD yer
+ * tutucusu gerçek gün değildir. Resmî kaynak günü netleştirince kanonik
+ * adres yeni güne alınır; eski adres vercel.json'da 301 kalır.
+ */
+function realignOfficialDateSlugs(registry) {
+  const facts = loadFacts();
+  let moved = 0;
+  for (const entry of registry.pages) {
+    const fact = findFactForMatch(entry, facts);
+    if (!fact || !fact.realignSlug) continue;
+    const nextSlug = trSlugFor(entry.homeTeam, entry.awayTeam, fact.kickoff);
+    const nextEn = enSlugFor(entry.homeTeam, entry.awayTeam, fact.kickoff);
+    if (!nextSlug || !nextEn) continue;
+    entry.kickoff = fact.kickoff;
+    entry.kickoffConfirmed = true;
+    if (fact.providerStatus) entry.providerStatus = fact.providerStatus;
+    if (fact.venue) entry.venue = fact.venue;
+    entry.identity = identityOf(entry) || entry.identity;
+    if (entry.slug !== nextSlug) {
+      const previous = new Set([...(entry.previousSlugs || []), entry.slug, ...(fact.previousSlugs || [])].filter((slug) => slug && slug !== nextSlug));
+      entry.previousSlugs = [...previous];
+      entry.slug = nextSlug;
+      moved += 1;
+    }
+    if (entry.enSlug !== nextEn) {
+      const previousEn = new Set([...(entry.previousEnSlugs || []), entry.enSlug, ...(fact.previousEnSlugs || [])].filter((slug) => slug && slug !== nextEn));
+      entry.previousEnSlugs = [...previousEn];
+      entry.enSlug = nextEn;
+    }
+  }
+  return moved;
 }
 
 /**
@@ -1744,10 +1792,12 @@ function pageHtml(entry, locale, options) {
     league.standings ? { kicker: text.leagueStandings, title: competitionLabel(competitionName, locale), href: league.standings } : null,
     // KÜME BAĞLANTISI: iki takımdan birini etiketleyen köşe yazıları (en
     // fazla 2; bu maça yazılmış olan önce). Bağlantı metni yazının başlığı.
+    ...columnsForMatch({ matchId: detail.naturalId, homeTeam: entry.homeTeam, awayTeam: entry.awayTeam, date: String(entry.kickoff || "").slice(0, 10), locale })
+      .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${String(column.path).replace(/\.html$/, "")}` })),
     ...columnsForTeams([entry.homeTeam, entry.awayTeam], { limit: 6, locale })
       .sort((a, b) => Number(Boolean(b.matchId && b.matchId === detail.naturalId)) - Number(Boolean(a.matchId && a.matchId === detail.naturalId)))
       .slice(0, 2)
-      .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${column.path}` })),
+      .map((column) => ({ kicker: locale === "en" ? "Column" : "Köşe yazısı", title: column.title, href: `${base}${String(column.path).replace(/\.html$/, "")}` })),
     league.league ? { kicker: locale === "en" ? (["turkiye-kupasi", "turkcell-super-kupa"].includes(entry.competitionId) ? "Cup" : "League") : entry.competitionId === "turkcell-super-kupa" ? "Kupa" : "Lig", title: entry.competitionId === "turkiye-kupasi" && locale === "en" ? "Turkish Cup 2026-27: fixtures, results & TV" : competitionLabel(competitionName, locale), href: league.league } : null,
     // Süper Lig maçından Tahmin Ligi'ne iç bağlantı (yalnızca Türkçe sayfa var).
     locale === "tr" && entry.competitionId === "super-lig"
@@ -2031,6 +2081,8 @@ const registry = loadRegistry();
 registry.pages = registry.pages.filter(entry => !RETIRED_MATCH_SLUGS.has(entry.slug));
 const candidates = collectCandidates();
 const { added, updated } = mergeRegistry(registry, candidates);
+const realigned = realignOfficialDateSlugs(registry);
+if (realigned) console.log(`[match-seo] resmî tarih nedeniyle ${realigned} adres güncellendi`);
 const freeResultsApplied = applyFreeResults(registry);
 
 const bySlug = new Map(registry.pages.map((entry) => [entry.slug, entry]));
@@ -2348,7 +2400,16 @@ function previewLinksFor(entry, locale) {
     matchCanonical: locale === "en" ? enPageUrl(entry.enSlug) : trPageUrl(entry.slug),
     home: teamLinks(entry.homeTeam, locale, base).page,
     away: teamLinks(entry.awayTeam, locale, base).page,
-    standings: league.standings
+    standings: league.standings,
+    columns: columnsForMatch({
+      homeTeam: entry.homeTeam,
+      awayTeam: entry.awayTeam,
+      date: String(entry.kickoff || "").slice(0, 10),
+      locale
+    }).map((column) => ({
+      path: String(column.path).replace(/\.html$/, ""),
+      title: column.title
+    }))
   };
 }
 
