@@ -280,7 +280,7 @@ ${rowsHtml}
   </body>
 </html>`;
 
-  return { file, html, indexable };
+  return { file, html, indexable, syncedAt: fullTeam.lastStandingsSyncedAt || fullTeam.lastProviderSeenAt || null };
 }
 
 const sorted = standingsWithResults().slice().sort((left, right) => Number(left.rank || 0) - Number(right.rank || 0));
@@ -305,31 +305,50 @@ for (const team of TEAMS) {
   const mirror = path.join(root, "public", page.file);
   if (fs.existsSync(path.dirname(mirror))) fs.writeFileSync(mirror, page.html, "utf8");
   // noindex sayfa site haritasına girmez (ince içerik koruması).
-  if (page.indexable) written.push(page.file);
+  if (page.indexable) written.push({ file: page.file, syncedAt: page.syncedAt });
   console.log(`[team-standings-pages] ${page.file} üretildi.`);
+}
+
+function istanbulDate(date) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul", year: "numeric", month: "2-digit", day: "2-digit" }).format(date);
 }
 
 const sitemapPath = path.join(root, "sitemap.xml");
 if (fs.existsSync(sitemapPath)) {
   let xml = fs.readFileSync(sitemapPath, "utf8");
-  const stamp = new Date().toISOString().slice(0, 10);
+  const today = istanbulDate(new Date());
   let added = 0;
+  let refreshed = 0;
 
-  for (const file of written) {
+  for (const { file, syncedAt } of written) {
+    // LASTMOD = SON TABLO SENKRONU. Sayfanın başlığı ve "kaçıncı sırada"
+    // cevabı her senkronda değişiyor; site haritası eski tarihi bildirirse
+    // arama motoru eski başlığı ("4. Sıra, 16 Puan") göstermeye devam ediyor.
+    // Tarih senkron zamanından (İstanbul günü) gelir, derleme anından değil.
+    const parsed = syncedAt ? new Date(syncedAt) : null;
+    const stamp = parsed && !Number.isNaN(parsed.getTime()) ? istanbulDate(parsed) : today;
     // Site haritası KANONİK adresi listeler. Daha önce `.html`li adres
     // yazılmıştı; bırakılsaydı harita kanonik olmayan bir adres gösterirdi.
     const legacy = `${DOMAIN}/${file}`;
     const loc = `${DOMAIN}/${file.replace(/\.html$/, "")}`;
     xml = xml.replace(new RegExp(`\\s*<url>\\s*<loc>${legacy.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</loc>[\\s\\S]*?</url>`), "");
-    if (xml.includes(`<loc>${loc}</loc>`)) continue;
+    if (xml.includes(`<loc>${loc}</loc>`)) {
+      const entry = new RegExp(`(<url>\\s*<loc>${loc.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}</loc>\\s*<lastmod>)([^<]*)(</lastmod>)`);
+      const current = (entry.exec(xml) || [])[2];
+      if (current !== undefined && current < stamp) {
+        xml = xml.replace(entry, `$1${stamp}$3`);
+        refreshed += 1;
+      }
+      continue;
+    }
     xml = xml.replace("</urlset>", `  <url>\n    <loc>${loc}</loc>\n    <lastmod>${stamp}</lastmod>\n    <changefreq>daily</changefreq>\n    <priority>0.8</priority>\n  </url>\n</urlset>`);
     added += 1;
   }
 
-  if (added) {
+  if (added || refreshed) {
     fs.writeFileSync(sitemapPath, xml, "utf8");
     const publicSitemap = path.join(root, "public", "sitemap.xml");
     if (fs.existsSync(publicSitemap)) fs.writeFileSync(publicSitemap, xml, "utf8");
   }
-  console.log(`[team-standings-pages] sitemap: ${added} yeni URL eklendi.`);
+  console.log(`[team-standings-pages] sitemap: ${added} yeni URL eklendi, ${refreshed} lastmod tablo senkronuna çekildi.`);
 }
