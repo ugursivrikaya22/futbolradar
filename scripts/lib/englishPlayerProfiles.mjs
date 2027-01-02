@@ -53,7 +53,8 @@ export function stripHreflangAlternates(html) {
  * KIYAS BAĞLANTISI YALNIZCA ÜRETİLEN SAYFAYA.
  *
  * Korunan (önceki koşudan kalan) EN sayfası, taze veride artık üretilmeyen
- * `karsilastirma/<slug>.html` sayfalarına bağlanabiliyor; tam derlemede
+ * `karsilastirma/<slug>.html` ya da `en/compare/<slug>.html` sayfalarına
+ * bağlanabiliyor; tam derlemede
  * bağlantı denetimi bunları kırık hedef olarak raporluyordu. Üreticinin
  * kümesinde olmayan her kıyas bağlantısı karşılaştırma seçicisine çevrilir.
  *
@@ -62,7 +63,11 @@ export function stripHreflangAlternates(html) {
  * @param {string} fallbackHref örn. "../../oyuncu-karsilastir.html"
  */
 export function rewriteUnbuiltComparisonLinks(html, builtSlugs, fallbackHref) {
-  return html.replace(/href="((?:\.\.\/)*|\/)karsilastirma\/([^"\/]+?)\.html"/g, (match, _prefix, slug) =>
+  // Korunan sayfa önceki koşuda İngilizce kıyasa çevrilmiş olabilir
+  // (`../compare/<slug>.html`, bkz. generate-en-player-comparison-pages):
+  // o bağlantılar da aynı kümeye göre denetlenir. Eşleşen İngilizce sayfa
+  // ancak Türkçe eşi üretildiyse yazıldığı için küme ikisi için de aynıdır.
+  return html.replace(/href="((?:\.\.\/)*|\/)(?:karsilastirma|compare)\/([^"\/]+?)\.html"/g, (match, _prefix, slug) =>
     (builtSlugs.has(slug) ? match : `href="${fallbackHref}"`));
 }
 
