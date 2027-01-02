@@ -19,6 +19,8 @@ import { STANDINGS_LEAGUES, TR_PAGE_ORDER, EN_PAGE_ORDER } from "./lib/standings
 const root = process.cwd();
 const require = createRequire(import.meta.url);
 const { publicPlayerView } = require("../services/cardCredibility.js");
+const { annotateDuplicates } = require("../services/duplicatePlayerService.js");
+const { getPlayers } = require("../services/playerService.js");
 /**
  * Oyuncu adresleri tek çözücüden okunur. Kimlikten yol türetmek, oyuncu
  * tam isimli adrese taşındığı anda var olmayan bir dosyaya işaret ediyor.
@@ -112,11 +114,26 @@ const EXTRA_PAGES = [
 const items = [];
 const seen = new Set();
 
+/**
+ * Bağlantı hedefi diskte var mı?
+ *
+ * Oyuncu sonuçları kanonik (uzantısız) adresle girer: `futbolcu/<ad>`.
+ * Dosya `futbolcu/<ad>.html` olarak yazıldığı için yalnızca yolun kendisine
+ * bakmak, tam isimli adrese taşınan HER oyuncuyu (Kerem Aktürkoğlu, Arda
+ * Güler ...) aramadan sessizce düşürüyordu. Uzantısız yol, `.html` eşi
+ * varsa geçerli sayılır (Vercel o adresi aynı dosyaya çözer).
+ */
+function hrefTargetExists(href) {
+  const target = String(href).split("?")[0].split("#")[0];
+  if (fs.existsSync(path.join(root, target))) return true;
+  return !path.extname(target) && fs.existsSync(path.join(root, `${target}.html`));
+}
+
 function push(entry) {
   if (!entry || !entry.href || seen.has(entry.href)) {
     return;
   }
-  if (!fs.existsSync(path.join(root, entry.href.split("?")[0].split("#")[0]))) {
+  if (!hrefTargetExists(entry.href)) {
     return;
   }
   seen.add(entry.href);
@@ -279,8 +296,16 @@ if (!teamPageExists) {
   }
 }
 
-for (const player of asArray(readJson("players.json"), "players")) {
-  if (!player || !player.id || !player.name) {
+// Kopya kayıtların kendi sayfası yok; kanonik sayfaya yönlenirler
+// (services/duplicatePlayerService.js). Dizine yalnızca kanonik kayıt girer,
+// yoksa aynı oyuncu aramada iki kez ve biri ölü adresle görünür.
+const indexedPlayers = asArray(readJson("players.json"), "players");
+const duplicatePlayerIds = new Set(
+  annotateDuplicates(getPlayers(indexedPlayers)).filter((item) => item.isDuplicate).map((item) => item.id)
+);
+
+for (const player of indexedPlayers) {
+  if (!player || !player.id || !player.name || duplicatePlayerIds.has(player.id)) {
     continue;
   }
   const href = playerUrls.playerCanonicalHref(player.id, "");
