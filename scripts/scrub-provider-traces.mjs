@@ -78,7 +78,9 @@ function* walk(dir) {
     if (SKIP_DIRS.has(name) && dir === root) continue;
     if (name === "node_modules" || name === ".git") continue;
     const full = path.join(dir, name);
-    const stat = fs.statSync(full);
+    // Bağlantıyı izleme: mobile/ altındaki Capacitor kısayolu node_modules yokken boşa çıkar ve statSync hata verir.
+    const stat = fs.lstatSync(full);
+    if (stat.isSymbolicLink()) continue;
     if (stat.isDirectory()) yield* walk(full);
     else yield full;
   }
