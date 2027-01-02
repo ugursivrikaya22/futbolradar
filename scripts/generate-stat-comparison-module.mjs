@@ -2,7 +2,8 @@
  * KAYNAKLI OYUNCU KARŞILAŞTIRMA SAYFALARI.
  *
  * data/comparison-module/players/*.json okur. Sayı uydurmaz: null olan
- * alan arayüzde "Veri yok" olur. Çift adresleri alfabetik slug sırasıdır;
+ * alan arayüzde "Kaynakta yok" olur ("Veri yok" ham yer tutucusu site
+ * genelinde yasak: scripts/test-no-data-copy.mjs). Çift adresleri alfabetik slug sırasıdır;
  * ters sıra vercel.json içinde 301 ile kanoniğe gider.
  *
  * Mevcut kıyas üreticisinin sildiği dosyalar `data-fr-module` ile korunur.
@@ -93,7 +94,7 @@ function escapeHtml(value) {
 }
 
 function show(value, suffix = "") {
-  if (value == null || value === "") return `<span class="cmp-missing">Veri yok</span>`;
+  if (value == null || value === "") return `<span class="cmp-missing">Kaynakta yok</span>`;
   return escapeHtml(`${value}${suffix}`);
 }
 
@@ -236,7 +237,7 @@ function analysis(left, right) {
       ? cmpNumber(`xA (${left.technical.xaScope || "aynı kapsam"})`, left.technical.xa, right.technical.xa)
       : ""
   ].filter(Boolean);
-  if (!lines.length) return ["Karşılaştırmalık sayı yok. Eksik alanlar Veri yok olarak bırakıldı."];
+  if (!lines.length) return ["Karşılaştırmalık sayı yok. Eksik alanlar kaynakta yer almadığı için boş bırakıldı."];
   return lines;
 }
 
@@ -253,7 +254,7 @@ function radarMetrics(left, right) {
 
 function radarSvg(metrics) {
   if (metrics.length < 3) {
-    return `<p class="cmp-missing">Radar için iki oyuncuda da dolu olan en az üç metrik yok. Veri yok.</p>`;
+    return `<p class="cmp-missing">Radar için iki oyuncuda da dolu olan en az üç metrik yok.</p>`;
   }
   const cx = 140;
   const cy = 132;
@@ -307,14 +308,14 @@ function barRow(label, left, right) {
   const max = Math.max(Number(left) || 0, Number(right) || 0, 1);
   const width = (value) => (value == null ? 0 : Math.max(4, Math.round((Number(value) / max) * 100)));
   return `<div class="cmp-bar">
-    <div class="cmp-bar-label"><span>${escapeHtml(label)}</span><span>${left == null ? "Veri yok" : escapeHtml(left)} · ${right == null ? "Veri yok" : escapeHtml(right)}</span></div>
+    <div class="cmp-bar-label"><span>${escapeHtml(label)}</span><span>${left == null ? "Kaynakta yok" : escapeHtml(left)} · ${right == null ? "Kaynakta yok" : escapeHtml(right)}</span></div>
     <div class="cmp-track"><span><i style="width:${width(left)}%"></i></span><span><i style="width:${width(right)}%"></i></span></div>
   </div>`;
 }
 
 function timeline(player) {
   const stints = [...(player.careerClubs?.stints || [])].sort((a, b) => String(b.from || "").localeCompare(String(a.from || "")));
-  if (!stints.length) return `<p class="cmp-missing">Veri yok</p>`;
+  if (!stints.length) return `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`;
   return `<ol class="cmp-timeline">${stints.map((stint) => {
     const shirts = Array.isArray(stint.shirtNumbers) && stint.shirtNumbers.length ? stint.shirtNumbers.join(", ") : null;
     const when = [stint.seasonJoined, stint.seasonLeft].filter(Boolean).join(" – ") || [stint.from, stint.until || "devam"].filter(Boolean).join(" – ");
@@ -326,15 +327,15 @@ function timeline(player) {
       <strong>${show(stint.club)}</strong>
       <div>${show(when)}</div>
       <div>Forma no: ${show(shirts)} · Lig/yarışma: ${show(stint.competition)}</div>
-      <div>${flags ? escapeHtml(flags) : `<span class="cmp-missing">Kiralık / altyapı ayrımı: Veri yok</span>`}</div>
+      <div>${flags ? escapeHtml(flags) : `<span class="cmp-missing">Kiralık / altyapı ayrımı kaynakta yok</span>`}</div>
     </li>`;
   }).join("")}</ol>`;
 }
 
 function sources(blocks) {
   const rows = blocks.filter((block) => block && block.sourceUrl);
-  if (!rows.length) return `<p class="cmp-missing">Veri yok</p>`;
-  return `<ul class="cmp-sources">${rows.map((block) => `<li><a href="${escapeHtml(block.sourceUrl)}" rel="nofollow noopener">${escapeHtml(block.label)}</a> · ${escapeHtml(dateLabel(block.retrievedAt) || "Veri yok")}</li>`).join("")}</ul>`;
+  if (!rows.length) return `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`;
+  return `<ul class="cmp-sources">${rows.map((block) => `<li><a href="${escapeHtml(block.sourceUrl)}" rel="nofollow noopener">${escapeHtml(block.label)}</a> · ${escapeHtml(dateLabel(block.retrievedAt) || "tarih belirtilmemiş")}</li>`).join("")}</ul>`;
 }
 
 function playerSources(player) {
@@ -448,7 +449,7 @@ function personNode(player, url) {
 
 function seasonTable(player) {
   const rows = player.seasons?.rows || [];
-  if (!rows.length) return `<p class="cmp-missing">Veri yok</p>`;
+  if (!rows.length) return `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`;
   return `<div class="cmp-table-wrap"><table class="cmp-table"><thead><tr><th>Sezon</th><th>Yarışma</th><th>Maç</th><th>Gol</th><th>Asist</th><th>Dk</th><th>Sarı</th><th>Kırmızı</th></tr></thead><tbody>
     ${rows.map((row) => `<tr><td>${show(row.season)}</td><td>${show(row.competition)}</td><td>${show(row.appearances)}</td><td>${show(row.goals)}</td><td>${show(row.assists)}</td><td>${show(row.minutes)}</td><td>${show(row.yellowCards)}</td><td>${show(row.redCards)}</td></tr>`).join("")}
   </tbody></table></div>`;
@@ -456,7 +457,7 @@ function seasonTable(player) {
 
 function matchTable(player) {
   const rows = (player.matches?.rows || []).filter((row) => row.played);
-  if (!rows.length) return `<p class="cmp-missing">Veri yok</p>`;
+  if (!rows.length) return `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`;
   return `<div class="cmp-table-wrap"><table class="cmp-table"><thead><tr><th>Tarih</th><th>Yarışma</th><th>Rakip</th><th>Dk</th><th>Gol</th><th>Asist</th><th>Sarı</th><th>Kırmızı</th><th>Skor</th></tr></thead><tbody>
     ${rows.map((row) => {
       const score = row.teamGoals == null || row.opponentGoals == null ? null : `${row.teamGoals}-${row.opponentGoals}`;
@@ -467,10 +468,10 @@ function matchTable(player) {
 
 function last5(player) {
   const rows = player.last5?.rows || [];
-  if (!rows.length) return `<p class="cmp-missing">Veri yok</p>`;
+  if (!rows.length) return `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`;
   return `<div class="cmp-form">${rows.map((row) => {
-    const score = row.teamGoals == null || row.opponentGoals == null ? "Veri yok" : `${row.teamGoals}-${row.opponentGoals}`;
-    return `<b title="${escapeHtml(row.opponent || "Veri yok")}">${escapeHtml(score)}<br>${escapeHtml(row.goals ?? "–")}</b>`;
+    const score = row.teamGoals == null || row.opponentGoals == null ? "Kaynakta yok" : `${row.teamGoals}-${row.opponentGoals}`;
+    return `<b title="${escapeHtml(row.opponent || "Rakip belirtilmemiş")}">${escapeHtml(score)}<br>${escapeHtml(row.goals ?? "–")}</b>`;
   }).join("")}</div>`;
 }
 
@@ -538,7 +539,7 @@ ${shell(`
       <section class="cmp-panel"><h2>Kulüp geçmişi</h2>${timeline(player)}</section>
       <section class="cmp-panel"><h2>Maç maç</h2>${matchTable(player)}</section>
       <section class="cmp-panel"><h2>Karşılaştırmalar</h2>
-        <div class="cmp-results">${related.map((pair) => `<a class="cmp-pair-link" href="${base}karsilastirma/${escapeHtml(pair.slug)}"><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong></a>`).join("") || `<p class="cmp-missing">Veri yok</p>`}</div>
+        <div class="cmp-results">${related.map((pair) => `<a class="cmp-pair-link" href="${base}karsilastirma/${escapeHtml(pair.slug)}"><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong></a>`).join("") || `<p class="cmp-missing">Bu bölüm için kaynakta kayıt yok.</p>`}</div>
       </section>
       <section class="cmp-panel"><h2>Kaynaklar</h2>${playerSources(player)}</section>
 `, base)}
@@ -640,7 +641,7 @@ function regionOf(player) {
 
 function leagueLabel(player) {
   if (player.identity?.leagueId === "TUN1") return "Ligue 1 (Tunus)";
-  return player.identity?.league || "Veri yok";
+  return player.identity?.league || "Lig belirtilmemiş";
 }
 
 function hubPage(players, pairs) {
@@ -694,7 +695,7 @@ ${shell(`
         </div>
       </section>
       <section class="cmp-panel"><h2>Hazır kıyaslar</h2>
-        <div class="cmp-grid cols-3">${pairs.map((pair) => `<a class="cmp-pair-link" href="./karsilastirma/${escapeHtml(pair.slug)}"><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong><small>${escapeHtml(pair.left.identity?.club || "Veri yok")} · ${escapeHtml(pair.right.identity?.club || "Veri yok")}</small></a>`).join("")}</div>
+        <div class="cmp-grid cols-3">${pairs.map((pair) => `<a class="cmp-pair-link" href="./karsilastirma/${escapeHtml(pair.slug)}"><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong><small>${escapeHtml(pair.left.identity?.club || "Kulüp belirtilmemiş")} · ${escapeHtml(pair.right.identity?.club || "Kulüp belirtilmemiş")}</small></a>`).join("")}</div>
       </section>
       <section class="cmp-panel"><h2>Bölge ve lig</h2>
         <div class="cmp-filters" role="group" aria-label="Bölge süzgeci">${REGION_ORDER.map((region) => `<button type="button" data-region="${escapeHtml(region)}" aria-pressed="false">${escapeHtml(region)}</button>`).join("")}<button type="button" data-region="Tümü" aria-pressed="true">Tümü</button></div>
@@ -707,12 +708,12 @@ ${shell(`
         const leagues = [...new Set(group.map((player) => leagueLabel(player)))];
         const blocks = leagues.map((league) => {
           const squad = group.filter((player) => leagueLabel(player) === league);
-          return `<h3>${escapeHtml(league)}</h3><div class="cmp-grid cols-3">${squad.map((player) => `<a class="cmp-player-hit" data-region="${escapeHtml(region)}" data-league="${escapeHtml(leagueLabel(player))}" href="./oyuncu-karsilastirma/${escapeHtml(player.slug)}"><strong>${escapeHtml(player.name)}</strong><small>${escapeHtml(player.identity?.club || "Veri yok")}</small></a>`).join("")}</div>`;
+          return `<h3>${escapeHtml(league)}</h3><div class="cmp-grid cols-3">${squad.map((player) => `<a class="cmp-player-hit" data-region="${escapeHtml(region)}" data-league="${escapeHtml(leagueLabel(player))}" href="./oyuncu-karsilastirma/${escapeHtml(player.slug)}"><strong>${escapeHtml(player.name)}</strong><small>${escapeHtml(player.identity?.club || "Kulüp belirtilmemiş")}</small></a>`).join("")}</div>`;
         }).join("");
         return `<section class="cmp-panel" data-region-section="${escapeHtml(region)}"><h2>${escapeHtml(region)}</h2>${blocks}</section>`;
       }).join("")}
       <section class="cmp-panel"><h2>Kaynak ve tarih</h2>
-        <p>Kimlik, maç dökümü ve kulüp geçmişi Transfermarkt kayıtlarından ${escapeHtml(dateLabel(players[0]?.retrievedAt) || "Veri yok")} tarihinde alındı. Dolu olmayan kutu Veri yok'tur.</p>
+        <p>Kimlik, maç dökümü ve kulüp geçmişi Transfermarkt kayıtlarından ${escapeHtml(dateLabel(players[0]?.retrievedAt) || "belirtilmemiş bir")} tarihinde alındı. Dolu olmayan kutu, o alanın kaynakta yer almadığını gösterir.</p>
       </section>
 `, base)}
 <script>
@@ -737,7 +738,7 @@ ${shell(`
       var button = document.createElement("button");
       button.type = "button";
       button.className = "cmp-player-hit";
-      button.textContent = player.name + " · " + (player.club || "Veri yok");
+      button.textContent = player.name + " · " + (player.club || "Kulüp belirtilmemiş");
       button.addEventListener("click", function () {
         if (selected.indexOf(player.slug) === -1) selected.push(player.slug);
         if (selected.length > 2) selected = selected.slice(-2);

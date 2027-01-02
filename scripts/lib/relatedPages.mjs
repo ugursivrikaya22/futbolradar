@@ -7,6 +7,9 @@
  */
 import fs from "node:fs";
 import path from "node:path";
+import { createRequire } from "node:module";
+
+const siteLinks = createRequire(import.meta.url)("../../services/siteLinks.js");
 
 export const START = "<!-- related-pages:start -->";
 export const END = "<!-- related-pages:end -->";
@@ -63,8 +66,14 @@ function exists(root, rel) {
 }
 
 function hrefFor(rel) {
-  // Uzantısız kanonik tercihi (vercel.json birçok .html'i 301'liyor).
-  return `/${rel.replace(/\.html$/, "")}`;
+  // SUNULAN ADRES. Eskiden `.html` körlemesine atılıyordu ("uzantısız kanonik
+  // tercihi"). Site `cleanUrls: false` ile sunuluyor; uzantısız adres yalnızca
+  // vercel.json'da kuralı olan sayfalarda açılıyor. Kuralı olmayanlarda
+  // (/arsiv, /takimlar/<kulüp>/kadro, /super-lig-transferleri-2026-2027 …)
+  // kutudaki bağlantı canlıda 404 veriyordu. Adres artık sitenin kendi
+  // çözümleyicisinden gelir: yönlendirme kuralı varsa son adres, yoksa dosyanın
+  // kendi adresi.
+  return siteLinks.defaultSiteLinks().resolveFinalPath(`/${rel}`);
 }
 
 const ENTITIES = { "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&#039;": "'", "&#39;": "'", "&apos;": "'" };
@@ -148,8 +157,9 @@ export function hubRelatedLinks(root, teams) {
 }
 
 export function relatedPagesBlock(links, { currentPath = "", title = "İlgili sayfalar" } = {}) {
-  const current = currentPath.replace(/\.html$/, "").replace(/^\//, "");
-  const items = links.filter((l) => l.href.replace(/^\//, "") !== current);
+  const bare = (value) => String(value || "").replace(/[?#].*$/, "").replace(/\.html$/, "").replace(/^\//, "");
+  const current = bare(currentPath);
+  const items = links.filter((l) => bare(l.href) !== current);
   // Tekilleştir
   const seen = new Set();
   const unique = [];

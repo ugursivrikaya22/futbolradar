@@ -125,7 +125,15 @@ console.log("milli-takim");
       // skor iddiası YOK.
       check("TR maç sayfası hakemi gösteriyor", tr.includes("Michael Oliver"));
       check("TR maç sayfası VAR hakemini gösteriyor", tr.includes("Stuart Attwell") && tr.includes("<dt>VAR</dt>"));
-      check("TR maç sayfası uydurma yayın kanalı yazmıyor", tr.includes("Henüz açıklanmadı"));
+      // YAYIN: "Henüz açıklanmadı" yer tutucusu kaldırıldı (3998b0530). Kanal
+      // bilinmiyorsa künyede kanal satırı HİÇ basılmaz; biliniyorsa (maç bazında
+      // özel kayıt ya da lig yayıncı tablosu) yalnızca servisin verdiği kanal
+      // yazılır. İki durumda da uydurma kanal yok.
+      const knownChannel = require("../services/broadcastSchedule.js").broadcastChannel(entry);
+      const channelRow = (tr.match(/<dt>(?:Kanal|Yayın)<\/dt>\s*<dd>([^<]*)<\/dd>/) || [])[1];
+      check("TR maç sayfası uydurma yayın kanalı yazmıyor",
+        knownChannel ? String(channelRow || "").includes(knownChannel) : channelRow === undefined,
+        `servis: "${knownChannel}", sayfa: ${channelRow === undefined ? "satır yok" : `"${channelRow}"`}`);
       for (const anchor of ["muhtemel-11", "olaylar", "istatistik", "puan-durumu"]) {
         check(`TR maç sayfasında "${anchor}" bölümü var`, tr.includes(`id="${anchor}"`));
       }
@@ -179,7 +187,22 @@ console.log("milli-takim");
       check("TR merkez yaklaşan maça bağlanıyor", tr.includes("mac/turkiye-italya-28-eylul-2026"));
       // Veri yoksa UYDURULMAZ: kadro ve grup durumu açıkça bekliyor.
       check("kadro açıklanmadıysa öyle söyleniyor", tr.includes("Aylık kadro henüz açıklanmadı"));
-      check("grup durumu yoksa öyle söyleniyor", tr.includes("grup durumu henüz açıklanmadı"));
+      // İKİ YÖNLÜ: tablo verisi (sağlayıcı deposu ya da doğrulanmış elle
+      // giriş) yoksa bölüm bunu açıkça söyler; varsa tabloyu basar ve "henüz
+      // açıklanmadı" notu KALMAZ. Üreticiyle aynı kaynak sırası
+      // (generate-national-team-pages.mjs#standingsRows).
+      const ntConfig = readJson("data/national-team.json", {});
+      const ntCompetition = (ntConfig.competition && ntConfig.competition.id) || "uefa-uluslar-ligi";
+      const ntStore = readJson("data/league-standings.json", {})[ntCompetition];
+      const ntRows = ntStore && Array.isArray(ntStore.table) && ntStore.table.length
+        ? ntStore.table
+        : ((ntConfig.groupStandings && ntConfig.groupStandings.rows) || []);
+      if (ntRows.length) {
+        check("grup durumu varsa tablo basılıyor, 'açıklanmadı' notu kalmıyor",
+          tr.includes('class="ntp-table"') && !tr.includes("grup durumu henüz açıklanmadı"));
+      } else {
+        check("grup durumu yoksa öyle söyleniyor", tr.includes("grup durumu henüz açıklanmadı"));
+      }
       check("TR merkezde CollectionPage işaretlemesi var", tr.includes('"@type":"CollectionPage"'));
     }
 
@@ -189,7 +212,15 @@ console.log("milli-takim");
     check("saati doğrulanmamış program satırı kickoff taşımıyor",
       pending.every((row) => row.kickoff === null || row.kickoff === undefined),
       JSON.stringify(pending.map((row) => row.kickoff)));
-    if (tr && pending.length) {
+    // Saatsiz satır yalnızca YAKLAŞAN maçlar listesinde görünür (bugün ve
+    // sonrası). Tarihi geçmiş satır listelenmez; o durumda sayfada saat notu
+    // da OLMAZ. Yaklaşan saatsiz satır varsa not basılmak zorundadır.
+    const todayIso = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Istanbul" }).format(new Date());
+    const pendingUpcoming = pending.filter((row) => row && row.date && row.date >= todayIso);
+    if (tr && !pendingUpcoming.length) {
+      check("yaklaşan saatsiz maç yokken saat notu basılmıyor", !tr.includes("Saat henüz açıklanmadı"));
+    }
+    if (tr && pendingUpcoming.length) {
       check("saat bilinmeyen maçta uydurma saat basılmıyor", tr.includes("Saat henüz açıklanmadı"));
     }
   }
@@ -288,9 +319,14 @@ console.log("milli-takim");
 /* --- 8. Ana sayfa vitrini gerçekten millî maçı gösteriyor mu ------------ */
 {
   const home = read("index.html");
-  if (home && home.includes("data-featured-match-spotlight")) {
-    const block = home.slice(home.indexOf("<!-- featured-match-spotlight:start -->"), home.indexOf("<!-- featured-match-spotlight:end -->"));
-    check("ana sayfa vitrini millî maça bağlı", block.includes("mac/turkiye-italya-28-eylul-2026"), "index.html");
+  const block = home && home.includes("data-featured-match-spotlight")
+    ? home.slice(home.indexOf("<!-- featured-match-spotlight:start -->"), home.indexOf("<!-- featured-match-spotlight:end -->"))
+    : "";
+  // Vitrin TEK bir maça aittir ve hangisi olduğu takvime bağlıdır. Kutu bir
+  // kulüp maçını gösteriyorsa (ör. derbi haftası) millî maç kuralları ona
+  // uygulanmaz; kutu bir Türkiye maçına bağlıyken kuralların hepsi geçerli.
+  if (block && /mac\/turkiye-/.test(block)) {
+    check("ana sayfa vitrini millî maç sayfasına bağlı", /href="[^"]*mac\/turkiye-[^"]+"/.test(block), "index.html");
     check("vitrin büyük kart sınıfını taşıyor", block.includes("fms--major"));
     check("vitrinde geri sayım var", block.includes("data-fms-countdown"));
     check("vitrinde millî takım merkezine bağlantı var", block.includes("milli-takim"));
@@ -298,8 +334,9 @@ console.log("milli-takim");
     check("maç öncesi skor satırı gizli", /data-fms-score hidden/.test(block) || !block.includes("fms__score-value\">0"));
   } else {
     // Vitrin penceresi kapalıysa (maçtan 48 saatten fazla önce ya da maç
-    // bitip 2 saat geçtiyse) kutu olmaması DOĞRU davranıştır.
-    console.log("  --  ana sayfada vitrin penceresi kapalı, kutu denetimi atlandı");
+    // bitip 2 saat geçtiyse) ya da kutu bir kulüp maçına aitse millî maç
+    // kutusunun olmaması DOĞRU davranıştır.
+    console.log(`  --  ana sayfa vitrini ${block ? "bir kulüp maçına ait" : "kapalı"}, millî maç kutu denetimi atlandı`);
   }
 }
 

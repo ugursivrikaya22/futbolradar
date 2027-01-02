@@ -400,8 +400,15 @@ console.log("match-special");
     const lineups = Array.isArray(record.probableLineups)
       ? record.probableLineups
       : (record.probableLineup ? [record.probableLineup] : []);
-    assert.ok(lineups.length, `${entry.matchId}: en az bir muhtemel kadro paneli olmalı`);
 
+    // MUHTEMEL 11 ZORUNLU DEĞİL, AMA KAYIT NE DİYORSA SAYFA ONU BASAR.
+    // Trabzonspor – Galatasaray dosyası (19.09.2026) hiçbir takım için
+    // muhtemel 11 taşımıyor: üretici bu durumda panel basmaz, sayfa yalnızca
+    // resmî kadro kancasını taşır (scripts/generate-match-special.mjs
+    // #probableLineupBlock). Önceden "her dosyada en az bir panel" aranıyordu;
+    // o kural ilk üç dosyanın biçimiydi, sözleşme değil. Sözleşme şu: kayıtta
+    // kadro yoksa sayfada da muhtemel kadro katmanı OLMAZ (aşağıdaki panel
+    // sayısı eşitliği sıfırı da ölçer); varsa aşağıdaki bütün kurallar geçerli.
     for (const locale of ["tr", "en"]) {
       const module = entry.locales[locale].modules.find((row) => row.id === "ilk-11");
       assert.ok(module, `${locale}: ilk 11 modülü olmalı`);
@@ -409,7 +416,12 @@ console.log("match-special");
 
       assert.match(html, /data-match-lineups/, "istemci kancası olmalı");
       assert.match(html, /data-lineup-grid[^>]*hidden/, "ızgara kapalı doğmalı");
-      assert.match(html, /data-probable-lineup/, `${locale}: muhtemel kadro katmanı olmalı`);
+      if (lineups.length) {
+        assert.match(html, /data-probable-lineup/, `${locale}: muhtemel kadro katmanı olmalı`);
+      } else {
+        assert.doesNotMatch(html, /data-probable-lineup|match-special__probable/,
+          `${entry.matchId} ${locale}: kayıtta muhtemel kadro yokken sayfada kadro katmanı var`);
+      }
 
       // Her panel KENDİ takımını ilan etmeli: istemci, resmî kadro gelince
       // hangi paneli kaldıracağını buradan biliyor.

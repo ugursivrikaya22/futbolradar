@@ -469,7 +469,14 @@ check("maç raporundan oyuncu profiline bağlantı var", () => {
   if (!fs.existsSync(report)) return;
 
   const html = fs.readFileSync(report, "utf8");
-  assert.ok(html.includes('href="../oyuncular/a-maxim-gaziantep-fk.html"'),
+  // Oyuncu tam isimli kanonik adrese taşındı (data/player-url-slugs.json):
+  // rapor eski `oyuncular/<kimlik>.html` yerine o adrese bağlanır. Beklenen
+  // adres sabit yazılmaz, üreticinin kullandığı çözümleyiciden okunur; hedef
+  // sayfanın diskte var olduğu da ayrıca doğrulanır.
+  const maximHref = String(playerUrls.playerCanonicalHref("a-maxim-gaziantep-fk") || "").replace(/^\.\//, "");
+  assert.ok(maximHref && fs.existsSync(path.join(root, playerUrls.playerPagePath("a-maxim-gaziantep-fk"))),
+    "kadrodaki oyuncunun profil sayfası diskte olmalı");
+  assert.ok(html.includes(`href="../${maximHref}"`),
     "kadrodaki oyuncu adı profil sayfasına bağlanmalı");
 });
 

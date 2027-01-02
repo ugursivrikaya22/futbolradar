@@ -44,10 +44,30 @@ check("yaş derleme gününe göre Europe/Istanbul takviminde hesaplanır", () =
 // Şablon: güvenilirlik kapısından (filterPlayerCards trend) geçen GERÇEK bir
 // kayıt. Kimlik/yaş/dakika alanları ezilir; kural hesabı sınanır, kapının
 // kendisi değil. Dakika ezilirken doğrulama işareti korunur.
-const { filterPlayerCards } = require("../services/cardCredibility.js");
-const templatePlayer = filterPlayerCards(JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8")), { trend: true })
+//
+// SAAT SABİT. Kapı 45 günlük tazelik penceresini (MAX_VERIFICATION_AGE_DAYS)
+// varsayılan olarak DUVAR SAATİNE göre ölçer. Sabitlenmediğinde bu bölüm
+// data/players.json'daki son doğrulama damgasından 45 gün sonra — kural
+// hesabında hiçbir şey değişmeden — kendiliğinden düşüyordu. Kural senaryoları
+// zaten RULE_NOW anına göre yazılı; şablon seçimi ve kartın kapıdan geçişi de
+// aynı ana bağlanır. Kapının duvar saatiyle davranışı burada değil,
+// yayımlanan sayfalarda (aşağıda, bölüm 2) ve kapının kendi testlerinde sınanır.
+const RULE_NOW = "2026-10-10T00:00:00Z";
+const GATE_CLOCK = { now: new Date(RULE_NOW) };
+const { filterPlayerCards, MAX_VERIFICATION_AGE_DAYS } = require("../services/cardCredibility.js");
+const allPlayers = JSON.parse(fs.readFileSync(path.join(root, "data", "players.json"), "utf8"));
+const templatePlayer = filterPlayerCards(allPlayers, { trend: true, ...GATE_CLOCK })
   .kept.find((player) => Number(player.minutes) > 0 && /^\d+$/.test(String(player.providerId || "")));
 assert.ok(templatePlayer, "şablon için doğrulanmış oyuncu kaydı bulunamadı");
+// Sabit saat kapıyı devre dışı bırakmış olmamalı: aynı şablon, penceresi
+// dolduktan sonraki bir anda elenmeli.
+const templateStamp = Date.parse(templatePlayer.lastVerifiedAt || templatePlayer.lastSyncedAt);
+assert.ok(Number.isFinite(templateStamp), "şablon kaydı doğrulama damgası taşımalı");
+const afterWindow = { now: new Date(templateStamp + (MAX_VERIFICATION_AGE_DAYS + 1) * 86400000) };
+assert.ok(
+  !filterPlayerCards([templatePlayer], { trend: true, ...afterWindow }).kept.length,
+  "tazelik penceresi dolan şablon kapıdan geçmemeli"
+);
 const verified = (extra) => ({
   ...JSON.parse(JSON.stringify(templatePlayer)),
   statsVerifiedFields: undefined,
@@ -91,7 +111,7 @@ check("sürpriz: son-5 >= sezon + 0,5 ve son 5 dışında en az 2 maç", () => {
     ...rows(12, [7.0, 7.0, 7.0, 7.0, 7.0, 7.0, 7.0, 7.0]), // fark yok
     ...rows(13, [5.0, 8.0, 8.0, 8.0, 8.0, 8.0])            // son 5 dışında 1 maç → taban yok
   ];
-  const result = computeTrendCategories({ players, history, now: "2026-10-10T00:00:00Z" });
+  const result = computeTrendCategories({ players, history, now: RULE_NOW, viewOptions: GATE_CLOCK });
   assert.deepEqual(result.categories.surprise.map((card) => card.id), ["a"]);
 });
 
@@ -102,7 +122,7 @@ check("U21 kategorisi <21 yaş ve >=200 dk; dakikası doğrulanmamış genç gir
     verified({ id: "y3", name: "Y3", providerId: "23", birthDate: "2005-01-01", minutes: 900, minutesPlayed: 900 }),
     verified({ id: "y4", name: "Y4", providerId: "24", birthDate: "2007-01-01", minutes: null, minutesPlayed: null })
   ];
-  const result = computeTrendCategories({ players, history: [], now: "2026-10-10T00:00:00Z" });
+  const result = computeTrendCategories({ players, history: [], now: RULE_NOW, viewOptions: GATE_CLOCK });
   assert.deepEqual(result.categories.young.map((card) => card.id), ["y1"]);
 });
 
@@ -111,7 +131,7 @@ check("kategori en çok 6 kart; önce farklılık, gerekirse tekrar", () => {
     id: `p${i}`, name: `P${i}`, providerId: String(100 + i), birthDate: "2006-01-01", minutes: 400, minutesPlayed: 400
   }));
   const history = players.flatMap((player, i) => rows(100 + i, [7 + i / 10, 7 + i / 10, 7 + i / 10]));
-  const result = computeTrendCategories({ players, history, now: "2026-10-10T00:00:00Z" });
+  const result = computeTrendCategories({ players, history, now: RULE_NOW, viewOptions: GATE_CLOCK });
   assert.equal(result.categories.young.length, RULES.cap);
   assert.equal(result.categories.form.length, RULES.cap);
   const youngIds = new Set(result.categories.young.map((card) => card.id));

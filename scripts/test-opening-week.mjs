@@ -113,14 +113,13 @@ for (const phase of lifecycle.slice(1, 4)) {
   assert.equal(first.match.homeTeam, HOME, `${phase.label}: hero ilk kartı Türk maçı olmalı`);
   assert.ok(first.reason.startsWith("turkish-"), `${phase.label}: sebep turkish- ile başlamalı (gelen ${first.reason})`);
 }
-// Aynı gerekçeyle: canlı yokken, bugün sağlayıcı tarafından FINISHED
-// işaretlenen açılış maçı sonucuyla büyük kartta kalır.
+// Biten maç büyük kartta KALMAZ: sağlayıcı açılış maçını FINISHED işaretlediği
+// anda güvence düşer ve seçim boşalır (aynı kural: test-featured-turkish-match
+// "Biten maçlar ana sayfa vitrininde kalmamalı"; bayat kart: test-hero-freshness).
 const finishedSelection = selectFeaturedMatches(
   [foreignLive, lifecycle[4].record], { now: new Date(lifecycle[4].now), today: "2026-08-14" }
 );
-assert.equal(finishedSelection.length, 1, "canlı yokken bugün biten Türk maçı tek kart olmalı");
-assert.equal(finishedSelection[0].match.homeTeam, HOME, "kart biten açılış maçı olmalı");
-assert.equal(finishedSelection[0].reason, "turkish-played", "biten maçın sebebi turkish-played olmalı");
+assert.equal(finishedSelection.length, 0, "canlı yokken bugün biten Türk maçı büyük kartta kalmamalı");
 // Canlıyken kademe 0: yabancı canlı maç önüne geçemez.
 const liveSelection = selectFeaturedMatches([foreignLive, lifecycle[1].record], { now: new Date(lifecycle[1].now), today: "2026-08-14" });
 assert.equal(liveSelection[0].tier, 0, "canlı Türk maçı kademe 0 olmalı");
@@ -161,7 +160,23 @@ assert.equal(finalRow.score.away, 1, "final skor korunmalı");
 assert.equal(finalRow.live, false, "biten maç live=false olmalı");
 
 // ── 5. Puan tablosu: sezon öncesinden ilk haftaya ──────────────────────────
-const teams = JSON.parse(fs.readFileSync(path.join(root, "data", "teams.json"), "utf8"));
+// Senaryo SEZON ÖNCESİNDEN başlar. Depodaki data/teams.json artık sezonun
+// ilerisinde ve resmî (TFF) tabloyu taşıyor; mergeStandings, resmî satırdan
+// GERİDE kalan sağlayıcı satırını bilerek yazmaz (scripts/sync-standings.mjs).
+// Gerçek dosya olduğu gibi kullanılınca 1. hafta tablosu "eski veri" sayılıp
+// reddediliyor ve test açılış haftasını değil o korumayı ölçüyordu. Takım
+// listesi (kimlikler, sağlayıcı kimlikleri) gerçek dosyadan gelir; yalnızca
+// tablo alanları sezon öncesi hâline çekilir.
+const teams = JSON.parse(fs.readFileSync(path.join(root, "data", "teams.json"), "utf8")).map((team) => {
+  if (!team.isCurrentSuperLigTeam) return team;
+  const { standingsSource, lastStandingsSyncedAt, ...rest } = team;
+  return {
+    ...rest,
+    played: 0, won: 0, drawn: 0, lost: 0,
+    goalsFor: 0, goalsAgainst: 0, goalDifference: 0, points: 0, average: 0,
+    standingsStatus: "preseason"
+  };
+});
 const beforeHome = teams.find((team) => team.name === HOME);
 assert.ok(beforeHome, "Galatasaray puan tablosunda bulunmalı");
 

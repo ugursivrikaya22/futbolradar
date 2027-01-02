@@ -14,6 +14,39 @@ const {
   filterActiveLeaderRows,
 } = require("../services/playerStatsEligibility.js");
 const read = (f) => JSON.parse(fs.readFileSync(f, "utf8"));
+
+/**
+ * TEST, ÇALIŞMA AĞACINI BULDUĞU GİBİ BIRAKIR.
+ *
+ * Aşağıda üretici iki kez GERÇEK ağaca koşturuluyor (çıktı ve idempotans
+ * denetimi için). Üretici altı istatistik sayfasını HAM hâliyle yeniden yazar:
+ * ortak yerleşim, hreflang ve varlık damgası son işlem zincirinde eklenir.
+ * Test sayfaları öyle bırakınca `npm test` zincirinde ondan SONRA koşan üç test
+ * düşüyordu: test-i18n ("karşılıklı hreflang"), test-asset-version ("sürümsüz
+ * varlık başvurusu") ve test-internal-links ("hreflang-not-reciprocal").
+ * Üreticinin üzerine yazdığı dosyalar koşudan önce alınır ve süreç biterken
+ * (başarı ya da hata fark etmez) geri yazılır; koşuda yeni doğan dosya silinir.
+ */
+{
+  const walk = (dir) => fs.existsSync(dir)
+    ? fs.readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {
+      const full = `${dir}/${entry.name}`;
+      return entry.isDirectory() ? walk(full) : [full];
+    })
+    : [];
+  const owned = () => ["", "public/"].flatMap((base) => [
+    ...STAT_LEAGUES.map((league) => `${base}${league.slug}-istatistikleri.html`),
+    ...walk(`${base}istatistik`),
+    `${base}sitemap.xml`,
+  ]).filter((file) => fs.existsSync(file));
+  const before = new Map(owned().map((file) => [file, fs.readFileSync(file)]));
+  process.on("exit", () => {
+    for (const file of owned()) if (!before.has(file)) fs.rmSync(file, { force: true });
+    for (const [file, content] of before) {
+      if (!fs.existsSync(file) || !fs.readFileSync(file).equals(content)) fs.writeFileSync(file, content);
+    }
+  });
+}
 const leaders = read("data/competition-leaders.json"),
   standings = read("data/league-standings.json"),
   players = read("data/players.json");

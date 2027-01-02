@@ -46,8 +46,18 @@ const inShard = shards.get(slim.shardOf(sample.matchId)).find((record) => record
 check(inShard && JSON.stringify(inShard) === JSON.stringify(sample), "parçadaki kayıt tam kayıtla birebir aynı");
 
 // 3. Ana sayfa başlıkları: hafif = tam
-const now = new Date();
-const today = slim.istanbulToday(now);
+// SAAT VERİDEN GELİR, DUVAR SAATİNDEN DEĞİL. Günün başlıkları yalnızca
+// "bugün" biten maçlardan üretilir; test duvar saatiyle koştuğunda depodaki
+// son rapor günü geride kalınca (rapor üretimi her gün koşmuyorsa) tam raporla
+// bile sıfır başlık çıkıyor ve hafif/tam karşılaştırması anlamını yitiriyordu.
+// "Bugün", depodaki en yeni raporun maç günüdür (İstanbul); "şimdi" o maçın
+// başlamasından iki saat sonrası. Gün, "şimdi"den değil maçın kendisinden
+// alınır: 21.00 maçında başlama + birkaç saat İstanbul'da ertesi güne
+// taşar ve o günün biten maçı kalmaz.
+const latestKickoff = Math.max(...records.map((record) => Date.parse(record.kickoff)).filter(Number.isFinite));
+check(Number.isFinite(latestKickoff), "raporlarda okunabilir başlama saati var");
+const now = new Date(latestKickoff + 2 * 3600000);
+const today = slim.istanbulToday(new Date(latestKickoff));
 const lite = slim.liteReports(reports, { now });
 const liteById = new Map(lite.records.map((record) => [record.matchId, record]));
 const windowed = records.filter((record) => liteById.has(record.matchId));

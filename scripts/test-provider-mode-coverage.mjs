@@ -34,7 +34,8 @@ const { buildPipelineDiagnostics } = require("../services/pipelineDiagnostics.js
 const { normalizeFixturePlayers } = require("../services/providers/apiFootballProvider.js");
 const { buildCoachingDecisions } = require("../services/matchReportService.js");
 const { createRequestBudget } = require("../services/requestBudget.js");
-const { providerRequestStats } = require("../services/providers/apiFootballProvider.js");
+const { providerRequestStats, cacheResourceFor } = require("../services/providers/apiFootballProvider.js");
+const { ttlFor } = require("../services/providerCache.js");
 const { isAnalyzableStatus } = require("../services/matchStatus.js");
 const { curatedMatches } = require("../services/providers/mockProvider.js");
 
@@ -304,19 +305,42 @@ assert.equal(summary.summary().spent, 5, "Toplam harcama doğru");
 const reserved = createRequestBudget({ limit: 100, reserve: 25, quota: 100 });
 assert.equal(reserved.ceiling, 75, "Rezerv tavandan düşülmeli");
 
-// ── 12c. /fixtures/players önbelleği diğer uç noktalarla tutarlı ────────────
+// ── 12c. Fikstür uç noktalarının hepsi önbellekten geçer ────────────────────
 // providerCache yazılmıştı ama HİÇBİR çağrı yeri kullanmıyordu; her istek
 // doğrudan ağa çıkıyor ve kotayı harcıyordu.
 const providerSource = fs.readFileSync(path.join(root, "services", "providers", "apiFootballProvider.js"), "utf8");
 assert.match(providerSource, /require\("\.\.\/providerCache"\)/, "Sağlayıcı önbelleği içe aktarmalı");
 assert.match(providerSource, /fetchWithCache\(/, "providerFetch önbellekten geçmeli");
 
-for (const endpoint of ["/fixtures/lineups", "/fixtures/events", "/fixtures/statistics", "/fixtures/players"]) {
-  assert.ok(
-    providerSource.includes(`"${endpoint}": "match-detail"`),
+for (const endpoint of ["/fixtures/lineups", "/fixtures/events", "/fixtures/statistics"]) {
+  assert.equal(
+    cacheResourceFor(endpoint, { fixture: 1 }),
+    "match-detail",
     `${endpoint} önbellek kaynağı diğer fikstür uç noktalarıyla aynı olmalı`
   );
 }
+
+// OYUNCU İSTATİSTİĞİNİN KENDİ KOVASI VAR (apiFootballProvider.js,
+// CACHE_RESOURCE_BY_PATH). Bu test eskiden /fixtures/players için de
+// "match-detail" şart koşuyordu; o kova 30 saniyede tazeleniyor ve canlı
+// maç başına kotayı iki katına çıkarıyordu. Ayrı kova bilinçli bir karar:
+// uç nokta yine önbellekten geçmeli, ama KENDİ ve DAHA UZUN TTL'iyle.
+assert.equal(
+  cacheResourceFor("/fixtures/players", { fixture: 1 }),
+  "match-players",
+  "/fixtures/players kendi önbellek kovasını (match-players) kullanmalı"
+);
+assert.equal(ttlFor("match-players"), 180 * 1000, "Oyuncu istatistiği kovası 3 dakikalık TTL taşımalı");
+assert.equal(ttlFor("match-detail"), 30 * 1000, "Maç detayı kovası 30 saniyelik TTL taşımalı");
+assert.ok(
+  ttlFor("match-players") > ttlFor("match-detail"),
+  "Oyuncu istatistiği maç detayından daha sık sorulmamalı — kota iki katına çıkar"
+);
+assert.notEqual(
+  ttlFor("match-players"),
+  ttlFor("tanımsız-kaynak"),
+  "match-players varsayılan TTL'e düşmemeli — kova providerCache'te tanımlı olmalı"
+);
 
 assert.equal(typeof providerRequestStats, "function", "Gerçek istek sayacı dışa açılmalı");
 const stats = providerRequestStats();

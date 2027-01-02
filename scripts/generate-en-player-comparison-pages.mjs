@@ -27,6 +27,7 @@ import path from "node:path";
 import { createRequire } from "node:module";
 import { siteHeader, siteFooter } from "./lib/layout.mjs";
 import { URL_ENTRY_RE, wrapUrlset } from "./lib/sitemap.mjs";
+import { createFreshnessTracker } from "./lib/sitemapFreshness.mjs";
 import { ROBOTS_INDEX, ROBOTS_NOINDEX_FOLLOW } from "./lib/robots.mjs";
 import { findTurkish } from "./lib/turkish-detector.mjs";
 
@@ -158,7 +159,7 @@ function cellOf(player, key) {
   return {
     computed,
     value: computed ? Number(cell.value) : null,
-    display: computed ? String(cell.value) : cell.status === "not-applicable" ? "N/A" : "Not enough data"
+    display: computed ? String(cell.value) : cell.status === "not-applicable" ? "Not applicable" : "Not enough data"
   };
 }
 
@@ -484,6 +485,31 @@ function indexHtml(pairs) {
         <div class="section-head"><div class="section-title"><h2 id="cmp-${letter}">${escapeHtml(letter)}</h2></div></div>
         <div class="comparison-index-grid">${groups.get(letter).map((pair) => `<a class="comparison-index-card" href="./compare/${escapeHtml(pair.slug)}.html"><span>${escapeHtml(groupLabel(pair.left) === groupLabel(pair.right) ? groupLabel(pair.left) : `${groupLabel(pair.left)} / ${groupLabel(pair.right)}`)}</span><strong>${escapeHtml(pair.left.name)} vs ${escapeHtml(pair.right.name)}</strong></a>`).join("")}</div>
       </section>`).join("\n      ");
+  // Dizin sayfası indekslenebilir ama JSON-LD taşımıyordu
+  // (scripts/test-structured-data.mjs: "JSON-LD'siz indekslenebilir sayfa").
+  // Yalnızca sayfada karşılığı olan alanlar: başlık, açıklama, kanonik adres
+  // ve ekmek kırıntısı.
+  const indexSchema = {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        name: "Player Comparisons",
+        description,
+        url: canonical,
+        inLanguage: "en",
+        isPartOf: { "@type": "WebSite", name: "FutbolRadar", url: `${DOMAIN}/` },
+        publisher: { "@type": "Organization", name: "FutbolRadar" }
+      },
+      {
+        "@type": "BreadcrumbList",
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: `${DOMAIN}/en/` },
+          { "@type": "ListItem", position: 2, name: "Player comparisons", item: canonical }
+        ]
+      }
+    ]
+  };
   return `<!doctype html>
 <html lang="${htmlLang(LOCALE)}">
   <head>
@@ -493,6 +519,7 @@ function indexHtml(pairs) {
     <meta name="description" content="${escapeHtml(description)}" />
     <link rel="canonical" href="${canonical}" />
     <meta name="robots" content="${ROBOTS_INDEX}" />
+    <script type="application/ld+json">${JSON.stringify(indexSchema)}</script>
     <meta property="og:type" content="website" />
     <meta property="og:locale" content="${ogLocale(LOCALE)}" />
     <meta property="og:site_name" content="FutbolRadar" />
@@ -529,7 +556,12 @@ function sameIgnoringInjected(previous, next) {
     const robots = html.match(/<meta name="robots"[^>]*>/);
     return [main && main[0], title && title[0], robots && robots[0]].join("\n");
   };
-  return core(previous) === core(next);
+  // Üreticinin KENDİ yapısal verisi de içeriktir: `<head>`teki JSON-LD değişip
+  // gövde aynı kaldığında sayfa "değişmedi" sayılıyor ve yeni şema diske hiç
+  // yazılmıyordu. Sonraki adımların eklediği bloklar hâlâ yeniden yazma
+  // nedeni değil: yalnızca bu üreticinin bastığı blokların diskte olması aranır.
+  const ownSchema = next.match(/<script type="application\/ld\+json">[\s\S]*?<\/script>/g) || [];
+  return core(previous) === core(next) && ownSchema.every((block) => previous.includes(block));
 }
 
 function writeIfChanged(target, html) {
@@ -547,6 +579,11 @@ let written = 0;
 let noindex = 0;
 const routePairs = [];
 const sitemapEntries = [];
+// TARİHLİ lastmod. Bu üretici site haritasına girdilerini `lastmod` olmadan
+// yazıyordu (scripts/test-sitemap-freshness.mjs: "girdide lastmod yok").
+// Tarih, diğer üreticilerle aynı izleyiciden gelir: içerik değişmediyse
+// tarih de değişmez, uydurma "bugün" damgası basılmaz.
+const freshness = createFreshnessTracker(root);
 const expected = new Set();
 for (const pair of pairs) {
   const result = pageHtml(pair);
@@ -554,7 +591,7 @@ for (const pair of pairs) {
   if (writeIfChanged(path.join(root, result.enPath), result.html)) written += 1;
   routePairs.push({ tr: result.trPath, en: result.enPath });
   if (result.indexable) {
-    sitemapEntries.push(`  <url>\n    <loc>${result.canonical}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>`);
+    sitemapEntries.push(`  <url>\n    <loc>${result.canonical}</loc>\n    <lastmod>${freshness.lastmodFor(result.enPath, result.html)}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.5</priority>\n  </url>`);
   } else {
     noindex += 1;
   }
@@ -570,9 +607,10 @@ for (const file of fs.readdirSync(OUT_DIR)) {
 if (pairs.length) {
   writeIfChanged(path.join(root, INDEX_PATH), indexHtml(pairs));
   if (pageExists(TR_INDEX_PATH)) routePairs.push({ tr: TR_INDEX_PATH, en: INDEX_PATH });
-  sitemapEntries.push(`  <url>\n    <loc>${DOMAIN}/${INDEX_PATH}</loc>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`);
+  sitemapEntries.push(`  <url>\n    <loc>${DOMAIN}/${INDEX_PATH}</loc>\n    <lastmod>${freshness.lastmodForFile(INDEX_PATH, path.join(root, INDEX_PATH))}</lastmod>\n    <changefreq>weekly</changefreq>\n    <priority>0.6</priority>\n  </url>`);
 }
 
+freshness.save();
 const registered = writeDynamicRoutePairs("comparison", routePairs);
 
 /*
