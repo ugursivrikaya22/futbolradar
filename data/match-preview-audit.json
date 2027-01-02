@@ -2,24 +2,15 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2027-01-02T11:40:40.606Z",
+  "checkedAt": "2027-01-02T12:41:05.466Z",
   "matches": [
-    {
-      "key": "brighton-manchester-united-2-ocak-2027",
-      "slug": "brighton-manchester-united-2-ocak-2027",
-      "kickoff": "2027-01-02T15:30:00+03:00",
-      "competitionId": "premier-league",
-      "expectedPhase": "final",
-      "status": "stale-phase",
-      "inRegistry": false
-    },
     {
       "key": "arsenal-ipswich-2-ocak-2027",
       "slug": "arsenal-ipswich-2-ocak-2027",
       "kickoff": "2027-01-02T18:00:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -27,8 +18,8 @@
       "slug": "brentford-crystal-palace-2-ocak-2027",
       "kickoff": "2027-01-02T18:00:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -36,8 +27,8 @@
       "slug": "liverpool-coventry-2-ocak-2027",
       "kickoff": "2027-01-02T18:00:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -45,8 +36,8 @@
       "slug": "nottingham-forest-fulham-2-ocak-2027",
       "kickoff": "2027-01-02T18:00:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -54,8 +45,8 @@
       "slug": "sunderland-hull-city-2-ocak-2027",
       "kickoff": "2027-01-02T18:00:00+03:00",
       "competitionId": "premier-league",
-      "expectedPhase": "early",
-      "status": "ok",
+      "expectedPhase": "final",
+      "status": "stale-phase",
       "inRegistry": false
     },
     {
@@ -277,31 +268,52 @@
   ],
   "pending": [
     {
-      "key": "brighton-manchester-united-2-ocak-2027",
+      "key": "arsenal-ipswich-2-ocak-2027",
       "reason": "stale-phase",
       "problems": [
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T11"
-    }
-  ],
-  "failures": [
+      "hour": "2027-01-02T12"
+    },
     {
-      "key": "brighton-manchester-united-2-ocak-2027",
-      "slug": "brighton-manchester-united-2-ocak-2027",
-      "kickoff": "2027-01-02T15:30:00+03:00",
-      "competitionId": "premier-league",
+      "key": "brentford-crystal-palace-2-ocak-2027",
       "reason": "stale-phase",
       "problems": [
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "firstSeenAt": "2027-01-02T10:40:42.544Z",
-      "lastSeenAt": "2027-01-02T11:40:40.606Z",
-      "attempts": 2
+      "hour": "2027-01-02T12"
+    },
+    {
+      "key": "liverpool-coventry-2-ocak-2027",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2027-01-02T12"
+    },
+    {
+      "key": "nottingham-forest-fulham-2-ocak-2027",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2027-01-02T12"
+    },
+    {
+      "key": "sunderland-hull-city-2-ocak-2027",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "hour": "2027-01-02T12"
     }
   ],
+  "failures": [],
   "log": [
     {
       "at": "2027-01-02T07:40:43.338Z",
@@ -432,6 +444,11 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ]
+    },
+    {
+      "at": "2027-01-02T12:41:05.466Z",
+      "key": "brighton-manchester-united-2-ocak-2027",
+      "event": "resolved"
     }
   ],
   "coverage": [
