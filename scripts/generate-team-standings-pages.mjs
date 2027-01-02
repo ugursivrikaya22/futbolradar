@@ -273,7 +273,7 @@ ${rowsHtml}
         </div>
       </section>
       ${faqSectionHtml(faq, { heading: `${team.name} puan durumu: sık sorulan sorular` })}
-      ${section("İlgili ekranlar", `${team.name} için maç programı, canlı skor ve ligin diğer büyük takımlarının puan durumu.`, relatedStandingsLinks(team), "İç bağlantılar")}
+      ${section("İlgili sayfalar", `${team.name} için maç programı, canlı skor ve ligin diğer büyük takımlarının puan durumu.`, relatedStandingsLinks(team), "İç bağlantılar")}
     </main>
     ${siteFooter({ base: "./" })}
     <script src="./site.js" defer></script>
