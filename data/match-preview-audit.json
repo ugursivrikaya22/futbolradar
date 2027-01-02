@@ -2,7 +2,7 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2027-01-02T12:41:05.466Z",
+  "checkedAt": "2027-01-02T13:41:11.638Z",
   "matches": [
     {
       "key": "arsenal-ipswich-2-ocak-2027",
@@ -274,7 +274,7 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T12"
+      "hour": "2027-01-02T13"
     },
     {
       "key": "brentford-crystal-palace-2-ocak-2027",
@@ -283,7 +283,7 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T12"
+      "hour": "2027-01-02T13"
     },
     {
       "key": "liverpool-coventry-2-ocak-2027",
@@ -292,7 +292,7 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T12"
+      "hour": "2027-01-02T13"
     },
     {
       "key": "nottingham-forest-fulham-2-ocak-2027",
@@ -301,7 +301,7 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T12"
+      "hour": "2027-01-02T13"
     },
     {
       "key": "sunderland-hull-city-2-ocak-2027",
@@ -310,10 +310,81 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T12"
+      "hour": "2027-01-02T13"
     }
   ],
-  "failures": [],
+  "failures": [
+    {
+      "key": "arsenal-ipswich-2-ocak-2027",
+      "slug": "arsenal-ipswich-2-ocak-2027",
+      "kickoff": "2027-01-02T18:00:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T13:41:11.638Z",
+      "lastSeenAt": "2027-01-02T13:41:11.638Z",
+      "attempts": 1
+    },
+    {
+      "key": "brentford-crystal-palace-2-ocak-2027",
+      "slug": "brentford-crystal-palace-2-ocak-2027",
+      "kickoff": "2027-01-02T18:00:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T13:41:11.638Z",
+      "lastSeenAt": "2027-01-02T13:41:11.638Z",
+      "attempts": 1
+    },
+    {
+      "key": "liverpool-coventry-2-ocak-2027",
+      "slug": "liverpool-coventry-2-ocak-2027",
+      "kickoff": "2027-01-02T18:00:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T13:41:11.638Z",
+      "lastSeenAt": "2027-01-02T13:41:11.638Z",
+      "attempts": 1
+    },
+    {
+      "key": "nottingham-forest-fulham-2-ocak-2027",
+      "slug": "nottingham-forest-fulham-2-ocak-2027",
+      "kickoff": "2027-01-02T18:00:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T13:41:11.638Z",
+      "lastSeenAt": "2027-01-02T13:41:11.638Z",
+      "attempts": 1
+    },
+    {
+      "key": "sunderland-hull-city-2-ocak-2027",
+      "slug": "sunderland-hull-city-2-ocak-2027",
+      "kickoff": "2027-01-02T18:00:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T13:41:11.638Z",
+      "lastSeenAt": "2027-01-02T13:41:11.638Z",
+      "attempts": 1
+    }
+  ],
   "log": [
     {
       "at": "2027-01-02T07:40:43.338Z",
@@ -449,6 +520,56 @@
       "at": "2027-01-02T12:41:05.466Z",
       "key": "brighton-manchester-united-2-ocak-2027",
       "event": "resolved"
+    },
+    {
+      "at": "2027-01-02T13:41:11.638Z",
+      "key": "arsenal-ipswich-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
+    },
+    {
+      "at": "2027-01-02T13:41:11.638Z",
+      "key": "brentford-crystal-palace-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
+    },
+    {
+      "at": "2027-01-02T13:41:11.638Z",
+      "key": "liverpool-coventry-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
+    },
+    {
+      "at": "2027-01-02T13:41:11.638Z",
+      "key": "nottingham-forest-fulham-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
+    },
+    {
+      "at": "2027-01-02T13:41:11.638Z",
+      "key": "sunderland-hull-city-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
     }
   ],
   "coverage": [
