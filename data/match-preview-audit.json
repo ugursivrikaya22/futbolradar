@@ -2,7 +2,7 @@
   "version": 1,
   "mode": "live",
   "windowHours": 48,
-  "checkedAt": "2027-01-02T09:40:35.008Z",
+  "checkedAt": "2027-01-02T10:40:42.544Z",
   "matches": [
     {
       "key": "brighton-manchester-united-2-ocak-2027",
@@ -283,10 +283,25 @@
         "stale-phase:tr:early->final",
         "stale-phase:en:early->final"
       ],
-      "hour": "2027-01-02T09"
+      "hour": "2027-01-02T10"
     }
   ],
-  "failures": [],
+  "failures": [
+    {
+      "key": "brighton-manchester-united-2-ocak-2027",
+      "slug": "brighton-manchester-united-2-ocak-2027",
+      "kickoff": "2027-01-02T15:30:00+03:00",
+      "competitionId": "premier-league",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ],
+      "firstSeenAt": "2027-01-02T10:40:42.544Z",
+      "lastSeenAt": "2027-01-02T10:40:42.544Z",
+      "attempts": 1
+    }
+  ],
   "log": [
     {
       "at": "2027-01-02T07:40:43.338Z",
@@ -407,6 +422,16 @@
       "at": "2027-01-02T09:40:35.008Z",
       "key": "toulouse-angers-2-ocak-2027",
       "event": "resolved"
+    },
+    {
+      "at": "2027-01-02T10:40:42.544Z",
+      "key": "brighton-manchester-united-2-ocak-2027",
+      "event": "failed",
+      "reason": "stale-phase",
+      "problems": [
+        "stale-phase:tr:early->final",
+        "stale-phase:en:early->final"
+      ]
     }
   ],
   "coverage": [
