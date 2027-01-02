@@ -100,7 +100,7 @@ export function renderPage({ now = new Date(), matches = null, registry = null }
   const { days, rows } = collectWatchMatches({ root, now, matches, registry });
   const byDay = days.map((day) => ({ day, rows: rows.filter((row) => row.day === day) }));
   const firstLabel = dayHeading(days[0]);
-  const description = `Where to watch soccer today and this week: TV channel, live stream and kick-off time (ET, PT, UK and Türkiye) for the Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Süper Lig, Champions League, Europa League and Conference League.`;
+  const description = `Where to watch soccer today and this week: TV channel, live stream and kick-off time (ET, PT, UK and Türkiye) for the Premier League, LaLiga, Serie A, Bundesliga, Ligue 1, Süper Lig, Turkish Cup, Champions League, Europa League and Conference League.`;
 
   const daySections = byDay.map(({ day, rows: list }, index) => {
     const heading = index === 0 ? `Today — ${dayHeading(day)}` : index === 1 ? `Tomorrow — ${dayHeading(day)}` : dayHeading(day);

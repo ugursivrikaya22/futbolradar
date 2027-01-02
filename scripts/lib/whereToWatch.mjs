@@ -27,7 +27,8 @@ export const COMPETITION_NAMES_EN = Object.freeze({
   "ligue-1": "Ligue 1",
   "sampiyonlar-ligi": "Champions League",
   "avrupa-ligi": "Europa League",
-  "konferans-ligi": "Conference League"
+  "konferans-ligi": "Conference League",
+  "turkiye-kupasi": "Turkish Cup"
 });
 
 export function escapeHtml(value) {
