@@ -505,8 +505,9 @@
   }
 
   function scoutingList(title, block, subtitle) {
+    // Verisi olmayan alt bölüm boş kutu basmaz, hiç çizilmez.
     if (!block.available) {
-      return sectionShell(title, subtitle, emptyBlock(title + " hazır değil", block.note), "player-scouting-section");
+      return "";
     }
 
     return sectionShell(title, subtitle,
@@ -546,8 +547,14 @@
     );
   }
 
-  function peerSection(title, subtitle, block, hrefPrefix) {
+  function peerSection(title, subtitle, block, hrefPrefix, hideEmpty) {
     if (!block.available) {
+      // Yayımlanan oyuncu sayfasında (360 yığını olan) eşleşen oyuncu yoksa
+      // bölüm hiç çizilmez; "hazır değil" kutusu basılmaz. Tek başına
+      // kullanılan kart eski davranışını korur.
+      if (hideEmpty) {
+        return "";
+      }
       return sectionShell(title, subtitle, emptyBlock(title + " hazır değil", block.note), "player-peer-section");
     }
 
@@ -680,12 +687,11 @@
       profile.strengths.available ||
       profile.weaknesses.available;
 
+    // ÖLÇÜM YOKSA BÖLÜM HİÇ ÇİZİLMEZ. "Performans verisi bekleniyor" kutusu
+    // okuyucuya bilgi vermiyordu; sezon sayıları (maç, dakika, gol, kart)
+    // sayfanın üstündeki 360 yığınında, TFF maç kayıtlarından basılıyor.
     if (!hasAny) {
-      return sectionShell("Performans Verisi", "Skor, form, sezon ve maç kırılımı",
-        emptyBlock(
-          "Performans verisi bekleniyor",
-          "Bu oyuncu için sağlayıcıdan maç ve sezon istatistiği gelmedi; skor, form eğrisi, analiz özeti ve güçlü/gelişim alanları veri geldiğinde otomatik yayımlanır."
-        ), "player-measurement-section");
+      return "";
     }
 
     var omitted = omitSet(options);
@@ -708,8 +714,8 @@
     { key: "credibility", render: credibilitySection },
     { key: "identity", render: identitySection },
     { key: "measurements", render: measurementSectionsHtml },
-    { key: "similar", render: function (profile, options) { return peerSection("Benzer Oyuncular", "Rol, yaş ve piyasa değeri yakınlığı", profile.similarPlayers, options.hrefPrefix); } },
-    { key: "alternatives", render: function (profile, options) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", profile.alternatives, options.hrefPrefix); } },
+    { key: "similar", render: function (profile, options) { return peerSection("Benzer Oyuncular", "Rol, yaş ve piyasa değeri yakınlığı", profile.similarPlayers, options.hrefPrefix, options.hideEmpty); } },
+    { key: "alternatives", render: function (profile, options) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", profile.alternatives, options.hrefPrefix, options.hideEmpty); } },
     { key: "rumor", render: rumorSection },
     { key: "history", render: historySection },
     { key: "data", render: dataSection }
@@ -745,8 +751,8 @@
         // Benzer oyuncu ve alternatif listeleri bu oyuncu hakkında bir iddia
         // taşımaz; başka profillere giden bağlantılardır ve doğrulanmamış
         // kayıtta da yararlıdır.
-        { key: "similar", render: function (item, opts) { return peerSection("Benzer Oyuncular", "Rol, yaş ve mevki yakınlığı", item.similarPlayers, opts.hrefPrefix); } },
-        { key: "alternatives", render: function (item, opts) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", item.alternatives, opts.hrefPrefix); } },
+        { key: "similar", render: function (item, opts) { return peerSection("Benzer Oyuncular", "Rol, yaş ve mevki yakınlığı", item.similarPlayers, opts.hrefPrefix, opts.hideEmpty); } },
+        { key: "alternatives", render: function (item, opts) { return peerSection("Aynı Mevkide Öne Çıkan Alternatifler", "Farklı kulüplerden karşılaştırma", item.alternatives, opts.hrefPrefix, opts.hideEmpty); } },
         { key: "data", render: dataSection }
       ]);
 
@@ -755,7 +761,9 @@
       renderers.map(function (entry) {
         // `omit` alt bölümlere de geçer: ölçüm bloğu kendi listesini aynı
         // anahtar kümesiyle süzer.
-        return omitted[entry.key] ? "" : entry.render(profile, { hrefPrefix: hrefPrefix, omit: settings.omit });
+        // `omit` yalnızca 360 yığını taşıyan yayımlanmış sayfada verilir
+        // (ön render ve tarayıcı tazelemesi aynı listeyi geçirir).
+        return omitted[entry.key] ? "" : entry.render(profile, { hrefPrefix: hrefPrefix, omit: settings.omit, hideEmpty: Boolean(settings.omit && settings.omit.length) });
       }).join("") +
       '<div class="player-actions">' +
       '<a class="detail-link" href="' + escapeHtml(settings.rootPrefix || "../") + "oyuncu-karsilastir.html?p1=" + encodeURIComponent(profile.id) + '">Karşılaştır</a>' +
